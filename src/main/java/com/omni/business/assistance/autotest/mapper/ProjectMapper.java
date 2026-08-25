@@ -1,6 +1,5 @@
 package com.omni.business.assistance.autotest.mapper;
 
-
 import com.omni.business.assistance.autotest.model.Project;
 import com.omni.framework.mybatis.annotation.*;
 import com.omni.framework.spring.annotation.Mapper;
@@ -15,12 +14,12 @@ public interface ProjectMapper {
     @Select("SELECT * FROM project ORDER BY create_time DESC")
     List<Project> selectAll();
 
-    @Insert("INSERT INTO project (id, project_name, project_code, description, status, create_by) " +
+    @Insert("INSERT INTO project (`id`, `project_name`, `project_code`, `description`, `status`, `create_by`) " +
             "VALUES (#{id}, #{projectName}, #{projectCode}, #{description}, #{status}, #{createBy})")
     int insert(Project project);
 
-    @Update("UPDATE project SET project_name = #{projectName}, project_code = #{projectCode}, " +
-            "description = #{description}, status = #{status} WHERE id = #{id}")
+    @Update("UPDATE project SET `project_name` = #{projectName}, `project_code` = #{projectCode}, " +
+            "`description` = #{description}, `status` = #{status} WHERE `id` = #{id}")
     int update(Project project);
 
     @Delete("DELETE FROM project WHERE id = #{id}")

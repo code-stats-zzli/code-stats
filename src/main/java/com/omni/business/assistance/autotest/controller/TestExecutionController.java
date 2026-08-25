@@ -1,10 +1,10 @@
 package com.omni.business.assistance.autotest.controller;
 
-
 import com.omni.business.assistance.autotest.model.TestExecution;
 import com.omni.business.assistance.autotest.service.TestExecutionService;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
+import com.omni.framework.spring.annotation.RequestBody;
 import com.omni.framework.spring.annotation.RequestMapping;
 import com.omni.framework.spring.annotation.ResponseBody;
 import com.omni.framework.util.JsonUtil;
@@ -19,8 +19,7 @@ public class TestExecutionController {
 
     @RequestMapping("/execute")
     @ResponseBody
-    public String execute(String body) throws Exception {
-        Map<String, Object> req = JsonUtil.parseJson(body);
+    public String execute(@RequestBody Map<String, Object> req) throws Exception {
         String caseId = (String) req.get("caseId");
         String triggerUser = (String) req.getOrDefault("triggerUser", "admin");
         TestExecution exec = executionService.execute(caseId, triggerUser);

@@ -1,10 +1,10 @@
 package com.omni.business.assistance.autotest.controller;
 
-
 import com.omni.business.assistance.autotest.model.Project;
 import com.omni.business.assistance.autotest.service.ProjectService;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
+import com.omni.framework.spring.annotation.RequestBody;
 import com.omni.framework.spring.annotation.RequestMapping;
 import com.omni.framework.spring.annotation.ResponseBody;
 import com.omni.framework.util.JsonUtil;
@@ -31,8 +31,7 @@ public class ProjectController {
 
     @RequestMapping("/save")
     @ResponseBody
-    public String saveProject(String body) {
-        Project project = JsonUtil.parseJson(body, Project.class);
+    public String saveProject(@RequestBody Project project) {
         String id = projectService.save(project);
         return JsonUtil.toJson(Map.of("success", true, "id", id));
     }

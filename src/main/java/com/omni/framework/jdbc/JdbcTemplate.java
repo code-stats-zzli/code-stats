@@ -70,7 +70,7 @@ public class JdbcTemplate {
             setParameters(ps, args);
             return ps.executeUpdate();
         } catch (SQLException e) {
-            log.error("Update failed: {}", sql, e);
+            log.error("Update failed: {}{}", sql, e.getMessage());
             throw new RuntimeException("Update failed: " + sql, e);
         }
     }

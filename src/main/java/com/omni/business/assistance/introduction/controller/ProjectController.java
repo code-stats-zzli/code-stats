@@ -8,7 +8,7 @@ import com.omni.framework.util.JsonUtil;
 
 import java.util.*;
 
-@Controller
+@Controller("introProjectController")
 @RequestMapping("/api/project")
 public class ProjectController {
 

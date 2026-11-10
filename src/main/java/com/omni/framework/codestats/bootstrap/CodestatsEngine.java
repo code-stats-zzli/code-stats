@@ -3,7 +3,6 @@ package com.omni.framework.codestats.bootstrap;
 import com.omni.framework.codestats.config.Config;
 import com.omni.framework.codestats.config.ConfigLoader;
 import com.omni.framework.codestats.launcher.ConsoleLauncher;
-import com.omni.framework.codestats.launcher.GuiLauncher;
 import com.omni.framework.codestats.launcher.Launcher;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
@@ -21,7 +20,7 @@ public class CodestatsEngine {
                 break;
             }
         }
-        Launcher launcher = guiMode ? new GuiLauncher() : new ConsoleLauncher();
+        Launcher launcher =  new ConsoleLauncher();
         try {
             launcher.launch(config);
         } catch (Exception e) {

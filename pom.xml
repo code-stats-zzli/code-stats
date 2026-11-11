@@ -15,6 +15,7 @@
         <module>omni-framework</module>
         <module>omni-business</module>
         <module>omni-bootstrap</module>
+        <module>omni-framework-extend</module>
     </modules>
 
     <properties>

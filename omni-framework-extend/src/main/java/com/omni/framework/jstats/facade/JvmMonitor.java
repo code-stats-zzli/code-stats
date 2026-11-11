@@ -8,8 +8,6 @@ import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 
 import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadMXBean;
-import java.lang.management.ThreadInfo;
 import java.util.ArrayList;
 import java.util.List;
 

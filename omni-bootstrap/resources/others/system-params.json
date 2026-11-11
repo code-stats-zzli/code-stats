@@ -40,7 +40,7 @@
   "server.home.redirect.enabled" : "true",
   "server.home.redirect.exclude-prefixes" : "/agent/api,/code/api,/files/api,/api",
   "server.home.redirect.url" : "/demo/index.html",
-  "server.port" : "28080",
+  "server.port" : "28081",
   "servlet.class" : "com.omni.framework.spring.mvc.DispatcherServlet",
   "systemmonitor.log.enabled" : "true",
   "systemmonitor.log.level" : "error",

@@ -1,4 +1,4 @@
-package com.omni.framework.jstats.util;
+package com.omni.framework.jstats.core.util;
 
 public class NumberUtils {
     public static long parseLongSafely(String s) {

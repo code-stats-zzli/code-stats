@@ -1,7 +1,7 @@
 package com.omni.framework.log.layout;
 
+import com.omni.common.util.ExceptionUtil;
 import com.omni.framework.log.core.LogEvent;
-import com.omni.framework.util.ExceptionUtil;
 
 import java.time.Instant;
 import java.time.LocalDateTime;

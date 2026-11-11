@@ -1,31 +1,23 @@
-// webapps/vue/core/StyleManager.js
-import { nextUid } from './utils.js';
-
 export class StyleManager {
     static styleMap = new Map();
-
-    static process(cssText, componentId) {
-        if (!cssText) return '';
-        const transformed = cssText.replace(/([^{]+)(\{[^}]*\})/g, (match, selectors, rules) => {
-            const newSelectors = selectors.split(',').map(sel => {
-                sel = sel.trim();
-                if (sel === ':host') return `[data-v-${componentId}]`;
-                if (sel === ':host-context') return `[data-v-${componentId}]`;
-                return `${sel}[data-v-${componentId}]`;
+    static process(css, id) {
+        if (!css) return '';
+        return css.replace(/([^{]+)(\{[^}]*\})/g, (_, sels, rules) => {
+            const ns = sels.split(',').map(s => {
+                s = s.trim();
+                if (s === ':host' || s === ':host-context') return `[data-v-${id}]`;
+                return `${s}[data-v-${id}]`;
             }).join(', ');
-            return `${newSelectors} ${rules}`;
+            return `${ns} ${rules}`;
         });
-        return transformed;
     }
-
-    static inject(componentId, cssText) {
-        if (!cssText) return;
-        if (this.styleMap.has(componentId)) return;
-        const transformed = this.process(cssText, componentId);
-        const styleEl = document.createElement('style');
-        styleEl.setAttribute('data-v', componentId);
-        styleEl.textContent = transformed;
-        document.head.appendChild(styleEl);
-        this.styleMap.set(componentId, styleEl);
+    static inject(id, css) {
+        if (!css || this.styleMap.has(id)) return;
+        const t = this.process(css, id);
+        const el = document.createElement('style');
+        el.setAttribute('data-v', id);
+        el.textContent = t;
+        document.head.appendChild(el);
+        this.styleMap.set(id, el);
     }
 }

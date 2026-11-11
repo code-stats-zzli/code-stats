@@ -1,8 +1,10 @@
-// webapps/vue/index.js
 export { Component } from './core/Component.js';
-export { Observer } from './core/Observer.js';
+export { Observer, observe, set, del, defineReactive } from './core/Observer.js';
 export { Compiler } from './core/Compiler.js';
 export { Watcher } from './core/Watcher.js';
 export { Dep } from './core/Dep.js';
 export { StyleManager } from './core/StyleManager.js';
-export { nextUid, isObject, parseEventName } from './core/utils.js';
+export { nextTick } from './core/Scheduler.js';
+export { createVNode, createTextVNode, createEmptyVNode } from './core/VNode.js';
+export { patch, patchVnode, createElm } from './core/Patch.js';
+export { nextUid, isObject, parseEventName, evalExpr, escapeHtml } from './core/utils.js';

@@ -1,84 +1,186 @@
+/**
+ * 系统日志查看器
+ * 功能：文件切换 / 行数选择 / 增量轮询 / 暂停 / 清屏 / 跳底部
+ */
 import { get } from '../../utils/http.js';
+import { PageShell } from '../common/PageShell.js';
+import { Message } from '../../../vue/ui/feedback.js';
 
 export const SysLog = {
+    components: { PageShell },
     template: `
-    <div class="sys-log-wrap" style="display:flex;flex-direction:column;height:100%">
-        <div class="sys-toolbar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;flex-wrap:wrap;gap:10px">
-            <div style="display:flex;gap:8px;align-items:center">
-                <label>文件</label>
-                <select class="cs-input" v-model="currentFile" @change="loadTail" style="width:180px">
-                    <option v-for="f in files" :key="f.name" :value="f.name">{{f.name}} ({{(f.size/1024).toFixed(1)}} KB)</option>
+        <page-shell title="📋 系统日志" sub="实时查看服务端日志文件内容（自动滚动，可暂停）">
+            <template #actions>
+                <select class="cs-input" style="width:160px;" v-model="currentFile" @change="onFileChange">
+                    <option v-for="f in files" :key="f.name" :value="f.name">
+                        {{f.name}} ({{formatSize(f.size)}})
+                    </option>
+                    <option v-if="!files.length" value="">（目录下无日志文件）</option>
                 </select>
-                <button class="cs-btn" @click="loadFiles">🔄 刷新</button>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center">
-                <label>行数</label>
-                <select class="cs-input" v-model="linesCount" @change="loadTail" style="width:80px">
-                    <option value="200">200</option>
-                    <option value="500">500</option>
-                    <option value="1000">1000</option>
+                <select class="cs-input" style="width:90px;" v-model="linesCount" @change="reloadTail">
+                    <option value="200">200 行</option>
+                    <option value="500">500 行</option>
+                    <option value="1000">1000 行</option>
+                    <option value="2000">2000 行</option>
                 </select>
-                <button class="cs-btn" :class="{active: autoRefresh}" @click="toggleAuto">{{autoRefresh ? '⏸ 暂停' : '▶ 继续'}}</button>
-                <button class="cs-btn" @click="logText = ''">🗑 清屏</button>
-                <button class="cs-btn" @click="scrollToBottom">⬇ 底部</button>
+                <select class="cs-input" style="width:100px;" v-model="intervalMs" @change="onIntervalChange">
+                    <option value="1000">1 秒</option>
+                    <option value="2000">2 秒</option>
+                    <option value="5000">5 秒</option>
+                    <option value="0">手动</option>
+                </select>
+                <button class="cs-btn" @click="toggleAuto">
+                    {{running ? '⏸ 暂停' : '▶ 继续'}}
+                </button>
+                <button class="cs-btn" @click="clearLog">🗑 清屏</button>
+                <button class="cs-btn" @click="scrollBottom">⬇ 底部</button>
+                <button class="cs-btn" @click="reloadTail">🔄 刷新</button>
+            </template>
+
+            <div style="flex:1;display:flex;flex-direction:column;min-height:0;padding:12px 16px;">
+                <div class="sys-log-meta">
+                    <span>📄 {{currentFile || '未选择'}}</span>
+                    <span>偏移: {{offset}}</span>
+                    <span>{{running ? '🟢 实时' : '⏸ 暂停'}}</span>
+                    <span>更新: {{updateTime || '--'}}</span>
+                </div>
+                <div class="sys-log-viewer" ref="viewer">
+                    <pre class="sys-log-pre">{{logText || '（等待加载...）'}}</pre>
+                </div>
             </div>
-        </div>
-        <div class="sys-log-meta" style="display:flex;gap:16px;font-size:12px;color:#64748b;padding:4px 0 8px;border-bottom:1px solid #e2e8f0;margin-bottom:8px">
-            <span>偏移: {{offset}}</span>
-            <span>状态: {{autoRefresh ? '🟢 实时' : '⏸ 暂停'}}</span>
-            <span>更新: {{updateTime}}</span>
-        </div>
-        <div class="sys-log-body" ref="logBody" style="flex:1;background:#0a0f1a;color:#e2e8f0;border-radius:8px;overflow-y:auto;padding:12px;font-family:monospace;font-size:12.5px;white-space:pre-wrap;border:1px solid rgba(0,102,255,0.2)">
-            <pre style="margin:0">{{logText}}</pre>
-        </div>
-    </div>`,
+        </page-shell>
+    `,
     data() {
-        return { files: [], currentFile: '', linesCount: '500', logText: '', offset: 0, autoRefresh: true, updateTime: '', timer: null };
+        return {
+            files: [],
+            currentFile: '',
+            linesCount: '500',
+            intervalMs: 2000,
+            running: true,
+            autoScroll: true,
+            logText: '',
+            offset: 0,
+            updateTime: '',
+            _timer: null,
+            _loading: false
+        };
     },
     methods: {
+        formatSize(b) {
+            if (b == null) return '-';
+            if (b < 1024) return b + ' B';
+            if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+            return (b / 1048576).toFixed(2) + ' MB';
+        },
         async loadFiles() {
             try {
                 const d = await get('/sys/api/log/files');
-                if (d.success && d.files) {
-                    this.files = d.files;
-                    if (!this.currentFile && this.files.length) {
+                if (d && d.success) {
+                    this.files = d.files || [];
+                    if (!this.currentFile && this.files.length > 0) {
                         this.currentFile = this.files[0].name;
-                        await this.loadTail();
+                        await this.reloadTail();
                     }
+                } else {
+                    this.files = [];
+                    this.logText = '📭 未找到日志文件\n\n' + (d && d.dir ? '日志目录: ' + d.dir : '');
                 }
-            } catch (e) { console.warn(e); }
+            } catch (e) {
+                this.logText = '❌ 加载文件列表失败：' + e.message;
+            }
         },
-        async loadTail() {
+        async reloadTail() {
             if (!this.currentFile) return;
             try {
-                const d = await get('/sys/api/log/tail', { file: this.currentFile, lines: this.linesCount });
-                if (d.success) {
-                    this.logText = (d.lines || []).join('\n') + '\n';
+                const d = await get('/sys/api/log/tail', {
+                    file: this.currentFile, lines: this.linesCount
+                });
+                if (d && d.success) {
+                    this.logText = (d.lines || []).join('\n');
+                    if (!this.logText) this.logText = '（文件为空）';
                     this.offset = d.offset || 0;
                     this.updateTime = new Date().toLocaleTimeString();
-                    this.$nextTick(this.scrollToBottom);
+                    this.$nextTick(() => { if (this.autoScroll) this.scrollBottom(); });
                 }
-            } catch (e) { console.warn(e); }
+            } catch (e) {
+                this.logText = '❌ 加载日志失败：' + e.message;
+            }
         },
         async readIncrement() {
-            if (!this.autoRefresh || !this.currentFile) return;
+            if (!this.currentFile || !this.running || this._loading || this.intervalMs <= 0) return;
+            this._loading = true;
             try {
-                const d = await get('/sys/api/log/read', { file: this.currentFile, offset: this.offset });
-                if (d.success) {
-                    if (d.truncated) await this.loadTail();
-                    else if (d.content) {
+                const d = await get('/sys/api/log/read', {
+                    file: this.currentFile, offset: this.offset
+                });
+                if (d && d.success) {
+                    if (d.truncated) {
+                        await this.reloadTail();
+                    } else if (d.content) {
                         this.logText += d.content;
-                        this.offset = d.offset;
+                        this.offset = d.offset || this.offset;
                         this.updateTime = new Date().toLocaleTimeString();
-                        this.$nextTick(this.scrollToBottom);
+                        this.$nextTick(() => { if (this.autoScroll) this.scrollBottom(); });
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.warn('[SysLog] 增量读取失败', e);
+            } finally {
+                this._loading = false;
+            }
         },
-        scrollToBottom() { if (this.$refs.logBody) this.$refs.logBody.scrollTop = this.$refs.logBody.scrollHeight; },
-        toggleAuto() { this.autoRefresh = !this.autoRefresh; if (this.autoRefresh) this.startTimer(); },
-        startTimer() { if (this.timer) clearInterval(this.timer); this.timer = setInterval(this.readIncrement, 2000); }
+        onFileChange() { this.offset = 0; this.reloadTail(); },
+        onIntervalChange() {
+            this.intervalMs = parseInt(this.intervalMs, 10) || 0;
+            this.restartTimer();
+        },
+        toggleAuto() {
+            this.running = !this.running;
+            this.restartTimer();
+        },
+        restartTimer() {
+            this.stopTimer();
+            if (this.running && this.intervalMs > 0) {
+                this._timer = setInterval(() => this.readIncrement(), this.intervalMs);
+            }
+        },
+        stopTimer() {
+            if (this._timer) { clearInterval(this._timer); this._timer = null; }
+        },
+        clearLog() { this.logText = ''; },
+        scrollBottom() {
+            const v = this.$el.querySelector('.sys-log-viewer');
+            if (v) v.scrollTop = v.scrollHeight;
+            this.autoScroll = true;
+        },
+        onScroll() {
+            const v = this.$el.querySelector('.sys-log-viewer');
+            if (!v) return;
+            this.autoScroll = (v.scrollHeight - v.scrollTop - v.clientHeight) < 50;
+        }
     },
-    mounted() { this.loadFiles(); this.startTimer(); },
-    beforeDestroy() { if (this.timer) clearInterval(this.timer); }
+    mounted() {
+        this.loadFiles().then(() => this.restartTimer());
+    },
+    beforeDestroy() {
+        this.stopTimer();
+    },
+    style: `
+        .sys-log-meta {
+            display: flex; gap: 16px; flex-wrap: wrap;
+            font-size: 12px; color: var(--cs-text-muted, #64748b);
+            font-family: monospace; padding-bottom: 8px;
+        }
+        .sys-log-viewer {
+            flex: 1; min-height: 0; overflow-y: auto;
+            background: #0a0f1a; color: #e2e8f0;
+            border-radius: 12px; border: 1px solid rgba(0,102,255,0.2);
+        }
+        .sys-log-pre {
+            margin: 0; padding: 12px 16px;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            font-size: 12.5px; line-height: 1.55;
+            white-space: pre-wrap; word-break: break-all;
+        }
+    `
 };

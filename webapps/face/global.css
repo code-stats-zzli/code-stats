@@ -1,0 +1,136 @@
+/* ================================================================
+ * CodeStats 全局样式（从 global-tech.css 抽取 + 抽象化）
+ * 命名约定：
+ *   --cs-* 变量前缀（避免与 UI 组件库冲突）
+ *   通用 class：cs-card / cs-btn / cs-panel / cs-input / cs-scroll
+ * ================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600&family=JetBrains+Mono&display=swap');
+
+:root {
+    --cs-bg-light: #f0f4fa;
+    --cs-bg-card: rgba(255, 255, 255, 0.72);
+    --cs-bg-sidebar: rgba(255, 255, 255, 0.85);
+    --cs-border-glow: rgba(0, 150, 255, 0.4);
+    --cs-accent: #0066ff;
+    --cs-accent-2: #7c3aed;
+    --cs-accent-glow: 0 0 12px rgba(0, 102, 255, 0.3);
+    --cs-text-dark: #1e293b;
+    --cs-text-muted: #5b6e8c;
+    --cs-font-mono: 'JetBrains Mono', 'Consolas', monospace;
+    --cs-radius: 16px;
+    --cs-radius-lg: 24px;
+}
+
+/* 全局重置 */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%);
+    color: var(--cs-text-dark);
+    font-family: 'Inter', 'Segoe UI', 'PingFang SC', sans-serif;
+}
+
+body::before {
+    content: ""; position: fixed; inset: 0;
+    background-image:
+        linear-gradient(rgba(0,102,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,102,255,0.03) 1px, transparent 1px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: var(--cs-accent); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #0050cc; }
+
+/* 玻璃卡片 */
+.cs-card {
+    background: var(--cs-bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(0,102,255,0.25);
+    border-radius: var(--cs-radius-lg);
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
+.cs-card-sm { padding: 12px 14px; border-radius: 16px; }
+
+/* 面板 */
+.cs-panel {
+    background: var(--cs-bg-card);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(0,102,255,0.2);
+    border-radius: var(--cs-radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* 按钮（兜底，与 UI 组件库并存） */
+.cs-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 16px;
+    background: rgba(0,102,255,0.08);
+    border: 1px solid rgba(0,102,255,0.3);
+    color: var(--cs-accent);
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+}
+.cs-btn:hover { background: rgba(0,102,255,0.2); transform: translateY(-1px); }
+.cs-btn.active, .cs-btn.primary {
+    background: var(--cs-accent);
+    color: #fff;
+    border-color: var(--cs-accent);
+}
+
+/* 输入框（兜底） */
+.cs-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid rgba(0,102,255,0.3);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cs-text-dark);
+    font-family: var(--cs-font-mono);
+    font-size: 13px;
+    outline: none;
+    transition: .15s;
+}
+.cs-input:focus {
+    border-color: var(--cs-accent);
+    box-shadow: 0 0 0 3px rgba(0,102,255,0.12);
+}
+
+/* 状态 */
+.cs-loading, .cs-empty, .cs-error {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--cs-text-muted);
+    font-size: 14px;
+}
+.cs-error { color: #dc2626; }
+
+/* 工具 */
+.cs-mono { font-family: var(--cs-font-mono); }
+.cs-muted { color: var(--cs-text-muted); }
+.cs-accent { color: var(--cs-accent); }
+.cs-scroll { overflow-y: auto; min-height: 0; }
+
+/* 简单网格 */
+.cs-grid { display: grid; gap: 16px; }
+.cs-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.cs-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.cs-grid-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) {
+    .cs-grid-2, .cs-grid-3, .cs-grid-4 { grid-template-columns: 1fr; }
+}

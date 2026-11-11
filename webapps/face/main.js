@@ -1,74 +1,124 @@
+/**
+ * 主应用装配：注册所有 tab + 使用 SimpleVue 组件
+ */
 import { Component } from '/codestats/vue/index.js';
 import '/codestats/vue/ui/index.js';
 import { Message } from '/codestats/vue/ui/feedback.js';
-import { Intro } from './components/Intro.js';
-import { Database } from './components/Database.js';
-import { Directory } from './components/Directory.js';
-import { Agent } from './components/Agent.js';
-import { CodeStats } from './components/CodeStats.js';
 
+// 组件
+import { Intro }            from './components/Intro.js';
+import { Sys }              from './components/Sys.js';
+import { Database }         from './components/Database.js';
+import { Files }            from './components/Files.js';
+import { CodeStats }        from './components/CodeStats.js';
+import { Agent }            from './components/Agent.js';
+import { ApiExplorer }      from './components/ApiExplorer.js';
+import { Expression }       from './components/Expression.js';
+import { ScriptEngine }     from './components/ScriptEngine.js';
+import { AutoTest }         from './components/AutoTest.js';
+import { Converter }        from './components/Converter.js';
+import { QuestionBank }     from './components/QuestionBank.js';
+import { Spider }           from './components/Spider.js';
+import { SystemCheck }      from './components/SystemCheck.js';
+import { Diagram }          from './components/Diagram.js';
+import { Builder }          from './components/Builder.js';
+import { Three }            from './components/Three.js';
+import { ProjectAssistant } from './components/ProjectAssistant.js';
+
+const TABS = [
+    { name: 'intro',        icon: '🚀', label: '项目介绍',   comp: Intro },
+    { name: 'sys',          icon: '🖥️', label: '系统管理',   comp: Sys },
+    { name: 'database',     icon: '⚡', label: '数据库',     comp: Database },
+    { name: 'files',        icon: '🎨', label: '资源管理',   comp: Files },
+    { name: 'codestats',    icon: '📈', label: '代码分析',   comp: CodeStats },
+    { name: 'agent',        icon: '🧠', label: 'Agent',      comp: Agent },
+    { name: 'apiexplorer',  icon: '🔌', label: 'API 调试',   comp: ApiExplorer },
+    { name: '3d',           icon: '🌐', label: '3D 依赖图',  comp: Three },
+    { name: 'scriptengine', icon: '⚙️', label: '脚本引擎',   comp: ScriptEngine },
+    { name: 'expression',   icon: '🧮', label: '表达式引擎', comp: Expression },
+    { name: 'autotest',     icon: '🧪', label: '自动化测试', comp: AutoTest },
+    { name: 'builder',      icon: '🧱', label: '页面搭建',   comp: Builder },
+    { name: 'diagram',      icon: '🎨', label: '画图',       comp: Diagram },
+    { name: 'converter',    icon: '🔄', label: '格式转换',   comp: Converter },
+    { name: 'questionbank', icon: '📚', label: '题库',       comp: QuestionBank },
+    { name: 'spider',       icon: '🕷️', label: '爬虫',       comp: Spider },
+    { name: 'systemcheck',  icon: '🛡️', label: '系统检查',   comp: SystemCheck }
+];
+
+/* ============================================================
+ * App 主组件
+ * ============================================================ */
 const App = new Component({
     template: `
-        <div>
-            <header class="topbar">
-                <div class="topbar-brand">🔷 CodeStats · SimpleVue 重构版</div>
-                <nav class="topbar-tabs">
-                    <button v-for="t in tabs" :key="t.name" class="tab-btn" :class="{active: activeTab === t.name}" @click="switchTab(t.name)">{{t.icon}} {{t.label}}</button>
+        <div class="cs-app">
+            <header class="cs-topbar">
+                <div class="cs-topbar-brand">
+                    <span>🔷</span><span>CodeStats · SimpleVue</span>
+                </div>
+                <nav class="cs-topbar-tabs" ref="tabsRef">
+                    <button v-for="t in tabs" :key="t.name"
+                            class="cs-topbar-tab"
+                            :class="{ active: activeTab === t.name }"
+                            @click="switchTab(t.name)">
+                        <span>{{t.icon}}</span><span>{{t.label}}</span>
+                    </button>
                 </nav>
             </header>
-            <main class="main-content">
-                <div class="tab-panel" :class="{active: activeTab === 'intro'}">
-                    <div id="panel-intro"></div>
-                </div>
-                <div class="tab-panel" :class="{active: activeTab === 'database'}">
-                    <div id="panel-database"></div>
-                </div>
-                <div class="tab-panel" :class="{active: activeTab === 'directory'}">
-                    <div id="panel-directory"></div>
-                </div>
-                <div class="tab-panel" :class="{active: activeTab === 'agent'}">
-                    <div id="panel-agent"></div>
-                </div>
-                <div class="tab-panel" :class="{active: activeTab === 'codestats'}">
-                    <div id="panel-codestats"></div>
-                </div>
+            <main class="cs-main">
+                <div v-for="t in tabs" :key="t.name"
+                     class="cs-panel-pane"
+                     :class="{ active: activeTab === t.name }"
+                     :ref="'pane_' + t.name"></div>
             </main>
         </div>
     `,
     data() {
-        return {
-            activeTab: 'intro',
-            tabs: [
-                { name: 'intro', icon: '🚀', label: '项目介绍' },
-                { name: 'database', icon: '🗄️', label: '数据库' },
-                { name: 'directory', icon: '📂', label: '目录管理' },
-                { name: 'agent', icon: '🧠', label: 'AI Agent' },
-                { name: 'codestats', icon: '📈', label: '代码分析' }
-            ]
-        };
+        return { tabs: TABS, activeTab: 'intro', mountedTabs: {} };
     },
     methods: {
         switchTab(name) {
+            if (this.activeTab === name) return;
             this.activeTab = name;
-            this.$nextTick(() => {
-                if (name === 'database' && window.__dbComponent) window.__dbComponent.reload();
-                if (name === 'directory' && window.__dirComponent) window.__dirComponent.reload();
-            });
+            this.$nextTick(() => this.ensureMounted(name));
+        },
+        ensureMounted(name) {
+            if (this.mountedTabs[name]) return;
+            const tab = TABS.find(t => t.name === name);
+            if (!tab) return;
+            const el = this.$refs['pane_' + name];
+            const container = Array.isArray(el) ? el[0] : el;
+            if (!container) return;
+            try {
+                const inst = new Component(tab.comp);
+                inst.mount(container);
+                this.mountedTabs[name] = inst;
+            } catch (e) {
+                console.error('[App] 组件挂载失败', name, e);
+                Message.error('模块加载失败：' + name);
+            }
         }
     },
     mounted() {
-        const panels = [
-            { sel: '#panel-intro', comp: Intro, key: '__introComponent' },
-            { sel: '#panel-database', comp: Database, key: '__dbComponent' },
-            { sel: '#panel-directory', comp: Directory, key: '__dirComponent' },
-            { sel: '#panel-agent', comp: Agent, key: '__agentComponent' },
-            { sel: '#panel-codestats', comp: CodeStats, key: '__csComponent' }
-        ];
-        panels.forEach(p => {
-            const inst = new Component(p.comp);
-            inst.mount(p.sel);
-            window[p.key] = inst;
+        this.ensureMounted('intro');
+        // 项目助手（全局浮动）
+        try {
+            const pa = new Component(ProjectAssistant);
+            pa.mount(document.body);
+        } catch (e) { console.warn('[App] 项目助手加载失败', e); }
+        // hash 路由
+        const hash = window.location.hash.replace('#', '');
+        if (hash && TABS.some(t => t.name === hash)) {
+            this.activeTab = hash;
+            this.$nextTick(() => this.ensureMounted(hash));
+        }
+        window.addEventListener('hashchange', () => {
+            const h = window.location.hash.replace('#', '');
+            if (h && TABS.some(t => t.name === h)) {
+                this.activeTab = h;
+                this.$nextTick(() => this.ensureMounted(h));
+            }
         });
     }
 });
+
 App.mount('#app-root');

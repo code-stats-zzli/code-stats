@@ -1,12 +1,10 @@
-export function getContextPath() {
-    const parts = window.location.pathname.split('/');
-    return (parts.length > 1 && parts[1]) ? '/' + parts[1] : '';
-}
-export const CONTEXT_PATH = getContextPath();
-export function apiUrl(path) {
-    return CONTEXT_PATH + (path.startsWith('/') ? path : '/' + path);
-}
+/**
+ * 兼容旧代码的 api 导出（内部改用 utils/http）
+ */
+export { apiUrl, getContextPath, CONTEXT_PATH } from './utils/http.js';
+
 export async function apiFetch(path, options = {}) {
+    const { apiUrl } = await import('./utils/http.js');
     const res = await fetch(apiUrl(path), options);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res;

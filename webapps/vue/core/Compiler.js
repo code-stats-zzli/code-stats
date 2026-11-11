@@ -63,9 +63,6 @@ export class Compiler {
         if (!once) toArray(node.childNodes).forEach(c => this.compile(c));
     }
 
-    /* ============================================================
-     * 作用域插槽渲染
-     * ============================================================ */
     renderSlot(slotNode) {
         const name = slotNode.getAttribute('name') || 'default';
         const scopedSlots = this.vm.$scopedSlots || {};
@@ -153,13 +150,23 @@ export class Compiler {
         const methodName = m[1];
         const rawArgs = m[2] ? m[2].trim() : '';
         const argList = rawArgs ? splitArgs(rawArgs) : null;
+
         const listener = (e) => {
             if (mods.includes('stop')) e.stopPropagation();
             if (mods.includes('prevent')) e.preventDefault();
             if (mods.includes('self') && e.target !== node) return;
-            const fn = this.vm[methodName] || (this.vm.$methods && this.vm.$methods[methodName]);
+
+            // ★ 关键修复：向上追溯找到真正的 vm 实例，避免在 v-for 的临时 scope 上修改数据
+            let ctx = this.vm;
+            while (ctx && !ctx.$options) {
+                ctx = Object.getPrototypeOf(ctx);
+            }
+            if (!ctx) ctx = this.vm;
+
+            const fn = ctx[methodName] || (ctx.$methods && ctx.$methods[methodName]);
             if (typeof fn !== 'function') return;
-            if (!argList) { fn.call(this.vm, e); return; }
+
+            if (!argList) { fn.call(ctx, e); return; }
             const args = argList.map(a => {
                 if (a === '$event') return e;
                 if (/^['"].*['"]$/.test(a)) return a.slice(1, -1);
@@ -169,7 +176,7 @@ export class Compiler {
                 if (a === 'null') return null;
                 return evalExpr(a, this.vm);
             });
-            try { fn.apply(this.vm, args); } catch (err) { console.error(err); }
+            try { fn.apply(ctx, args); } catch (err) { console.error(err); }
         };
         node.addEventListener(evt, listener);
     }
@@ -391,13 +398,6 @@ export class Compiler {
 
     compileWithScope(el, scope) { new Compiler(scope, el); }
 
-    /* ============================================================
-     * 挂载子组件
-     * ★ 修复：
-     *   - Ctor 若为 plain object，使用 this.vm.constructor 兜底包装
-     *     （避免顶部 import Component 造成模块循环依赖）
-     *   - 实例化后做一次安全性校验
-     * ============================================================ */
     mountChildComponent(node, def) {
         const parentVm = this.vm;
 
@@ -504,7 +504,7 @@ export class Compiler {
             return renders;
         };
 
-        // ★ Ctor 归一化：plain object → 用 parentVm.constructor 包一层
+        // Ctor 归一化：plain object → 用 parentVm.constructor 包一层
         let Ctor = def;
         if (typeof Ctor !== 'function') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;

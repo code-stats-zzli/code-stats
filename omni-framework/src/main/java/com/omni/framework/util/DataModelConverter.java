@@ -1,4 +1,4 @@
-package com.omni.common.util;
+package com.omni.framework.util;
 
 import com.omni.framework.jdbc.metedata.datamodel.ColumnDef;
 import com.omni.framework.jdbc.metedata.datamodel.DataModel;

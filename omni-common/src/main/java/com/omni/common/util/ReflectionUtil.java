@@ -1,7 +1,6 @@
 package com.omni.common.util;
 
-import com.omni.framework.log.LoggerFactory;
-import com.omni.framework.log.core.Logger;
+
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Modifier;
@@ -12,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 反射工具类 – 禁止使用 Class.newInstance()，统一通过 Constructor 实例化
  */
 public final class ReflectionUtil {
-    private static final Logger log = LoggerFactory.getLogger(ReflectionUtil.class);
+    //private static final Logger log = LoggerFactory.getLogger(ReflectionUtil.class);
 
     // 构造器缓存
     private static final Map<Class<?>, Constructor<?>> CONSTRUCTOR_CACHE = new ConcurrentHashMap<>();
@@ -71,7 +70,7 @@ public final class ReflectionUtil {
         try {
             return newInstance(clazz);
         } catch (Exception e) {
-            log.error("实例化类 {} 失败", clazz.getName(), e);
+            //log.error("实例化类 {} 失败", clazz.getName(), e);
             return null;
         }
     }

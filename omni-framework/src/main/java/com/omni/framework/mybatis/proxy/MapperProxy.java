@@ -2,6 +2,7 @@ package com.omni.framework.mybatis.proxy;
 
 import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.mybatis.BaseMapper;
+import com.omni.framework.ext.mybatis.annotation.*;
 import com.omni.framework.mybatis.annotation.*;
 import com.omni.framework.mybatis.parse.SqlParser;
 

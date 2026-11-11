@@ -1,8 +1,5 @@
 package com.omni.framework.tomcat.servlet;
 
-import com.omni.framework.tomcat.connector.Request;
-import com.omni.framework.tomcat.connector.Response;
-
 public abstract class HttpServlet implements Servlet {
     @Override public void init() throws Exception { }
     @Override public void destroy() { }

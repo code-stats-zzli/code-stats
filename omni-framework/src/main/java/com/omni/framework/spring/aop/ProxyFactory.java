@@ -1,7 +1,5 @@
 package com.omni.framework.spring.aop;
 
-import com.omni.framework.spring.aop.MonitorAspect;
-
 import java.lang.reflect.Proxy;
 
 /**

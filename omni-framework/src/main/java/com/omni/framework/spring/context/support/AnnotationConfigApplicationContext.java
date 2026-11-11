@@ -1,6 +1,8 @@
 package com.omni.framework.spring.context.support;
 
+import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.mybatis.proxy.MapperProxy;
+import com.omni.framework.ext.spring.annotation.*;
 import com.omni.framework.spring.annotation.*;
 import com.omni.framework.spring.beans.factory.support.BeanDefinition;
 import com.omni.framework.spring.beans.factory.support.DefaultListableBeanFactory;
@@ -68,7 +70,7 @@ public class AnnotationConfigApplicationContext extends AbstractApplicationConte
                 Object proxy = Proxy.newProxyInstance(
                         beanClass.getClassLoader(),
                         new Class[]{beanClass},
-                        new MapperProxy(new com.omni.framework.jdbc.JdbcTemplate())
+                        new MapperProxy(new JdbcTemplate())
                 );
                 // 直接放入单例池（绕过 createBean）
                 factory.singletonObjects.put(beanName, proxy);

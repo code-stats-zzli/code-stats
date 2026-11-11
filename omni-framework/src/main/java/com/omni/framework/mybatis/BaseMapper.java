@@ -1,12 +1,12 @@
 package com.omni.framework.mybatis;
 
-import com.omni.framework.mybatis.annotation.*;
+import com.omni.framework.mybatis.proxy.MapperProxy;
 
 /**
  * Mapper 通用 CRUD 接口。
  *
  * <p>子接口只需声明 {@code @Table("table_name")} 和 {@code @Id} 字段即可复用。</p>
- * <p>所有方法由 {@link com.omni.framework.mybatis.proxy.MapperProxy} 在运行时生成 SQL。</p>
+ * <p>所有方法由 {@link MapperProxy} 在运行时生成 SQL。</p>
  *
  * <pre>
  *   &#64;Mapper

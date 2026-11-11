@@ -1,5 +1,7 @@
 package com.omni.framework.jdbc;
 
+import com.omni.framework.jdbc.dialect.MysqlDialect;
+import com.omni.framework.jdbc.dialect.OracleDialect;
 import com.omni.framework.jdbc.dialect.SqlDialect;
 import com.omni.framework.jdbc.dialect.SqlDialectRegistry;
 import com.omni.framework.log.LoggerFactory;
@@ -83,8 +85,8 @@ public class DynamicSqlExecutor {
         }
         // 降级：直接 new（兼容未走 IoC 的场景）
         return "oracle".equals(name)
-                ? new com.omni.framework.jdbc.dialect.OracleDialect()
-                : new com.omni.framework.jdbc.dialect.MysqlDialect();
+                ? new OracleDialect()
+                : new MysqlDialect();
     }
 
     private String parseSql(String sql, Map<String, Object> params) {

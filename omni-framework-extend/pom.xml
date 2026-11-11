@@ -26,7 +26,7 @@
         </dependency>
         <dependency>
             <groupId>com.omni</groupId>
-            <artifactId>omni-framework-extend</artifactId>
+            <artifactId>omni-framework</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
 

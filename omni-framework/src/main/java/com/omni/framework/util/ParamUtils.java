@@ -1,7 +1,6 @@
 package com.omni.framework.util;
 
 import com.omni.framework.spring.mvc.RequestContextHolder;
-import com.omni.framework.tomcat.connector.Request;
 import com.omni.framework.tomcat.servlet.HttpServletRequest;
 
 import java.net.URLDecoder;

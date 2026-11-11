@@ -18,15 +18,7 @@ export class Compiler {
 
     /**
      * 编译元素节点
-     *
-     * ⚠️ 指令优先级（严格按此顺序，顺序错误会导致渲染 bug）：
-     *   1. <slot>                       —— 插槽标签
-     *   2. v-for                        —— 结构指令，必须先于组件（需要 clone 后编译）
-     *   3. v-if / v-else-if / v-else    —— 结构指令，必须先于组件（否则条件渲染失效）
-     *   4. 自定义组件                    —— 通过 _resolveComponent 查找
-     *   5. v-cloak / ref / v-html / v-text / v-show / v-once
-     *   6. 普通属性（@ / : / v-model）
-     *   7. 递归子节点
+     * 顺序严格：slot → v-for → v-if → 自定义组件 → 指令 → 子节点
      */
     compileElement(node) {
         // ---- 1) <slot> 标签 ----
@@ -47,7 +39,6 @@ export class Compiler {
             return;
         }
         if (node.hasAttribute('v-else-if') || node.hasAttribute('v-else')) {
-            // 已被前面的 bindIf 收集为分支，这里直接跳过
             return;
         }
 
@@ -63,7 +54,6 @@ export class Compiler {
         // ---- 5) 单指令处理 ----
         if (node.hasAttribute('v-cloak')) node.removeAttribute('v-cloak');
 
-        // 静态 ref
         const ref = node.getAttribute('ref');
         if (ref) {
             this.vm.$refs[ref] = node;
@@ -233,7 +223,6 @@ export class Compiler {
             if (mods.includes('prevent')) e.preventDefault();
             if (mods.includes('self') && e.target !== node) return;
 
-            // 向上查找真正的组件实例
             let ctx = this.vm;
             while (ctx && !ctx.$options) ctx = Object.getPrototypeOf(ctx);
             if (!ctx) ctx = this.vm;
@@ -267,7 +256,6 @@ export class Compiler {
      * 属性绑定（:xxx / v-bind:xxx）
      * ============================================================ */
     bindProp(node, prop, expr) {
-        // class 特殊处理
         if (prop === 'class' || prop === 'className') {
             const staticCls = node.getAttribute('class') || '';
             node.removeAttribute('class');
@@ -288,7 +276,6 @@ export class Compiler {
             return;
         }
 
-        // style 特殊处理
         if (prop === 'style') {
             const u = () => {
                 const v = evalExpr(expr, this.vm);
@@ -304,7 +291,6 @@ export class Compiler {
             return;
         }
 
-        // 动态 ref：同时写 $refs，供 ensureMounted 取容器
         if (prop === 'ref') {
             const u = () => {
                 const v = evalExpr(expr, this.vm);
@@ -317,7 +303,6 @@ export class Compiler {
             return;
         }
 
-        // 普通属性
         const u = () => {
             const v = evalExpr(expr, this.vm);
             if (prop === 'value' && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)) {
@@ -393,14 +378,13 @@ export class Compiler {
     }
 
     /* ============================================================
-     * v-if / v-else-if / v-else
+     * v-if
      * ============================================================ */
     bindIf(node) {
         const parent = node.parentNode;
         const ph = document.createComment('v-if');
         parent.insertBefore(ph, node);
 
-        // 收集分支
         const branches = [];
         let cur = node;
         branches.push({ node: cur, cond: cur.getAttribute('v-if') });
@@ -442,7 +426,6 @@ export class Compiler {
                 let nodeToInsert = chosen.node;
                 if (!compiled.has(chosen)) {
                     compiled.add(chosen);
-                    // 使用临时包裹节点防止组件替换后脱离 DOM
                     const tempWrap = document.createElement('div');
                     tempWrap.appendChild(nodeToInsert);
                     this.compile(nodeToInsert);
@@ -458,7 +441,6 @@ export class Compiler {
             }
         };
 
-        // 先把所有分支节点从 DOM 中摘出来（因为此时它们还是原始节点）
         branches.forEach(b => {
             if (b.node.parentNode === parent) parent.removeChild(b.node);
         });
@@ -503,27 +485,22 @@ export class Compiler {
                 let el;
 
                 if (entry && entry.el) {
-                    // 复用旧节点：更新作用域中的数据（让依赖的 watcher 通知刷新）
                     entry.scope[parsed.alias] = item;
                     if (parsed.index) entry.scope[parsed.index] = idx;
                     el = entry.el;
                 } else {
                     el = template.cloneNode(true);
                     const scope = this.createScope(parsed, item, idx);
-
-                    // 使用临时容器防组件替换脱离
                     const tempWrap = document.createElement('div');
                     tempWrap.appendChild(el);
                     this.compileWithScope(el, scope);
                     el = tempWrap.firstElementChild || el;
-
                     entry = { el, scope };
                     cache.set(key, entry);
                 }
                 newEls.push(el);
             });
 
-            // 移除旧节点
             cache.forEach((entry, k) => {
                 if (!newSet.has(k) && entry.el.parentNode) {
                     entry.el.parentNode.removeChild(entry.el);
@@ -531,7 +508,6 @@ export class Compiler {
                 }
             });
 
-            // 插入新节点
             newEls.forEach(el => parent.insertBefore(el, ph));
         };
 
@@ -621,7 +597,6 @@ export class Compiler {
                 dynamicProps.push({ key, expr: v });
             } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-')
                 && n !== 'key' && n !== 'slot' && n !== 'ref') {
-                // 静态属性
                 let val = v;
                 if (v === '') val = true;
                 else if (v === 'true') val = true;
@@ -640,12 +615,14 @@ export class Compiler {
                     const frag = document.createDocumentFragment();
                     plainSlotNodes.forEach(n => {
                         const cloned = n.cloneNode(true);
-                        frag.appendChild(cloned);
-                        if (cloned.nodeType === 1) {
-                            toArray(cloned.attributes).forEach(a => this.bindAttribute(cloned, a));
-                            toArray(cloned.childNodes).forEach(c => this.compile(c));
-                        } else if (cloned.nodeType === 3) {
-                            this.compileText(cloned);
+                        const tempWrap = document.createElement('div');
+                        tempWrap.appendChild(cloned);
+                        
+                        // 编译原节点（可能是组件），使用 tempWrap 防止替换脱离 DOM
+                        this.compile(cloned);
+                        
+                        while (tempWrap.firstChild) {
+                            frag.appendChild(tempWrap.firstChild);
                         }
                     });
                     return frag;
@@ -670,12 +647,14 @@ export class Compiler {
                     const frag = document.createDocumentFragment();
                     toArray(tmpl.childNodes).forEach(c => {
                         const cloned = c.cloneNode(true);
-                        frag.appendChild(cloned);
-                        if (cloned.nodeType === 1) {
-                            toArray(cloned.attributes).forEach(a => this.bindAttribute(cloned, a));
-                            toArray(cloned.childNodes).forEach(c2 => this.compile(c2));
-                        } else if (cloned.nodeType === 3) {
-                            this.compileText(cloned);
+                        const tempWrap = document.createElement('div');
+                        tempWrap.appendChild(cloned);
+                        
+                        // 用作用域实例编译整个包裹容器
+                        new Compiler(scopedVm, tempWrap);
+                        
+                        while (tempWrap.firstChild) {
+                            frag.appendChild(tempWrap.firstChild);
                         }
                     });
                     return frag;
@@ -684,7 +663,7 @@ export class Compiler {
             return renders;
         };
 
-        // ---- 4) 归一化构造函数（plain object → 工厂函数） ----
+        // ---- 4) 归一化构造函数 ----
         let Ctor = def;
         if (typeof Ctor !== 'function') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;
@@ -703,7 +682,6 @@ export class Compiler {
             return;
         }
 
-        // 兜底：如果 Ctor 返回了 plain object（没有 $template），用 Component 包一层
         if (instance && typeof instance.$template === 'undefined') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;
             if (ComponentCtor && (instance.template || instance.data)) {

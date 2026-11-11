@@ -1,6 +1,5 @@
 /**
  * 代码分析：配置 + 分析 + 结果 + 代码导入
- * 复用 ui-code-editor / ui-table / ui-markdown
  */
 import { get, post } from '../utils/http.js';
 import { PageHeader } from './_PageHeader.js';
@@ -16,14 +15,14 @@ export const CodeStats = {
 
             <div class="cs-page-body">
                 <!-- 分析 Tab -->
-                <div v-if="mode==='analyze'" class="cs-scroll" style="display:flex;flex-direction:column;gap:16px">
+                <div v-if="mode==='analyze'" class="cs-scroll" style="display:flex;flex-direction:column;gap:16px;flex:1">
                     <div class="cs-panel">
                         <div class="cs-grid cs-grid-2">
                             <ui-form-item label="根目录">
                                 <ui-input v-model="cfg.rootDir" placeholder="D:/work/space/CodeStats"></ui-input>
                             </ui-form-item>
                             <ui-form-item label="扩展名">
-                                <ui-input v-model="cfg.extensions"></ui-input>
+                                <ui-input v-model="cfg.extensions" placeholder="java,xml"></ui-input>
                             </ui-form-item>
                             <ui-form-item label="排除路径">
                                 <ui-input v-model="cfg.excludePaths" placeholder="test,target"></ui-input>
@@ -32,11 +31,12 @@ export const CodeStats = {
                                 <ui-input-number v-model="cfg.threadCount" :min="1" :max="32"></ui-input-number>
                             </ui-form-item>
                         </div>
-                        <div style="display:flex;gap:8px;margin-top:12px">
+                        
+                        <div style="display:flex;gap:8px;margin-top:16px">
                             <button class="cs-btn primary" @click="analyze" :disabled="analyzing">🚀 开始分析</button>
                             <button class="cs-btn" @click="resetConfig">重置</button>
                         </div>
-                        <ui-progress v-if="analyzing" :percentage="progress" show-text style="margin-top:12px"></ui-progress>
+                        <ui-progress v-if="analyzing" :percentage="progress" show-text style="margin-top:16px"></ui-progress>
                     </div>
 
                     <div v-if="result" class="cs-panel">
@@ -44,36 +44,39 @@ export const CodeStats = {
                             <button class="cs-btn" :class="{active: showFiles}" @click="showFiles=true">文件列表</button>
                             <button class="cs-btn" :class="{active: !showFiles}" @click="showFiles=false">摘要统计</button>
                         </div>
-                        <div v-if="showFiles" class="cs-scroll" style="max-height:400px">
+                        
+                        <div v-if="showFiles" class="cs-scroll" style="max-height:400px; overflow-y:auto;">
                             <ui-table :columns="fileCols" :data="result.files || []"></ui-table>
                         </div>
+                        
                         <div v-else>
                             <ui-descriptions :items="summaryItems" :column="2" border></ui-descriptions>
-                            <h4 style="margin-top:16px;color:var(--cs-accent)">语言分布</h4>
+                            <h4 style="margin:16px 0 12px;color:var(--cs-accent);font-size:14px;">语言分布</h4>
                             <ui-table :columns="langCols" :data="langRows"></ui-table>
                         </div>
                     </div>
                 </div>
 
                 <!-- 导入 Tab -->
-                <div v-if="mode==='import'" class="cs-page-body">
+                <div v-if="mode==='import'" class="cs-page-body" style="flex:1">
                     <div class="cs-panel">
-                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
                             <button class="cs-btn" @click="loadSample">🎬 示例</button>
                             <button class="cs-btn" @click="parseContent" :disabled="parsing">🔍 解析</button>
-                            <ui-input v-model="targetRoot" placeholder="目标根目录" style="flex:1;min-width:200px"></ui-input>
+                            <ui-input v-model="targetRoot" placeholder="目标根目录绝对路径" style="flex:1;min-width:200px;max-width:400px;"></ui-input>
                             <button class="cs-btn primary" @click="doImport" :disabled="!parsedFiles.length">🚀 导入</button>
                         </div>
+                        
                         <ui-code-editor v-model="mdInput" language="markdown" height="220px"
                                         placeholder="粘贴 AI 输出的 Markdown 或合并文件内容..."></ui-code-editor>
-                        <div v-if="parseMsg" class="cs-muted" style="margin-top:8px">{{parseMsg}}</div>
+                        <div v-if="parseMsg" class="cs-muted" style="margin-top:8px;font-size:13px;">{{parseMsg}}</div>
                     </div>
 
-                    <div v-if="parsedFiles.length" class="cs-panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
-                        <h4 style="margin:0 0 12px;color:var(--cs-accent)">
+                    <div v-if="parsedFiles.length" class="cs-panel" style="flex:1;min-height:0;display:flex;flex-direction:column;margin-top:16px">
+                        <h4 style="margin:0 0 12px;color:var(--cs-accent);font-size:14px;">
                             📂 解析结果：{{parsedFiles.length}} 个文件
                         </h4>
-                        <div class="cs-scroll" style="max-height:300px">
+                        <div class="cs-scroll" style="max-height:300px;overflow-y:auto;flex:1">
                             <ui-list :data="parsedFiles" :bordered="true">
                                 <template #default="{item}">
                                     <div style="display:flex;justify-content:space-between;font-size:12.5px;font-family:var(--cs-font-mono)">
@@ -149,6 +152,10 @@ export const CodeStats = {
             } catch (e) { /* ignore */ }
         },
         async analyze() {
+            if (!this.cfg.rootDir) {
+                alert('请输入根目录');
+                return;
+            }
             this.analyzing = true;
             this.progress = 10;
             try {
@@ -163,7 +170,10 @@ export const CodeStats = {
                 setTimeout(() => { this.analyzing = false; }, 500);
             }
         },
-        resetConfig() { this.loadConfig(); },
+        resetConfig() {
+            this.loadConfig();
+            this.result = null;
+        },
         loadSample() {
             this.mdInput = [
                 '// ======== Hello.java ========',
@@ -193,7 +203,9 @@ export const CodeStats = {
             } catch (e) {
                 this.parsedFiles = [];
                 this.parseMsg = '❌ ' + e.message;
-            } finally { this.parsing = false; }
+            } finally {
+                this.parsing = false;
+            }
         },
         async doImport() {
             if (!this.targetRoot) { alert('请填写目标根目录'); return; }
@@ -208,8 +220,12 @@ export const CodeStats = {
                 });
                 if (d.success) alert('✅ 导入完成：成功 ' + (d.result.success || 0));
                 else alert('❌ ' + (d.error || '失败'));
-            } catch (e) { alert('❌ ' + e.message); }
+            } catch (e) {
+                alert('❌ ' + e.message);
+            }
         }
     },
-    mounted() { this.loadConfig(); }
+    mounted() {
+        this.loadConfig();
+    }
 };

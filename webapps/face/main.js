@@ -1,15 +1,16 @@
 /**
  * 主应用装配
  *
- * 修复要点：
- *   1. import 改为相对路径 ../vue/...（原硬编码 /codestats/ 在 /omni/ 下 404，导致 main.js 整体不执行）
- *   2. tab 容器加 :ref 和 :data-tab-pane，ensureMounted 用双兜底策略取容器
- *      （原 :ref 走 bindProp 只 setAttribute，不写 $refs，容器永远取不到）
- *   3. 保留 hash 路由、项目助手全局挂载
+ * 变更记录（Phase 0 Step 2）：
+ *   1. 路由改用 ./router.js，支持 #tab 和 #tab/sub 两级
+ *   2. Tab 挂载失败时渲染错误边界（不影响其他 Tab）
+ *   3. 项目助手加载失败不阻塞主流程
+ *   4. 保留原有的双兜底策略（$refs + data-tab-pane）
  */
 import { Component } from '../vue/index.js';
 import '../vue/ui/index.js';
 import { Message } from '../vue/ui/feedback.js';
+import { Router } from './router.js';
 
 import { Intro }            from './components/Intro.js';
 import { Sys }              from './components/Sys.js';
@@ -84,15 +85,13 @@ const App = new Component({
     methods: {
         switchTab(name) {
             if (this.activeTab === name) return;
-            this.activeTab = name;
-            this.$nextTick(() => this.ensureMounted(name));
+            Router.push(name);
         },
         ensureMounted(name) {
             if (this.mountedTabs[name]) return;
             const tab = TABS.find(t => t.name === name);
             if (!tab) return;
 
-            // 双兜底：先 $refs，再 data-tab-pane DOM 查询
             let container = this.$refs && this.$refs['pane_' + name];
             if (Array.isArray(container)) container = container[0];
             if (!container && this.$el) {
@@ -102,39 +101,126 @@ const App = new Component({
                 console.warn('[App] 未找到 tab 容器:', name);
                 return;
             }
+
+            container.innerHTML = '<div class="cs-loading">加载中...</div>';
+
             try {
                 const inst = new Component(tab.comp);
+                container.innerHTML = '';
                 inst.mount(container);
                 this.mountedTabs[name] = inst;
             } catch (e) {
                 console.error('[App] 组件挂载失败', name, e);
-                Message.error('模块加载失败：' + name + '（' + e.message + '）');
+                this._renderBoundaryError(container, name, e);
+                Message.error('模块加载失败：' + name);
             }
+        },
+        _renderBoundaryError(container, name, err) {
+            const msg = String((err && (err.stack || err.message)) || err);
+            const shortMsg = err && err.message ? err.message : String(err);
+            container.innerHTML = `
+                <div class="cs-boundary-error">
+                    <div class="cs-boundary-icon">❌</div>
+                    <div class="cs-boundary-title">模块加载失败：${this._escHtml(name)}</div>
+                    <div class="cs-boundary-msg">${this._escHtml(shortMsg)}</div>
+                    <details class="cs-boundary-detail">
+                        <summary>查看详细堆栈</summary>
+                        <pre>${this._escHtml(msg)}</pre>
+                    </details>
+                    <div class="cs-boundary-actions">
+                        <button class="cs-btn primary" onclick="window.location.reload()">🔄 刷新页面</button>
+                    </div>
+                </div>
+            `;
+        },
+        _escHtml(s) {
+            if (s == null) return '';
+            return String(s).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        },
+        handleRoute(state) {
+            const tabName = state && state.tab ? state.tab : 'intro';
+            const tab = TABS.find(t => t.name === tabName);
+            if (!tab) {
+                // 未知 tab，回退到 intro 且不写回 hash（避免死循环）
+                this.activeTab = 'intro';
+                this.$nextTick(() => this.ensureMounted('intro'));
+                return;
+            }
+            this.activeTab = tabName;
+            this.$nextTick(() => this.ensureMounted(tabName));
         }
     },
     mounted() {
-        // 全局项目助手
+        // 挂载全局项目助手
         try {
             const pa = new Component(ProjectAssistant);
             pa.mount(document.body);
         } catch (e) {
             console.warn('[App] 项目助手加载失败', e);
         }
-        // hash 路由
-        const hash = window.location.hash.replace('#', '');
-        if (hash && TABS.some(t => t.name === hash)) {
-            this.activeTab = hash;
-        }
-        this.$nextTick(() => this.ensureMounted(this.activeTab));
 
-        window.addEventListener('hashchange', () => {
-            const h = window.location.hash.replace('#', '');
-            if (h && TABS.some(t => t.name === h)) {
-                this.activeTab = h;
-                this.$nextTick(() => this.ensureMounted(h));
-            }
-        });
-    }
+        // 路由监听 + 启动
+        Router.onChange((state) => this.handleRoute(state));
+        Router.start();
+    },
+    style: `
+        .cs-boundary-error {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            gap: 14px;
+            color: #1e293b;
+            height: 100%;
+        }
+        .cs-boundary-icon { font-size: 64px; }
+        .cs-boundary-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #dc2626;
+        }
+        .cs-boundary-msg {
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            font-size: 13px;
+            color: #ef4444;
+            background: #fef2f2;
+            padding: 10px 16px;
+            border-radius: 8px;
+            max-width: 600px;
+            word-break: break-all;
+        }
+        .cs-boundary-detail {
+            max-width: 800px;
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12px;
+        }
+        .cs-boundary-detail summary {
+            cursor: pointer;
+            color: #0066ff;
+            font-weight: 600;
+        }
+        .cs-boundary-detail pre {
+            margin: 8px 0 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            color: #475569;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .cs-boundary-actions {
+            display: flex;
+            gap: 10px;
+        }
+    `
 });
 
 App.mount('#app-root');

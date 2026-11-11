@@ -15,3 +15,107 @@ webapps/demo/
 └── components/                     # 业务组件
     ├── Counter.js
     └── TodoList.js
+
+    face/
+    ├── main.js                    # 装配器（保持）
+    ├── index.html                 # （保持）
+    ├── global.css / style.css     # （保持）
+    ├── router.js                  # ★ 新增：hash 路由
+    ├── README.md / MIGRATION.md   # ★ 新增：文档
+    │
+    ├── utils/
+    │   ├── http.js                # （已有）get/post/postForm/Poller
+    │   ├── index.js               # （已有）格式化/转义/下载
+    │   ├── bus.js                 # ★ 新增：事件总线（跨组件）
+    │   └── download.js            # ★ 新增：Blob/JSON/CSV/Excel 下载
+    │
+    ├── components/
+    │   ├── common/                # ★ 新增：通用基础设施
+    │   │   ├── PageShell.js       # 页面外壳（标题/工具栏/面包屑/插槽）
+    │   │   ├── ConfirmDialog.js   # 统一确认框
+    │   │   ├── DataTable.js       # 分页 + 搜索 + 操作列
+    │   │   ├── EmptyState.js      # 空状态
+    │   │   └── LoadingBoundary.js # 错误/加载边界
+    │   │
+    │   ├── Intro.js               # （已有，微调）
+    │   ├── Sys.js                 # （增强 + 拆目录）
+    │   │   └── sys/
+    │   │       ├── SysLog.js
+    │   │       ├── SysParams.js
+    │   │       ├── SysCluster.js
+    │   │       ├── SysSSH.js
+    │   │       ├── SysSSHFiles.js        # 目录浏览
+    │   │       ├── SysSSHExec.js         # 命令执行
+    │   │       └── SysSSHPortScan.js     # 端口扫描
+    │   │
+    │   ├── Database.js            # （大改 + 拆目录）
+    │   │   └── database/
+    │   │       ├── DataSourcePanel.js    # 数据源列表 + CRUD 弹窗
+    │   │       ├── DriverPanel.js        # 驱动列表 + 上传/编辑/删除
+    │   │       ├── ConnectionPanel.js    # 新建/测试/执行 SQL/保存
+    │   │       ├── DbClientPanel.js      # 表浏览（属性/数据/SQL 三 Tab）
+    │   │       └── DbGraphPanel.js       # 图视图（拖表→节点→SQL）
+    │   │
+    │   ├── Files.js               # （增强）
+    │   │   └── files/
+    │   │       └── DriverUploadModal.js
+    │   │
+    │   ├── CodeStats.js           # （大改 + 拆目录）
+    │   │   └── codestats/
+    │   │       ├── AnalyzeTab.js
+    │   │       ├── LocalTab.js
+    │   │       ├── DependencyTab.js
+    │   │       ├── ImportTab.js
+    │   │       ├── SpiderTab.js          # 可选 iframe
+    │   │       └── QuestionBankTab.js    # 可选 iframe
+    │   │
+    │   ├── Agent.js               # （大改 + 拆目录）
+    │   │   └── agent/
+    │   │       ├── AgentChat.js
+    │   │       ├── AgentDeploy.js
+    │   │       └── AgentOpenSource.js
+    │   │
+    │   ├── AutoTest.js            # （增强 + 拆目录）
+    │   │   └── autotest/
+    │   │       ├── ProjectTab.js
+    │   │       ├── CaseTab.js
+    │   │       ├── ExecuteTab.js
+    │   │       └── ReportTab.js
+    │   │
+    │   ├── ApiExplorer.js         # ★ 重写 + 拆目录
+    │   │   └── apiexplorer/
+    │   │       ├── ApiTree.js
+    │   │       ├── ApiDetail.js
+    │   │       ├── CustomList.js
+    │   │       ├── CustomDetail.js
+    │   │       ├── PublishForm.js
+    │   │       └── TestModal.js
+    │   │
+    │   ├── Converter.js           # ★ 重写 + 拆目录
+    │   │   └── converter/
+    │   │       ├── ConvertTab.js
+    │   │       ├── UnzipTab.js
+    │   │       └── CompressTab.js
+    │   │
+    │   ├── Builder.js             # ★ 重写 + 拆目录
+    │   │   └── builder/
+    │   │       ├── ElementDrawer.js
+    │   │       ├── CanvasArea.js
+    │   │       ├── PropertyPanel.js
+    │   │       ├── DataBindPanel.js
+    │   │       ├── Toolbar.js
+    │   │       └── elements/              # 元素类
+    │   │           ├── TextElement.js
+    │   │           ├── ButtonElement.js
+    │   │           └── ...（10 个）
+    │   │
+    │   ├── QuestionBank.js        # （增强）
+    │   ├── Expression.js          # （增强）
+    │   ├── ScriptEngine.js        # （增强）
+    │   ├── SystemCheck.js         # （微调）
+    │   ├── Spider.js              # （重写或 iframe）
+    │   ├── Diagram.js             # （iframe 保留）
+    │   ├── Three.js               # （iframe + 子 Tab 壳）
+    │   └── ProjectAssistant.js    # （保持）
+    │
+    └── assets/                    # 可选：图标、静态资源

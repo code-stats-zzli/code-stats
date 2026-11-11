@@ -5,6 +5,4 @@ export { Watcher } from './core/Watcher.js';
 export { Dep } from './core/Dep.js';
 export { StyleManager } from './core/StyleManager.js';
 export { nextTick } from './core/Scheduler.js';
-export { createVNode, createTextVNode, createEmptyVNode } from './core/VNode.js';
-export { patch, patchVnode, createElm } from './core/Patch.js';
-export { nextUid, isObject, parseEventName, evalExpr, escapeHtml } from './core/utils.js';
+export { nextUid, isObject, evalExpr, escapeHtml } from './core/utils.js';

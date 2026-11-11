@@ -1,11 +1,10 @@
-import { remove } from './utils.js';
 let _depId = 0;
 export class Dep {
     constructor() { this.id = _depId++; this.subs = []; }
     addSub(s) { this.subs.push(s); }
-    removeSub(s) { remove(this.subs, s); }
+    removeSub(s) { const i = this.subs.indexOf(s); if (i > -1) this.subs.splice(i, 1); }
     depend() { if (Dep.target) Dep.target.addDep(this); }
-    notify() { const subs = this.subs.slice(); for (let i = 0; i < subs.length; i++) subs[i].update(); }
+    notify() { const subs = this.subs.slice(); subs.forEach(s => s.update()); }
 }
 Dep.target = null;
 const _stack = [];

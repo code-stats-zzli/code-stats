@@ -1,3 +1,4 @@
+import { Component } from '../index.js';
 import * as base from './base.js';
 import * as layout from './layout.js';
 import * as form from './form.js';
@@ -6,17 +7,16 @@ import * as feedback from './feedback.js';
 import * as nav from './nav.js';
 import * as other from './other.js';
 
-export const AllComponents = {
-    ...base, ...layout, ...form, ...data, ...feedback, ...nav, ...other
-};
+export const AllComponents = { ...base, ...layout, ...form, ...data, ...feedback, ...nav, ...other };
 
-export function installAll(ComponentFactory, registerName) {
-    Object.keys(AllComponents).forEach(key => {
-        const name = key.replace(/^Ui/, 'ui-').replace(/([A-Z])/g, c => '-' + c.toLowerCase()).replace(/^-/, '');
+// 全局注册：Component.register('ui-button', UiButton) 等
+Object.keys(AllComponents).forEach(key => {
+    if (key.startsWith('Ui')) {
         const comp = AllComponents[key];
-        comp.name = name;
-        // 注册为全局组件（通过扩展 Component 的 _renderTemplate 可以支持）
-    });
-}
+        const tagName = key.replace(/^Ui/, 'ui-').replace(/([A-Z])/g, c => '-' + c.toLowerCase());
+        Component.register(tagName, function () { return new Component(comp); });
+    }
+});
 
 export { base, layout, form, data, feedback, nav, other };
+export { Message, Notification } from './feedback.js';

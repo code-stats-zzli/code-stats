@@ -1,90 +1,48 @@
-// webapps/face/components/Intro.js
 import { apiUrl } from '../api.js';
 
 export const Intro = {
     template: `
-        <div class="project-container">
-            <aside class="project-sidebar">
-                <div class="sidebar-header">
-                    <h3>📖 平台导航</h3>
+        <div style="display:flex; gap:20px;">
+            <aside class="card" style="width:280px; flex-shrink:0;">
+                <div style="font-weight:600; color:#0066ff; margin-bottom:12px;">📖 平台导航</div>
+                <div v-for="(item, i) in navItems" :key="i"
+                     :class="{active: currentId === item.id}"
+                     :style="{padding:'10px 14px', borderRadius:'10px', cursor:'pointer', marginBottom:'6px', background: currentId===item.id ? '#0066ff' : 'transparent', color: currentId===item.id ? '#fff' : '#1e293b'}"
+                     @click="select(item.id)">
+                    <div style="font-weight:600; font-size:13px;">{{item.title}}</div>
+                    <div style="font-size:11px; opacity:0.7; margin-top:2px;">{{item.summary}}</div>
                 </div>
-                <ul class="nav-list" id="introNavList"></ul>
             </aside>
-            <main class="project-content" id="introDetailContent">
-                <div class="content-loading">加载中...</div>
+            <main class="card" style="flex:1; min-height:400px;">
+                <div v-if="loading" style="text-align:center; padding:40px; color:#94a3b8;">加载中...</div>
+                <div v-else v-html="detailHTML"></div>
             </main>
         </div>
     `,
     data() {
-        return {
-            navItems: [],
-            currentModuleId: null
-        };
+        return { navItems: [], currentId: null, detailHTML: '<div style="padding:20px; color:#94a3b8;">选择左侧导航</div>', loading: false };
     },
     methods: {
         async loadNav() {
-            const navContainer = document.getElementById('introNavList');
-            const detailContainer = document.getElementById('introDetailContent');
             try {
-                const resp = await fetch(apiUrl('/api/project/nav'));
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                this.navItems = await resp.json();
-                this.renderNavList();
-                if (this.navItems.length > 0) {
-                    this.selectModule(this.navItems[0].id);
-                } else {
-                    if (detailContainer) detailContainer.innerHTML = '<div style="padding:20px;color:orange;">暂无导航数据</div>';
-                }
-            } catch (err) {
-                console.error('加载导航失败:', err);
-                if (navContainer) navContainer.innerHTML = '<li style="color:red;padding:12px;">⚠️ 后端未启动，无法加载导航</li>';
-                if (detailContainer) detailContainer.innerHTML = `
-                    <div style="padding:20px;background:#fff0f0;border-radius:16px;color:#c00;">
-                        <strong>⚠️ 后端服务未响应</strong><br>
-                        请确保 CodeStats 后端已启动（端口8080），并且 <code>/api/project/nav</code> 接口可访问。
-                    </div>
-                `;
+                const r = await fetch(apiUrl('/api/project/nav'));
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                this.navItems = await r.json();
+                if (this.navItems.length > 0) await this.select(this.navItems[0].id);
+            } catch (e) {
+                this.detailHTML = `<div style="color:#ef4444; padding:20px;">⚠️ 后端未启动：${e.message}</div>`;
             }
         },
-        renderNavList() {
-            const container = document.getElementById('introNavList');
-            if (!container) return;
-            container.innerHTML = this.navItems.map(item => `
-                <li data-id="${item.id}" class="nav-item ${this.currentModuleId === item.id ? 'active' : ''}">
-                    <div class="nav-title">${this.escapeHtml(item.title)}</div>
-                    <div class="nav-summary">${this.escapeHtml(item.summary)}</div>
-                </li>
-            `).join('');
-            container.querySelectorAll('.nav-item').forEach(li => {
-                li.addEventListener('click', () => {
-                    const id = li.dataset.id;
-                    this.selectModule(id);
-                });
-            });
-        },
-        async selectModule(moduleId) {
-            this.currentModuleId = moduleId;
-            document.querySelectorAll('#introNavList .nav-item').forEach(li => {
-                li.classList.toggle('active', li.dataset.id === moduleId);
-            });
-            const detailContainer = document.getElementById('introDetailContent');
-            detailContainer.innerHTML = '<div class="content-loading">加载中...</div>';
+        async select(id) {
+            this.currentId = id;
+            this.loading = true;
             try {
-                const resp = await fetch(apiUrl(`/api/project/detail?moduleId=${encodeURIComponent(moduleId)}`));
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                const html = await resp.text();
-                detailContainer.innerHTML = html;
-            } catch (err) {
-                console.error('加载详情失败:', err);
-                detailContainer.innerHTML = '<div style="padding:20px;color:red;">加载详情失败，请检查后端接口</div>';
-            }
-        },
-        escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+                const r = await fetch(apiUrl(`/api/project/detail?moduleId=${encodeURIComponent(id)}`));
+                this.detailHTML = await r.text();
+            } catch (e) {
+                this.detailHTML = `<div style="color:#ef4444; padding:20px;">加载失败：${e.message}</div>`;
+            } finally { this.loading = false; }
         }
     },
-    mounted() {
-        this.loadNav();
-    }
+    mounted() { this.loadNav(); }
 };

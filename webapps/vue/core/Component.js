@@ -1,37 +1,41 @@
-import { observe } from './Observer.js';
-import { defineReactive } from './Observer.js';
+import { observe, defineReactive, set, del } from './Observer.js';
 import { Compiler } from './Compiler.js';
 import { StyleManager } from './StyleManager.js';
 import { Watcher } from './Watcher.js';
 import { nextTick } from './Scheduler.js';
-import { set, del } from './Observer.js';
-import { nextUid, isFunction, isObject, noop, def } from './utils.js';
+import { nextUid, isFunction, isObject, noop } from './utils.js';
 
 export class Component {
     constructor(options) {
-        this.$options = options;
-        this.$methods = options.methods || {};
-        this.$template = options.template || '';
-        this.$style = options.style;
+        this.$options = options || {};
+        this.$methods = this.$options.methods || {};
+        this.$template = this.$options.template || '<div></div>';
+        this.$style = this.$options.style;
         this.$id = nextUid();
-        this.$props = options.props || {};
+        this.$props = this.$options.props || {};
         this.$emit = this.$emit.bind(this);
         this.$nextTick = nextTick.bind(this);
         this.$set = set;
         this.$delete = del;
         this.$refs = {};
         this._events = {};
+        this._watchers = [];
+        this._computedWatchers = {};
         this._isDestroyed = false;
+        this._resolveComponent = (tag) => {
+            const name = tag.toLowerCase();
+            if (this.$options.components && this.$options.components[name]) return this.$options.components[name];
+            return Component.globalComponents[name] || null;
+        };
 
-        const rawData = options.data ? options.data.call(this) : {};
+        const rawData = this.$options.data ? this.$options.data.call(this) : {};
         this.$data = observe(rawData);
         this._proxyData();
         this._bindMethods();
         this._initComputed();
         this._initWatch();
-
         if (this.$style) StyleManager.inject(this.$id, this.$style);
-        if (options.created) options.created.call(this);
+        if (this.$options.created) this.$options.created.call(this);
     }
 
     _proxyData() {
@@ -45,19 +49,14 @@ export class Component {
             }
         });
     }
-
-    _bindMethods() {
-        Object.keys(this.$methods).forEach(k => { this[k] = this.$methods[k].bind(this); });
-    }
-
+    _bindMethods() { Object.keys(this.$methods).forEach(k => { this[k] = this.$methods[k].bind(this); }); }
     _initComputed() {
         const computed = this.$options.computed;
         if (!computed) return;
-        this._computedWatchers = {};
         Object.keys(computed).forEach(key => {
-            const userDef = computed[key];
-            const getter = isFunction(userDef) ? userDef : userDef.get;
-            const setter = isFunction(userDef) ? noop : userDef.set;
+            const ud = computed[key];
+            const getter = isFunction(ud) ? ud : ud.get;
+            const setter = isFunction(ud) ? noop : ud.set;
             this._computedWatchers[key] = new Watcher(this, getter || noop, noop, { lazy: true });
             Object.defineProperty(this, key, {
                 enumerable: true, configurable: true,
@@ -71,25 +70,24 @@ export class Component {
             });
         });
     }
-
     _initWatch() {
         const watch = this.$options.watch;
         if (!watch) return;
-        Object.keys(watch).forEach(expOrFn => {
-            let handler = watch[expOrFn];
-            let opts = {};
-            if (typeof handler === 'string') handler = this[handler];
-            else if (isObject(handler)) { opts = handler; handler = handler.handler; if (typeof handler === 'string') handler = this[handler]; }
-            const cb = handler.bind(this);
-            if (opts.immediate) cb(this[expOrFn]);
-            new Watcher(this, expOrFn, cb, { deep: !!opts.deep, user: true });
+        Object.keys(watch).forEach(exp => {
+            let h = watch[exp]; let opts = {};
+            if (typeof h === 'string') h = this[h];
+            else if (isObject(h)) { opts = h; h = h.handler; if (typeof h === 'string') h = this[h]; }
+            if (typeof h !== 'function') return;
+            const cb = h.bind(this);
+            if (opts.immediate) cb(this[exp]);
+            new Watcher(this, exp, cb, { deep: !!opts.deep, user: true });
         });
     }
 
     mount(selector) {
         const container = typeof selector === 'string' ? document.querySelector(selector) : selector;
-        if (!container) throw new Error('挂载容器不存在: ' + selector);
-        this.$el = this._renderTemplate();
+        if (!container) throw new Error('Mount container not found: ' + selector);
+        this.$el = this.render();
         container.appendChild(this.$el);
         if (this.$options.beforeMount) this.$options.beforeMount.call(this);
         new Compiler(this, this.$el);
@@ -97,7 +95,7 @@ export class Component {
         return this;
     }
 
-    _renderTemplate() {
+    render() {
         const wrap = document.createElement('div');
         wrap.innerHTML = this.$template.trim();
         const el = wrap.firstElementChild;
@@ -108,28 +106,20 @@ export class Component {
     $emit(event, ...args) {
         const handlers = this._events[event];
         if (handlers) handlers.forEach(h => { try { h.apply(this, args); } catch (e) { console.error(e); } });
-        // 冒泡到父组件
         const parent = this.$parent;
         if (parent && parent.$emit) {
             const onName = 'on' + event.charAt(0).toUpperCase() + event.slice(1);
-            if (parent[onName] || (parent.$methods && parent.$methods[onName])) {
-                (parent[onName] || parent.$methods[onName]).apply(parent, args);
-            }
+            const fn = parent[onName] || (parent.$methods && parent.$methods[onName]);
+            if (typeof fn === 'function') fn.apply(parent, args);
             parent.$emit(event, ...args);
         }
     }
-
-    $on(event, handler) {
-        (this._events[event] = this._events[event] || []).push(handler);
+    $on(e, h) { (this._events[e] = this._events[e] || []).push(h); }
+    $off(e, h) {
+        if (!h) delete this._events[e];
+        else { const i = (this._events[e] || []).indexOf(h); if (i >= 0) this._events[e].splice(i, 1); }
     }
-
-    $off(event, handler) {
-        if (!handler) delete this._events[event];
-        else { const i = (this._events[event] || []).indexOf(handler); if (i >= 0) this._events[event].splice(i, 1); }
-    }
-
     $forceUpdate() { (this._watchers || []).forEach(w => w.update()); }
-
     $destroy() {
         if (this._isDestroyed) return;
         if (this.$options.beforeDestroy) this.$options.beforeDestroy.call(this);
@@ -139,3 +129,10 @@ export class Component {
         if (this.$options.destroyed) this.$options.destroyed.call(this);
     }
 }
+
+Component.globalComponents = {};
+Component.register = function (name, def) {
+    Component.globalComponents[name.toLowerCase()] = def;
+    def.name = name;
+    return def;
+};

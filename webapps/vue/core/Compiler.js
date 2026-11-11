@@ -17,7 +17,7 @@ export class Compiler {
     }
 
     compileElement(node) {
-        // ---- 1) <slot> 标签：用父组件提供的 scopedSlots 渲染 ----
+        // ---- 1) <slot> 标签 ----
         if (node.tagName && node.tagName.toLowerCase() === 'slot') {
             this.renderSlot(node);
             return;
@@ -36,6 +36,7 @@ export class Compiler {
 
         if (node.hasAttribute('v-cloak')) node.removeAttribute('v-cloak');
 
+        // ★ 静态 ref
         const ref = node.getAttribute('ref');
         if (ref) { this.vm.$refs[ref] = node; node.removeAttribute('ref'); }
 
@@ -63,7 +64,7 @@ export class Compiler {
     }
 
     /* ============================================================
-     * 作用域插槽渲染：<slot name="x" :item="it"></slot>
+     * 作用域插槽渲染
      * ============================================================ */
     renderSlot(slotNode) {
         const name = slotNode.getAttribute('name') || 'default';
@@ -100,7 +101,7 @@ export class Compiler {
             return;
         }
 
-        // fallback：slot 内的原生内容（编译回当前作用域）
+        // fallback：slot 原生内容，回到当前作用域编译
         const frag = document.createDocumentFragment();
         toArray(slotNode.childNodes).forEach(c => frag.appendChild(c));
         parent.replaceChild(frag, slotNode);
@@ -200,6 +201,18 @@ export class Compiler {
             };
             u(); new Watcher(this.vm, expr, u); return;
         }
+        // ★ 动态 ref：同时写 $refs，供 ensureMounted 取容器
+        if (prop === 'ref') {
+            const u = () => {
+                const v = evalExpr(expr, this.vm);
+                if (v != null && v !== '') {
+                    this.vm.$refs[v] = node;
+                    node.setAttribute('ref', v);
+                }
+            };
+            u();
+            return;
+        }
         const u = () => {
             const v = evalExpr(expr, this.vm);
             if (prop === 'value' && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)) {
@@ -229,7 +242,9 @@ export class Compiler {
             }
         };
         update(); new Watcher(this.vm, expr, update);
-        const evt = node.tagName === 'SELECT' ? 'change' : (node.type === 'checkbox' || node.type === 'radio' ? 'change' : 'input');
+        const evt = node.tagName === 'SELECT'
+            ? 'change'
+            : (node.type === 'checkbox' || node.type === 'radio' ? 'change' : 'input');
         node.addEventListener(evt, e => {
             let v;
             if (node.type === 'checkbox') {
@@ -266,9 +281,15 @@ export class Compiler {
         cur.removeAttribute('v-if');
         let sib = cur.nextElementSibling;
         while (sib) {
-            if (sib.hasAttribute('v-else-if')) { branches.push({ node: sib, cond: sib.getAttribute('v-else-if') }); sib.removeAttribute('v-else-if'); sib = sib.nextElementSibling; }
-            else if (sib.hasAttribute('v-else')) { branches.push({ node: sib, cond: null }); sib.removeAttribute('v-else'); break; }
-            else break;
+            if (sib.hasAttribute('v-else-if')) {
+                branches.push({ node: sib, cond: sib.getAttribute('v-else-if') });
+                sib.removeAttribute('v-else-if');
+                sib = sib.nextElementSibling;
+            } else if (sib.hasAttribute('v-else')) {
+                branches.push({ node: sib, cond: null });
+                sib.removeAttribute('v-else');
+                break;
+            } else break;
         }
         const ph = document.createComment('v-if');
         branches.forEach(b => { if (b.node.parentNode === parent) parent.removeChild(b.node); });
@@ -281,7 +302,11 @@ export class Compiler {
                 if (b.cond === null) { chosen = b; break; }
                 if (evalExpr(b.cond, this.vm)) { chosen = b; break; }
             }
-            if (!chosen) { if (activeNode && activeNode.parentNode) activeNode.parentNode.removeChild(activeNode); activeNode = null; return; }
+            if (!chosen) {
+                if (activeNode && activeNode.parentNode) activeNode.parentNode.removeChild(activeNode);
+                activeNode = null;
+                return;
+            }
             if (activeNode !== chosen.node) {
                 if (activeNode && activeNode.parentNode) activeNode.parentNode.removeChild(activeNode);
                 parent.insertBefore(chosen.node, ph.nextSibling);
@@ -367,7 +392,11 @@ export class Compiler {
     compileWithScope(el, scope) { new Compiler(scope, el); }
 
     /* ============================================================
-     * 挂载子组件（v-model / $emit / 作用域插槽 / prop 增量更新）
+     * 挂载子组件
+     * ★ 修复：
+     *   - Ctor 若为 plain object，使用 this.vm.constructor 兜底包装
+     *     （避免顶部 import Component 造成模块循环依赖）
+     *   - 实例化后做一次安全性校验
      * ============================================================ */
     mountChildComponent(node, def) {
         const parentVm = this.vm;
@@ -415,7 +444,8 @@ export class Compiler {
             } else if (n.startsWith(':') || n.startsWith('v-bind:')) {
                 const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
                 dynamicProps.push({ key, expr: v });
-            } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-') && n !== 'key' && n !== 'slot') {
+            } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-')
+                && n !== 'key' && n !== 'slot') {
                 let val = v;
                 if (v === '') val = true;
                 else if (v === 'true') val = true;
@@ -474,19 +504,39 @@ export class Compiler {
             return renders;
         };
 
-        // 实例化子组件
-        const Ctor = typeof def === 'function' ? def : function () { return def; };
+        // ★ Ctor 归一化：plain object → 用 parentVm.constructor 包一层
+        let Ctor = def;
+        if (typeof Ctor !== 'function') {
+            const ComponentCtor = (parentVm && parentVm.constructor) || null;
+            const obj = Ctor;
+            Ctor = ComponentCtor
+                ? function () { return new ComponentCtor(obj); }
+                : function () { return obj; };
+        }
+
         let instance;
-        try { instance = new Ctor(); }
-        catch (e) {
+        try {
+            instance = new Ctor();
+        } catch (e) {
             console.error('[Compiler] 子组件实例化失败:', e);
             return;
         }
-        // 兼容直接传对象定义
-        if (instance && !instance.$template && (instance.template || instance.data)) {
-            if (typeof window !== 'undefined' && window.__SimpleVueComponentCtor__) {
-                instance = new window.__SimpleVueComponentCtor__(instance);
+
+        // 兜底：不是 Component 实例 → 用构造器再包一层
+        if (instance && typeof instance.$template === 'undefined') {
+            const ComponentCtor = (parentVm && parentVm.constructor) || null;
+            if (ComponentCtor && (instance.template || instance.data)) {
+                try {
+                    instance = new ComponentCtor(instance);
+                } catch (e) {
+                    console.error('[Compiler] 子组件二次包装失败:', e);
+                    return;
+                }
             }
+        }
+        if (!instance || typeof instance.$template === 'undefined') {
+            console.warn('[Compiler] 子组件实例无效:', def);
+            return;
         }
 
         instance.$parent = parentVm;
@@ -496,7 +546,7 @@ export class Compiler {
         // 静态 props
         Object.keys(staticProps).forEach(k => { instance.$data[k] = staticProps[k]; });
 
-        // 动态 props + Watcher（增量更新，不重建）
+        // 动态 props + 增量更新
         dynamicProps.forEach(({ key, expr }) => {
             const initVal = evalExpr(expr, parentVm);
             instance.$data[key] = initVal;
@@ -505,7 +555,7 @@ export class Compiler {
             });
         });
 
-        // 绑定事件（子组件 $emit 时回调父组件）
+        // 事件转发（子组件 $emit 时回调父组件）
         Object.keys(listeners).forEach(evt => {
             listeners[evt].forEach(spec => {
                 const handler = (...args) => {
@@ -541,7 +591,7 @@ export class Compiler {
             instance.$slots[name] = () => renders[name]({});
         });
 
-        // 模板渲染
+        // 渲染模板并替换占位节点
         const wrap = document.createElement('div');
         wrap.innerHTML = instance.$template.trim();
         const el = wrap.firstElementChild;

@@ -1,11 +1,16 @@
 /**
- * 主应用装配：注册所有 tab + 使用 SimpleVue 组件
+ * 主应用装配
+ *
+ * 修复要点：
+ *   1. import 改为相对路径 ../vue/...（原硬编码 /codestats/ 在 /omni/ 下 404，导致 main.js 整体不执行）
+ *   2. tab 容器加 :ref 和 :data-tab-pane，ensureMounted 用双兜底策略取容器
+ *      （原 :ref 走 bindProp 只 setAttribute，不写 $refs，容器永远取不到）
+ *   3. 保留 hash 路由、项目助手全局挂载
  */
-import { Component } from '/codestats/vue/index.js';
-import '/codestats/vue/ui/index.js';
-import { Message } from '/codestats/vue/ui/feedback.js';
+import { Component } from '../vue/index.js';
+import '../vue/ui/index.js';
+import { Message } from '../vue/ui/feedback.js';
 
-// 组件
 import { Intro }            from './components/Intro.js';
 import { Sys }              from './components/Sys.js';
 import { Database }         from './components/Database.js';
@@ -55,7 +60,7 @@ const App = new Component({
                 <div class="cs-topbar-brand">
                     <span>🔷</span><span>CodeStats · SimpleVue</span>
                 </div>
-                <nav class="cs-topbar-tabs" ref="tabsRef">
+                <nav class="cs-topbar-tabs">
                     <button v-for="t in tabs" :key="t.name"
                             class="cs-topbar-tab"
                             :class="{ active: activeTab === t.name }"
@@ -68,7 +73,8 @@ const App = new Component({
                 <div v-for="t in tabs" :key="t.name"
                      class="cs-panel-pane"
                      :class="{ active: activeTab === t.name }"
-                     :ref="'pane_' + t.name"></div>
+                     :ref="'pane_' + t.name"
+                     :data-tab-pane="t.name"></div>
             </main>
         </div>
     `,
@@ -85,32 +91,42 @@ const App = new Component({
             if (this.mountedTabs[name]) return;
             const tab = TABS.find(t => t.name === name);
             if (!tab) return;
-            const el = this.$refs['pane_' + name];
-            const container = Array.isArray(el) ? el[0] : el;
-            if (!container) return;
+
+            // 双兜底：先 $refs，再 data-tab-pane DOM 查询
+            let container = this.$refs && this.$refs['pane_' + name];
+            if (Array.isArray(container)) container = container[0];
+            if (!container && this.$el) {
+                container = this.$el.querySelector('[data-tab-pane="' + name + '"]');
+            }
+            if (!container) {
+                console.warn('[App] 未找到 tab 容器:', name);
+                return;
+            }
             try {
                 const inst = new Component(tab.comp);
                 inst.mount(container);
                 this.mountedTabs[name] = inst;
             } catch (e) {
                 console.error('[App] 组件挂载失败', name, e);
-                Message.error('模块加载失败：' + name);
+                Message.error('模块加载失败：' + name + '（' + e.message + '）');
             }
         }
     },
     mounted() {
-        this.ensureMounted('intro');
-        // 项目助手（全局浮动）
+        // 全局项目助手
         try {
             const pa = new Component(ProjectAssistant);
             pa.mount(document.body);
-        } catch (e) { console.warn('[App] 项目助手加载失败', e); }
+        } catch (e) {
+            console.warn('[App] 项目助手加载失败', e);
+        }
         // hash 路由
         const hash = window.location.hash.replace('#', '');
         if (hash && TABS.some(t => t.name === hash)) {
             this.activeTab = hash;
-            this.$nextTick(() => this.ensureMounted(hash));
         }
+        this.$nextTick(() => this.ensureMounted(this.activeTab));
+
         window.addEventListener('hashchange', () => {
             const h = window.location.hash.replace('#', '');
             if (h && TABS.some(t => t.name === h)) {

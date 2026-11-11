@@ -1,6 +1,5 @@
 import { Watcher } from './Watcher.js';
 import { evalExpr, splitArgs, toArray } from './utils.js';
-import { Compiler as CompilerSelf } from './Compiler.js';
 
 const INTERP = /\{\{(.+?)\}\}/g;
 
@@ -18,11 +17,19 @@ export class Compiler {
     }
 
     compileElement(node) {
-        // 自定义组件
+        // ---- 1) <slot> 标签：用父组件提供的 scopedSlots 渲染 ----
+        if (node.tagName && node.tagName.toLowerCase() === 'slot') {
+            this.renderSlot(node);
+            return;
+        }
+
+        // ---- 2) 自定义组件 ----
         if (this.vm._resolveComponent) {
             const def = this.vm._resolveComponent(node.tagName.toLowerCase());
             if (def) { this.mountChildComponent(node, def); return; }
         }
+
+        // ---- 3) 结构性指令 ----
         if (node.hasAttribute('v-for')) { this.bindFor(node); return; }
         if (node.hasAttribute('v-if')) { this.bindIf(node); return; }
         if (node.hasAttribute('v-else-if') || node.hasAttribute('v-else')) return;
@@ -53,6 +60,54 @@ export class Compiler {
 
         if (!once) toArray(node.attributes).forEach(a => this.bindAttribute(node, a));
         if (!once) toArray(node.childNodes).forEach(c => this.compile(c));
+    }
+
+    /* ============================================================
+     * 作用域插槽渲染：<slot name="x" :item="it"></slot>
+     * ============================================================ */
+    renderSlot(slotNode) {
+        const name = slotNode.getAttribute('name') || 'default';
+        const scopedSlots = this.vm.$scopedSlots || {};
+        const plainSlots = this.vm.$slots || {};
+
+        const slotProps = {};
+        toArray(slotNode.attributes).forEach(attr => {
+            const n = attr.name;
+            if (n.startsWith(':') || n.startsWith('v-bind:')) {
+                const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
+                slotProps[key] = evalExpr(attr.value, this.vm);
+            } else if (!n.startsWith('v-') && n !== 'name') {
+                slotProps[n] = attr.value === '' ? true : attr.value;
+            }
+        });
+
+        const grab = () => {
+            let r = null;
+            if (typeof scopedSlots[name] === 'function') r = scopedSlots[name](slotProps);
+            else if (typeof plainSlots[name] === 'function') r = plainSlots[name]();
+            if (!r) return null;
+            if (r instanceof DocumentFragment) return Array.from(r.childNodes);
+            if (r instanceof Node) return [r];
+            if (Array.isArray(r)) return r;
+            return null;
+        };
+
+        const parent = slotNode.parentNode;
+        const nodes = grab();
+        if (nodes && nodes.length > 0) {
+            nodes.forEach(n => parent.insertBefore(n, slotNode));
+            parent.removeChild(slotNode);
+            return;
+        }
+
+        // fallback：slot 内的原生内容（编译回当前作用域）
+        const frag = document.createDocumentFragment();
+        toArray(slotNode.childNodes).forEach(c => frag.appendChild(c));
+        parent.replaceChild(frag, slotNode);
+        toArray(frag.childNodes).forEach(c => {
+            if (c.nodeType === 1) toArray(c.attributes).forEach(a => this.bindAttribute(c, a));
+            this.compile(c);
+        });
     }
 
     bindAttribute(node, attr) {
@@ -258,7 +313,8 @@ export class Compiler {
             const newSet = new Set();
             const newEls = [];
             items.forEach((item, idx) => {
-                const key = parsed.alias + '::' + idx + '::' + (item && item.id != null ? item.id : idx);
+                const keyVal = item && item.id != null ? item.id : idx;
+                const key = parsed.alias + '::' + idx + '::' + keyVal;
                 newSet.add(key);
                 let entry = cache.get(key);
                 let el;
@@ -310,88 +366,193 @@ export class Compiler {
 
     compileWithScope(el, scope) { new Compiler(scope, el); }
 
+    /* ============================================================
+     * 挂载子组件（v-model / $emit / 作用域插槽 / prop 增量更新）
+     * ============================================================ */
     mountChildComponent(node, def) {
-        const props = {}; const listeners = {};
+        const parentVm = this.vm;
+
+        const staticProps = {};
+        const dynamicProps = [];
+        const listeners = {};
+        const scopedSlotsDefs = {};
+        const plainSlotNodes = [];
+
+        // 收集 slot
+        toArray(node.childNodes).forEach(child => {
+            if (child.nodeType === 1 && child.tagName && child.tagName.toLowerCase() === 'template') {
+                let slotName = null;
+                toArray(child.attributes).forEach(attr => {
+                    const an = attr.name;
+                    if (an === 'slot-scope') slotName = 'default';
+                    else if (an.startsWith('#') && an.length > 1) slotName = an.slice(1);
+                    else if (an.startsWith('v-slot')) {
+                        const m = an.match(/^v-slot(?::(\w+))?$/);
+                        slotName = (m && m[1]) || 'default';
+                    }
+                });
+                if (slotName) { scopedSlotsDefs[slotName] = child; return; }
+                toArray(child.childNodes).forEach(c => plainSlotNodes.push(c));
+            } else if (child.nodeType === 1) {
+                plainSlotNodes.push(child);
+            } else if (child.nodeType === 3 && child.textContent.trim()) {
+                plainSlotNodes.push(child);
+            }
+        });
+
+        // 解析属性
         toArray(node.attributes).forEach(attr => {
             const n = attr.name;
-            if (n.startsWith(':') || n.startsWith('v-bind:')) {
-                const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
-                props[key] = evalExpr(attr.value, this.vm);
+            const v = attr.value;
+            if (n === 'v-model' || n.startsWith('v-model:')) {
+                const modelKey = n === 'v-model' ? 'modelValue' : n.slice(8);
+                dynamicProps.push({ key: modelKey, expr: v });
+                const evt = 'update:' + modelKey;
+                (listeners[evt] = listeners[evt] || []).push({ type: 'model', expr: v });
             } else if (n.startsWith('@') || n.startsWith('v-on:')) {
                 const evt = n.startsWith('@') ? n.slice(1) : n.slice(5);
-                listeners[evt] = attr.value;
-            } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-')) {
-                const v = attr.value;
-                props[n] = v === '' ? true : v === 'true' ? true : v === 'false' ? false : v;
+                (listeners[evt] = listeners[evt] || []).push({ type: 'method', expr: v });
+            } else if (n.startsWith(':') || n.startsWith('v-bind:')) {
+                const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
+                dynamicProps.push({ key, expr: v });
+            } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-') && n !== 'key' && n !== 'slot') {
+                let val = v;
+                if (v === '') val = true;
+                else if (v === 'true') val = true;
+                else if (v === 'false') val = false;
+                staticProps[n] = val;
             }
         });
-        const slotNodes = toArray(node.childNodes);
 
-        const build = () => {
-            const Ctor = typeof def === 'function' ? def : function () { return def; };
-            const instance = new Ctor();
-            instance.$parent = this.vm;
-            Object.keys(props).forEach(k => { instance.$data[k] = props[k]; });
-            const wrap = document.createElement('div');
-            wrap.innerHTML = instance.$template.trim();
-            const el = wrap.firstElementChild;
-            if (!el) return null;
-            el.setAttribute('data-v', instance.$id);
-            // slot 注入：父作用域内容
-            const slots = el.querySelectorAll('slot');
-            if (slots.length > 0) {
-                slots.forEach((slot, i) => {
+        // 生成 slot 渲染函数（父作用域）
+        const buildSlotRenders = () => {
+            const renders = {};
+            if (plainSlotNodes.length > 0) {
+                renders.default = () => {
                     const frag = document.createDocumentFragment();
-                    if (i === 0) {
-                        slotNodes.forEach(n => frag.appendChild(n.cloneNode(true)));
-                    }
-                    slot.parentNode.replaceChild(frag, slot);
-                });
-            }
-            instance.$el = el;
-            if (instance.$options.beforeMount) instance.$options.beforeMount.call(instance);
-            new Compiler(instance, el);
-            Object.keys(listeners).forEach(evt => {
-                const expr = listeners[evt];
-                const m = expr.match(/^([A-Za-z_$][\w$]*)(?:\((.*)\))?$/);
-                if (!m) return;
-                const fnName = m[1];
-                const rawArgs = m[2] ? m[2].trim() : '';
-                el.addEventListener(evt, (e) => {
-                    const fn = this.vm[fnName];
-                    if (typeof fn !== 'function') return;
-                    if (!rawArgs) { fn.call(this.vm, e); return; }
-                    const args = splitArgs(rawArgs).map(a => {
-                        if (a === '$event') return e;
-                        if (/^['"].*['"]$/.test(a)) return a.slice(1, -1);
-                        return evalExpr(a, this.vm);
+                    plainSlotNodes.forEach(n => {
+                        const cloned = n.cloneNode(true);
+                        frag.appendChild(cloned);
+                        if (cloned.nodeType === 1) {
+                            toArray(cloned.attributes).forEach(a => this.bindAttribute(cloned, a));
+                            toArray(cloned.childNodes).forEach(c => this.compile(c));
+                        } else if (cloned.nodeType === 3) {
+                            this.compileText(cloned);
+                        }
                     });
-                    fn.apply(this.vm, args);
-                });
+                    return frag;
+                };
+            }
+            Object.keys(scopedSlotsDefs).forEach(name => {
+                const tmpl = scopedSlotsDefs[name];
+                renders[name] = (slotProps) => {
+                    const scopedVm = Object.create(parentVm);
+                    const scopeData = Object.assign({}, slotProps || {});
+                    scopedVm.$data = scopeData;
+                    scopedVm.$slotProps = slotProps || {};
+                    Object.keys(scopeData).forEach(k => {
+                        Object.defineProperty(scopedVm, k, {
+                            get() { return scopedVm.$data[k]; },
+                            set(v) { scopedVm.$data[k] = v; },
+                            enumerable: true, configurable: true
+                        });
+                    });
+                    const frag = document.createDocumentFragment();
+                    toArray(tmpl.childNodes).forEach(c => {
+                        const cloned = c.cloneNode(true);
+                        frag.appendChild(cloned);
+                        if (cloned.nodeType === 1) {
+                            toArray(cloned.attributes).forEach(a => this.bindAttribute(cloned, a));
+                            toArray(cloned.childNodes).forEach(c2 => this.compile(c2));
+                        } else if (cloned.nodeType === 3) {
+                            this.compileText(cloned);
+                        }
+                    });
+                    return frag;
+                };
             });
-            if (instance.$options.mounted) instance.$options.mounted.call(instance);
-            instance._slotNodes = slotNodes;
-            instance._parentProps = props;
-            return el;
+            return renders;
         };
 
-        let currentEl = build();
-        if (!currentEl) return;
-        node.parentNode.replaceChild(currentEl, node);
-
-        // props 变化 → 重渲染
-        const propWatchers = [];
-        toArray(node.attributes || []).forEach(attr => {
-            const n = attr.name;
-            if (n.startsWith(':') || n.startsWith('v-bind:')) {
-                const expr = attr.value;
-                const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
-                new Watcher(this.vm, expr, (nv) => {
-                    const newEl = build();
-                    if (newEl && currentEl.parentNode) currentEl.parentNode.replaceChild(newEl, currentEl);
-                    currentEl = newEl;
-                });
+        // 实例化子组件
+        const Ctor = typeof def === 'function' ? def : function () { return def; };
+        let instance;
+        try { instance = new Ctor(); }
+        catch (e) {
+            console.error('[Compiler] 子组件实例化失败:', e);
+            return;
+        }
+        // 兼容直接传对象定义
+        if (instance && !instance.$template && (instance.template || instance.data)) {
+            if (typeof window !== 'undefined' && window.__SimpleVueComponentCtor__) {
+                instance = new window.__SimpleVueComponentCtor__(instance);
             }
+        }
+
+        instance.$parent = parentVm;
+        instance.$slots = instance.$slots || {};
+        instance.$scopedSlots = instance.$scopedSlots || {};
+
+        // 静态 props
+        Object.keys(staticProps).forEach(k => { instance.$data[k] = staticProps[k]; });
+
+        // 动态 props + Watcher（增量更新，不重建）
+        dynamicProps.forEach(({ key, expr }) => {
+            const initVal = evalExpr(expr, parentVm);
+            instance.$data[key] = initVal;
+            new Watcher(parentVm, expr, (nv) => {
+                instance.$data[key] = nv;
+            });
         });
+
+        // 绑定事件（子组件 $emit 时回调父组件）
+        Object.keys(listeners).forEach(evt => {
+            listeners[evt].forEach(spec => {
+                const handler = (...args) => {
+                    if (spec.type === 'model') {
+                        this.setModel(spec.expr, args[0]);
+                    } else {
+                        const m = spec.expr.match(/^([A-Za-z_$][\w$]*)(?:\((.*)\))?$/);
+                        if (!m) return;
+                        const fnName = m[1];
+                        const rawArgs = m[2] ? m[2].trim() : '';
+                        const fn = parentVm[fnName] || (parentVm.$methods && parentVm.$methods[fnName]);
+                        if (typeof fn !== 'function') return;
+                        if (!rawArgs) fn.apply(parentVm, args);
+                        else {
+                            const argList = splitArgs(rawArgs).map(a => {
+                                if (a === '$event') return args[0];
+                                if (/^['"].*['"]$/.test(a)) return a.slice(1, -1);
+                                if (/^-?\d+(\.\d+)?$/.test(a)) return Number(a);
+                                return evalExpr(a, parentVm);
+                            });
+                            fn.apply(parentVm, argList);
+                        }
+                    }
+                };
+                if (typeof instance.$on === 'function') instance.$on(evt, handler);
+            });
+        });
+
+        // 插槽
+        const renders = buildSlotRenders();
+        Object.keys(renders).forEach(name => {
+            instance.$scopedSlots[name] = renders[name];
+            instance.$slots[name] = () => renders[name]({});
+        });
+
+        // 模板渲染
+        const wrap = document.createElement('div');
+        wrap.innerHTML = instance.$template.trim();
+        const el = wrap.firstElementChild;
+        if (!el) return;
+        el.setAttribute('data-v', instance.$id);
+        instance.$el = el;
+
+        if (instance.$options.beforeMount) instance.$options.beforeMount.call(instance);
+        new Compiler(instance, el);
+        if (instance.$options.mounted) instance.$options.mounted.call(instance);
+
+        node.parentNode.replaceChild(el, node);
     }
 }

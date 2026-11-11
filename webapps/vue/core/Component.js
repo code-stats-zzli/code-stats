@@ -18,6 +18,9 @@ export class Component {
         this.$set = set;
         this.$delete = del;
         this.$refs = {};
+        this.$slots = {};             // 默认/具名插槽渲染函数
+        this.$scopedSlots = {};       // 作用域插槽渲染函数
+        this.$slotProps = {};         // 当前插槽收到的 props
         this._events = {};
         this._watchers = [];
         this._computedWatchers = {};

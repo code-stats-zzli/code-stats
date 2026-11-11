@@ -1,6 +1,4 @@
-/**
- * HTTP 请求封装：自动附加 context path、错误处理、JSON 便捷方法
- */
+import { downloadBlob } from '../shared/download.js';
 
 export function getContextPath() {
     const parts = window.location.pathname.split('/');
@@ -62,17 +60,9 @@ export async function downloadFile(path, filename) {
     const resp = await fetch(apiUrl(path));
     if (!resp.ok) throw new HttpError('下载失败', resp.status);
     const blob = await resp.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename || 'download';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return downloadBlob(blob, filename || 'download');
 }
 
-/* ============ 轮询辅助 ============ */
 export class Poller {
     constructor(fn, interval = 2000) {
         this.fn = fn;

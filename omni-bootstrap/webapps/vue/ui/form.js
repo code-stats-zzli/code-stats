@@ -1,3 +1,5 @@
+import { validateFiles } from '../shared/file.js';
+
 export const UiInput = {
     name: 'ui-input',
     props: { modelValue: [String, Number], placeholder: String, type: { type: String, default: 'text' }, disabled: Boolean, clearable: Boolean, size: { type: String, default: 'default' } },
@@ -135,10 +137,15 @@ export const UiUpload = {
     data() { return { files: [] }; },
     methods: {
         onPick(e) {
-            const fs = Array.from(e.target.files || []);
-            fs.forEach(f => {
-                if (this.maxSize && f.size > this.maxSize) { this.$emit('error', { file: f, message: '文件过大' }); return; }
-                this.files.push(f); this.$emit('change', f);
+            const { valid, errors } = validateFiles(e.target.files, {
+                accept: this.accept,
+                maxSize: this.maxSize,
+                multiple: this.multiple
+            });
+            errors.forEach(err => this.$emit('error', err));
+            valid.forEach(f => {
+                this.files.push(f);
+                this.$emit('change', f);
                 if (this.action) this._upload(f);
             });
             e.target.value = '';

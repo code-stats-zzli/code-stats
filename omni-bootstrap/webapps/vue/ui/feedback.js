@@ -1,3 +1,5 @@
+import { Message, Notification } from '../shared/message.js';
+
 export const UiModal = {
     name: 'ui-modal',
     props: { modelValue: Boolean, title: String, width: { type: String, default: '500px' }, closeOnClickModal: { type: Boolean, default: true } },
@@ -104,30 +106,5 @@ export const UiResult = {
 .sv-result-sub{color:#64748b;font-size:13px;margin-top:6px}.sv-result-extra{margin-top:20px}`
 };
 
-export const Message = {
-    show(text, type = 'info', duration = 3000) {
-        let c = document.getElementById('__sv_msg__');
-        if (!c) { c = document.createElement('div'); c.id = '__sv_msg__'; c.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none'; document.body.appendChild(c); }
-        const el = document.createElement('div');
-        el.textContent = text;
-        el.style.cssText = `padding:10px 18px;border-radius:8px;color:#fff;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);pointer-events:auto;background:${{info:'#0066ff',success:'#22c55e',warning:'#f59e0b',error:'#ef4444'}[type]};`;
-        c.appendChild(el);
-        setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, duration);
-    },
-    info(t, d) { this.show(t, 'info', d); },
-    success(t, d) { this.show(t, 'success', d); },
-    warning(t, d) { this.show(t, 'warning', d); },
-    error(t, d) { this.show(t, 'error', d); }
-};
-
-export const Notification = {
-    show({ title, message, type = 'info', duration = 4000 } = {}) {
-        let c = document.getElementById('__sv_notify__');
-        if (!c) { c = document.createElement('div'); c.id = '__sv_notify__'; c.style.cssText = 'position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:8px'; document.body.appendChild(c); }
-        const el = document.createElement('div');
-        el.innerHTML = `<div style="font-weight:600;margin-bottom:4px;">${title || ''}</div><div style="font-size:13px;opacity:.9;">${message || ''}</div>`;
-        el.style.cssText = `padding:12px 18px;border-radius:10px;color:#fff;min-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.2);background:${{info:'#0066ff',success:'#22c55e',warning:'#f59e0b',error:'#ef4444'}[type]};`;
-        c.appendChild(el);
-        setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, duration);
-    }
-};
+/* 统一从 shared/message.js 导出，保持旧 import 兼容 */
+export { Message, Notification };

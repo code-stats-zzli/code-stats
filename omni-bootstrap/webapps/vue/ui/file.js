@@ -1,7 +1,4 @@
-/**
- * 文件类：UiFileCard / UiFileGrid / UiDropZone / UiImage / UiImagePreview
- * 覆盖：files 资源卡片、converter 解压结果、questionbank 预览、driver 上传、params 导入
- */
+import { validateFiles } from '../shared/file.js';
 
 export const UiFileCard = {
     name: 'ui-file-card',
@@ -133,30 +130,15 @@ export const UiDropZone = {
         onDrop(e) {
             e.preventDefault();
             this.dragOver = false;
-            const files = Array.from(e.dataTransfer.files || []);
-            this._handleFiles(files);
+            this._handleFiles(Array.from(e.dataTransfer.files || []));
         },
         _handleFiles(files) {
-            if (!this.multiple) files = files.slice(0, 1);
-            const valid = [];
-            files.forEach(f => {
-                if (this.maxSize && f.size > this.maxSize) {
-                    this.$emit('error', { file: f, message: '文件过大' });
-                    return;
-                }
-                if (this.accept) {
-                    const patterns = this.accept.split(',').map(s => s.trim()).filter(Boolean);
-                    const match = patterns.some(p => {
-                        if (p.startsWith('.')) return f.name.toLowerCase().endsWith(p.toLowerCase());
-                        return f.type === p;
-                    });
-                    if (!match) {
-                        this.$emit('error', { file: f, message: '文件类型不匹配' });
-                        return;
-                    }
-                }
-                valid.push(f);
+            const { valid, errors } = validateFiles(files, {
+                accept: this.accept,
+                maxSize: this.maxSize,
+                multiple: this.multiple
             });
+            errors.forEach(err => this.$emit('error', err));
             if (valid.length) {
                 this.files = valid;
                 this.$emit('change', valid);

@@ -1,5 +1,6 @@
 import { Watcher } from './Watcher.js';
 import { evalExpr, splitArgs, toArray } from './utils.js';
+import { parseMethodCall, resolveArgValues } from '../shared/compile.js';
 
 const INTERP = /\{\{(.+?)\}\}/g;
 
@@ -16,24 +17,20 @@ export class Compiler {
         else if (node.nodeType === 3) this.compileText(node);
     }
 
-    /**
-     * 编译元素节点
-     * 顺序严格：slot → v-for → v-if → 自定义组件 → 指令 → 子节点
-     */
     compileElement(node) {
-        // ---- 1) <slot> 标签 ----
+        // ---- 1) <slot> ----
         if (node.tagName && node.tagName.toLowerCase() === 'slot') {
             this.renderSlot(node);
             return;
         }
 
-        // ---- 2) v-for 优先（需要 clone 节点，组件 props/事件才能被正确编译） ----
+        // ---- 2) v-for ----
         if (node.hasAttribute('v-for')) {
             this.bindFor(node);
             return;
         }
 
-        // ---- 3) v-if / v-else-if / v-else（必须先于组件挂载，否则条件渲染失效） ----
+        // ---- 3) v-if / v-else-if / v-else ----
         if (node.hasAttribute('v-if')) {
             this.bindIf(node);
             return;
@@ -51,7 +48,7 @@ export class Compiler {
             }
         }
 
-        // ---- 5) 单指令处理 ----
+        // ---- 5) 单指令 ----
         if (node.hasAttribute('v-cloak')) node.removeAttribute('v-cloak');
 
         const ref = node.getAttribute('ref');
@@ -102,6 +99,28 @@ export class Compiler {
     }
 
     /* ============================================================
+     * 脱离 DOM 编译（抽公共）
+     * ============================================================ */
+
+    /** 编译单个节点，返回编译后节点（可能被替换） */
+    _compileDetached(node, scope) {
+        const wrap = document.createElement('div');
+        wrap.appendChild(node);
+        if (scope) new Compiler(scope, node);
+        else this.compile(node);
+        return wrap.firstElementChild || node;
+    }
+
+    /** 编译单节点，返回其所有子节点（用于插槽 fragment） */
+    _compileDetachedAll(node, scope) {
+        const wrap = document.createElement('div');
+        wrap.appendChild(node);
+        if (scope) new Compiler(scope, wrap);
+        else this.compile(node);
+        return Array.from(wrap.childNodes);
+    }
+
+    /* ============================================================
      * 插槽渲染
      * ============================================================ */
     renderSlot(slotNode) {
@@ -109,7 +128,6 @@ export class Compiler {
         const scopedSlots = this.vm.$scopedSlots || {};
         const plainSlots = this.vm.$slots || {};
 
-        // 收集 slot 上的 props（用于作用域插槽）
         const slotProps = {};
         toArray(slotNode.attributes).forEach(attr => {
             const n = attr.name;
@@ -141,7 +159,6 @@ export class Compiler {
             return;
         }
 
-        // fallback：slot 原生内容，回到当前作用域编译
         const frag = document.createDocumentFragment();
         toArray(slotNode.childNodes).forEach(c => frag.appendChild(c));
         parent.replaceChild(frag, slotNode);
@@ -206,17 +223,15 @@ export class Compiler {
     }
 
     /* ============================================================
-     * 事件绑定
+     * 事件绑定（使用 parseMethodCall / resolveArgValues）
      * ============================================================ */
     bindEvent(node, evtFull, expr) {
         const mods = evtFull.split('.');
         const evt = mods.shift();
 
-        const m = expr.match(/^([A-Za-z_$][\w$]*)(?:\((.*)\))?$/);
-        if (!m) return;
-        const methodName = m[1];
-        const rawArgs = m[2] ? m[2].trim() : '';
-        const argList = rawArgs ? splitArgs(rawArgs) : null;
+        const parsed = parseMethodCall(expr);
+        if (!parsed) return;
+        const { name: methodName, argList } = parsed;
 
         const listener = (e) => {
             if (mods.includes('stop')) e.stopPropagation();
@@ -234,15 +249,7 @@ export class Compiler {
                 fn.call(ctx, e);
                 return;
             }
-            const args = argList.map(a => {
-                if (a === '$event') return e;
-                if (/^['"].*['"]$/.test(a)) return a.slice(1, -1);
-                if (/^-?\d+(\.\d+)?$/.test(a)) return Number(a);
-                if (a === 'true') return true;
-                if (a === 'false') return false;
-                if (a === 'null') return null;
-                return evalExpr(a, this.vm);
-            });
+            const args = resolveArgValues(argList, this.vm, e);
             try {
                 fn.apply(ctx, args);
             } catch (err) {
@@ -253,7 +260,7 @@ export class Compiler {
     }
 
     /* ============================================================
-     * 属性绑定（:xxx / v-bind:xxx）
+     * 属性绑定
      * ============================================================ */
     bindProp(node, prop, expr) {
         if (prop === 'class' || prop === 'className') {
@@ -426,10 +433,7 @@ export class Compiler {
                 let nodeToInsert = chosen.node;
                 if (!compiled.has(chosen)) {
                     compiled.add(chosen);
-                    const tempWrap = document.createElement('div');
-                    tempWrap.appendChild(nodeToInsert);
-                    this.compile(nodeToInsert);
-                    nodeToInsert = tempWrap.firstElementChild || nodeToInsert;
+                    nodeToInsert = this._compileDetached(nodeToInsert);
                     chosen.compiledNode = nodeToInsert;
                 } else {
                     nodeToInsert = chosen.compiledNode || chosen.node;
@@ -491,10 +495,7 @@ export class Compiler {
                 } else {
                     el = template.cloneNode(true);
                     const scope = this.createScope(parsed, item, idx);
-                    const tempWrap = document.createElement('div');
-                    tempWrap.appendChild(el);
-                    this.compileWithScope(el, scope);
-                    el = tempWrap.firstElementChild || el;
+                    el = this._compileDetached(el, scope);
                     entry = { el, scope };
                     cache.set(key, entry);
                 }
@@ -551,7 +552,6 @@ export class Compiler {
     mountChildComponent(node, def) {
         const parentVm = this.vm;
 
-        // ---- 1) 收集 slot ----
         const staticProps = {};
         const dynamicProps = [];
         const listeners = {};
@@ -579,7 +579,6 @@ export class Compiler {
             }
         });
 
-        // ---- 2) 解析属性 ----
         toArray(node.attributes).forEach(attr => {
             const n = attr.name;
             const v = attr.value;
@@ -605,31 +604,20 @@ export class Compiler {
             }
         });
 
-        // ---- 3) 生成 slot 渲染函数（父作用域） ----
         const buildSlotRenders = () => {
             const renders = {};
 
-            // 默认插槽 / 具名插槽
             if (plainSlotNodes.length > 0) {
                 renders.default = () => {
                     const frag = document.createDocumentFragment();
                     plainSlotNodes.forEach(n => {
                         const cloned = n.cloneNode(true);
-                        const tempWrap = document.createElement('div');
-                        tempWrap.appendChild(cloned);
-                        
-                        // 编译原节点（可能是组件），使用 tempWrap 防止替换脱离 DOM
-                        this.compile(cloned);
-                        
-                        while (tempWrap.firstChild) {
-                            frag.appendChild(tempWrap.firstChild);
-                        }
+                        this._compileDetachedAll(cloned).forEach(c => frag.appendChild(c));
                     });
                     return frag;
                 };
             }
 
-            // 作用域插槽
             Object.keys(scopedSlotsDefs).forEach(name => {
                 const tmpl = scopedSlotsDefs[name];
                 renders[name] = (slotProps) => {
@@ -647,15 +635,7 @@ export class Compiler {
                     const frag = document.createDocumentFragment();
                     toArray(tmpl.childNodes).forEach(c => {
                         const cloned = c.cloneNode(true);
-                        const tempWrap = document.createElement('div');
-                        tempWrap.appendChild(cloned);
-                        
-                        // 用作用域实例编译整个包裹容器
-                        new Compiler(scopedVm, tempWrap);
-                        
-                        while (tempWrap.firstChild) {
-                            frag.appendChild(tempWrap.firstChild);
-                        }
+                        this._compileDetachedAll(cloned, scopedVm).forEach(x => frag.appendChild(x));
                     });
                     return frag;
                 };
@@ -663,7 +643,6 @@ export class Compiler {
             return renders;
         };
 
-        // ---- 4) 归一化构造函数 ----
         let Ctor = def;
         if (typeof Ctor !== 'function') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;
@@ -673,7 +652,6 @@ export class Compiler {
                 : function () { return obj; };
         }
 
-        // ---- 5) 实例化 ----
         let instance;
         try {
             instance = new Ctor();
@@ -691,12 +669,10 @@ export class Compiler {
         }
         if (!instance || typeof instance.$template === 'undefined') return;
 
-        // ---- 6) 建立父子关系 ----
         instance.$parent = parentVm;
         instance.$slots = instance.$slots || {};
         instance.$scopedSlots = instance.$scopedSlots || {};
 
-        // ---- 7) 静态 props ----
         const setProp = (inst, key, val) => {
             if (!(key in inst)) {
                 Object.defineProperty(inst, key, {
@@ -715,7 +691,6 @@ export class Compiler {
 
         Object.keys(staticProps).forEach(k => setProp(instance, k, staticProps[k]));
 
-        // ---- 8) 动态 props（含响应式） ----
         dynamicProps.forEach(({ key, expr }) => {
             const initVal = evalExpr(expr, parentVm);
             setProp(instance, key, initVal);
@@ -724,29 +699,22 @@ export class Compiler {
             });
         });
 
-        // ---- 9) 事件转发 ----
         Object.keys(listeners).forEach(evt => {
             listeners[evt].forEach(spec => {
                 const handler = (...args) => {
                     if (spec.type === 'model') {
                         this.setModel(spec.expr, args[0]);
                     } else {
-                        const m = spec.expr.match(/^([A-Za-z_$][\w$]*)(?:\((.*)\))?$/);
-                        if (!m) return;
-                        const fnName = m[1];
-                        const rawArgs = m[2] ? m[2].trim() : '';
+                        const parsed = parseMethodCall(spec.expr);
+                        if (!parsed) return;
+                        const { name: fnName, argList } = parsed;
                         const fn = parentVm[fnName] || (parentVm.$methods && parentVm.$methods[fnName]);
                         if (typeof fn !== 'function') return;
-                        if (!rawArgs) {
+                        if (!argList) {
                             fn.apply(parentVm, args);
                         } else {
-                            const argList = splitArgs(rawArgs).map(a => {
-                                if (a === '$event') return args[0];
-                                if (/^['"].*['"]$/.test(a)) return a.slice(1, -1);
-                                if (/^-?\d+(\.\d+)?$/.test(a)) return Number(a);
-                                return evalExpr(a, parentVm);
-                            });
-                            fn.apply(parentVm, argList);
+                            const argVals = resolveArgValues(argList, parentVm, args[0]);
+                            fn.apply(parentVm, argVals);
                         }
                     }
                 };
@@ -754,14 +722,12 @@ export class Compiler {
             });
         });
 
-        // ---- 10) 插槽 ----
         const renders = buildSlotRenders();
         Object.keys(renders).forEach(name => {
             instance.$scopedSlots[name] = renders[name];
             instance.$slots[name] = () => renders[name]({});
         });
 
-        // ---- 11) ref ----
         if (node.hasAttribute('ref')) {
             const refName = node.getAttribute('ref');
             if (refName) {
@@ -770,7 +736,6 @@ export class Compiler {
             }
         }
 
-        // ---- 12) 渲染并替换节点 ----
         const wrap = document.createElement('div');
         wrap.innerHTML = instance.$template.trim();
         const el = wrap.firstElementChild;

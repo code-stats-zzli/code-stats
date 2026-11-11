@@ -48,7 +48,10 @@ export class Component {
         };
 
         const rawData = this.$options.data ? this.$options.data.call(this) : {};
-        this.$data = observe(rawData);
+        // ★ 修复：仅触发响应式监听，$data 必须保留原对象引用，否则会导致属性无法正确代理
+        observe(rawData);
+        this.$data = rawData;
+
         this._proxyData();
         this._bindMethods();
         this._initComputed();

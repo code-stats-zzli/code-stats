@@ -9,6 +9,53 @@
 </head>
 <body>
 <div id="app-root"></div>
-<script type="module" src="main.js"></script>
+<script>
+    /**
+     * 动态 import + 错误兜底
+     * 保证任何模块加载失败都能把错误直观打印到页面上，
+     * 而不是留一块白屏让人猜。
+     */
+    (async function () {
+        const root = document.getElementById('app-root');
+        try {
+            await import('./main.js');
+        } catch (e) {
+            const stack = (e && (e.stack || e.message)) || String(e);
+            console.error('[face] 模块加载失败', e);
+            root.innerHTML =
+                '<pre style="color:#dc2626;background:#fff;padding:20px;' +
+                'margin:16px;border:1px solid #fecaca;border-radius:12px;' +
+                'white-space:pre-wrap;word-break:break-all;font-size:13px;' +
+                'font-family:\'JetBrains Mono\',monospace;line-height:1.6;">' +
+                '❌ face/main.js 加载失败：\n\n' +
+                escapeHtml(stack) +
+                '\n\n👉 请到 Network 面板查看哪个 js 返回 404。' +
+                '</pre>';
+
+            try {
+                const errs = performance.getEntriesByType('resource')
+                    .filter(r => r.initiatorType === 'script' || r.name.endsWith('.js'))
+                    .filter(r => (r.responseStatus && r.responseStatus >= 400) || r.duration === 0);
+                if (errs.length) {
+                    const list = errs.map(r =>
+                        '<li style="font-size:12px;font-family:monospace;color:#b91c1c;">' +
+                        escapeHtml(r.name) + '  (status=' + (r.responseStatus || '?') + ')' +
+                        '</li>').join('');
+                    root.innerHTML +=
+                        '<div style="margin:0 16px 16px;padding:12px 16px;background:#fef2f2;' +
+                        'border-radius:12px;color:#991b1b;">' +
+                        '⚠️ 检测到以下脚本加载异常：<ul style="margin:8px 0 0 20px;padding:0;">' +
+                        list + '</ul></div>';
+                }
+            } catch (ignore) {}
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+    })();
+</script>
 </body>
 </html>

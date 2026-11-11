@@ -4,8 +4,8 @@ package com.omni.framework.spring.mvc.argument;
 import com.omni.framework.spring.annotation.ModelAttribute;
 import com.omni.framework.tomcat.servlet.HttpServletRequest;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
-import com.omni.framework.util.ReflectionUtil;
-import com.omni.framework.util.TypeConverter;
+import com.omni.common.util.ReflectionUtil;
+import com.omni.common.util.TypeConverter;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;

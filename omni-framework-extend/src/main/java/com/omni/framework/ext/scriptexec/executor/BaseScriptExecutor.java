@@ -5,7 +5,7 @@ import com.omni.framework.log.core.Logger;
 
 import com.omni.framework.ext.scriptexec.exception.ScriptExecutionException;
 import com.omni.framework.ext.scriptexec.executor.model.ScriptSource;
-import com.omni.framework.util.JsonUtil;
+import com.omni.common.util.JsonUtil;
 
 
 import java.io.*;

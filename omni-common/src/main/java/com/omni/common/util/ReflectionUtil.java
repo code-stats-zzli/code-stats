@@ -1,4 +1,4 @@
-package com.omni.framework.util;
+package com.omni.common.util;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;

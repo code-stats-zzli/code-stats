@@ -3,7 +3,7 @@ package com.omni.framework.spring.mvc.returnvalue;
 
 import com.omni.framework.spring.mvc.support.HandlerMethod;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
-import com.omni.framework.util.JsonUtil;
+import com.omni.common.util.JsonUtil;
 
 public class ResponseBodyReturnValueHandler implements HandlerMethodReturnValueHandler {
     @Override

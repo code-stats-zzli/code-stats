@@ -2,8 +2,8 @@ package com.omni.framework.jdbc;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.util.ReflectionUtil;
-import com.omni.framework.util.TypeConverter;
+import com.omni.common.util.ReflectionUtil;
+import com.omni.common.util.TypeConverter;
 
 import java.beans.IntrospectionException;
 import java.beans.Introspector;

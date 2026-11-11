@@ -1,6 +1,6 @@
 package com.omni.framework.spring.mvc;
 
-import com.omni.framework.util.JsonUtil;
+import com.omni.common.util.JsonUtil;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

@@ -3,7 +3,7 @@ package com.omni.framework.spring.mvc.argument;
 
 import com.omni.framework.tomcat.servlet.HttpServletRequest;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
-import com.omni.framework.util.TypeConverter;
+import com.omni.common.util.TypeConverter;
 
 import java.lang.reflect.Parameter;
 import java.util.Map;

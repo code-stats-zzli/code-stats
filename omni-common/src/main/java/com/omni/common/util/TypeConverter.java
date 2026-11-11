@@ -1,5 +1,5 @@
 // 文件路径: src/main/java/com/omni/framework/util/TypeConverter.java
-package com.omni.framework.util;
+package com.omni.common.util;
 
 import java.sql.Time;
 import java.sql.Timestamp;

@@ -1,4 +1,4 @@
-package com.omni.framework.util;
+package com.omni.common.util;
 
 import com.omni.framework.jdbc.metedata.datamodel.ColumnDef;
 import com.omni.framework.jdbc.metedata.datamodel.DataModel;
@@ -22,7 +22,7 @@ public class DataModelConverter {
         root.put("columns", columnsToJson(dm));
         root.put("rows", rowsToJsonArray(dm, null)); // 所有列
         root.put("rowCount", dm.getRowCount());
-        return JsonUtil.toJson(root);
+        return com.omni.common.util.JsonUtil.toJson(root);
     }
 
     /**
@@ -41,7 +41,7 @@ public class DataModelConverter {
             map.put("remarks", col.getRemarks());
             list.add(map);
         }
-        return JsonUtil.toJson(list);
+        return com.omni.common.util.JsonUtil.toJson(list);
     }
 
     /**
@@ -70,7 +70,7 @@ public class DataModelConverter {
             }
             rows.add(rowMap);
         }
-        return JsonUtil.toJson(rows);
+        return com.omni.common.util.JsonUtil.toJson(rows);
     }
 
     /**

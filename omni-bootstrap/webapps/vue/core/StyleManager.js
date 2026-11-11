@@ -1,31 +1,14 @@
-// webapps/vue/core/StyleManager.js
-import { nextUid } from './utils.js';
-
 export class StyleManager {
-    static styleMap = new Map();
-
-    static process(cssText, componentId) {
-        if (!cssText) return '';
-        const transformed = cssText.replace(/([^{]+)(\{[^}]*\})/g, (match, selectors, rules) => {
-            const newSelectors = selectors.split(',').map(sel => {
-                sel = sel.trim();
-                if (sel === ':host') return `[data-v-${componentId}]`;
-                if (sel === ':host-context') return `[data-v-${componentId}]`;
-                return `${sel}[data-v-${componentId}]`;
-            }).join(', ');
-            return `${newSelectors} ${rules}`;
-        });
-        return transformed;
-    }
-
-    static inject(componentId, cssText) {
-        if (!cssText) return;
-        if (this.styleMap.has(componentId)) return;
-        const transformed = this.process(cssText, componentId);
-        const styleEl = document.createElement('style');
-        styleEl.setAttribute('data-v', componentId);
-        styleEl.textContent = transformed;
-        document.head.appendChild(styleEl);
-        this.styleMap.set(componentId, styleEl);
+    static map = new Map();
+    static inject(id, css) {
+        if (!css || this.map.has(id)) return;
+        // ★ 关键修复：去除 [data-v] 后缀，直接注入全局。
+        // 因为 SimpleVue 的 Compiler 并未给子节点增加 data-v 属性，
+        // 加上后缀会导致组件内部的所有 class 无法命中。
+        const el = document.createElement('style');
+        el.setAttribute('data-v', id);
+        el.textContent = css;
+        document.head.appendChild(el);
+        this.map.set(id, el);
     }
 }

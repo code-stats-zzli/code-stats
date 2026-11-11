@@ -1,30 +1,31 @@
-// webapps/vue/core/utils.js
-export function isObject(obj) {
-    return obj !== null && typeof obj === 'object';
+const _toString = Object.prototype.toString;
+export const isObject = o => o !== null && typeof o === 'object';
+export const isPlainObject = o => _toString.call(o) === '[object Object]';
+export const isFunction = f => typeof f === 'function';
+export const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+export const noop = () => {};
+let _uid = 0;
+export const nextUid = () => `sv-${_uid++}`;
+export const toArray = (l, s = 0) => Array.from(l).slice(s);
+export const remove = (arr, i) => { const k = arr.indexOf(i); if (k > -1) arr.splice(k, 1); };
+export const def = (o, k, v, e = false) => Object.defineProperty(o, k, { value: v, enumerable: e, writable: true, configurable: true });
+export const camelize = s => s.replace(/-(\w)/g, (_, c) => c ? c.toUpperCase() : '');
+export const escapeHtml = s => s == null ? '' : String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+export function evalExpr(expr, vm) {
+    try { return new Function('vm', `with(vm){return (${expr});}`).call(vm, vm); }
+    catch (e) { return undefined; }
 }
-
-export function isFunction(fn) {
-    return typeof fn === 'function';
-}
-
-export function isString(str) {
-    return typeof str === 'string';
-}
-
-export function isElement(node) {
-    return node && node.nodeType === 1;
-}
-
-let uid = 0;
-export function nextUid() {
-    return `v-${uid++}`;
-}
-
-export function deepClone(obj) {
-    return JSON.parse(JSON.stringify(obj));
-}
-
-export function parseEventName(attrName) {
-    if (attrName.startsWith('@')) return attrName.slice(1);
-    return null;
+export function splitArgs(str) {
+    const args = []; let depth = 0, cur = '', inStr = false, ch = '';
+    for (let i = 0; i < str.length; i++) {
+        const c = str[i];
+        if (inStr) { cur += c; if (c === ch && str[i - 1] !== '\\') inStr = false; continue; }
+        if (c === '"' || c === "'") { inStr = true; ch = c; cur += c; continue; }
+        if (c === '(' || c === '[' || c === '{') { depth++; cur += c; continue; }
+        if (c === ')' || c === ']' || c === '}') { depth--; cur += c; continue; }
+        if (c === ',' && depth === 0) { args.push(cur.trim()); cur = ''; continue; }
+        cur += c;
+    }
+    if (cur.trim()) args.push(cur.trim());
+    return args;
 }

@@ -1,46 +1,118 @@
-// webapps/vue/core/Watcher.js
-import { Dep } from './Dep.js';
+import { pushTarget, popTarget } from './Dep.js';
+import { queueWatcher } from './Scheduler.js';
+import { isObject, remove } from './utils.js';
 
+// ★ 判断是否为纯属性路径（tabs / activeTab / a.b.c）
+const SIMPLE_PATH_RE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+
+let _wid = 0;
 export class Watcher {
-    constructor(vm, expOrFn, callback) {
+    constructor(vm, expOrFn, cb, options = {}) {
         this.vm = vm;
-        this.callback = callback;
+        this.deep = !!options.deep;
+        this.lazy = !!options.lazy;
+        this.user = !!options.user;
+        this.sync = !!options.sync;
+        this.dirty = this.lazy;
+        this.id = ++_wid;
+        this.cb = cb;
+        this.deps = []; this.newDeps = [];
+        this.depIds = new Set(); this.newDepIds = new Set();
+
         if (typeof expOrFn === 'function') {
             this.getter = expOrFn;
-        } else {
-            this.getter = this.parseExpression(expOrFn);
-        }
-        this.value = this.get();
-    }
+        } else if (typeof expOrFn === 'string') {
+            const expr = expOrFn.trim();
 
-    parseExpression(exp) {
-        try {
-            return new Function('vm', `with(vm) { return ${exp} }`);
-        } catch (e) {
-            console.warn('表达式解析失败:', exp, e);
-            return () => undefined;
+            if (SIMPLE_PATH_RE.test(expr)) {
+                // —— 纯属性路径：走原逻辑 ——
+                const segs = expr.split('.');
+                this.getter = function (obj) {
+                    let o = obj;
+                    for (let i = 0; i < segs.length; i++) {
+                        if (!o) return;
+                        o = o[segs[i]];
+                    }
+                    return o;
+                };
+            } else {
+                // ★ 关键修复：复杂表达式（含 ===、+、||、filter 等）走编译后求值
+                let compiled = null;
+                try {
+                    compiled = new Function('vm', 'with(vm){return (' + expr + ');}');
+                } catch (e) {
+                    console.warn('[Watcher] 表达式编译失败:', expr, e);
+                }
+                if (compiled) {
+                    this.getter = function (obj) {
+                        try { return compiled.call(obj, obj); }
+                        catch (e) { return undefined; }
+                    };
+                } else {
+                    this.getter = function () { return undefined; };
+                }
+            }
+        } else {
+            this.getter = () => undefined;
         }
+
+        this.value = this.lazy ? undefined : this.get();
     }
 
     get() {
-        Dep.target = this;
-        let value;
-        try {
-            value = this.getter(this.vm);
-        } catch (e) {
-            console.warn('Watcher求值错误:', e);
-            value = undefined;
+        pushTarget(this);
+        let v;
+        try { v = this.getter.call(this.vm, this.vm); }
+        catch (e) { console.warn('[Watcher] error:', e); }
+        finally { if (this.deep) traverse(v); popTarget(); this.cleanupDeps(); }
+        return v;
+    }
+
+    addDep(dep) {
+        const id = dep.id;
+        if (!this.newDepIds.has(id)) {
+            this.newDepIds.add(id); this.newDeps.push(dep);
+            if (!this.depIds.has(id)) dep.addSub(this);
         }
-        Dep.target = null;
-        return value;
+    }
+
+    cleanupDeps() {
+        let i = this.deps.length;
+        while (i--) { const d = this.deps[i]; if (!this.newDepIds.has(d.id)) d.removeSub(this); }
+        let t = this.depIds; this.depIds = this.newDepIds; this.newDepIds = t; this.newDepIds.clear();
+        t = this.deps; this.deps = this.newDeps; this.newDeps = t; this.newDeps.length = 0;
     }
 
     update() {
-        const newVal = this.get();
-        const oldVal = this.value;
-        if (newVal !== oldVal) {
-            this.value = newVal;
-            this.callback(newVal, oldVal);
+        if (this.lazy) this.dirty = true;
+        else if (this.sync) this.run();
+        else queueWatcher(this);
+    }
+
+    run() {
+        if (this.lazy) return;
+        const v = this.get();
+        if (v !== this.value || isObject(v) || this.deep) {
+            const old = this.value; this.value = v;
+            try { this.cb.call(this.vm, v, old); } catch (e) { console.error('[Watcher] cb', e); }
         }
     }
+
+    evaluate() { this.value = this.get(); this.dirty = false; }
+
+    depend() { let i = this.deps.length; while (i--) this.deps[i].depend(); }
+
+    teardown() {
+        let i = this.deps.length;
+        while (i--) this.deps[i].removeSub(this);
+        if (this.vm._watchers) remove(this.vm._watchers, this);
+    }
+}
+
+function traverse(val) { _t(val, new Set()); }
+function _t(val, seen) {
+    if (!isObject(val) || Object.isFrozen(val) || val instanceof Node) return;
+    if (val.__ob__) { const id = val.__ob__.dep.id; if (seen.has(id)) return; seen.add(id); }
+    if (Array.isArray(val)) val.forEach(v => _t(v, seen));
+    else Object.keys(val).forEach(k => _t(val[k], seen));
 }

@@ -15,12 +15,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
 
-/**
- * Face 代码分析接口。
- *
- * <p>路径统一挂在 /face/api/code 下，与 demo 的 /code/api 隔离，
- * 便于 Face 模块独立演进；内部完全复用 codestats pipeline。</p>
- */
 @RestController
 @RequestMapping("/face/api/code")
 public class FaceCodeController {
@@ -37,12 +31,6 @@ public class FaceCodeController {
         return service.analyze(req);
     }
 
-    /**
-     * 下载合并文件。
-     * 安全约束：只允许下载普通文件，路径必须存在；不限制根目录，
-     * 因为合并输出路径由用户显式配置，Face 本地工具场景可接受。
-     * 如需更严格，可接入 ConfigLoader 的 allowed-roots。
-     */
     @RequestMapping("/download")
     public void download(@RequestParam("file") String file, HttpServletResponse response) throws Exception {
         if (file == null || file.trim().isEmpty()) {

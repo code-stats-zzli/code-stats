@@ -63,7 +63,6 @@ export const CodeView = {
                     Object.assign(this.config, cfg);
                 }
             } catch (e) {
-                // 默认配置加载失败不阻塞页面，保留内置默认值
                 console.warn('[FaceCode] 加载默认配置失败', e);
             }
         },
@@ -172,7 +171,6 @@ export const CodeView = {
 
     template: `
         <section class="face-code-view" style="display:flex;flex-direction:column;height:100%;min-height:0;">
-            <!-- 配置卡片 -->
             <div class="face-card">
                 <div class="face-card-title">
                     ⚙️ 代码分析配置
@@ -180,33 +178,27 @@ export const CodeView = {
                         复用 omni-framework-extend codestats pipeline
                     </span>
                 </div>
-
                 <div class="face-form-grid">
-                    <div class="face-form-row" style="grid-column: 1 / -1;">
+                    <div class="face-form-row" style="grid-column:1/-1;">
                         <label>根目录</label>
                         <input type="text" v-model="config.rootDir" placeholder="如 . 或 D:/work/git/code-stats">
                     </div>
-
                     <div class="face-form-row">
                         <label>扩展名</label>
                         <input type="text" v-model="config.extensions" placeholder="java,xml,properties">
                     </div>
-
                     <div class="face-form-row">
                         <label>排除路径</label>
                         <input type="text" v-model="config.excludePaths" placeholder="target,node_modules,.git">
                     </div>
-
                     <div class="face-form-row">
                         <label>额外路径</label>
                         <input type="text" v-model="config.extraPaths" placeholder="追加目录，逗号分隔">
                     </div>
-
                     <div class="face-form-row">
                         <label>线程数</label>
                         <input type="number" v-model="config.threadCount" min="1" max="32">
                     </div>
-
                     <div class="face-form-row">
                         <label>排序</label>
                         <select v-model="config.sortBy">
@@ -216,28 +208,23 @@ export const CodeView = {
                             <option value="complexity">复杂度</option>
                         </select>
                     </div>
-
                     <div class="face-form-row">
                         <label>排除注释</label>
                         <input type="checkbox" v-model="config.excludeComments">
                     </div>
-
                     <div class="face-form-row">
                         <label>.gitignore</label>
                         <input type="checkbox" v-model="config.useGitIgnore">
                     </div>
-
                     <div class="face-form-row">
                         <label>启用合并</label>
                         <input type="checkbox" v-model="config.mergeEnabled">
                     </div>
-
-                    <div class="face-form-row" v-if="config.mergeEnabled" style="grid-column: 1 / -1;">
+                    <div class="face-form-row" v-if="config.mergeEnabled" style="grid-column:1/-1;">
                         <label>合并输出</label>
                         <input type="text" v-model="config.mergeOutputFile" placeholder="如 D:/output/merged.txt">
                     </div>
                 </div>
-
                 <div class="face-actions">
                     <button class="face-btn primary" @click="analyze" :disabled="loading">
                         {{ loading ? '⏳ 分析中...' : '🚀 开始分析' }}
@@ -247,18 +234,15 @@ export const CodeView = {
                     <button class="face-btn" @click="exportCsv" :disabled="!files.length">📎 导出 CSV</button>
                     <button class="face-btn" v-if="mergeOutput" @click="downloadMerge">📥 下载合并文件</button>
                 </div>
-
                 <div class="face-progress" v-if="progress > 0">
                     <div class="face-progress-track">
                         <div class="face-progress-fill" :style="{ width: progress + '%' }"></div>
                     </div>
                     <div class="face-progress-text">{{ progressText }}</div>
                 </div>
-
                 <div class="face-error" v-if="error">❌ {{ error }}</div>
             </div>
 
-            <!-- 结果区 -->
             <div class="face-result">
                 <div class="face-result-head">
                     <div class="face-summary" v-if="summary">
@@ -272,24 +256,17 @@ export const CodeView = {
                         <div class="item" style="color:#94a3b8;">尚未分析</div>
                     </div>
                 </div>
-
                 <div class="face-lang-list" v-if="languages.length">
                     <span class="face-lang-item" v-for="l in languages" :key="l.name">
                         <b>{{ l.name }}</b> · 文件 {{ l.files }} · 行 {{ l.lines }} · 代码 {{ l.code }}
                     </span>
                 </div>
-
                 <div class="face-table-wrap">
                     <table class="face-table" v-if="files.length">
                         <thead>
                         <tr>
-                            <th>文件路径</th>
-                            <th>总行数</th>
-                            <th>代码行</th>
-                            <th>注释行</th>
-                            <th>空行</th>
-                            <th>语言</th>
-                            <th>复杂度</th>
+                            <th>文件路径</th><th>总行数</th><th>代码行</th><th>注释行</th>
+                            <th>空行</th><th>语言</th><th>复杂度</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -309,7 +286,6 @@ export const CodeView = {
                         <div>在顶部配置根目录后，点击「开始分析」</div>
                     </div>
                 </div>
-
                 <div class="face-pagination" v-if="files.length">
                     <button class="face-page-btn" @click="goPage(page - 1)" :disabled="page <= 1">上一页</button>
                     <button class="face-page-btn"
@@ -324,6 +300,5 @@ export const CodeView = {
             </div>
         </section>
     `,
-
     style: ``
 };

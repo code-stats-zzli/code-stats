@@ -10,7 +10,6 @@ export const App = {
             activeTab: 'code',
             tabs: [
                 { id: 'code', label: '📊 代码分析' }
-                // 后续模块在此追加：数据库、资源管理、3D、系统管理……
             ]
         };
     },

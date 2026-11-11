@@ -5,12 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Face 代码分析响应。
- * 使用 DTO 而不是 Map，便于 Jackson 序列化和前端字段稳定。
- */
 public class FaceCodeResponse {
-
     private List<FileItem> files = new ArrayList<>();
     private Summary summary = new Summary();
     private Map<String, LanguageSummary> languages = new LinkedHashMap<>();
@@ -24,7 +19,6 @@ public class FaceCodeResponse {
         private long blankLines;
         private String language;
         private int complexity;
-
         public String getPath() { return path; }
         public void setPath(String path) { this.path = path; }
         public long getLines() { return lines; }
@@ -47,7 +41,6 @@ public class FaceCodeResponse {
         private long totalCodeLines;
         private long totalCommentLines;
         private long totalBlankLines;
-
         public int getTotalFiles() { return totalFiles; }
         public void setTotalFiles(int totalFiles) { this.totalFiles = totalFiles; }
         public long getTotalLines() { return totalLines; }
@@ -66,7 +59,6 @@ public class FaceCodeResponse {
         private long code;
         private long comments;
         private long blanks;
-
         public long getFiles() { return files; }
         public void setFiles(long files) { this.files = files; }
         public long getLines() { return lines; }

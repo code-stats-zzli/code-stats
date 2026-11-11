@@ -26,20 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Face 代码分析服务。
- *
- * <p>完全复用 omni-framework-extend 已有的 codestats pipeline：
- * CollectStage → ParallelAnalyzeStage → 排序 → StatisticsResult。
- * 不重复实现行数/注释/复杂度算法。</p>
- */
 public class FaceCodeService {
 
-    /**
-     * 返回前端默认配置。优先级：
-     * 1. 不读 yaml（Face 是独立入口，避免和 demo 的 config.yaml 耦合）
-     * 2. 直接给安全默认值
-     */
     public Map<String, Object> defaultConfig() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("rootDir", ".");
@@ -59,21 +47,13 @@ public class FaceCodeService {
         String rootDirStr = isBlank(req.getRootDir()) ? "." : req.getRootDir().trim();
         Path rootDir = Paths.get(rootDirStr).toAbsolutePath().normalize();
 
-        // 1. 过滤器链
         CompositeFilter filter = new CompositeFilter();
         List<String> exts = split(req.getExtensions());
-        if (!exts.isEmpty()) {
-            filter.add(new ExtensionFilter(exts));
-        }
+        if (!exts.isEmpty()) filter.add(new ExtensionFilter(exts));
         List<String> excludes = split(req.getExcludePaths());
-        if (!excludes.isEmpty()) {
-            filter.add(new ExcludePathFilter(excludes));
-        }
-        if (req.isUseGitIgnore()) {
-            filter.add(new GitIgnoreFilter(rootDir));
-        }
+        if (!excludes.isEmpty()) filter.add(new ExcludePathFilter(excludes));
+        if (req.isUseGitIgnore()) filter.add(new GitIgnoreFilter(rootDir));
 
-        // 2. 收集文件
         List<Path> files;
         try {
             files = new CollectStage(filter).process(rootDir);
@@ -81,13 +61,9 @@ public class FaceCodeService {
             throw new RuntimeException("扫描目录失败: " + rootDir + " - " + e.getMessage(), e);
         }
 
-        // 3. 额外路径
         List<String> extras = split(req.getExtraPaths());
-        if (!extras.isEmpty()) {
-            files = mergeExtraFiles(files, extras);
-        }
+        if (!extras.isEmpty()) files = mergeExtraFiles(files, extras);
 
-        // 4. 并行分析（复用框架算法）
         int threads = req.getThreadCount() > 0 ? req.getThreadCount() : 4;
         ProgressMonitor monitor = new ProgressMonitor(files.size());
         List<FileInfo> infos;
@@ -97,27 +73,20 @@ public class FaceCodeService {
             throw new RuntimeException("分析失败: " + e.getMessage(), e);
         }
 
-        // 5. 排序 + 聚合
         infos.sort(SorterRegistry.getComparator(req.getSortBy()));
         StatisticsResult result = new StatisticsResult();
-        for (FileInfo info : infos) {
-            result.addFileInfo(info);
-        }
+        for (FileInfo info : infos) result.addFileInfo(info);
 
-        // 6. 可选合并
         String mergeOutput = null;
         if (req.isMergeEnabled() && !isBlank(req.getMergeOutputFile())) {
             try {
                 Path output = Paths.get(req.getMergeOutputFile()).toAbsolutePath().normalize();
                 new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
                 mergeOutput = output.toString();
-            } catch (Exception e) {
-                // 合并失败不影响统计结果，仅记录
+            } catch (Exception ignored) {
                 mergeOutput = null;
             }
         }
-
-        // 7. DTO 转换
         return toResponse(result, mergeOutput);
     }
 
@@ -133,13 +102,9 @@ public class FaceCodeService {
                 } else if (Files.isRegularFile(p)) {
                     extraFiles.add(p);
                 }
-            } catch (Exception ignored) {
-                // 单个额外路径失败不影响整体
-            }
+            } catch (Exception ignored) {}
         }
-        if (extraFiles.isEmpty()) {
-            return files;
-        }
+        if (extraFiles.isEmpty()) return files;
         Set<Path> merged = new LinkedHashSet<>(files);
         merged.addAll(extraFiles);
         return new ArrayList<>(merged);
@@ -182,21 +147,16 @@ public class FaceCodeService {
             langs.put(e.getKey().name(), dst);
         }
         resp.setLanguages(langs);
-
         resp.setMergeOutput(mergeOutput);
         return resp;
     }
 
     private List<String> split(String s) {
-        if (s == null || s.trim().isEmpty()) {
-            return Collections.emptyList();
-        }
+        if (s == null || s.trim().isEmpty()) return Collections.emptyList();
         List<String> out = new ArrayList<>();
         for (String t : s.split(",")) {
             String v = t.trim();
-            if (!v.isEmpty()) {
-                out.add(v);
-            }
+            if (!v.isEmpty()) out.add(v);
         }
         return out;
     }

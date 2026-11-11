@@ -2,7 +2,6 @@ package com.omni.framework.spring.ioc;
 
 import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.mybatis.proxy.MapperProxy;
-import com.omni.framework.ext.spring.annotation.*;
 import com.omni.framework.spring.annotation.*;
 import com.omni.framework.tomcat.util.PackageScanner;
 import com.omni.framework.log.LoggerFactory;

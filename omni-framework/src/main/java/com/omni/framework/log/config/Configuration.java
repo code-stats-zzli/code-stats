@@ -1,7 +1,7 @@
 package com.omni.framework.log.config;
 
 import com.omni.framework.log.Level;
-import com.omni.framework.ext.log.appender.*;
+
 import com.omni.framework.log.appender.*;
 import com.omni.framework.log.filter.LevelRangeFilter;
 import com.omni.framework.log.layout.PatternLayout;

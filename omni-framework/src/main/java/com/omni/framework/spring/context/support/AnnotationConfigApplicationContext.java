@@ -2,7 +2,7 @@ package com.omni.framework.spring.context.support;
 
 import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.mybatis.proxy.MapperProxy;
-import com.omni.framework.ext.spring.annotation.*;
+
 import com.omni.framework.spring.annotation.*;
 import com.omni.framework.spring.beans.factory.support.BeanDefinition;
 import com.omni.framework.spring.beans.factory.support.DefaultListableBeanFactory;

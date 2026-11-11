@@ -1,7 +1,6 @@
 package com.omni.common.util;
 
-import com.omni.framework.log.LoggerFactory;
-import com.omni.framework.log.core.Logger;
+
 import com.omni.framework.tomcat.servlet.HttpServletRequest;
 
 import java.net.Inet4Address;
@@ -28,7 +27,7 @@ import java.util.Map;
  */
 public final class NetworkUtils {
 
-    private static final Logger log = LoggerFactory.getLogger(NetworkUtils.class);
+
 
     /** 视为"虚拟"的网卡名前缀/包含片段（小写） */
     private static final String[] VIRTUAL_HINTS = {
@@ -62,7 +61,7 @@ public final class NetworkUtils {
                 return local.getHostAddress();
             }
         } catch (Throwable t) {
-            log.warn("获取本机 IPv4 失败: {}", t.getMessage());
+            //log.warn("获取本机 IPv4 失败: {}", t.getMessage());
         }
         return "127.0.0.1";
     }
@@ -91,7 +90,7 @@ public final class NetworkUtils {
                 result.add(m);
             }
         } catch (Throwable t) {
-            log.warn("列举网卡失败: {}", t.getMessage());
+            //log.warn("列举网卡失败: {}", t.getMessage());
         }
         return result;
     }

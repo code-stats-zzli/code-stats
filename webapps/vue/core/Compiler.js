@@ -36,7 +36,7 @@ export class Compiler {
 
         if (node.hasAttribute('v-cloak')) node.removeAttribute('v-cloak');
 
-        // ★ 静态 ref
+        // 静态 ref
         const ref = node.getAttribute('ref');
         if (ref) { this.vm.$refs[ref] = node; node.removeAttribute('ref'); }
 
@@ -156,11 +156,8 @@ export class Compiler {
             if (mods.includes('prevent')) e.preventDefault();
             if (mods.includes('self') && e.target !== node) return;
 
-            // ★ 关键修复：向上追溯找到真正的 vm 实例，避免在 v-for 的临时 scope 上修改数据
             let ctx = this.vm;
-            while (ctx && !ctx.$options) {
-                ctx = Object.getPrototypeOf(ctx);
-            }
+            while (ctx && !ctx.$options) ctx = Object.getPrototypeOf(ctx);
             if (!ctx) ctx = this.vm;
 
             const fn = ctx[methodName] || (ctx.$methods && ctx.$methods[methodName]);
@@ -208,7 +205,7 @@ export class Compiler {
             };
             u(); new Watcher(this.vm, expr, u); return;
         }
-        // ★ 动态 ref：同时写 $refs，供 ensureMounted 取容器
+        // 动态 ref：同时写 $refs，供 ensureMounted 取容器
         if (prop === 'ref') {
             const u = () => {
                 const v = evalExpr(expr, this.vm);
@@ -282,6 +279,9 @@ export class Compiler {
 
     bindIf(node) {
         const parent = node.parentNode;
+        const ph = document.createComment('v-if');
+        parent.insertBefore(ph, node);
+
         const branches = [];
         let cur = node;
         branches.push({ node: cur, cond: cur.getAttribute('v-if') });
@@ -298,11 +298,10 @@ export class Compiler {
                 break;
             } else break;
         }
-        const ph = document.createComment('v-if');
-        branches.forEach(b => { if (b.node.parentNode === parent) parent.removeChild(b.node); });
-        parent.insertBefore(ph, null);
+
         const compiled = new Set();
         let activeNode = null;
+
         const update = () => {
             let chosen = null;
             for (const b of branches) {
@@ -314,17 +313,33 @@ export class Compiler {
                 activeNode = null;
                 return;
             }
-            if (activeNode !== chosen.node) {
+
+            if (!activeNode || activeNode.__vif_source !== chosen) {
                 if (activeNode && activeNode.parentNode) activeNode.parentNode.removeChild(activeNode);
-                parent.insertBefore(chosen.node, ph.nextSibling);
-                activeNode = chosen.node;
+
+                let nodeToInsert = chosen.node;
                 if (!compiled.has(chosen)) {
                     compiled.add(chosen);
-                    toArray(chosen.node.attributes).forEach(a => this.bindAttribute(chosen.node, a));
-                    toArray(chosen.node.childNodes).forEach(c => this.compile(c));
+                    // 使用临时包裹节点防止组件替换后脱离 DOM
+                    const tempWrap = document.createElement('div');
+                    tempWrap.appendChild(nodeToInsert);
+                    this.compile(nodeToInsert);
+                    nodeToInsert = tempWrap.firstElementChild || nodeToInsert;
+                    chosen.compiledNode = nodeToInsert;
+                } else {
+                    nodeToInsert = chosen.compiledNode || chosen.node;
                 }
+
+                nodeToInsert.__vif_source = chosen;
+                parent.insertBefore(nodeToInsert, ph.nextSibling);
+                activeNode = nodeToInsert;
             }
         };
+
+        branches.forEach(b => {
+            if (b.node.parentNode === parent) parent.removeChild(b.node);
+        });
+
         update();
         branches.forEach(b => { if (b.cond) new Watcher(this.vm, b.cond, update); });
     }
@@ -357,7 +372,13 @@ export class Compiler {
                 } else {
                     el = template.cloneNode(true);
                     const scope = this.createScope(parsed, item, idx);
+
+                    // 同样使用临时容器防组件替换脱离
+                    const tempWrap = document.createElement('div');
+                    tempWrap.appendChild(el);
                     this.compileWithScope(el, scope);
+                    el = tempWrap.firstElementChild || el;
+
                     entry = { el, scope };
                     cache.set(key, entry);
                 }
@@ -445,7 +466,7 @@ export class Compiler {
                 const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
                 dynamicProps.push({ key, expr: v });
             } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-')
-                && n !== 'key' && n !== 'slot') {
+                && n !== 'key' && n !== 'slot' && n !== 'ref') {
                 let val = v;
                 if (v === '') val = true;
                 else if (v === 'true') val = true;
@@ -504,7 +525,7 @@ export class Compiler {
             return renders;
         };
 
-        // Ctor 归一化：plain object → 用 parentVm.constructor 包一层
+        // Ctor 归一化
         let Ctor = def;
         if (typeof Ctor !== 'function') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;
@@ -522,40 +543,47 @@ export class Compiler {
             return;
         }
 
-        // 兜底：不是 Component 实例 → 用构造器再包一层
         if (instance && typeof instance.$template === 'undefined') {
             const ComponentCtor = (parentVm && parentVm.constructor) || null;
             if (ComponentCtor && (instance.template || instance.data)) {
-                try {
-                    instance = new ComponentCtor(instance);
-                } catch (e) {
-                    console.error('[Compiler] 子组件二次包装失败:', e);
-                    return;
-                }
+                try { instance = new ComponentCtor(instance); }
+                catch (e) { return; }
             }
         }
-        if (!instance || typeof instance.$template === 'undefined') {
-            console.warn('[Compiler] 子组件实例无效:', def);
-            return;
-        }
+        if (!instance || typeof instance.$template === 'undefined') return;
 
         instance.$parent = parentVm;
         instance.$slots = instance.$slots || {};
         instance.$scopedSlots = instance.$scopedSlots || {};
 
-        // 静态 props
-        Object.keys(staticProps).forEach(k => { instance.$data[k] = staticProps[k]; });
+        // ★ 修复 Props 代理与响应式
+        const setProp = (inst, key, val) => {
+            if (!(key in inst)) {
+                Object.defineProperty(inst, key, {
+                    get() { return this.$data[key]; },
+                    set(v) { this.$data[key] = v; },
+                    enumerable: true, configurable: true
+                });
+            }
+            if (inst.$data.hasOwnProperty(key)) {
+                inst[key] = val;
+            } else {
+                if (inst.$set) inst.$set(inst.$data, key, val);
+                else inst.$data[key] = val;
+            }
+        };
 
-        // 动态 props + 增量更新
+        Object.keys(staticProps).forEach(k => setProp(instance, k, staticProps[k]));
+
         dynamicProps.forEach(({ key, expr }) => {
             const initVal = evalExpr(expr, parentVm);
-            instance.$data[key] = initVal;
+            setProp(instance, key, initVal);
             new Watcher(parentVm, expr, (nv) => {
-                instance.$data[key] = nv;
+                setProp(instance, key, nv);
             });
         });
 
-        // 事件转发（子组件 $emit 时回调父组件）
+        // 事件转发
         Object.keys(listeners).forEach(evt => {
             listeners[evt].forEach(spec => {
                 const handler = (...args) => {
@@ -591,7 +619,15 @@ export class Compiler {
             instance.$slots[name] = () => renders[name]({});
         });
 
-        // 渲染模板并替换占位节点
+        // ★ 修复 ref 引用
+        if (node.hasAttribute('ref')) {
+            const refName = node.getAttribute('ref');
+            if (refName) {
+                if (!parentVm.$refs) parentVm.$refs = {};
+                parentVm.$refs[refName] = instance;
+            }
+        }
+
         const wrap = document.createElement('div');
         wrap.innerHTML = instance.$template.trim();
         const el = wrap.firstElementChild;

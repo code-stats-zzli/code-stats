@@ -1,11 +1,8 @@
-// vue/core/Watcher.js
 import { pushTarget, popTarget } from './Dep.js';
 import { queueWatcher } from './Scheduler.js';
 import { isObject, remove } from './utils.js';
 
-// ★ 新增：判断是否为纯属性路径（tabs / activeTab / a.b.c / a.b[0] 不放这里，含 [ 视为复杂）
-//    - 匹配：tabs、activeTab、a.b.c、a.b.c.d
-//    - 不匹配：'{ active: x === y }'、'a + b'、'list.filter(...)'、'item.name || "-"'
+// ★ 判断是否为纯属性路径（tabs / activeTab / a.b.c）
 const SIMPLE_PATH_RE = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 
 let _wid = 0;
@@ -28,7 +25,7 @@ export class Watcher {
             const expr = expOrFn.trim();
 
             if (SIMPLE_PATH_RE.test(expr)) {
-                // —— 纯属性路径：走原逻辑（无 eval 开销）——
+                // —— 纯属性路径：走原逻辑 ——
                 const segs = expr.split('.');
                 this.getter = function (obj) {
                     let o = obj;
@@ -40,8 +37,6 @@ export class Watcher {
                 };
             } else {
                 // ★ 关键修复：复杂表达式（含 ===、+、||、filter 等）走编译后求值
-                //   - new Function 不继承严格模式，with 可用
-                //   - 编译只做一次，避免每次 get 都重新编译
                 let compiled = null;
                 try {
                     compiled = new Function('vm', 'with(vm){return (' + expr + ');}');
@@ -54,7 +49,6 @@ export class Watcher {
                         catch (e) { return undefined; }
                     };
                 } else {
-                    // 编译失败兜底：返回 undefined，不抛，避免整个渲染挂掉
                     this.getter = function () { return undefined; };
                 }
             }

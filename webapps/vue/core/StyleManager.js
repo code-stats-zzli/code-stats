@@ -2,17 +2,12 @@ export class StyleManager {
     static map = new Map();
     static inject(id, css) {
         if (!css || this.map.has(id)) return;
-        const t = css.replace(/([^{]+)(\{[^}]*\})/g, (_, sels, rules) => {
-            const ns = sels.split(',').map(s => {
-                s = s.trim();
-                if (s === ':host' || s === ':host-context') return `[data-v-${id}]`;
-                return `${s}[data-v-${id}]`;
-            }).join(', ');
-            return `${ns} ${rules}`;
-        });
+        // ★ 关键修复：去除 [data-v] 后缀，直接注入全局。
+        // 因为 SimpleVue 的 Compiler 并未给子节点增加 data-v 属性，
+        // 加上后缀会导致组件内部的所有 class 无法命中。
         const el = document.createElement('style');
         el.setAttribute('data-v', id);
-        el.textContent = t;
+        el.textContent = css;
         document.head.appendChild(el);
         this.map.set(id, el);
     }

@@ -54,7 +54,7 @@ export const ProjectAnalysisPanel = {
             return arr;
         },
         overview() {
-            if (this.summary) {
+            if (this.summary && this.summary.totalFiles > 0) {
                 return {
                     files: this.summary.totalFiles || 0,
                     lines: this.summary.totalLines || 0,
@@ -62,6 +62,18 @@ export const ProjectAnalysisPanel = {
                     comments: this.summary.totalCommentLines || 0,
                     blanks: this.summary.totalBlankLines || 0
                 };
+            }
+            // 兜底：如果 summary 为 0 或空，尝试从 languages 聚合
+            if (this.languages && this.languages.length > 0) {
+                let tFiles = 0, tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
+                this.languages.forEach(l => {
+                    tFiles += l.files || 0;
+                    tLines += l.lines || 0;
+                    tCode += l.code || 0;
+                    tComments += l.comments || 0;
+                    tBlanks += l.blanks || 0;
+                });
+                return { files: tFiles, lines: tLines, code: tCode, comments: tComments, blanks: tBlanks };
             }
             return { files: 0, lines: 0, code: 0, comments: 0, blanks: 0 };
         }
@@ -78,7 +90,6 @@ export const ProjectAnalysisPanel = {
                 if (cfg && typeof cfg === 'object') {
                     Object.assign(this.config, cfg);
                 }
-                // 修复：确保线程数正确初始化，防止显示 0 或空导致分析失败
                 if (!this.config.threadCount || this.config.threadCount <= 0) {
                     this.config.threadCount = 4;
                 }
@@ -128,12 +139,14 @@ export const ProjectAnalysisPanel = {
                         name: name,
                         files: s.files || 0,
                         lines: s.lines || 0,
-                        code: s.code || 0
+                        code: s.code || 0,
+                        comments: s.comments || 0,
+                        blanks: s.blanks || 0
                     };
                 });
 
-                // 修复：前端兜底计算 summary，防止后端返回空导致全为 0
-                if (!this.summary.totalFiles && this.files.length > 0) {
+                // 兜底：如果后端返回 summary 缺失，且 files 为空，则通过 files 计算
+                if ((!this.summary || !this.summary.totalFiles) && this.files.length > 0) {
                     let tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
                     this.files.forEach(f => {
                         tLines += f.lines || 0;
@@ -212,7 +225,7 @@ export const ProjectAnalysisPanel = {
 
     template: `
     <section class="project-panel">
-        <!-- 中栏：目录树（增加 min-height 撑开容器） -->
+        <!-- 中栏：目录树 -->
         <aside class="project-tree">
             <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
         </aside>
@@ -346,8 +359,8 @@ export const ProjectAnalysisPanel = {
             <div class="face-result">
                 <div class="face-result-head">
                     <div class="face-card-title" style="margin-bottom:0">📄 合并文件列表</div>
-                    <div class="face-summary" v-if="summary">
-                        <div class="item">共 <span class="num">{{ summary.totalFiles }}</span> 个文件</div>
+                    <div class="face-summary" v-if="files.length">
+                        <div class="item">共 <span class="num">{{ files.length }}</span> 个文件</div>
                     </div>
                 </div>
                 <div class="face-table-wrap">
@@ -394,7 +407,7 @@ export const ProjectAnalysisPanel = {
     /* 布局 */
     .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
     
-    /* 左侧目录树：修复高度塌陷问题 */
+    /* 左侧目录树 */
     .project-tree{width:280px;flex-shrink:0;min-height:550px;
         background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
         border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
@@ -424,6 +437,5 @@ export const ProjectAnalysisPanel = {
         border-radius:18px;overflow:hidden}
     .face-table-wrap{flex:1;overflow:auto}
     .face-table th{position:sticky;top:0;z-index:2;background:#f8fafc}
-    `,
-    style2: ``
+    `
 };

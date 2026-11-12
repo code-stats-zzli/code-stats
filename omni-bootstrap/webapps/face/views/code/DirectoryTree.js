@@ -23,7 +23,7 @@ const DirNode = {
             return this.selected === this.node.path;
         },
         onToggle(e) {
-            e.stopPropagation();
+            if (e && e.stopPropagation) e.stopPropagation();
             if (!this.node.directory || !this.node.hasChildren) return;
             if (this.open) {
                 this.open = false;
@@ -36,6 +36,17 @@ const DirNode = {
         },
         onClick() {
             this.$emit('select', this.node);
+            // 点击文件夹名称时，自动展开
+            if (this.node.directory && this.node.hasChildren && !this.open) {
+                this.onToggle();
+            }
+        },
+        // ★ 修复：因 SimpleVue 不支持模板内 $emit，改用内部方法透传
+        onChildSelect(node) {
+            this.$emit('select', node);
+        },
+        onChildLoad(node) {
+            this.$emit('load', node);
         }
     },
     template: `
@@ -53,8 +64,8 @@ const DirNode = {
             <div class="dir-tree-children" v-if="node.directory && open">
                 <dir-node v-for="c in (node.children || [])" :key="c.path"
                           :node="c" :selected="selected" :depth="depth + 1"
-                          @select="$emit('select', $event)"
-                          @load="$emit('load', $event)"></dir-node>
+                          @select="onChildSelect"
+                          @load="onChildLoad"></dir-node>
             </div>
         </div>
     `
@@ -86,7 +97,7 @@ export const DirectoryTree = {
                 this.root = data || null;
                 if (data && data.path) {
                     this.selected = data.path;
-                    // ★ 默认展开一层：如果根节点有子目录，自动加载它们的直接子节点
+                    // 默认展开一层：如果根节点有子目录，自动加载它们的直接子节点
                     if (data.children && data.children.length > 0) {
                         for (let child of data.children) {
                             if (child.directory && child.hasChildren) {
@@ -129,10 +140,11 @@ export const DirectoryTree = {
             <div class="dir-tree-body">
                 <div v-if="loading" class="dir-tree-loading">⏳ 加载中...</div>
                 <div v-else-if="error" class="dir-tree-error">❌ {{error}}</div>
-                <template v-else-if="root">
+                <!-- ★ 修复：自研框架不支持 template 包裹组件，改为 div 渲染 -->
+                <div v-else-if="root" class="dir-tree-content">
                     <dir-node :node="root" :selected="selected" :depth="0"
                               @select="onSelect" @load="loadChildren"></dir-node>
-                </template>
+                </div>
                 <div v-else class="dir-tree-loading">（空）</div>
             </div>
         </div>
@@ -146,6 +158,7 @@ export const DirectoryTree = {
             cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
         .dir-tree-refresh:hover{background:rgba(0,102,255,.1)}
         .dir-tree-body{flex:1;overflow:auto;padding:6px 8px}
+        .dir-tree-content{width:100%;height:100%}
         .dir-tree-loading,.dir-tree-error{padding:20px;text-align:center;
             font-size:12.5px;color:#94a3b8}
         .dir-tree-error{color:#ef4444}

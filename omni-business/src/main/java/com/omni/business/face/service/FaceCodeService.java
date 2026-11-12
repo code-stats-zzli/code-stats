@@ -3,6 +3,7 @@ package com.omni.business.face.service;
 import com.omni.business.face.model.DirectoryNode;
 import com.omni.business.face.model.FaceCodeRequest;
 import com.omni.business.face.model.FaceCodeResponse;
+import com.omni.business.face.model.ImportModels;
 import com.omni.framework.ext.codestats.config.Config;
 import com.omni.framework.ext.codestats.config.ConfigLoader;
 import com.omni.framework.ext.codestats.core.FileInfo;
@@ -18,6 +19,7 @@ import com.omni.framework.ext.codestats.pipeline.MergeFilesStage;
 import com.omni.framework.ext.codestats.pipeline.ParallelAnalyzeStage;
 import com.omni.framework.ext.codestats.sorter.SorterRegistry;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,10 +35,6 @@ import java.util.Set;
 
 public class FaceCodeService {
 
-    /**
-     * 默认配置：直接读取 config.yaml（codestats 专用加载器），
-     * 让前端右侧「配置」面板开箱即用展示 config.yaml 的内容。
-     */
     public Map<String, Object> defaultConfig() {
         Map<String, Object> m = new LinkedHashMap<>();
         try {
@@ -48,13 +46,11 @@ public class FaceCodeService {
             m.put("excludeComments", cfg.isExcludeComments());
             m.put("threadCount", cfg.getThreadCount());
             m.put("sortBy", cfg.getSortBy());
-            // 只要 config.yaml 配了 defaultOutputPath，就默认启用合并，方便「一键下载合并文件」
             m.put("mergeEnabled", cfg.getDefaultOutputPath() != null);
             m.put("mergeOutputFile",
                     cfg.getDefaultOutputPath() != null ? cfg.getDefaultOutputPath().toString() : "");
             m.put("useGitIgnore", cfg.isUseGitIgnore());
         } catch (Throwable t) {
-            // 兜底：config.yaml 缺失或解析失败时仍能跑
             m.put("rootDir", ".");
             m.put("extensions", "java");
             m.put("excludePaths", "target,node_modules,.git");
@@ -69,14 +65,6 @@ public class FaceCodeService {
         return m;
     }
 
-    /**
-     * 目录浏览（懒加载，只返回一层子节点）。
-     * <ul>
-     *   <li>path 为空 → 返回 config.yaml 的 rootDir</li>
-     *   <li>path 为绝对路径 → 必须位于 rootDir 之下（防越界）</li>
-     *   <li>path 为相对路径 → 相对 rootDir 解析</li>
-     * </ul>
-     */
     public DirectoryNode browseDirectory(String pathStr) {
         Config cfg = ConfigLoader.load(new String[0]);
         Path root = cfg.getRootDir() != null
@@ -199,6 +187,126 @@ public class FaceCodeService {
         resp.setMergeFileName(mergeFileName);
         return resp;
     }
+
+    // ==================== 新增：代码导入解析与执行 ====================
+
+    public ImportModels.ParseResponse parseMergeText(String content) {
+        ImportModels.ParseResponse resp = new ImportModels.ParseResponse();
+        if (content == null || content.trim().isEmpty()) {
+            resp.setError("内容为空");
+            return resp;
+        }
+
+        String[] lines = content.split("\r?\n", -1);
+        String currentPath = null;
+        StringBuilder currentContent = new StringBuilder();
+        long totalSize = 0;
+
+        for (String line : lines) {
+            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
+                if (currentPath != null) {
+                    long size = currentContent.toString().getBytes(StandardCharsets.UTF_8).length;
+                    resp.getFiles().add(new ImportModels.FileNode(currentPath, size));
+                    totalSize += size;
+                }
+                currentPath = line.substring(13, line.length() - 11).trim();
+                currentContent = new StringBuilder();
+            } else if (currentPath != null) {
+                currentContent.append(line).append("\n");
+            }
+        }
+        if (currentPath != null) {
+            long size = currentContent.toString().getBytes(StandardCharsets.UTF_8).length;
+            resp.getFiles().add(new ImportModels.FileNode(currentPath, size));
+            totalSize += size;
+        }
+
+        resp.setTotal(resp.getFiles().size());
+        resp.setTotalSize(totalSize);
+        return resp;
+    }
+
+    public ImportModels.ImportResponse executeImport(ImportModels.ImportRequest req) {
+        ImportModels.ImportResponse resp = new ImportModels.ImportResponse();
+        if (req.getTargetRoot() == null || req.getTargetRoot().trim().isEmpty()) {
+            return resp;
+        }
+
+        Path targetRoot = Paths.get(req.getTargetRoot()).toAbsolutePath().normalize();
+        String[] lines = req.getContent().split("\r?\n", -1);
+        String currentPath = null;
+        StringBuilder currentContent = new StringBuilder();
+        
+        List<ImportModels.FileNode> parsedFiles = new ArrayList<>();
+        
+        for (String line : lines) {
+            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
+                if (currentPath != null) {
+                    parsedFiles.add(new ImportModels.FileNode(currentPath, currentContent.toString().getBytes(StandardCharsets.UTF_8).length));
+                }
+                currentPath = line.substring(13, line.length() - 11).trim();
+                currentContent = new StringBuilder();
+            } else if (currentPath != null) {
+                currentContent.append(line).append("\n");
+            }
+        }
+        if (currentPath != null) {
+            parsedFiles.add(new ImportModels.FileNode(currentPath, currentContent.toString().getBytes(StandardCharsets.UTF_8).length));
+        }
+
+        resp.setTotal(parsedFiles.size());
+        
+        currentPath = null;
+        currentContent = new StringBuilder();
+        
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
+                if (currentPath != null) {
+                    writeFile(targetRoot, currentPath, currentContent.toString(), req.getConflictStrategy(), resp);
+                }
+                currentPath = line.substring(13, line.length() - 11).trim();
+                currentContent = new StringBuilder();
+            } else if (currentPath != null) {
+                currentContent.append(line);
+                if (i < lines.length - 1) currentContent.append("\n");
+            }
+        }
+        if (currentPath != null) {
+            writeFile(targetRoot, currentPath, currentContent.toString(), req.getConflictStrategy(), resp);
+        }
+
+        return resp;
+    }
+
+    private void writeFile(Path root, String relPath, String content, String strategy, ImportModels.ImportResponse resp) {
+        try {
+            Path file = root.resolve(relPath).normalize();
+            if (!file.startsWith(root)) {
+                resp.getLogs().add(new ImportModels.ImportLog(relPath, "FAILED", "路径越界"));
+                resp.setFailed(resp.getFailed() + 1);
+                return;
+            }
+
+            if (Files.exists(file) && "skip".equals(strategy)) {
+                resp.getLogs().add(new ImportModels.ImportLog(relPath, "SKIPPED", "文件已存在，跳过"));
+                return;
+            }
+
+            Path parent = file.getParent();
+            if (parent != null && !Files.exists(parent)) {
+                Files.createDirectories(parent);
+            }
+            Files.write(file, content.getBytes(StandardCharsets.UTF_8));
+            resp.getLogs().add(new ImportModels.ImportLog(relPath, "SUCCESS", "已覆盖/写入"));
+            resp.setSuccess(resp.getSuccess() + 1);
+        } catch (Exception e) {
+            resp.getLogs().add(new ImportModels.ImportLog(relPath, "FAILED", e.getMessage()));
+            resp.setFailed(resp.getFailed() + 1);
+        }
+    }
+
+    // ==================== 原有辅助方法 ====================
 
     private List<Path> mergeExtraFiles(List<Path> files, List<String> extras) {
         List<Path> extraFiles = new ArrayList<>();

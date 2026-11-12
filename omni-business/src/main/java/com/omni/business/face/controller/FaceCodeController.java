@@ -3,6 +3,7 @@ package com.omni.business.face.controller;
 import com.omni.business.face.model.DirectoryNode;
 import com.omni.business.face.model.FaceCodeRequest;
 import com.omni.business.face.model.FaceCodeResponse;
+import com.omni.business.face.model.ImportModels;
 import com.omni.business.face.service.FaceCodeService;
 import com.omni.business.face.service.MergeOutputRegistry;
 import com.omni.framework.spring.annotation.RequestBody;
@@ -30,10 +31,6 @@ public class FaceCodeController {
         return service.defaultConfig();
     }
 
-    /**
-     * 目录浏览（懒加载）。
-     * <p>path 为空时返回 config.yaml 的 rootDir；否则返回该目录下一层子节点。</p>
-     */
     @RequestMapping("/browse")
     public DirectoryNode browse(@RequestParam(value = "path", required = false) String path) {
         return service.browseDirectory(path);
@@ -44,6 +41,20 @@ public class FaceCodeController {
         return service.analyze(req);
     }
 
+    // ==================== 新增：代码导入接口 ====================
+
+    @RequestMapping("/import/parse")
+    public ImportModels.ParseResponse parseImport(@RequestBody ImportModels.ParseRequest req) {
+        return service.parseMergeText(req.getContent());
+    }
+
+    @RequestMapping("/import/execute")
+    public ImportModels.ImportResponse executeImport(@RequestBody ImportModels.ImportRequest req) {
+        return service.executeImport(req);
+    }
+
+    // ==================== 下载接口 ====================
+
     @RequestMapping("/download")
     public void download(
             @RequestParam(value = "token", required = false) String token,
@@ -52,7 +63,6 @@ public class FaceCodeController {
 
         Path path = MergeOutputRegistry.resolve(token);
 
-        // 兼容旧参数：只允许下载确实存在的文件；新前端只传 token
         if (path == null && file != null && !file.trim().isEmpty()) {
             Path legacy = Paths.get(file).toAbsolutePath().normalize();
             if (Files.isRegularFile(legacy) && Files.isReadable(legacy)) {

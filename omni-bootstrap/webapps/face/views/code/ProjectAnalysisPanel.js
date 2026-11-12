@@ -22,6 +22,11 @@ export const ProjectAnalysisPanel = {
                 mergeOutputFile: '',
                 useGitIgnore: false
             },
+            // ★ 新增：模块选择
+            modules: [],
+            selectedModules: [],
+            modulesLoading: false,
+
             loading: false,
             progress: 0,
             progressText: '',
@@ -63,7 +68,6 @@ export const ProjectAnalysisPanel = {
                     blanks: this.summary.totalBlankLines || 0
                 };
             }
-            // 兜底：如果 summary 为 0 或空，尝试从 languages 聚合
             if (this.languages && this.languages.length > 0) {
                 let tFiles = 0, tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
                 this.languages.forEach(l => {
@@ -80,7 +84,7 @@ export const ProjectAnalysisPanel = {
     },
 
     mounted() {
-        this.loadDefaultConfig();
+        this.loadDefaultConfig().then(() => this.loadModules());
     },
 
     methods: {
@@ -98,9 +102,36 @@ export const ProjectAnalysisPanel = {
             }
         },
 
+        /** ★ 扫描根目录下的模块列表 */
+        async loadModules() {
+            this.modulesLoading = true;
+            try {
+                const list = await analysisApi.getModules(this.config.rootDir || '.');
+                this.modules = Array.isArray(list) ? list : [];
+                // 默认勾选 omni- 开头的模块
+                this.selectedModules = this.modules.filter(m => m.selected).map(m => m.path);
+            } catch (e) {
+                console.warn('[FaceCode] 扫描模块失败', e);
+                this.modules = [];
+                this.selectedModules = [];
+            } finally {
+                this.modulesLoading = false;
+            }
+        },
+
+        selectAllModules() {
+            this.selectedModules = this.modules.map(m => m.path);
+        },
+
+        clearAllModules() {
+            this.selectedModules = [];
+        },
+
         onDirSelect(node) {
             if (!node || !node.directory) return;
             this.config.rootDir = node.path;
+            // ★ 切换根目录后自动刷新模块
+            this.loadModules();
         },
 
         async analyze() {
@@ -123,6 +154,11 @@ export const ProjectAnalysisPanel = {
                 body.mergeEnabled = !!body.mergeEnabled;
                 body.useGitIgnore = !!body.useGitIgnore;
 
+                // ★ 传入选中的模块（逗号分隔，空则代表扫描根目录全部）
+                if (this.selectedModules && this.selectedModules.length > 0) {
+                    body.modules = this.selectedModules.join(',');
+                }
+
                 this.progress = 30;
                 this.progressText = '正在扫描文件...';
 
@@ -132,7 +168,7 @@ export const ProjectAnalysisPanel = {
                 this.summary = data.summary || {};
                 this.mergeToken = data.mergeToken || null;
                 this.mergeFileName = data.mergeFileName || '';
-                
+
                 this.languages = Object.keys(data.languages || {}).map(name => {
                     const s = data.languages[name] || {};
                     return {
@@ -145,7 +181,6 @@ export const ProjectAnalysisPanel = {
                     };
                 });
 
-                // 兜底：如果后端返回 summary 缺失，且 files 为空，则通过 files 计算
                 if ((!this.summary || !this.summary.totalFiles) && this.files.length > 0) {
                     let tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
                     this.files.forEach(f => {
@@ -196,6 +231,8 @@ export const ProjectAnalysisPanel = {
             this.progress = 0;
             this.progressText = '';
             this.page = 1;
+            this.modules = [];
+            this.selectedModules = [];
         },
 
         goPage(p) {
@@ -230,7 +267,7 @@ export const ProjectAnalysisPanel = {
             <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
         </aside>
 
-        <!-- 右栏：配置 + 统计 + 结果 -->
+        <!-- 右栏：配置 + 模块 + 统计 + 结果 -->
         <div class="project-right">
             <!-- 配置 -->
             <div class="face-card">
@@ -245,6 +282,10 @@ export const ProjectAnalysisPanel = {
                         <label>根目录</label>
                         <input type="text" v-model="config.rootDir"
                                placeholder="在左侧目录树点击选择，或手动输入">
+                        <button class="face-btn" @click="loadModules" :disabled="modulesLoading"
+                                style="margin-left:8px;white-space:nowrap;">
+                            {{ modulesLoading ? '⏳' : '📦 扫描模块' }}
+                        </button>
                     </div>
                     <div class="face-form-row">
                         <label>扩展名</label>
@@ -305,6 +346,29 @@ export const ProjectAnalysisPanel = {
                 <div class="face-error" v-if="error">❌ {{ error }}</div>
             </div>
 
+            <!-- ★ 新增：模块选择 -->
+            <div class="face-card" v-if="modules.length > 0">
+                <div class="face-card-title">
+                    📦 项目模块
+                    <span style="font-size:11px;font-weight:400;color:#94a3b8;">
+                        共 {{ modules.length }} 个，已选 {{ selectedModules.length }}
+                    </span>
+                    <span style="margin-left:auto;display:flex;gap:6px;">
+                        <button class="face-btn" @click="selectAllModules" :disabled="loading">全选</button>
+                        <button class="face-btn" @click="clearAllModules" :disabled="loading">清空</button>
+                    </span>
+                </div>
+                <div class="module-grid">
+                    <label v-for="m in modules" :key="m.path" class="module-item">
+                        <input type="checkbox" :value="m.path" v-model="selectedModules" />
+                        <span class="module-name">{{ m.name }}</span>
+                    </label>
+                </div>
+                <div class="module-tip">
+                    💡 未选中任何模块 = 扫描根目录全部文件；勾选后 = 仅分析/合并选中模块。
+                </div>
+            </div>
+
             <!-- 统计总览 -->
             <div class="face-card">
                 <div class="face-card-title">📈 统计总览</div>
@@ -331,7 +395,6 @@ export const ProjectAnalysisPanel = {
                     </div>
                 </div>
 
-                <!-- 语言分布 -->
                 <div class="stat-lang-block" v-if="languages.length">
                     <div class="stat-lang-title">🌐 语言类型</div>
                     <div class="face-lang-list">
@@ -341,7 +404,6 @@ export const ProjectAnalysisPanel = {
                     </div>
                 </div>
 
-                <!-- 下载合并文件 -->
                 <div class="face-actions" style="margin-top:12px">
                     <button class="face-btn primary" v-if="mergeToken" @click="downloadMerge">
                         📥 下载所有文件合并文件（可导入）
@@ -406,13 +468,13 @@ export const ProjectAnalysisPanel = {
     style: `
     /* 布局 */
     .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
-    
+
     /* 左侧目录树 */
     .project-tree{width:280px;flex-shrink:0;min-height:550px;
         background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
         border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
         display:flex;flex-direction:column}
-        
+
     .project-right{flex:1;min-width:0;min-height:0;
         display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-right:4px}
 
@@ -423,14 +485,26 @@ export const ProjectAnalysisPanel = {
     .stat-num{font-size:22px;font-weight:700;color:#0066ff;
         font-family:'JetBrains Mono',monospace;line-height:1.2}
     .stat-label{font-size:12px;color:#64748b;margin-top:4px}
-    
+
     .stat-lang-block{margin-top:6px}
     .stat-lang-title{font-size:13px;color:#475569;font-weight:600;margin-bottom:8px}
-    
+
     .merge-tip{margin-top:10px;padding:10px 14px;border-radius:10px;
         background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
         color:#166534;font-size:12.5px;line-height:1.6}
-        
+
+    /* ★ 新增：模块选择 */
+    .module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+        gap:8px 12px;margin:6px 0}
+    .module-item{display:flex;align-items:center;gap:6px;padding:6px 10px;
+        border:1px solid rgba(0,102,255,.15);border-radius:10px;background:#fff;
+        font-size:12.5px;cursor:pointer;transition:.15s;font-family:'JetBrains Mono',monospace}
+    .module-item:hover{border-color:rgba(0,102,255,.45);background:rgba(0,102,255,.04)}
+    .module-item input[type="checkbox"]{width:15px;height:15px;accent-color:#0066ff;cursor:pointer}
+    .module-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .module-tip{margin-top:10px;padding:8px 12px;border-radius:8px;
+        background:rgba(0,102,255,.06);color:#64748b;font-size:12px;line-height:1.5}
+
     /* 结果表格区域 */
     .face-result{display:flex;flex-direction:column;min-height:400px;
         background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);

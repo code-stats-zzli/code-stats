@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -29,6 +30,12 @@ public class FaceCodeController {
     @RequestMapping("/config")
     public Map<String, Object> config() {
         return service.defaultConfig();
+    }
+
+    /** ★ 新增：扫描根目录下的模块列表 */
+    @RequestMapping("/modules")
+    public List<Map<String, Object>> modules(@RequestParam(value = "rootDir", required = false) String rootDir) {
+        return service.scanModules(rootDir);
     }
 
     @RequestMapping("/browse")

@@ -14,12 +14,17 @@ public class ImportModels {
         private String targetRoot;
         private String conflictStrategy = "overwrite"; // overwrite | skip
         private String content;
+        /** ★ 新增：选中的文件相对路径；为空表示导入全部文件 */
+        private List<String> selectedPaths;
+
         public String getTargetRoot() { return targetRoot; }
         public void setTargetRoot(String targetRoot) { this.targetRoot = targetRoot; }
         public String getConflictStrategy() { return conflictStrategy; }
         public void setConflictStrategy(String conflictStrategy) { this.conflictStrategy = conflictStrategy; }
         public String getContent() { return content; }
         public void setContent(String content) { this.content = content; }
+        public List<String> getSelectedPaths() { return selectedPaths; }
+        public void setSelectedPaths(List<String> selectedPaths) { this.selectedPaths = selectedPaths; }
     }
 
     public static class FileNode {
@@ -63,6 +68,8 @@ public class ImportModels {
         private int total;
         private int success;
         private int failed;
+        /** ★ 未选中而跳过的文件数（仅供前端展示"跳过"明细统计） */
+        private int skipped;
         private List<ImportLog> logs = new ArrayList<>();
         public int getTotal() { return total; }
         public void setTotal(int total) { this.total = total; }
@@ -70,6 +77,8 @@ public class ImportModels {
         public void setSuccess(int success) { this.success = success; }
         public int getFailed() { return failed; }
         public void setFailed(int failed) { this.failed = failed; }
+        public int getSkipped() { return skipped; }
+        public void setSkipped(int skipped) { this.skipped = skipped; }
         public List<ImportLog> getLogs() { return logs; }
         public void setLogs(List<ImportLog> logs) { this.logs = logs; }
     }

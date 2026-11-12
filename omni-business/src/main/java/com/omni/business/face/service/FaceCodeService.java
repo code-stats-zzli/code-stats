@@ -13,7 +13,7 @@ import com.omni.framework.ext.codestats.filter.CompositeFilter;
 import com.omni.framework.ext.codestats.filter.ExcludePathFilter;
 import com.omni.framework.ext.codestats.filter.ExtensionFilter;
 import com.omni.framework.ext.codestats.filter.GitIgnoreFilter;
-import com.omni.framework.ext.codestats.format.MergeFileFormat;   // ★ 新增：统一分隔头解析
+import com.omni.framework.ext.codestats.format.MergeFileFormat;
 import com.omni.framework.ext.codestats.language.Language;
 import com.omni.framework.ext.codestats.pipeline.CollectStage;
 import com.omni.framework.ext.codestats.pipeline.MergeFilesStage;
@@ -26,8 +26,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,6 +37,11 @@ import java.util.Map;
 import java.util.Set;
 
 public class FaceCodeService {
+
+    /** 扫描模块时忽略的常见目录 */
+    private static final Set<String> IGNORE_MODULE_DIRS = new HashSet<>(Arrays.asList(
+            "target", "node_modules", "build", "dist", "out", "bin", "logs", ".git", ".idea", ".vscode"
+    ));
 
     public Map<String, Object> defaultConfig() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -64,6 +71,38 @@ public class FaceCodeService {
             m.put("useGitIgnore", false);
         }
         return m;
+    }
+
+    /**
+     * ★ 新增：扫描根目录下的直接子目录，作为可选模块。
+     * 默认勾选规则：目录名以 "omni-" 开头。
+     * 返回：[{name, path, relativePath, selected}]
+     */
+    public List<Map<String, Object>> scanModules(String rootDirStr) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        try {
+            Path rootDir = Paths.get(isBlank(rootDirStr) ? "." : rootDirStr.trim())
+                    .toAbsolutePath().normalize();
+            if (!Files.isDirectory(rootDir)) return result;
+
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(rootDir)) {
+                for (Path child : stream) {
+                    if (!Files.isDirectory(child)) continue;
+                    String name = child.getFileName().toString();
+                    if (name.startsWith(".") || IGNORE_MODULE_DIRS.contains(name)) continue;
+
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("name", name);
+                    m.put("path", child.toString());
+                    m.put("relativePath", rootDir.relativize(child).toString().replace('\\', '/'));
+                    m.put("selected", name.startsWith("omni-"));
+                    result.add(m);
+                }
+            }
+            result.sort(Comparator.comparing(a -> ((String) a.get("name")).toLowerCase()));
+        } catch (Throwable ignored) {
+        }
+        return result;
     }
 
     public DirectoryNode browseDirectory(String pathStr) {
@@ -146,7 +185,26 @@ public class FaceCodeService {
 
         List<Path> files;
         try {
-            files = new CollectStage(filter).process(rootDir);
+            // ★ 新增：如果指定了 modules，只扫描这些模块
+            List<String> modules = split(req.getModules());
+            if (!modules.isEmpty()) {
+                Set<Path> merged = new LinkedHashSet<>();
+                for (String m : modules) {
+                    Path modPath;
+                    try {
+                        Path p = Paths.get(m.trim());
+                        modPath = p.isAbsolute() ? p.normalize() : rootDir.resolve(p).normalize();
+                    } catch (Exception ignored) {
+                        continue;
+                    }
+                    if (Files.isDirectory(modPath)) {
+                        merged.addAll(new CollectStage(filter).process(modPath));
+                    }
+                }
+                files = new ArrayList<>(merged);
+            } else {
+                files = new CollectStage(filter).process(rootDir);
+            }
         } catch (Exception e) {
             throw new RuntimeException("扫描目录失败: " + rootDir + " - " + e.getMessage(), e);
         }
@@ -189,13 +247,6 @@ public class FaceCodeService {
         return resp;
     }
 
-    // ============================================================
-    // ★ 修复：使用 MergeFileFormat.isHeader / parseHeaderPath
-    //   旧实现 substring(13, len-11) 导致：
-    //     - 起点丢路径首字符   (12 → 13)
-    //     - 终点多取 2 个字符   (len-9 → len-11)
-    //   表现为导入后文件名变成 omni-businesssrcmainjavacomomni 这类残片。
-    // ============================================================
     public ImportModels.ParseResponse parseMergeText(String content) {
         ImportModels.ParseResponse resp = new ImportModels.ParseResponse();
         if (content == null || content.trim().isEmpty()) {
@@ -234,10 +285,6 @@ public class FaceCodeService {
         return resp;
     }
 
-    // ============================================================
-    // ★ 修复：去掉原先"先算 total 再写文件"的重复双循环，
-    //   一次遍历即可；分隔头解析统一走 MergeFileFormat。
-    // ============================================================
     public ImportModels.ImportResponse executeImport(ImportModels.ImportRequest req) {
         ImportModels.ImportResponse resp = new ImportModels.ImportResponse();
         if (req.getTargetRoot() == null || req.getTargetRoot().trim().isEmpty()) {
@@ -247,19 +294,35 @@ public class FaceCodeService {
             return resp;
         }
 
+        // ★ 选中文件集合（空 = 全部）
+        Set<String> selectedPaths = new HashSet<>();
+        if (req.getSelectedPaths() != null) {
+            for (String p : req.getSelectedPaths()) {
+                if (p != null && !p.trim().isEmpty()) {
+                    selectedPaths.add(p.trim().replace('\\', '/'));
+                }
+            }
+        }
+        boolean selectAll = selectedPaths.isEmpty();
+
         Path targetRoot = Paths.get(req.getTargetRoot()).toAbsolutePath().normalize();
         String[] lines = req.getContent().split("\r?\n", -1);
         String currentPath = null;
         StringBuilder currentContent = new StringBuilder();
         int total = 0;
+        int skipped = 0;
 
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             if (MergeFileFormat.isHeader(line)) {
                 if (currentPath != null) {
-                    total++;
-                    writeFile(targetRoot, currentPath, currentContent.toString(),
-                            req.getConflictStrategy(), resp);
+                    if (selectAll || selectedPaths.contains(currentPath)) {
+                        total++;
+                        writeFile(targetRoot, currentPath, currentContent.toString(),
+                                req.getConflictStrategy(), resp);
+                    } else {
+                        skipped++;
+                    }
                 }
                 currentPath = MergeFileFormat.parseHeaderPath(line);
                 currentContent = new StringBuilder();
@@ -269,18 +332,22 @@ public class FaceCodeService {
             }
         }
         if (currentPath != null) {
-            total++;
-            writeFile(targetRoot, currentPath, currentContent.toString(),
-                    req.getConflictStrategy(), resp);
+            if (selectAll || selectedPaths.contains(currentPath)) {
+                total++;
+                writeFile(targetRoot, currentPath, currentContent.toString(),
+                        req.getConflictStrategy(), resp);
+            } else {
+                skipped++;
+            }
         }
 
         resp.setTotal(total);
+        resp.setSkipped(skipped);
         return resp;
     }
 
     private void writeFile(Path root, String relPath, String content,
                            String strategy, ImportModels.ImportResponse resp) {
-        // ★ 空路径保护：解析头若异常，避免写入根目录
         if (relPath == null || relPath.trim().isEmpty()) {
             resp.getLogs().add(new ImportModels.ImportLog("", "FAILED", "路径为空"));
             resp.setFailed(resp.getFailed() + 1);

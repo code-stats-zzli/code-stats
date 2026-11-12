@@ -12,6 +12,12 @@ public class FaceCodeRequest {
     private String mergeOutputFile;
     private boolean useGitIgnore = false;
 
+    /**
+     * ★ 新增：选中的模块（绝对路径或相对 rootDir 的路径），逗号分隔。
+     * 为空 = 扫描 rootDir 全部；非空 = 仅扫描这些模块目录。
+     */
+    private String modules;
+
     public String getRootDir() { return rootDir; }
     public void setRootDir(String rootDir) { this.rootDir = rootDir; }
     public String getExtensions() { return extensions; }
@@ -32,4 +38,6 @@ public class FaceCodeRequest {
     public void setMergeOutputFile(String mergeOutputFile) { this.mergeOutputFile = mergeOutputFile; }
     public boolean isUseGitIgnore() { return useGitIgnore; }
     public void setUseGitIgnore(boolean useGitIgnore) { this.useGitIgnore = useGitIgnore; }
+    public String getModules() { return modules; }
+    public void setModules(String modules) { this.modules = modules; }
 }

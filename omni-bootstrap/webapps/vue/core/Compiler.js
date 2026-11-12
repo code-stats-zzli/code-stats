@@ -18,6 +18,11 @@ export class Compiler {
     }
 
     compileElement(node) {
+        // ★ 已被 bindIf 标记的分支节点（v-else-if / v-else），
+        //   在父级 toArray(node.childNodes) 快照遍历时跳过，
+        //   避免被当作普通组件重复编译（否则会打印 mountChildComponent: node has no parentNode）。
+        if (node.__vif_handled) return;
+
         // ---- 1) <slot> ----
         if (node.tagName && node.tagName.toLowerCase() === 'slot') {
             this.renderSlot(node);
@@ -104,11 +109,21 @@ export class Compiler {
 
     /** 编译单个节点，返回编译后节点（可能被替换） */
     _compileDetached(node, scope) {
+        // ★ 清除 bindIf 的跳过标记，允许切换到该分支时正常编译
+        if (node && node.__vif_handled) {
+            node.__vif_handled = false;
+        }
         const wrap = document.createElement('div');
         wrap.appendChild(node);
         if (scope) new Compiler(scope, node);
         else this.compile(node);
-        return wrap.firstElementChild || node;
+        // ★ 优先使用 wrap.firstElementChild，其次使用暂存的 __compiledEl，最后兜底 node
+        let result = wrap.firstElementChild || node.__compiledEl || node;
+        // ★ 兜底：把 result 重新挂回临时 wrap，保证 parentNode 非 null
+        if (result && !result.parentNode) {
+            wrap.appendChild(result);
+        }
+        return result;
     }
 
     /** 编译单节点，返回其所有子节点（用于插槽 fragment） */
@@ -151,6 +166,10 @@ export class Compiler {
         };
 
         const parent = slotNode.parentNode;
+        if (!parent) {
+            console.warn('[Compiler] renderSlot: slot has no parentNode, skip.');
+            return;
+        }
         const nodes = grab();
 
         if (nodes && nodes.length > 0) {
@@ -159,10 +178,15 @@ export class Compiler {
             return;
         }
 
+        // 默认内容（<slot> 的子节点）
         const frag = document.createDocumentFragment();
-        toArray(slotNode.childNodes).forEach(c => frag.appendChild(c));
+        const inserted = [];
+        toArray(slotNode.childNodes).forEach(c => {
+            inserted.push(c);
+            frag.appendChild(c);
+        });
         parent.replaceChild(frag, slotNode);
-        toArray(frag.childNodes).forEach(c => {
+        inserted.forEach(c => {
             if (c.nodeType === 1) toArray(c.attributes).forEach(a => this.bindAttribute(c, a));
             this.compile(c);
         });
@@ -223,7 +247,7 @@ export class Compiler {
     }
 
     /* ============================================================
-     * 事件绑定（使用 parseMethodCall / resolveArgValues）
+     * 事件绑定
      * ============================================================ */
     bindEvent(node, evtFull, expr) {
         const mods = evtFull.split('.');
@@ -389,6 +413,11 @@ export class Compiler {
      * ============================================================ */
     bindIf(node) {
         const parent = node.parentNode;
+        if (!parent) {
+            console.warn('[Compiler] v-if: node has no parentNode, skip.',
+                node.nodeType === 1 ? node.outerHTML.substring(0, 200) : '');
+            return;
+        }
         const ph = document.createComment('v-if');
         parent.insertBefore(ph, node);
 
@@ -401,10 +430,15 @@ export class Compiler {
             if (sib.hasAttribute('v-else-if')) {
                 branches.push({ node: sib, cond: sib.getAttribute('v-else-if') });
                 sib.removeAttribute('v-else-if');
+                // ★ 打上"已被 bindIf 处理"的标记：
+                //   1. 属性已经移除，后续快照遍历会把它当普通组件
+                //   2. 打标记后 compileElement 会跳过，避免误调用 mountChildComponent
+                sib.__vif_handled = true;
                 sib = sib.nextElementSibling;
             } else if (sib.hasAttribute('v-else')) {
                 branches.push({ node: sib, cond: null });
                 sib.removeAttribute('v-else');
+                sib.__vif_handled = true;   // ★ 同上
                 break;
             } else {
                 break;
@@ -440,7 +474,14 @@ export class Compiler {
                 }
 
                 nodeToInsert.__vif_source = chosen;
-                parent.insertBefore(nodeToInsert, ph.nextSibling);
+                // ★ 关键修复：原代码 parent.isConnected !== false 检查有误。
+                //   在 mountChildComponent / _compileDetached 阶段，整个 DOM 树
+                //   挂在临时 wrap 里（脱离 document），isConnected 恒为 false，
+                //   导致节点永远不被插入 → 界面空白。
+                //   改为检查占位注释 ph 是否仍在 parent 中，语义等价且安全。
+                if (ph.parentNode === parent) {
+                    parent.insertBefore(nodeToInsert, ph.nextSibling);
+                }
                 activeNode = nodeToInsert;
             }
         };
@@ -465,6 +506,11 @@ export class Compiler {
         if (!parsed) return;
 
         const parent = node.parentNode;
+        if (!parent) {
+            console.warn('[Compiler] v-for: node has no parentNode, skip.',
+                node.nodeType === 1 ? node.outerHTML.substring(0, 200) : '');
+            return;
+        }
         const template = node.cloneNode(true);
         parent.removeChild(node);
 
@@ -747,6 +793,12 @@ export class Compiler {
         new Compiler(instance, el);
         if (instance.$options.mounted) instance.$options.mounted.call(instance);
 
-        node.parentNode.replaceChild(el, node);
+        if (node.parentNode) {
+            node.parentNode.replaceChild(el, node);
+        } else {
+            // ★ 节点已被外层移除（如 v-if/v-for 切换），把编译后的 el 暂存，
+            //   由外层 _compileDetached 提取。静默处理，不再刷警告。
+            node.__compiledEl = el;
+        }
     }
 }

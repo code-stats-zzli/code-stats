@@ -5,8 +5,6 @@ export const analysisApi = {
     analyzeCode:   body => post('/face/api/code/analyze', body),
     browse:        path => get('/face/api/code/browse', { path: path || '' }),
     downloadMergeUrl: token => apiUrl('/face/api/code/download?token=' + encodeURIComponent(token)),
-    
-    // ★ 代码导入接口
     parseImport:   content => post('/face/api/code/import/parse', { content: content }),
     executeImport: body => post('/face/api/code/import/execute', body)
 };

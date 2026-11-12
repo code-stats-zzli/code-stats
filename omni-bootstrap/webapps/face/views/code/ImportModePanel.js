@@ -7,19 +7,19 @@ export const ImportModePanel = {
     components: { 'directory-tree': DirectoryTree },
     data() {
         return {
+            configLoaded: false,
             inputContent: '',
             parsing: false,
             parseResult: null,
-            
             targetRoot: '',
             conflictStrategy: 'overwrite',
-            
             importing: false,
             importLogs: []
         };
     },
-    mounted() {
-        this.loadConfig();
+    async mounted() {
+        await this.loadConfig();
+        this.configLoaded = true;
     },
     methods: {
         async loadConfig() {
@@ -94,7 +94,6 @@ export const ImportModePanel = {
             }
         },
         generateSample() {
-            // ★ 修复：不要在此处直接写带 // ======== 的长字符串，否则复制本文件导入时会导致截断
             const hr = '// ======== ';
             this.inputContent = 
                 hr + 'src/main/java/com/example/Demo.java ========\n' +
@@ -119,7 +118,8 @@ export const ImportModePanel = {
     template: `
     <section class="import-panel">
         <aside class="import-tree">
-            <directory-tree :root-path="targetRoot" @select="onDirSelect"></directory-tree>
+            <directory-tree v-if="configLoaded" :root-path="targetRoot" @select="onDirSelect"></directory-tree>
+            <div v-else class="dir-tree-loading">⏳ 加载中...</div>
         </aside>
 
         <div class="import-main">
@@ -194,27 +194,21 @@ export const ImportModePanel = {
     `,
     style: `
     .import-panel { display: flex; gap: 14px; height: 100%; min-height: 0; padding: 12px 0; }
-    
     .import-tree { width: 280px; flex-shrink: 0; min-height: 550px;
         background: rgba(255,255,255,.85); border: 1px solid rgba(0,102,255,.18);
         border-radius: 18px; backdrop-filter: blur(16px); overflow: hidden;
         display: flex; flex-direction: column; }
-        
     .import-main { flex: 1; min-width: 0; min-height: 0;
         display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 4px; }
-        
     .import-textarea { width: 100%; height: 250px; padding: 12px;
         border: 1px solid rgba(0,102,255,.3); border-radius: 12px;
         font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.5;
         resize: vertical; outline: none; transition: 0.15s; }
     .import-textarea:focus { border-color: #0066ff; box-shadow: 0 0 0 3px rgba(0,102,255,.1); }
-
     .parse-summary { font-size: 13px; color: #64748b; margin-bottom: 10px; }
-    
     .import-execute-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
     .import-input { padding: 6px 12px; border: 1px solid rgba(0,102,255,.3); border-radius: 8px; outline: none; font-size: 13px; }
     .import-input:focus { border-color: #0066ff; }
-    
     .import-log-card { flex: 1; min-height: 200px; display: flex; flex-direction: column; }
     .import-log-list { flex: 1; overflow-y: auto; background: #0a0f1a; color: #a5d6ff;
         border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
@@ -225,5 +219,6 @@ export const ImportModePanel = {
     .status-tag { font-weight: bold; }
     .log-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .log-msg { color: #64748b; font-size: 11px; }
+    .dir-tree-loading { padding: 20px; text-align: center; font-size: 12.5px; color: #94a3b8; }
     `
 };

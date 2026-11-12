@@ -188,8 +188,6 @@ public class FaceCodeService {
         return resp;
     }
 
-    // ==================== 新增：代码导入解析与执行 ====================
-
     public ImportModels.ParseResponse parseMergeText(String content) {
         ImportModels.ParseResponse resp = new ImportModels.ParseResponse();
         if (content == null || content.trim().isEmpty()) {
@@ -305,8 +303,6 @@ public class FaceCodeService {
             resp.setFailed(resp.getFailed() + 1);
         }
     }
-
-    // ==================== 原有辅助方法 ====================
 
     private List<Path> mergeExtraFiles(List<Path> files, List<String> extras) {
         List<Path> extraFiles = new ArrayList<>();

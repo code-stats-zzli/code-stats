@@ -41,8 +41,6 @@ public class FaceCodeController {
         return service.analyze(req);
     }
 
-    // ==================== 新增：代码导入接口 ====================
-
     @RequestMapping("/import/parse")
     public ImportModels.ParseResponse parseImport(@RequestBody ImportModels.ParseRequest req) {
         return service.parseMergeText(req.getContent());
@@ -52,8 +50,6 @@ public class FaceCodeController {
     public ImportModels.ImportResponse executeImport(@RequestBody ImportModels.ImportRequest req) {
         return service.executeImport(req);
     }
-
-    // ==================== 下载接口 ====================
 
     @RequestMapping("/download")
     public void download(

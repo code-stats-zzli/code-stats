@@ -3,8 +3,6 @@ import { analysisApi } from './analysis-api.js';
 
 /**
  * 递归目录节点。
- * - 每个节点自己维护 open 状态，避免 SimpleVue 对动态新增 key 不响应的问题
- * - 子节点懒加载：展开时由父 DirectoryTree 调 /browse 拉取，再回填 node.children
  */
 const DirNode = {
     name: 'dir-node',
@@ -50,7 +48,7 @@ const DirNode = {
                       @click="onToggle">{{ open ? '▼' : '▶' }}</span>
                 <span class="dir-tree-arrow" v-else></span>
                 <span class="dir-tree-icon">{{ node.directory ? (open ? '📂' : '📁') : '📄' }}</span>
-                <span class="dir-tree-name">{{ node.name }}</span>
+                <span class="dir-tree-name" :title="node.name">{{ node.name }}</span>
             </div>
             <div class="dir-tree-children" v-if="node.directory && open">
                 <dir-node v-for="c in (node.children || [])" :key="c.path"
@@ -86,7 +84,17 @@ export const DirectoryTree = {
             try {
                 const data = await analysisApi.browse(this.rootPath || '');
                 this.root = data || null;
-                if (data && data.path) this.selected = data.path;
+                if (data && data.path) {
+                    this.selected = data.path;
+                    // ★ 默认展开一层：如果根节点有子目录，自动加载它们的直接子节点
+                    if (data.children && data.children.length > 0) {
+                        for (let child of data.children) {
+                            if (child.directory && child.hasChildren) {
+                                this.loadChildren(child);
+                            }
+                        }
+                    }
+                }
             } catch (e) {
                 this.error = e && e.message ? e.message : String(e);
             } finally {
@@ -115,7 +123,7 @@ export const DirectoryTree = {
     template: `
         <div class="dir-tree-wrap">
             <div class="dir-tree-header">
-                <span>📁 根目录</span>
+                <span>📁 根目录结构</span>
                 <button class="dir-tree-refresh" @click="refresh" title="刷新">⟳</button>
             </div>
             <div class="dir-tree-body">

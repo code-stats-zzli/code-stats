@@ -78,6 +78,10 @@ export const ProjectAnalysisPanel = {
                 if (cfg && typeof cfg === 'object') {
                     Object.assign(this.config, cfg);
                 }
+                // 修复：确保线程数正确初始化，防止显示 0 或空导致分析失败
+                if (!this.config.threadCount || this.config.threadCount <= 0) {
+                    this.config.threadCount = 4;
+                }
             } catch (e) {
                 console.warn('[FaceCode] 加载默认配置失败', e);
             }
@@ -117,6 +121,7 @@ export const ProjectAnalysisPanel = {
                 this.summary = data.summary || {};
                 this.mergeToken = data.mergeToken || null;
                 this.mergeFileName = data.mergeFileName || '';
+                
                 this.languages = Object.keys(data.languages || {}).map(name => {
                     const s = data.languages[name] || {};
                     return {
@@ -126,6 +131,24 @@ export const ProjectAnalysisPanel = {
                         code: s.code || 0
                     };
                 });
+
+                // 修复：前端兜底计算 summary，防止后端返回空导致全为 0
+                if (!this.summary.totalFiles && this.files.length > 0) {
+                    let tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
+                    this.files.forEach(f => {
+                        tLines += f.lines || 0;
+                        tCode += f.codeLines || 0;
+                        tComments += f.commentLines || 0;
+                        tBlanks += f.blankLines || 0;
+                    });
+                    this.summary = {
+                        totalFiles: this.files.length,
+                        totalLines: tLines,
+                        totalCodeLines: tCode,
+                        totalCommentLines: tComments,
+                        totalBlankLines: tBlanks
+                    };
+                }
 
                 this.progress = 100;
                 this.progressText = '分析完成';
@@ -189,12 +212,12 @@ export const ProjectAnalysisPanel = {
 
     template: `
     <section class="project-panel">
-        <!-- ============ 中栏：目录树 ============ -->
+        <!-- 中栏：目录树（增加 min-height 撑开容器） -->
         <aside class="project-tree">
             <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
         </aside>
 
-        <!-- ============ 右栏：配置 + 统计 + 结果 ============ -->
+        <!-- 右栏：配置 + 统计 + 结果 -->
         <div class="project-right">
             <!-- 配置 -->
             <div class="face-card">
@@ -316,22 +339,15 @@ export const ProjectAnalysisPanel = {
                 </div>
                 <div v-if="mergeToken" class="merge-tip">
                     ✅ 已生成可导入合并文件：<b>{{ mergeFileName || 'merged.txt' }}</b>
-                    <span>格式：<code>// ======== 相对路径 ========</code>，可被「代码导入」还原。</span>
                 </div>
             </div>
 
-            <!-- 结果表格 -->
+            <!-- 合并文件列表（分页） -->
             <div class="face-result">
                 <div class="face-result-head">
+                    <div class="face-card-title" style="margin-bottom:0">📄 合并文件列表</div>
                     <div class="face-summary" v-if="summary">
-                        <div class="item">文件 <span class="num">{{ summary.totalFiles }}</span></div>
-                        <div class="item">总行 <span class="num">{{ summary.totalLines }}</span></div>
-                        <div class="item">代码 <span class="num">{{ summary.totalCodeLines }}</span></div>
-                        <div class="item">注释 <span class="num">{{ summary.totalCommentLines }}</span></div>
-                        <div class="item">空行 <span class="num">{{ summary.totalBlankLines }}</span></div>
-                    </div>
-                    <div class="face-summary" v-else>
-                        <div class="item" style="color:#94a3b8;">尚未分析</div>
+                        <div class="item">共 <span class="num">{{ summary.totalFiles }}</span> 个文件</div>
                     </div>
                 </div>
                 <div class="face-table-wrap">
@@ -356,7 +372,7 @@ export const ProjectAnalysisPanel = {
                     </table>
                     <div class="face-empty" v-else>
                         <div style="font-size:40px;margin-bottom:12px;">📊</div>
-                        <div>在左侧目录树选择根目录，然后在右上方点击「开始分析」</div>
+                        <div>在左侧目录树选择根目录，然后点击「开始分析」</div>
                     </div>
                 </div>
                 <div class="face-pagination" v-if="files.length">
@@ -367,7 +383,7 @@ export const ProjectAnalysisPanel = {
                             @click="goPage(p)">{{ p }}</button>
                     <button class="face-page-btn" @click="goPage(page + 1)" :disabled="page >= totalPages">下一页</button>
                     <span class="face-page-info">
-                        第 {{ page }} / {{ totalPages }} 页 · 共 {{ files.length }} 个文件
+                        第 {{ page }} / {{ totalPages }} 页
                     </span>
                 </div>
             </div>
@@ -375,27 +391,39 @@ export const ProjectAnalysisPanel = {
     </section>
     `,
     style: `
+    /* 布局 */
     .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
-    .project-tree{width:280px;flex-shrink:0;min-height:0;
-        background:rgba(255,255,255,.7);border:1px solid rgba(0,102,255,.18);
+    
+    /* 左侧目录树：修复高度塌陷问题 */
+    .project-tree{width:280px;flex-shrink:0;min-height:550px;
+        background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
         border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
         display:flex;flex-direction:column}
+        
     .project-right{flex:1;min-width:0;min-height:0;
-        display:flex;flex-direction:column;gap:12px;overflow:auto}
+        display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-right:4px}
 
+    /* 统计面板 */
     .stat-overview{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
     .stat-box{background:rgba(0,102,255,.06);border:1px solid rgba(0,102,255,.15);
-        border-radius:12px;padding:10px 8px;text-align:center}
-    .stat-num{font-size:20px;font-weight:700;color:#0066ff;
+        border-radius:12px;padding:12px 8px;text-align:center}
+    .stat-num{font-size:22px;font-weight:700;color:#0066ff;
         font-family:'JetBrains Mono',monospace;line-height:1.2}
-    .stat-label{font-size:11px;color:#64748b;margin-top:2px}
+    .stat-label{font-size:12px;color:#64748b;margin-top:4px}
+    
     .stat-lang-block{margin-top:6px}
-    .stat-lang-title{font-size:12.5px;color:#475569;font-weight:600;margin-bottom:6px}
-
-    .merge-tip{margin-top:10px;padding:8px 12px;border-radius:10px;
+    .stat-lang-title{font-size:13px;color:#475569;font-weight:600;margin-bottom:8px}
+    
+    .merge-tip{margin-top:10px;padding:10px 14px;border-radius:10px;
         background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
         color:#166534;font-size:12.5px;line-height:1.6}
-    .merge-tip code{background:rgba(0,102,255,.08);color:#0066ff;
-        padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace}
-    `
+        
+    /* 结果表格区域 */
+    .face-result{display:flex;flex-direction:column;min-height:400px;
+        background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
+        border-radius:18px;overflow:hidden}
+    .face-table-wrap{flex:1;overflow:auto}
+    .face-table th{position:sticky;top:0;z-index:2;background:#f8fafc}
+    `,
+    style2: ``
 };

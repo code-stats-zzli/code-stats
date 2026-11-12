@@ -78,16 +78,25 @@ public class FaceCodeService {
         for (FileInfo info : infos) result.addFileInfo(info);
 
         String mergeOutput = null;
+        String mergeToken = null;
+        String mergeFileName = null;
+
         if (req.isMergeEnabled() && !isBlank(req.getMergeOutputFile())) {
             try {
                 Path output = Paths.get(req.getMergeOutputFile()).toAbsolutePath().normalize();
                 new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
                 mergeOutput = output.toString();
+                mergeToken = MergeOutputRegistry.register(output);
+                mergeFileName = output.getFileName().toString();
             } catch (Exception ignored) {
                 mergeOutput = null;
             }
         }
-        return toResponse(result, mergeOutput);
+
+        FaceCodeResponse resp = toResponse(result, mergeOutput);
+        resp.setMergeToken(mergeToken);
+        resp.setMergeFileName(mergeFileName);
+        return resp;
     }
 
     private List<Path> mergeExtraFiles(List<Path> files, List<String> extras) {

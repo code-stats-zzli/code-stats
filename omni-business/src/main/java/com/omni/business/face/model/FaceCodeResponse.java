@@ -10,6 +10,8 @@ public class FaceCodeResponse {
     private Summary summary = new Summary();
     private Map<String, LanguageSummary> languages = new LinkedHashMap<>();
     private String mergeOutput;
+    private String mergeToken;
+    private String mergeFileName;
 
     public static class FileItem {
         private String path;
@@ -79,4 +81,8 @@ public class FaceCodeResponse {
     public void setLanguages(Map<String, LanguageSummary> languages) { this.languages = languages; }
     public String getMergeOutput() { return mergeOutput; }
     public void setMergeOutput(String mergeOutput) { this.mergeOutput = mergeOutput; }
+    public String getMergeToken() { return mergeToken; }
+    public void setMergeToken(String mergeToken) { this.mergeToken = mergeToken; }
+    public String getMergeFileName() { return mergeFileName; }
+    public void setMergeFileName(String mergeFileName) { this.mergeFileName = mergeFileName; }
 }

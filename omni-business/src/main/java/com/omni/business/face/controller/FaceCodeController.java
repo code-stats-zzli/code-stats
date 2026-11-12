@@ -3,6 +3,7 @@ package com.omni.business.face.controller;
 import com.omni.business.face.model.FaceCodeRequest;
 import com.omni.business.face.model.FaceCodeResponse;
 import com.omni.business.face.service.FaceCodeService;
+import com.omni.business.face.service.MergeOutputRegistry;
 import com.omni.framework.spring.annotation.RequestBody;
 import com.omni.framework.spring.annotation.RequestMapping;
 import com.omni.framework.spring.annotation.RequestParam;
@@ -10,6 +11,8 @@ import com.omni.framework.spring.annotation.RestController;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
 
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -32,23 +35,33 @@ public class FaceCodeController {
     }
 
     @RequestMapping("/download")
-    public void download(@RequestParam("file") String file, HttpServletResponse response) throws Exception {
-        if (file == null || file.trim().isEmpty()) {
-            response.setStatus(400, "Bad Request");
-            response.write("file 参数不能为空");
-            response.send();
-            return;
+    public void download(
+            @RequestParam(value = "token", required = false) String token,
+            @RequestParam(value = "file", required = false) String file,
+            HttpServletResponse response) throws Exception {
+
+        Path path = MergeOutputRegistry.resolve(token);
+
+        // 兼容旧参数：只允许下载确实存在的文件；新前端只传 token
+        if (path == null && file != null && !file.trim().isEmpty()) {
+            Path legacy = Paths.get(file).toAbsolutePath().normalize();
+            if (Files.isRegularFile(legacy) && Files.isReadable(legacy)) {
+                path = legacy;
+            }
         }
-        Path path = Paths.get(file).toAbsolutePath().normalize();
-        if (!Files.isRegularFile(path) || !Files.isReadable(path)) {
+
+        if (path == null || !Files.isRegularFile(path) || !Files.isReadable(path)) {
             response.setStatus(404, "Not Found");
-            response.write("文件不存在或不可读: " + path);
+            response.write("合并文件不存在或已过期");
             response.send();
             return;
         }
+
         String fileName = path.getFileName().toString();
+        String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8.name()).replace("+", "%20");
         response.setHeader("Content-Disposition",
-                "attachment; filename=\"" + fileName.replace("\"", "") + "\"");
+                "attachment; filename=\"" + fileName.replace("\"", "") + "\"; filename*=UTF-8''" + encoded);
+
         try (InputStream in = Files.newInputStream(path)) {
             response.sendStatic(in, "application/octet-stream", Files.size(path));
         }

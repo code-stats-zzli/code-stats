@@ -1,9 +1,9 @@
-import { CodeView } from '../views/code/CodeView.js';
+import { AnalysisWorkbench } from '../views/code/AnalysisWorkbench.js';
 
 export const App = {
     name: 'face-app',
     components: {
-        'face-code-view': CodeView
+        'face-analysis-workbench': AnalysisWorkbench
     },
     data() {
         return {
@@ -30,7 +30,7 @@ export const App = {
                 </nav>
             </header>
             <main class="face-main">
-                <face-code-view v-if="activeTab === 'code'"></face-code-view>
+                <face-analysis-workbench v-if="activeTab === 'code'"></face-analysis-workbench>
             </main>
         </div>
     `,

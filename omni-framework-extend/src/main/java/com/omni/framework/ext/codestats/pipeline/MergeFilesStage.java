@@ -1,5 +1,6 @@
 package com.omni.framework.ext.codestats.pipeline;
 
+import com.omni.framework.ext.codestats.format.MergeFileFormat;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 
@@ -16,7 +17,6 @@ import java.util.List;
 public class MergeFilesStage implements Stage<List<Path>, Void> {
     private static final Logger log = LoggerFactory.getLogger(MergeFilesStage.class);
 
-    private static final String BASE64_TAG = "[BASE64]";
     private static final Base64.Encoder BASE64_ENCODER =
             Base64.getMimeEncoder(76, "\n".getBytes(StandardCharsets.US_ASCII));
 
@@ -67,11 +67,10 @@ public class MergeFilesStage implements Stage<List<Path>, Void> {
                     skipped++;
                     continue;
                 }
-                String header = "\n// ======== " + rel + " ========\n";
+                String header = MergeFileFormat.header(rel);
 
-                // 白名单已排除二进制，这里 base64 分支仅作为最后兜底
                 if (isBinaryFile(rel)) {
-                    out.write((header + BASE64_TAG + "\n").getBytes(StandardCharsets.UTF_8));
+                    out.write((header + MergeFileFormat.BASE64_TAG + "\n").getBytes(StandardCharsets.UTF_8));
                     byte[] data = Files.readAllBytes(file);
                     String b64 = BASE64_ENCODER.encodeToString(data);
                     out.write(b64.getBytes(StandardCharsets.US_ASCII));
@@ -84,7 +83,7 @@ public class MergeFilesStage implements Stage<List<Path>, Void> {
                 }
                 written++;
             }
-            out.write(buildAiPrompt().getBytes(StandardCharsets.UTF_8));
+            out.write(MergeFileFormat.aiPrompt().getBytes(StandardCharsets.UTF_8));
         }
         log.info("Merged {} files into: {} (skipped {} unreadable/out-of-root)",
                 written, outputFile, skipped);
@@ -123,35 +122,5 @@ public class MergeFilesStage implements Stage<List<Path>, Void> {
         }
         Path name = abs.getFileName();
         return name != null ? name.toString() : null;
-    }
-
-    private String buildAiPrompt() {
-        StringBuilder sb = new StringBuilder();
-        sb.append('\n');
-        sb.append("// ============================================================\n");
-        sb.append("// 📌 AI 提示 · 代码导入解析格式（merge-file）\n");
-        sb.append("// ============================================================\n");
-        sb.append("// 本合并文件遵循 CodeStats「代码导入」解析格式，可被系统自动拆分还原为独立源文件。\n");
-        sb.append("//\n");
-        sb.append("// 【合并文件格式说明】\n");
-        sb.append("//   每个源文件以如下分隔头开始：\n");
-        sb.append("//       // ======== <相对路径> ========\n");
-        sb.append("//   分隔头之后紧跟该文件的原始内容（原样保留，不转义、不缩进）。\n");
-        sb.append("//   二进制文件（.png/.jar/.xlsx 等）以 [BASE64] 标记，后接 base64 内容（76 字符换行）。\n");
-        sb.append("//   系统解析时会读取分隔头中的路径，并恢复为 targetRoot 下对应目录结构。\n");
-        sb.append("//\n");
-        sb.append("// 【示例】\n");
-        sb.append("//   // ======== omni-common/src/main/java/com/omni/common/cache/Cache.java ========\n");
-        sb.append("//   package com.omni.common.cache;\n");
-        sb.append("//   public interface Cache<K,V> { ... }\n");
-        sb.append("//\n");
-        sb.append("//   // ======== omni-bootstrap/src/main/resources/application.properties ========\n");
-        sb.append("//   server.port=28080\n");
-        sb.append("//   context.path=/omni\n");
-        sb.append("//\n");
-        sb.append("// 【使用建议】\n");
-        sb.append("//   导入时 targetRoot 设为原项目根目录，即可完整还原多模块结构。\n");
-        sb.append("// ============================================================\n");
-        return sb.toString();
     }
 }

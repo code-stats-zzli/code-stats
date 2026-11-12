@@ -1,7 +1,10 @@
 package com.omni.business.face.service;
 
+import com.omni.business.face.model.DirectoryNode;
 import com.omni.business.face.model.FaceCodeRequest;
 import com.omni.business.face.model.FaceCodeResponse;
+import com.omni.framework.ext.codestats.config.Config;
+import com.omni.framework.ext.codestats.config.ConfigLoader;
 import com.omni.framework.ext.codestats.core.FileInfo;
 import com.omni.framework.ext.codestats.core.ProgressMonitor;
 import com.omni.framework.ext.codestats.core.StatisticsResult;
@@ -15,11 +18,13 @@ import com.omni.framework.ext.codestats.pipeline.MergeFilesStage;
 import com.omni.framework.ext.codestats.pipeline.ParallelAnalyzeStage;
 import com.omni.framework.ext.codestats.sorter.SorterRegistry;
 
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,19 +33,115 @@ import java.util.Set;
 
 public class FaceCodeService {
 
+    /**
+     * 默认配置：直接读取 config.yaml（codestats 专用加载器），
+     * 让前端右侧「配置」面板开箱即用展示 config.yaml 的内容。
+     */
     public Map<String, Object> defaultConfig() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("rootDir", ".");
-        m.put("extensions", "java");
-        m.put("excludePaths", "target,node_modules,.git");
-        m.put("extraPaths", "");
-        m.put("excludeComments", true);
-        m.put("threadCount", 4);
-        m.put("sortBy", "lines");
-        m.put("mergeEnabled", false);
-        m.put("mergeOutputFile", "");
-        m.put("useGitIgnore", false);
+        try {
+            Config cfg = ConfigLoader.load(new String[0]);
+            m.put("rootDir", cfg.getRootDir() != null ? cfg.getRootDir().toString() : ".");
+            m.put("extensions", String.join(",", cfg.getExtensions()));
+            m.put("excludePaths", String.join(",", cfg.getExcludePaths()));
+            m.put("extraPaths", String.join(",", cfg.getExtraPaths()));
+            m.put("excludeComments", cfg.isExcludeComments());
+            m.put("threadCount", cfg.getThreadCount());
+            m.put("sortBy", cfg.getSortBy());
+            // 只要 config.yaml 配了 defaultOutputPath，就默认启用合并，方便「一键下载合并文件」
+            m.put("mergeEnabled", cfg.getDefaultOutputPath() != null);
+            m.put("mergeOutputFile",
+                    cfg.getDefaultOutputPath() != null ? cfg.getDefaultOutputPath().toString() : "");
+            m.put("useGitIgnore", cfg.isUseGitIgnore());
+        } catch (Throwable t) {
+            // 兜底：config.yaml 缺失或解析失败时仍能跑
+            m.put("rootDir", ".");
+            m.put("extensions", "java");
+            m.put("excludePaths", "target,node_modules,.git");
+            m.put("extraPaths", "");
+            m.put("excludeComments", true);
+            m.put("threadCount", 4);
+            m.put("sortBy", "lines");
+            m.put("mergeEnabled", false);
+            m.put("mergeOutputFile", "");
+            m.put("useGitIgnore", false);
+        }
         return m;
+    }
+
+    /**
+     * 目录浏览（懒加载，只返回一层子节点）。
+     * <ul>
+     *   <li>path 为空 → 返回 config.yaml 的 rootDir</li>
+     *   <li>path 为绝对路径 → 必须位于 rootDir 之下（防越界）</li>
+     *   <li>path 为相对路径 → 相对 rootDir 解析</li>
+     * </ul>
+     */
+    public DirectoryNode browseDirectory(String pathStr) {
+        Config cfg = ConfigLoader.load(new String[0]);
+        Path root = cfg.getRootDir() != null
+                ? cfg.getRootDir().toAbsolutePath().normalize()
+                : Paths.get(".").toAbsolutePath().normalize();
+
+        Path target;
+        if (pathStr == null || pathStr.trim().isEmpty()) {
+            target = root;
+        } else {
+            Path p = Paths.get(pathStr.trim());
+            target = (p.isAbsolute() ? p : root.resolve(p)).normalize();
+        }
+
+        if (!target.startsWith(root)) {
+            throw new IllegalArgumentException("路径越界: " + target);
+        }
+        if (!Files.exists(target)) {
+            throw new IllegalArgumentException("路径不存在: " + target);
+        }
+
+        DirectoryNode node = new DirectoryNode();
+        String rel = root.relativize(target).toString().replace('\\', '/');
+        node.setRelativePath(rel);
+        node.setPath(target.toString());
+        node.setName(target.getFileName() == null ? target.toString() : target.getFileName().toString());
+        node.setDirectory(Files.isDirectory(target));
+
+        if (!Files.isDirectory(target)) {
+            try {
+                node.setSize(Files.size(target));
+                node.setModified(Files.getLastModifiedTime(target).toMillis());
+            } catch (Exception ignored) {}
+            return node;
+        }
+
+        List<DirectoryNode> children = new ArrayList<>();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(target)) {
+            for (Path child : stream) {
+                DirectoryNode cn = new DirectoryNode();
+                cn.setName(child.getFileName().toString());
+                cn.setPath(child.toString());
+                cn.setRelativePath(root.relativize(child).toString().replace('\\', '/'));
+                cn.setDirectory(Files.isDirectory(child));
+                if (cn.isDirectory()) {
+                    try (DirectoryStream<Path> sub = Files.newDirectoryStream(child)) {
+                        cn.setHasChildren(sub.iterator().hasNext());
+                    } catch (Exception ignored) {}
+                } else {
+                    try {
+                        cn.setSize(Files.size(child));
+                        cn.setModified(Files.getLastModifiedTime(child).toMillis());
+                    } catch (Exception ignored) {}
+                }
+                children.add(cn);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("读取目录失败: " + target + " - " + e.getMessage(), e);
+        }
+        children.sort(Comparator
+                .comparing(DirectoryNode::isDirectory).reversed()
+                .thenComparing(c -> c.getName().toLowerCase()));
+        node.setChildren(children);
+        node.setHasChildren(!children.isEmpty());
+        return node;
     }
 
     public FaceCodeResponse analyze(FaceCodeRequest req) {

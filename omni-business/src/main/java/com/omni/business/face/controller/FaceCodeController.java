@@ -1,5 +1,6 @@
 package com.omni.business.face.controller;
 
+import com.omni.business.face.model.DirectoryNode;
 import com.omni.business.face.model.FaceCodeRequest;
 import com.omni.business.face.model.FaceCodeResponse;
 import com.omni.business.face.service.FaceCodeService;
@@ -27,6 +28,15 @@ public class FaceCodeController {
     @RequestMapping("/config")
     public Map<String, Object> config() {
         return service.defaultConfig();
+    }
+
+    /**
+     * 目录浏览（懒加载）。
+     * <p>path 为空时返回 config.yaml 的 rootDir；否则返回该目录下一层子节点。</p>
+     */
+    @RequestMapping("/browse")
+    public DirectoryNode browse(@RequestParam(value = "path", required = false) String path) {
+        return service.browseDirectory(path);
     }
 
     @RequestMapping("/analyze")

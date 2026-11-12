@@ -1,8 +1,12 @@
 import { analysisApi } from './analysis-api.js';
 import { downloadCsv } from '../../../vue/shared/download.js';
+import { DirectoryTree } from './DirectoryTree.js';
 
 export const ProjectAnalysisPanel = {
     name: 'face-project-analysis-panel',
+    components: {
+        'directory-tree': DirectoryTree
+    },
 
     data() {
         return {
@@ -14,7 +18,7 @@ export const ProjectAnalysisPanel = {
                 excludeComments: true,
                 threadCount: 4,
                 sortBy: 'lines',
-                mergeEnabled: false,
+                mergeEnabled: true,
                 mergeOutputFile: '',
                 useGitIgnore: false
             },
@@ -22,11 +26,9 @@ export const ProjectAnalysisPanel = {
             progress: 0,
             progressText: '',
             error: '',
-            result: null,
             files: [],
             summary: null,
             languages: [],
-            mergeOutput: null,
             mergeToken: null,
             mergeFileName: '',
             page: 1,
@@ -50,6 +52,18 @@ export const ProjectAnalysisPanel = {
             const arr = [];
             for (let i = start; i <= end; i++) arr.push(i);
             return arr;
+        },
+        overview() {
+            if (this.summary) {
+                return {
+                    files: this.summary.totalFiles || 0,
+                    lines: this.summary.totalLines || 0,
+                    code: this.summary.totalCodeLines || 0,
+                    comments: this.summary.totalCommentLines || 0,
+                    blanks: this.summary.totalBlankLines || 0
+                };
+            }
+            return { files: 0, lines: 0, code: 0, comments: 0, blanks: 0 };
         }
     },
 
@@ -69,15 +83,18 @@ export const ProjectAnalysisPanel = {
             }
         },
 
+        onDirSelect(node) {
+            if (!node || !node.directory) return;
+            this.config.rootDir = node.path;
+        },
+
         async analyze() {
             if (this.loading) return;
             this.loading = true;
             this.error = '';
-            this.result = null;
             this.files = [];
             this.summary = null;
             this.languages = [];
-            this.mergeOutput = null;
             this.mergeToken = null;
             this.mergeFileName = '';
             this.page = 1;
@@ -96,10 +113,8 @@ export const ProjectAnalysisPanel = {
 
                 const data = await analysisApi.analyzeCode(body);
 
-                this.result = data;
                 this.files = Array.isArray(data.files) ? data.files : [];
                 this.summary = data.summary || {};
-                this.mergeOutput = data.mergeOutput || null;
                 this.mergeToken = data.mergeToken || null;
                 this.mergeFileName = data.mergeFileName || '';
                 this.languages = Object.keys(data.languages || {}).map(name => {
@@ -108,9 +123,7 @@ export const ProjectAnalysisPanel = {
                         name: name,
                         files: s.files || 0,
                         lines: s.lines || 0,
-                        code: s.code || 0,
-                        comments: s.comments || 0,
-                        blanks: s.blanks || 0
+                        code: s.code || 0
                     };
                 });
 
@@ -134,15 +147,13 @@ export const ProjectAnalysisPanel = {
                 excludeComments: true,
                 threadCount: 4,
                 sortBy: 'lines',
-                mergeEnabled: false,
+                mergeEnabled: true,
                 mergeOutputFile: '',
                 useGitIgnore: false
             };
-            this.result = null;
             this.files = [];
             this.summary = null;
             this.languages = [];
-            this.mergeOutput = null;
             this.mergeToken = null;
             this.mergeFileName = '';
             this.error = '';
@@ -177,18 +188,27 @@ export const ProjectAnalysisPanel = {
     },
 
     template: `
-        <section class="face-code-view" style="display:flex;flex-direction:column;height:100%;min-height:0;">
+    <section class="project-panel">
+        <!-- ============ 中栏：目录树 ============ -->
+        <aside class="project-tree">
+            <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
+        </aside>
+
+        <!-- ============ 右栏：配置 + 统计 + 结果 ============ -->
+        <div class="project-right">
+            <!-- 配置 -->
             <div class="face-card">
                 <div class="face-card-title">
                     ⚙️ 代码分析配置
                     <span style="font-size:11px;font-weight:400;color:#94a3b8;">
-                        复用 omni-framework-extend codestats pipeline
+                        来自 config.yaml
                     </span>
                 </div>
                 <div class="face-form-grid">
                     <div class="face-form-row" style="grid-column:1/-1;">
                         <label>根目录</label>
-                        <input type="text" v-model="config.rootDir" placeholder="如 . 或 D:/work/git/code-stats">
+                        <input type="text" v-model="config.rootDir"
+                               placeholder="在左侧目录树点击选择，或手动输入">
                     </div>
                     <div class="face-form-row">
                         <label>扩展名</label>
@@ -229,7 +249,8 @@ export const ProjectAnalysisPanel = {
                     </div>
                     <div class="face-form-row" v-if="config.mergeEnabled" style="grid-column:1/-1;">
                         <label>合并输出</label>
-                        <input type="text" v-model="config.mergeOutputFile" placeholder="如 D:/output/merged.txt">
+                        <input type="text" v-model="config.mergeOutputFile"
+                               placeholder="如 D:/output/merged.txt">
                     </div>
                 </div>
                 <div class="face-actions">
@@ -238,14 +259,6 @@ export const ProjectAnalysisPanel = {
                     </button>
                     <button class="face-btn" @click="loadDefaultConfig" :disabled="loading">📋 默认配置</button>
                     <button class="face-btn" @click="clearConfig" :disabled="loading">🗑️ 清空</button>
-                    <button class="face-btn" @click="exportCsv" :disabled="!files.length">📎 导出 CSV</button>
-                    <button class="face-btn" v-if="mergeToken" @click="downloadMerge">
-                        📥 下载可导入合并文件
-                    </button>
-                </div>
-                <div v-if="mergeToken" class="merge-tip">
-                    ✅ 已生成可导入合并文件：<b>{{ mergeFileName || 'merged.txt' }}</b>
-                    <span>格式：<code>// ======== 相对路径 ========</code>，可被「代码导入」还原。</span>
                 </div>
                 <div class="face-progress" v-if="progress > 0">
                     <div class="face-progress-track">
@@ -256,6 +269,58 @@ export const ProjectAnalysisPanel = {
                 <div class="face-error" v-if="error">❌ {{ error }}</div>
             </div>
 
+            <!-- 统计总览 -->
+            <div class="face-card">
+                <div class="face-card-title">📈 统计总览</div>
+                <div class="stat-overview">
+                    <div class="stat-box">
+                        <div class="stat-num">{{ overview.files }}</div>
+                        <div class="stat-label">文件数</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">{{ overview.code }}</div>
+                        <div class="stat-label">代码行</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">{{ overview.comments }}</div>
+                        <div class="stat-label">注释行</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">{{ overview.blanks }}</div>
+                        <div class="stat-label">空行</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num">{{ overview.lines }}</div>
+                        <div class="stat-label">代码总行数</div>
+                    </div>
+                </div>
+
+                <!-- 语言分布 -->
+                <div class="stat-lang-block" v-if="languages.length">
+                    <div class="stat-lang-title">🌐 语言类型</div>
+                    <div class="face-lang-list">
+                        <span class="face-lang-item" v-for="l in languages" :key="l.name">
+                            <b>{{ l.name }}</b> · {{ l.files }} 文件 · {{ l.code }} 代码行
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 下载合并文件 -->
+                <div class="face-actions" style="margin-top:12px">
+                    <button class="face-btn primary" v-if="mergeToken" @click="downloadMerge">
+                        📥 下载所有文件合并文件（可导入）
+                    </button>
+                    <button class="face-btn" @click="exportCsv" :disabled="!files.length">
+                        📎 导出 CSV
+                    </button>
+                </div>
+                <div v-if="mergeToken" class="merge-tip">
+                    ✅ 已生成可导入合并文件：<b>{{ mergeFileName || 'merged.txt' }}</b>
+                    <span>格式：<code>// ======== 相对路径 ========</code>，可被「代码导入」还原。</span>
+                </div>
+            </div>
+
+            <!-- 结果表格 -->
             <div class="face-result">
                 <div class="face-result-head">
                     <div class="face-summary" v-if="summary">
@@ -268,11 +333,6 @@ export const ProjectAnalysisPanel = {
                     <div class="face-summary" v-else>
                         <div class="item" style="color:#94a3b8;">尚未分析</div>
                     </div>
-                </div>
-                <div class="face-lang-list" v-if="languages.length">
-                    <span class="face-lang-item" v-for="l in languages" :key="l.name">
-                        <b>{{ l.name }}</b> · 文件 {{ l.files }} · 行 {{ l.lines }} · 代码 {{ l.code }}
-                    </span>
                 </div>
                 <div class="face-table-wrap">
                     <table class="face-table" v-if="files.length">
@@ -296,7 +356,7 @@ export const ProjectAnalysisPanel = {
                     </table>
                     <div class="face-empty" v-else>
                         <div style="font-size:40px;margin-bottom:12px;">📊</div>
-                        <div>在顶部配置根目录后，点击「开始分析」</div>
+                        <div>在左侧目录树选择根目录，然后在右上方点击「开始分析」</div>
                     </div>
                 </div>
                 <div class="face-pagination" v-if="files.length">
@@ -311,13 +371,31 @@ export const ProjectAnalysisPanel = {
                     </span>
                 </div>
             </div>
-        </section>
+        </div>
+    </section>
     `,
     style: `
-        .merge-tip{margin-top:10px;padding:8px 12px;border-radius:10px;
-            background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
-            color:#166534;font-size:12.5px;line-height:1.6}
-        .merge-tip code{background:rgba(0,102,255,.08);color:#0066ff;
-            padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace}
+    .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
+    .project-tree{width:280px;flex-shrink:0;min-height:0;
+        background:rgba(255,255,255,.7);border:1px solid rgba(0,102,255,.18);
+        border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
+        display:flex;flex-direction:column}
+    .project-right{flex:1;min-width:0;min-height:0;
+        display:flex;flex-direction:column;gap:12px;overflow:auto}
+
+    .stat-overview{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+    .stat-box{background:rgba(0,102,255,.06);border:1px solid rgba(0,102,255,.15);
+        border-radius:12px;padding:10px 8px;text-align:center}
+    .stat-num{font-size:20px;font-weight:700;color:#0066ff;
+        font-family:'JetBrains Mono',monospace;line-height:1.2}
+    .stat-label{font-size:11px;color:#64748b;margin-top:2px}
+    .stat-lang-block{margin-top:6px}
+    .stat-lang-title{font-size:12.5px;color:#475569;font-weight:600;margin-bottom:6px}
+
+    .merge-tip{margin-top:10px;padding:8px 12px;border-radius:10px;
+        background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
+        color:#166534;font-size:12.5px;line-height:1.6}
+    .merge-tip code{background:rgba(0,102,255,.08);color:#0066ff;
+        padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace}
     `
 };

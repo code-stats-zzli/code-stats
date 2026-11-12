@@ -13,6 +13,7 @@ import com.omni.framework.ext.codestats.filter.CompositeFilter;
 import com.omni.framework.ext.codestats.filter.ExcludePathFilter;
 import com.omni.framework.ext.codestats.filter.ExtensionFilter;
 import com.omni.framework.ext.codestats.filter.GitIgnoreFilter;
+import com.omni.framework.ext.codestats.format.MergeFileFormat;   // ★ 新增：统一分隔头解析
 import com.omni.framework.ext.codestats.language.Language;
 import com.omni.framework.ext.codestats.pipeline.CollectStage;
 import com.omni.framework.ext.codestats.pipeline.MergeFilesStage;
@@ -188,6 +189,13 @@ public class FaceCodeService {
         return resp;
     }
 
+    // ============================================================
+    // ★ 修复：使用 MergeFileFormat.isHeader / parseHeaderPath
+    //   旧实现 substring(13, len-11) 导致：
+    //     - 起点丢路径首字符   (12 → 13)
+    //     - 终点多取 2 个字符   (len-9 → len-11)
+    //   表现为导入后文件名变成 omni-businesssrcmainjavacomomni 这类残片。
+    // ============================================================
     public ImportModels.ParseResponse parseMergeText(String content) {
         ImportModels.ParseResponse resp = new ImportModels.ParseResponse();
         if (content == null || content.trim().isEmpty()) {
@@ -200,17 +208,19 @@ public class FaceCodeService {
         StringBuilder currentContent = new StringBuilder();
         long totalSize = 0;
 
-        for (String line : lines) {
-            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (MergeFileFormat.isHeader(line)) {
                 if (currentPath != null) {
                     long size = currentContent.toString().getBytes(StandardCharsets.UTF_8).length;
                     resp.getFiles().add(new ImportModels.FileNode(currentPath, size));
                     totalSize += size;
                 }
-                currentPath = line.substring(13, line.length() - 11).trim();
+                currentPath = MergeFileFormat.parseHeaderPath(line);
                 currentContent = new StringBuilder();
             } else if (currentPath != null) {
-                currentContent.append(line).append("\n");
+                currentContent.append(line);
+                if (i < lines.length - 1) currentContent.append("\n");
             }
         }
         if (currentPath != null) {
@@ -224,9 +234,16 @@ public class FaceCodeService {
         return resp;
     }
 
+    // ============================================================
+    // ★ 修复：去掉原先"先算 total 再写文件"的重复双循环，
+    //   一次遍历即可；分隔头解析统一走 MergeFileFormat。
+    // ============================================================
     public ImportModels.ImportResponse executeImport(ImportModels.ImportRequest req) {
         ImportModels.ImportResponse resp = new ImportModels.ImportResponse();
         if (req.getTargetRoot() == null || req.getTargetRoot().trim().isEmpty()) {
+            return resp;
+        }
+        if (req.getContent() == null) {
             return resp;
         }
 
@@ -234,36 +251,17 @@ public class FaceCodeService {
         String[] lines = req.getContent().split("\r?\n", -1);
         String currentPath = null;
         StringBuilder currentContent = new StringBuilder();
-        
-        List<ImportModels.FileNode> parsedFiles = new ArrayList<>();
-        
-        for (String line : lines) {
-            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
-                if (currentPath != null) {
-                    parsedFiles.add(new ImportModels.FileNode(currentPath, currentContent.toString().getBytes(StandardCharsets.UTF_8).length));
-                }
-                currentPath = line.substring(13, line.length() - 11).trim();
-                currentContent = new StringBuilder();
-            } else if (currentPath != null) {
-                currentContent.append(line).append("\n");
-            }
-        }
-        if (currentPath != null) {
-            parsedFiles.add(new ImportModels.FileNode(currentPath, currentContent.toString().getBytes(StandardCharsets.UTF_8).length));
-        }
+        int total = 0;
 
-        resp.setTotal(parsedFiles.size());
-        
-        currentPath = null;
-        currentContent = new StringBuilder();
-        
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            if (line.startsWith("// ======== ") && line.endsWith(" ========")) {
+            if (MergeFileFormat.isHeader(line)) {
                 if (currentPath != null) {
-                    writeFile(targetRoot, currentPath, currentContent.toString(), req.getConflictStrategy(), resp);
+                    total++;
+                    writeFile(targetRoot, currentPath, currentContent.toString(),
+                            req.getConflictStrategy(), resp);
                 }
-                currentPath = line.substring(13, line.length() - 11).trim();
+                currentPath = MergeFileFormat.parseHeaderPath(line);
                 currentContent = new StringBuilder();
             } else if (currentPath != null) {
                 currentContent.append(line);
@@ -271,13 +269,23 @@ public class FaceCodeService {
             }
         }
         if (currentPath != null) {
-            writeFile(targetRoot, currentPath, currentContent.toString(), req.getConflictStrategy(), resp);
+            total++;
+            writeFile(targetRoot, currentPath, currentContent.toString(),
+                    req.getConflictStrategy(), resp);
         }
 
+        resp.setTotal(total);
         return resp;
     }
 
-    private void writeFile(Path root, String relPath, String content, String strategy, ImportModels.ImportResponse resp) {
+    private void writeFile(Path root, String relPath, String content,
+                           String strategy, ImportModels.ImportResponse resp) {
+        // ★ 空路径保护：解析头若异常，避免写入根目录
+        if (relPath == null || relPath.trim().isEmpty()) {
+            resp.getLogs().add(new ImportModels.ImportLog("", "FAILED", "路径为空"));
+            resp.setFailed(resp.getFailed() + 1);
+            return;
+        }
         try {
             Path file = root.resolve(relPath).normalize();
             if (!file.startsWith(root)) {

@@ -21,7 +21,7 @@ export const App = {
     template: `
         <div class="face-app">
             <header class="face-topbar">
-                <div class="face-brand">🔷 CodeStats Face</div>
+                <div class="face-brand">🔷 CodeStats</div>
                 <nav class="face-tabs">
                     <button v-for="t in tabs" :key="t.id"
                             class="face-tab"

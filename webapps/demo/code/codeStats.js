@@ -18,7 +18,8 @@
     const spiderWorkspace = document.getElementById('spiderWorkspace');
     const qbWorkspace = document.getElementById('qbWorkspace');
     const systemcheckWorkspace = document.getElementById('systemcheckWorkspace');
-    const importWorkspace = document.getElementById('importWorkspace');   // ★ 新增
+    const importWorkspace = document.getElementById('importWorkspace');
+    const projectWorkspace = document.getElementById('projectWorkspace'); // ★ 新增项目运行工作区
 
     const serverDirTree = document.getElementById('serverDirTree');
     const serverRefreshTreeBtn = document.getElementById('serverRefreshTreeBtn');
@@ -90,16 +91,20 @@
         spiderWorkspace.style.display = 'none';
         qbWorkspace.style.display = 'none';
         if (systemcheckWorkspace) systemcheckWorkspace.style.display = 'none';
-        if (importWorkspace) importWorkspace.style.display = 'none';        // ★ 新增
+        if (importWorkspace) importWorkspace.style.display = 'none';
+        if (projectWorkspace) projectWorkspace.style.display = 'none'; // ★ 隐藏项目运行
 
         if (mode === 'server') serverWorkspace.style.display = 'flex';
         else if (mode === 'local') { localWorkspace.style.display = 'flex'; initLocalFileManager(); }
         else if (mode === 'webspider') spiderWorkspace.style.display = 'flex';
         else if (mode === 'questionbank') qbWorkspace.style.display = 'flex';
         else if (mode === 'systemcheck') systemcheckWorkspace.style.display = 'flex';
-        else if (mode === 'import') {                                        // ★ 新增
+        else if (mode === 'import') {
             if (importWorkspace) importWorkspace.style.display = 'flex';
             if (window.ImportModule && window.ImportModule.onShow) window.ImportModule.onShow();
+        }
+        else if (mode === 'project') { // ★ 显示项目运行
+            if (projectWorkspace) projectWorkspace.style.display = 'flex';
         }
     }
 
@@ -496,8 +501,6 @@
         filesTable.style.display = 'none';
         summaryTab.style.display = 'none';
         if (dependencyTab) dependencyTab.style.display = 'none';
-        const projectTab = document.getElementById('projectTab');
-        if (projectTab) projectTab.style.display = 'none';
 
         if (tabName === 'files') filesTable.style.display = 'block';
         else if (tabName === 'summary') summaryTab.style.display = 'block';
@@ -509,8 +512,6 @@
                 document.getElementById('classSelect')?.options.length <= 1) {
                 populateClassSelect(classInfoMap);
             }
-        } else if (tabName === 'project') {
-            if (projectTab) projectTab.style.display = 'block';
         }
         resultTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
     }

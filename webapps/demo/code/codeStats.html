@@ -15,6 +15,8 @@
         <ul class="mode-list" id="modeList">
             <li class="mode-item active" data-mode="server">🖥️ 服务器分析</li>
             <li class="mode-item" data-mode="local">💻 本地分析</li>
+            <!-- ★ 新增：项目分析 -->
+            <li class="mode-item" data-mode="project">💻 项目运行</li>
             <li class="mode-item" data-mode="webspider">🕷️ 网页爬虫</li>
             <li class="mode-item" data-mode="questionbank">📚 题库分析</li>
             <li class="mode-item" data-mode="systemcheck">🛡️ 系统检查</li>
@@ -85,13 +87,12 @@
                     <button class="tab active" data-tab="files">文件列表</button>
                     <button class="tab" data-tab="summary">摘要统计</button>
                     <button class="tab" data-tab="dependency">依赖关系</button>
-                    <button class="tab" data-tab="project">项目分析</button>
                 </div>
                 <div style="margin:12px 0;display:flex;gap:12px;">
                     <button id="exportCsvBtn" class="btn-secondary" style="background:#10b981;color:white;">📎 导出CSV</button>
                     <button id="downloadMergeBtn" class="btn-secondary" style="background:#3b82f6;color:white;" disabled>📥 下载合并文件</button>
                 </div>
-                <div class="tab-content" id="codeStatsContent" style="height: calc(100% - 120px);">
+                <div class="tab-content" id="codeStatsContent">
                     <div class="table-wrapper" id="filesTable">
                         <table><thead><tr>
                             <th>文件路径</th><th>总行数</th><th>代码行</th><th>注释行</th><th>空行</th><th>语言</th><th>复杂度</th>
@@ -110,12 +111,13 @@
                             <div style="flex:1;"><h4>📥 入向依赖</h4><ul id="incomingList" class="dependency-list"></ul></div>
                         </div>
                     </div>
-                    <div id="projectTab" style="display:none; width:100%; height:100%;">
-                        <iframe id="projectIframe" src="project/index.html" style="width:100%;height:100%;border:none;border-radius:12px;background:#fff;"></iframe>
-                    </div>
                 </div>
             </section>
         </div>
+    </main>
+
+    <main class="workspace fullscreen" id="projectWorkspace" style="display:none;">
+        <iframe id="projectFrame" src="project/index.html" style="width:100%; height:100%; border:none; background:transparent;"></iframe>
     </main>
 
     <main class="workspace" id="localWorkspace" style="display:none;">
@@ -165,12 +167,10 @@
 
     <!-- ============ 代码导入工作区 ============ -->
     <main class="workspace" id="importWorkspace" style="display:none;">
-        <!-- 左侧目录树（可折叠） -->
         <aside class="dir-tree-panel import-dir-panel" id="importDirPanel">
             <div class="dir-panel-header">
                 <span>📂 目标根目录</span>
                 <button id="importRefreshTreeBtn" class="mini-btn" title="刷新">🔄</button>
-                <!-- ★ 折叠按钮独立在 header 最右侧，任何状态都可见 -->
                 <button id="importToggleTreeBtn" class="btn-toggle" title="折叠目录树">◀</button>
             </div>
             <div class="dir-tree-wrapper" id="importDirTree">
@@ -182,7 +182,6 @@
         </aside>
 
         <div class="import-panel" id="importPanel">
-            <!-- 1. 内容输入（可折叠） -->
             <section class="import-card import-input-card" id="importInputCard">
                 <div class="import-card-header">
                     <span class="card-title">📥 内容输入</span>
@@ -199,7 +198,6 @@
                         </select>
                         <button id="importParseBtn" class="btn-primary btn-sm">🔍 解析</button>
                     </div>
-                    <!-- ★ 折叠按钮独立于 toolbar，固定右侧 -->
                     <button id="importToggleInputBtn" class="btn-toggle" title="折叠输入区">▲</button>
                 </div>
                 <textarea id="importMdInput" class="import-md-input"
@@ -207,7 +205,6 @@
                 <div id="importParseStatus" class="import-status"></div>
             </section>
 
-            <!-- 2. 结构树 + 预览（可折叠） -->
             <section class="import-card import-main-card" id="importMainCard">
                 <div class="import-card-header">
                     <span class="card-title">📂 解析结果</span>
@@ -217,7 +214,6 @@
                         <button id="importSelectAllBtn" class="btn-secondary btn-sm">全选</button>
                         <button id="importSelectNoneBtn" class="btn-secondary btn-sm">全不选</button>
                     </div>
-                    <!-- ★ 折叠按钮独立于 toolbar，固定右侧 -->
                     <button id="importToggleMainBtn" class="btn-toggle" title="折叠主卡">▲</button>
                 </div>
                 <div class="import-main-body" id="importMainBody">
@@ -243,7 +239,6 @@
                 </div>
             </section>
 
-            <!-- 3. 操作区（固定，不折叠） -->
             <section class="import-card import-action-card">
                 <div class="import-action-row">
                     <label class="field-label">目标根目录:</label>
@@ -265,7 +260,6 @@
 <script src="codeStats.js"></script>
 <script src="codeImport.js"></script>
 
-<!-- ★ 生成示例：内联，避免外部文件 404 / 时序问题 -->
 <script>
     (function () {
         'use strict';
@@ -326,7 +320,6 @@
             if (btn.dataset.bound === '1') return true;
             btn.dataset.bound = '1';
             btn.addEventListener('click', fill);
-            console.log('[codeSample] ✅ 按钮已绑定');
             return true;
         }
 

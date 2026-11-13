@@ -1,0 +1,15 @@
+[ {
+  "id" : "d121f69de102479ba3aaa70e4920e194",
+  "name" : "本机测试",
+  "host" : "localhost",
+  "port" : 22,
+  "username" : "hp",
+  "keyPath" : "",
+  "hasPassword" : false,
+  "hasKeyPath" : false,
+  "osType" : "auto",
+  "remark" : "",
+  "lastTestTime" : 0,
+  "lastTestOk" : false,
+  "lastTestError" : null
+} ]

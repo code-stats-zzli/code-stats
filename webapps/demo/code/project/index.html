@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目分析 - IDE 视图</title>
+    <link rel="stylesheet" href="../../global-tech.css">
+    <link rel="stylesheet" href="project.css">
+    <script src="../../global.js"></script>
+</head>
+<body>
+<div class="ide-layout">
+    <!-- 顶部工具栏 -->
+    <header class="ide-topbar">
+        <div class="ide-brand">🚀 项目运行</div>
+        <div class="ide-config-bar">
+            <select id="jdkSelect" class="ide-input" title="选择 JDK">
+                <option value="">加载 JDK 中...</option>
+            </select>
+            <input type="text" id="mainClassInput" class="ide-input" placeholder="主类名 (例如 com.omni.Bootstrap)" value="com.omni.Bootstrap">
+            <button id="runJavaBtn" class="btn-primary btn-run">▶ 运行 (Run)</button>
+        </div>
+        <div class="ide-actions">
+            <button id="refreshTreeBtn" class="btn-secondary" title="刷新项目">🔄</button>
+        </div>
+    </header>
+
+    <!-- 主体三栏 -->
+    <div class="ide-main">
+        <!-- 左侧：项目树 -->
+        <aside class="ide-sidebar">
+            <div class="ide-sidebar-header">
+                <span>📁 项目结构</span>
+            </div>
+            <div class="ide-tree-wrapper" id="projectTree">
+                <div class="ide-empty">请选择项目...</div>
+            </div>
+        </aside>
+
+        <!-- 中间：代码编辑与终端 -->
+        <main class="ide-center">
+            <div class="ide-editor-header" id="editorTab">
+                <span id="currentFileName">欢迎使用项目分析</span>
+                <button id="saveFileBtn" class="btn-primary btn-sm" style="display:none;">💾 保存</button>
+            </div>
+            <div class="ide-editor-body">
+                <textarea id="codeEditor" spellcheck="false" placeholder="// 从左侧选择文件进行编辑&#10;// 支持自动保存，或手动点击右上角保存"></textarea>
+            </div>
+            
+            <!-- 底部控制台 -->
+            <div class="ide-console-panel">
+                <div class="ide-console-header">
+                    <span>>_ 控制台 (Console)</span>
+                    <button id="clearConsoleBtn" class="btn-secondary btn-sm">清空</button>
+                </div>
+                <pre id="consoleOutput" class="ide-console-content">等待执行...</pre>
+            </div>
+        </main>
+
+        <!-- 右侧：Maven 工具栏 -->
+        <aside class="ide-rightbar">
+            <div class="ide-right-header">
+                <span>Maven</span>
+            </div>
+            <div class="maven-lifecycle">
+                <div class="maven-group-title">Lifecycle</div>
+                <ul id="mavenLifecycleList">
+                    <li data-cmd="clean">clean</li>
+                    <li data-cmd="validate">validate</li>
+                    <li data-cmd="compile">compile</li>
+                    <li data-cmd="test">test</li>
+                    <li data-cmd="package">package</li>
+                    <li data-cmd="verify">verify</li>
+                    <li data-cmd="install">install</li>
+                    <li data-cmd="site">site</li>
+                    <li data-cmd="deploy">deploy</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</div>
+<script src="project.js"></script>
+</body>
+</html>

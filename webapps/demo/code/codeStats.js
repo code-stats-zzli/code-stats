@@ -496,6 +496,9 @@
         filesTable.style.display = 'none';
         summaryTab.style.display = 'none';
         if (dependencyTab) dependencyTab.style.display = 'none';
+        const projectTab = document.getElementById('projectTab');
+        if (projectTab) projectTab.style.display = 'none';
+
         if (tabName === 'files') filesTable.style.display = 'block';
         else if (tabName === 'summary') summaryTab.style.display = 'block';
         else if (tabName === 'dependency') {
@@ -506,6 +509,8 @@
                 document.getElementById('classSelect')?.options.length <= 1) {
                 populateClassSelect(classInfoMap);
             }
+        } else if (tabName === 'project') {
+            if (projectTab) projectTab.style.display = 'block';
         }
         resultTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
     }

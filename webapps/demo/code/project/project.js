@@ -225,7 +225,6 @@
         if (cfg.projectRoot) {
             loadProjectDirTree(cfg.projectRoot);
         } else {
-            // 默认起点：user.dir（files/api/root?rootType=local）
             try {
                 const resp = await fetch(`${FILES_API}/root?rootType=local`);
                 const data = await resp.json();
@@ -275,12 +274,28 @@
                 projectTree.innerHTML = '<div class="ide-empty">目录为空或无权限</div>';
                 return;
             }
+            // 先递归排序
+            sortTree(data);
             projectTree.innerHTML = '';
             projectTree.appendChild(renderTreeNodes(data));
         } catch (e) {
             projectTree.innerHTML =
                 `<div class="ide-empty" style="color:#dc2626;">加载失败：${escapeHtml(e.message)}</div>`;
         }
+    }
+
+    // 递归排序：目录优先，文件在后
+    function sortTree(nodes) {
+        nodes.sort((a, b) => {
+            if (a.isDir && !b.isDir) return -1;
+            if (!a.isDir && b.isDir) return 1;
+            return a.name.localeCompare(b.name, 'zh-CN');
+        });
+        nodes.forEach(n => {
+            if (n.children && n.children.length) {
+                sortTree(n.children);
+            }
+        });
     }
 
     function renderTreeNodes(nodes) {
@@ -295,8 +310,10 @@
             const div = document.createElement('div');
             div.className = 'tree-item';
             const hasChildren = node.isDir && node.children && node.children.length;
+            
+            // ★ 默认全部展开
             div.innerHTML = `
-                <span class="tree-toggle">${hasChildren ? '▶' : ' '}</span>
+                <span class="tree-toggle expanded">${hasChildren ? '▼' : ' '}</span>
                 <span class="tree-icon">${node.isDir ? '📁' : getFileIcon(node.name)}</span>
                 <span class="tree-name">${escapeHtml(node.name)}</span>
             `;
@@ -324,7 +341,9 @@
 
             li.appendChild(div);
             if (hasChildren) {
-                li.appendChild(renderTreeNodes(node.children));
+                const childUl = renderTreeNodes(node.children);
+                childUl.classList.add('open'); // 确保默认展开
+                li.appendChild(childUl);
             }
             ul.appendChild(li);
         });
@@ -336,11 +355,12 @@
         projectDirTree.innerHTML = '<div class="ide-empty">加载中...</div>';
         try {
             const resp = await fetch(`${API}/tree?rootDir=${encodeURIComponent(path)}`);
-            const data = await resp.json();
+            let data = await resp.json();
             if (!Array.isArray(data) || data.length === 0) {
                 projectDirTree.innerHTML = '<div class="ide-empty">目录为空或无权限</div>';
                 return;
             }
+            sortTree(data); // 保证选择弹窗里的树也是目录在前
             projectDirTree.innerHTML = '';
 
             // 顶部「当前目录」可点击选择
@@ -379,7 +399,7 @@
         div.className = 'tree-item';
         const hasChildren = node.isDir && node.children && node.children.length;
         div.innerHTML = `
-            <span class="tree-toggle">${hasChildren ? '▶' : ' '}</span>
+            <span class="tree-toggle">${hasChildren ? '▼' : ' '}</span>
             <span class="tree-icon">${node.isDir ? '📁' : getFileIcon(node.name)}</span>
             <span class="tree-name">${escapeHtml(node.name)}</span>
         `;
@@ -405,7 +425,7 @@
         li.appendChild(div);
         if (hasChildren) {
             const childUl = document.createElement('ul');
-            childUl.className = 'tree-children';
+            childUl.className = 'tree-children open'; // 选择弹窗内默认展开
             node.children.forEach(c => childUl.appendChild(renderDirNode(c)));
             li.appendChild(childUl);
         }
@@ -459,7 +479,6 @@
     /* ==================== Maven / Java 运行 ==================== */
     function buildMvnCmd(cmd) {
         const mvn = (cfg.mvnPath || 'mvn').trim();
-        // 所有路径统一加引号，cmd.exe 与 sh 都能识别
         return `"${mvn}" ${cmd}`;
     }
 

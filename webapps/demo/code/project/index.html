@@ -14,15 +14,11 @@
     <header class="ide-topbar">
         <div class="ide-brand">🚀 项目运行</div>
         <div class="ide-config-bar">
-            <button id="selectProjectBtn" class="ide-btn ide-btn-secondary" title="选择项目根目录">
-                📂 选择项目
-            </button>
-            <input id="projectRootDisplay" class="ide-input ide-input-root" readonly
-                   placeholder="尚未选择项目根目录">
+            <button id="selectProjectBtn" class="ide-btn ide-btn-secondary" title="选择项目根目录">📂 选择项目</button>
+            <input id="projectRootDisplay" class="ide-input ide-input-root" readonly placeholder="尚未选择项目根目录">
             <span class="ide-sep">|</span>
             <select id="jdkSelect" class="ide-input" title="选择 JDK"></select>
-            <input type="text" id="mainClassInput" class="ide-input"
-                   placeholder="主类名" value="com.omni.Bootstrap">
+            <input type="text" id="mainClassInput" class="ide-input" placeholder="主类名" value="com.omni.Bootstrap">
             <button id="runJavaBtn" class="ide-btn ide-btn-success" title="运行 Java 主类">▶ 运行</button>
             <button id="configBtn" class="ide-btn ide-btn-secondary" title="打开配置">⚙️ 配置</button>
         </div>
@@ -30,7 +26,7 @@
 
     <!-- 主体三栏 -->
     <div class="ide-main">
-        <!-- 左侧：项目树 -->
+        <!-- 左侧：项目树 + 外部库 -->
         <aside class="ide-sidebar">
             <div class="ide-sidebar-header">
                 <span>📁 项目结构</span>
@@ -39,22 +35,30 @@
             <div class="ide-tree-wrapper" id="projectTree">
                 <div class="ide-empty">请先点击「📂 选择项目」</div>
             </div>
+            
+            <div class="ide-sidebar-header" style="border-top: 1px solid #f1f5f9; margin-top: 10px;">
+                <span>📚 外部库 (External Libraries)</span>
+                <div>
+                    <button id="scanMvnBtn" class="ide-icon-btn" title="扫描 Maven 依赖">🔄 扫描 Maven</button>
+                    <button id="addLibBtn" class="ide-icon-btn" title="添加本地 Jar">➕</button>
+                </div>
+            </div>
+            <div class="ide-libs-wrapper" id="externalLibraries">
+                <div class="ide-empty">暂无外部依赖</div>
+            </div>
         </aside>
 
         <!-- 中间：编辑器 + 控制台 -->
         <main class="ide-center">
             <div class="ide-editor-header">
                 <span id="currentFileName">欢迎使用项目分析</span>
-                <button id="saveFileBtn" class="ide-btn ide-btn-sm" style="display:none;">
-                    💾 保存
-                </button>
+                <button id="saveFileBtn" class="ide-btn ide-btn-sm" style="display:none;">💾 保存</button>
             </div>
             <div class="ide-editor-body">
-                <textarea id="codeEditor" spellcheck="false"
-                          placeholder="// 从左侧选择文件进行编辑&#10;// 支持自动保存，或点击右上角保存按钮"></textarea>
+                <textarea id="codeEditor" spellcheck="false" placeholder="// 从左侧选择文件进行编辑"></textarea>
             </div>
 
-            <!-- ★ 控制台：可拖拽 + 可折叠 -->
+            <!-- 控制台：可拖拽 + 可折叠 -->
             <div class="ide-console-resizer" id="consoleResizer" title="拖拽调整控制台高度"></div>
             <div class="ide-console-panel" id="consolePanel">
                 <div class="ide-console-header">
@@ -102,13 +106,11 @@
         <div class="ide-modal-body">
             <div class="ide-form-row">
                 <label>JDK 路径</label>
-                <input type="text" id="cfgJdkPath"
-                       placeholder="留空使用 PATH 中的 java，例如 C:\Program Files\Java\jdk-17">
+                <input type="text" id="cfgJdkPath" placeholder="留空使用系统 PATH">
             </div>
             <div class="ide-form-row">
                 <label>Maven 路径</label>
-                <input type="text" id="cfgMvnPath"
-                       placeholder="默认 mvn；如需自定义填完整路径，例如 D:\apache-maven-3.9.6\bin\mvn.cmd">
+                <input type="text" id="cfgMvnPath" placeholder="默认 mvn">
             </div>
             <div class="ide-form-row">
                 <label>主类名</label>
@@ -117,10 +119,6 @@
             <div class="ide-form-row">
                 <label>Classpath</label>
                 <input type="text" id="cfgClassPath" placeholder="target/classes;lib/*">
-            </div>
-            <div class="ide-form-hint">
-                💡 配置保存在浏览器 localStorage 中，仅本机生效；<br>
-                留空的项会自动使用默认值（mvn / 系统 PATH 中的 java）。
             </div>
         </div>
         <div class="ide-modal-footer">
@@ -140,17 +138,36 @@
         </div>
         <div class="ide-modal-body">
             <div class="ide-path-bar">
-                <input type="text" id="projectPathInput"
-                       placeholder="输入项目根目录的绝对路径，或从下方目录树点击选择">
+                <input type="text" id="projectPathInput" placeholder="输入绝对路径">
                 <button id="projectPathLoadBtn" class="ide-btn ide-btn-secondary">📥 加载</button>
             </div>
-            <div id="projectDirTree" class="ide-dir-tree">
-                <div class="ide-empty">输入路径后点击「📥 加载」以浏览目录</div>
-            </div>
+            <div id="projectDirTree" class="ide-dir-tree"></div>
         </div>
         <div class="ide-modal-footer">
             <button id="projectConfirmBtn" class="ide-btn ide-btn-success">✓ 确认选择</button>
             <button id="projectCancelBtn" class="ide-btn ide-btn-secondary">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 选择本地 Jar 弹窗 ============ -->
+<div id="libModal" class="ide-modal" style="display:none;">
+    <div class="ide-modal-content" style="width: 600px;">
+        <div class="ide-modal-header">
+            <span>📚 添加外部库</span>
+            <span class="ide-modal-close" id="libModalClose">✖</span>
+        </div>
+        <div class="ide-modal-body">
+            <p style="font-size:13px;color:#64748b;margin-bottom:10px;">输入服务器上的 Jar 绝对路径，或从下方浏览。</p>
+            <div class="ide-path-bar">
+                <input type="text" id="libPathInput" placeholder="例如 D:\libs\mysql-connector-java.jar">
+                <button id="libPathLoadBtn" class="ide-btn ide-btn-secondary">📥 加载</button>
+            </div>
+            <div id="libDirTree" class="ide-dir-tree" style="height: 300px;"></div>
+        </div>
+        <div class="ide-modal-footer">
+            <button id="libConfirmBtn" class="ide-btn ide-btn-success">添加</button>
+            <button id="libCancelBtn" class="ide-btn ide-btn-secondary">取消</button>
         </div>
     </div>
 </div>

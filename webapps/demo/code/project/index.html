@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>项目分析 - IDE 视图</title>
+    <title>项目运行 - IDE 视图</title>
     <link rel="stylesheet" href="../../global-tech.css">
     <link rel="stylesheet" href="project.css">
     <script src="../../global.js"></script>
@@ -14,14 +14,17 @@
     <header class="ide-topbar">
         <div class="ide-brand">🚀 项目运行</div>
         <div class="ide-config-bar">
-            <select id="jdkSelect" class="ide-input" title="选择 JDK">
-                <option value="">加载 JDK 中...</option>
-            </select>
-            <input type="text" id="mainClassInput" class="ide-input" placeholder="主类名 (例如 com.omni.Bootstrap)" value="com.omni.Bootstrap">
-            <button id="runJavaBtn" class="btn-primary btn-run">▶ 运行 (Run)</button>
-        </div>
-        <div class="ide-actions">
-            <button id="refreshTreeBtn" class="btn-secondary" title="刷新项目">🔄</button>
+            <button id="selectProjectBtn" class="ide-btn ide-btn-secondary" title="选择项目根目录">
+                📂 选择项目
+            </button>
+            <input id="projectRootDisplay" class="ide-input ide-input-root" readonly
+                   placeholder="尚未选择项目根目录">
+            <span class="ide-sep">|</span>
+            <select id="jdkSelect" class="ide-input" title="选择 JDK"></select>
+            <input type="text" id="mainClassInput" class="ide-input"
+                   placeholder="主类名" value="com.omni.Bootstrap">
+            <button id="runJavaBtn" class="ide-btn ide-btn-success" title="运行 Java 主类">▶ 运行</button>
+            <button id="configBtn" class="ide-btn ide-btn-secondary" title="打开配置">⚙️ 配置</button>
         </div>
     </header>
 
@@ -31,27 +34,35 @@
         <aside class="ide-sidebar">
             <div class="ide-sidebar-header">
                 <span>📁 项目结构</span>
+                <button id="refreshTreeBtn" class="ide-icon-btn" title="刷新项目树">🔄</button>
             </div>
             <div class="ide-tree-wrapper" id="projectTree">
-                <div class="ide-empty">请选择项目...</div>
+                <div class="ide-empty">请先点击「📂 选择项目」</div>
             </div>
         </aside>
 
-        <!-- 中间：代码编辑与终端 -->
+        <!-- 中间：编辑器 + 控制台 -->
         <main class="ide-center">
-            <div class="ide-editor-header" id="editorTab">
+            <div class="ide-editor-header">
                 <span id="currentFileName">欢迎使用项目分析</span>
-                <button id="saveFileBtn" class="btn-primary btn-sm" style="display:none;">💾 保存</button>
+                <button id="saveFileBtn" class="ide-btn ide-btn-sm" style="display:none;">
+                    💾 保存
+                </button>
             </div>
             <div class="ide-editor-body">
-                <textarea id="codeEditor" spellcheck="false" placeholder="// 从左侧选择文件进行编辑&#10;// 支持自动保存，或手动点击右上角保存"></textarea>
+                <textarea id="codeEditor" spellcheck="false"
+                          placeholder="// 从左侧选择文件进行编辑&#10;// 支持自动保存，或点击右上角保存按钮"></textarea>
             </div>
-            
-            <!-- 底部控制台 -->
-            <div class="ide-console-panel">
+
+            <!-- ★ 控制台：可拖拽 + 可折叠 -->
+            <div class="ide-console-resizer" id="consoleResizer" title="拖拽调整控制台高度"></div>
+            <div class="ide-console-panel" id="consolePanel">
                 <div class="ide-console-header">
-                    <span>>_ 控制台 (Console)</span>
-                    <button id="clearConsoleBtn" class="btn-secondary btn-sm">清空</button>
+                    <span class="ide-console-title">▸ 控制台 (Console)</span>
+                    <div class="ide-console-actions">
+                        <button id="clearConsoleBtn" class="ide-icon-btn" title="清空">🧹</button>
+                        <button id="toggleConsoleBtn" class="ide-icon-btn" title="折叠">▼</button>
+                    </div>
                 </div>
                 <pre id="consoleOutput" class="ide-console-content">等待执行...</pre>
             </div>
@@ -61,6 +72,7 @@
         <aside class="ide-rightbar">
             <div class="ide-right-header">
                 <span>Maven</span>
+                <button id="mavenConfigBtn" class="ide-icon-btn" title="Maven 配置">⚙️</button>
             </div>
             <div class="maven-lifecycle">
                 <div class="maven-group-title">Lifecycle</div>
@@ -79,6 +91,70 @@
         </aside>
     </div>
 </div>
+
+<!-- ============ 配置弹窗 ============ -->
+<div id="configModal" class="ide-modal" style="display:none;">
+    <div class="ide-modal-content">
+        <div class="ide-modal-header">
+            <span>⚙️ 项目配置</span>
+            <span class="ide-modal-close" id="configModalClose">✖</span>
+        </div>
+        <div class="ide-modal-body">
+            <div class="ide-form-row">
+                <label>JDK 路径</label>
+                <input type="text" id="cfgJdkPath"
+                       placeholder="留空使用 PATH 中的 java，例如 C:\Program Files\Java\jdk-17">
+            </div>
+            <div class="ide-form-row">
+                <label>Maven 路径</label>
+                <input type="text" id="cfgMvnPath"
+                       placeholder="默认 mvn；如需自定义填完整路径，例如 D:\apache-maven-3.9.6\bin\mvn.cmd">
+            </div>
+            <div class="ide-form-row">
+                <label>主类名</label>
+                <input type="text" id="cfgMainClass" placeholder="com.omni.Bootstrap">
+            </div>
+            <div class="ide-form-row">
+                <label>Classpath</label>
+                <input type="text" id="cfgClassPath" placeholder="target/classes;lib/*">
+            </div>
+            <div class="ide-form-hint">
+                💡 配置保存在浏览器 localStorage 中，仅本机生效；<br>
+                留空的项会自动使用默认值（mvn / 系统 PATH 中的 java）。
+            </div>
+        </div>
+        <div class="ide-modal-footer">
+            <button id="configSaveBtn" class="ide-btn ide-btn-success">保存</button>
+            <button id="configResetBtn" class="ide-btn ide-btn-secondary">恢复默认</button>
+            <button id="configCancelBtn" class="ide-btn ide-btn-secondary">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 选择项目弹窗 ============ -->
+<div id="projectModal" class="ide-modal" style="display:none;">
+    <div class="ide-modal-content ide-modal-wide">
+        <div class="ide-modal-header">
+            <span>📂 选择项目根目录</span>
+            <span class="ide-modal-close" id="projectModalClose">✖</span>
+        </div>
+        <div class="ide-modal-body">
+            <div class="ide-path-bar">
+                <input type="text" id="projectPathInput"
+                       placeholder="输入项目根目录的绝对路径，或从下方目录树点击选择">
+                <button id="projectPathLoadBtn" class="ide-btn ide-btn-secondary">📥 加载</button>
+            </div>
+            <div id="projectDirTree" class="ide-dir-tree">
+                <div class="ide-empty">输入路径后点击「📥 加载」以浏览目录</div>
+            </div>
+        </div>
+        <div class="ide-modal-footer">
+            <button id="projectConfirmBtn" class="ide-btn ide-btn-success">✓ 确认选择</button>
+            <button id="projectCancelBtn" class="ide-btn ide-btn-secondary">取消</button>
+        </div>
+    </div>
+</div>
+
 <script src="project.js"></script>
 </body>
 </html>

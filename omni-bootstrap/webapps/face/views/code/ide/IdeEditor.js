@@ -13,10 +13,14 @@ export const IdeEditor = {
     },
     watch: {
         file(f) {
-            if (f && f.content != null && f.content !== this.content) {
-                this.content = f.content;
-                this.dirty = false;
-                this.updateLineCount();
+            if (f) {
+                // ★ 修复：兼容后端直接返回字符串的情况
+                const text = typeof f === 'string' ? f : f.content;
+                if (text != null && text !== this.content) {
+                    this.content = text;
+                    this.dirty = false;
+                    this.updateLineCount();
+                }
             }
         }
     },
@@ -114,4 +118,5 @@ export const IdeEditor = {
             background:transparent;overflow:auto;tab-size:4}
     `
 };
+
 

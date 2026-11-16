@@ -10,13 +10,13 @@ const IdeDirNode = {
     },
     data() { return { open: false }; },
     mounted() {
-        if (this.depth === 0) this.open = true;
+        // 修复：默认不自动展开，保持层级整洁
     },
     methods: {
         isSelected() { return this.selected === this.node.path; },
         onToggle(e) {
             if (e && e.stopPropagation) e.stopPropagation();
-            if (!this.node.directory || !this.node.hasChildren) return;
+            if (!this.node.directory) return;
             if (this.open) { this.open = false; return; }
             if (!this.node.children || this.node.children.length === 0) {
                 this.$emit('load', this.node);
@@ -25,7 +25,8 @@ const IdeDirNode = {
         },
         onClick() {
             this.$emit('select', this.node);
-            if (this.node.directory && this.node.hasChildren && !this.open) {
+            // 修复：只要点击的是目录，必定触发展开/收起，不再依赖 hasChildren 判断
+            if (this.node.directory) {
                 this.onToggle();
             }
         },
@@ -38,7 +39,7 @@ const IdeDirNode = {
                  :class="{ 'is-selected': isSelected(), 'is-dir': node.directory }"
                  @click="onClick">
                 <span class="ide-tree-arrow"
-                      v-if="node.directory && node.hasChildren"
+                      v-if="node.directory"
                       @click="onToggle">{{ open ? '▼' : '▶' }}</span>
                 <span class="ide-tree-arrow" v-else></span>
                 <span class="ide-tree-icon">{{ node.directory ? (open ? '📂' : '📁') : '📄' }}</span>
@@ -72,9 +73,7 @@ export const IdeProjectTree = {
                 this.root = data || null;
                 if (data && data.path) {
                     this.selected = data.path;
-                    (data.children || []).forEach(c => {
-                        if (c.directory && c.hasChildren) this.loadChildren(c);
-                    });
+                    // 修复：移除自动请求子目录的循环，默认仅展示根目录第一层，由用户点击后再懒加载
                 }
             } catch (e) {
                 this.error = e && e.message ? e.message : String(e);
@@ -83,7 +82,7 @@ export const IdeProjectTree = {
             }
         },
         async loadChildren(node) {
-            if (!node || !node.directory || !node.hasChildren) return;
+            if (!node || !node.directory) return;
             if (node.children && node.children.length) return;
             try {
                 const data = await ideApi.browse(node.path);
@@ -141,4 +140,5 @@ export const IdeProjectTree = {
         .ide-tree-children{padding-left:14px}
     `
 };
+
 

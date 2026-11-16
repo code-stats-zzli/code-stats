@@ -23,7 +23,7 @@ export const LocalIdePanel = {
             consoleLines: [],
             runSessionId: null,
             consolePollTimer: null,
-            showConfigDialog: false // 统一配置弹窗
+            showConfigDialog: false
         };
     },
     async mounted() {
@@ -51,8 +51,12 @@ export const LocalIdePanel = {
         async openFile(node) {
             if (!node || node.directory) return;
             try {
-                const file = await ideApi.readFile(node.path);
-                this.currentFile = file;
+                const fileData = await ideApi.readFile(node.path);
+                if (typeof fileData === 'string') {
+                    this.currentFile = { path: node.path, content: fileData };
+                } else {
+                    this.currentFile = fileData;
+                }
             } catch (e) {
                 this.appendConsole('error', '打开文件失败: ' + e.message);
                 this.consoleVisible = true;
@@ -74,6 +78,27 @@ export const LocalIdePanel = {
             this.consoleLines.push({ level, text, ts: Date.now() });
             if (this.consoleLines.length > 2000) {
                 this.consoleLines = this.consoleLines.slice(-1500);
+            }
+        },
+
+        // 顶层一键运行
+        async runQuick() {
+            if (!this.currentProject) {
+                this.appendConsole('error', '未选择项目');
+                this.consoleVisible = true;
+                return;
+            }
+            try {
+                const cfg = await ideApi.getRunConfig();
+                if (cfg && cfg.mainClass) {
+                    this.runMain(cfg);
+                } else {
+                    this.appendConsole('error', '未配置主类，请先在 ⚙️ 配置中设置');
+                    this.consoleVisible = true;
+                    this.showConfigDialog = true;
+                }
+            } catch (e) {
+                this.appendConsole('error', '获取运行配置失败: ' + e.message);
             }
         },
 
@@ -157,7 +182,10 @@ export const LocalIdePanel = {
                 <span class="ide-brand">🔷 WEB-IDE</span>
                 <span class="ide-project-tag" v-if="currentProject">📦 {{ currentProject }}</span>
                 <span class="ide-spacer"></span>
-                <button class="ide-btn" @click="showConfigDialog = true">⚙️ 构建与运行配置</button>
+                <!-- 新增：顶层运行按钮 -->
+                <button class="ide-btn primary" @click="runQuick">▶️ 运行</button>
+                <!-- 优化：配置按钮改图标 -->
+                <button class="ide-icon-btn" @click="showConfigDialog = true" title="构建与运行配置">⚙️</button>
                 <button class="ide-btn" @click="toggleConsole">
                     {{ consoleVisible ? '▼ 隐藏控制台' : '▲ 显示控制台' }}
                 </button>
@@ -207,6 +235,22 @@ export const LocalIdePanel = {
         .ide-btn.primary:hover{background:#0050cc}
         .ide-btn.small{padding:4px 10px;font-size:11.5px}
         .ide-btn:disabled{opacity:.55;cursor:not-allowed}
+        .ide-icon-btn {
+            background: rgba(0,102,255,.06);
+            border: 1px solid rgba(0,102,255,.2);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 6px 10px;
+            color: #0066ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .15s;
+            font-family: inherit;
+        }
+        .ide-icon-btn:hover { background: rgba(0,102,255,.14); }
     `
 };
+
 

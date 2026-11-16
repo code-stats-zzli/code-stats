@@ -12,13 +12,13 @@ const DirNode = {
         return { open: false };
     },
     mounted() {
-        if (this.depth === 0) this.open = true;
+        // 修复：默认不自动展开
     },
     methods: {
         isSelected() { return this.selected === this.node.path; },
         onToggle(e) {
             if (e && e.stopPropagation) e.stopPropagation();
-            if (!this.node.directory || !this.node.hasChildren) return;
+            if (!this.node.directory) return;
             if (this.open) { this.open = false; return; }
             if (!this.node.children || this.node.children.length === 0) {
                 this.$emit('load', this.node);
@@ -27,7 +27,8 @@ const DirNode = {
         },
         onClick() {
             this.$emit('select', this.node);
-            if (this.node.directory && this.node.hasChildren && !this.open) {
+            // 修复：只要是目录，点击必定响应该展开逻辑
+            if (this.node.directory) {
                 this.onToggle();
             }
         },
@@ -40,7 +41,7 @@ const DirNode = {
                  :class="{ 'is-selected': isSelected(), 'is-dir': node.directory }"
                  @click="onClick">
                 <span class="dir-tree-arrow"
-                      v-if="node.directory && node.hasChildren"
+                      v-if="node.directory"
                       @click="onToggle">{{ open ? '▼' : '▶' }}</span>
                 <span class="dir-tree-arrow" v-else></span>
                 <span class="dir-tree-icon">{{ node.directory ? (open ? '📂' : '📁') : '📄' }}</span>
@@ -85,13 +86,7 @@ export const DirectoryTree = {
                 this.root = data || null;
                 if (data && data.path) {
                     this.selected = data.path;
-                    if (data.children && data.children.length > 0) {
-                        for (let child of data.children) {
-                            if (child.directory && child.hasChildren) {
-                                this.loadChildren(child);
-                            }
-                        }
-                    }
+                    // 修复：移除自动加载循环，默认仅显示根目录第一层
                 }
             } catch (e) {
                 this.error = e && e.message ? e.message : String(e);
@@ -100,7 +95,7 @@ export const DirectoryTree = {
             }
         },
         async loadChildren(node) {
-            if (!node || !node.directory || !node.hasChildren) return;
+            if (!node || !node.directory) return;
             if (node.children && node.children.length) return;
             try {
                 const data = await analysisApi.browse(node.path);
@@ -110,8 +105,10 @@ export const DirectoryTree = {
             }
         },
         onSelect(node) {
-            if (!node || !node.directory) return;
-            this.selected = node.path;
+            if (!node) return;
+            if (node.directory) {
+                this.selected = node.path;
+            }
             this.$emit('select', node);
         },
         refresh() { this.loadRoot(); }

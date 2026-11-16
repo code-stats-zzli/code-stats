@@ -14,19 +14,29 @@ import java.util.regex.Pattern;
  *                               全部注释（Javadoc / 行注释 / 块注释）剥离
  *                               开关：removePojoGetterSetter=true彻底删除get/set；false则3+getter/setter合并为一行注释
  *                               开关：removeJavaImports=true 删除全部import语句，保留package
+ * <p>
+ * 【注意】get/set删除逻辑约束：仅匹配骨架输出后方法签名与空大括号在同一行 `method(){}`；
+ * 骨架模式内部处理后输出均为此格式，一般不会出现换行大括号场景。
  */
 public final class JavaSourceExtractor {
     private JavaSourceExtractor() {}
+
     private static final Pattern TYPE_KEYWORD = Pattern.compile(
             "\\b(class|interface|enum|record)\\s+(\\w+)");
-    // ★ 修复 1：允许参数中嵌套一层括号（如 @RequestParam(value = "x", required = false)）
+
     private static final Pattern METHOD_SIGN = Pattern.compile(
             "\\b(\\w+)\\s*\\("
                     + "(?:[^()]|\\([^()]*\\))*"
                     + "\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
-    // ★ 修复 2：static { ... } 静态初始化块（^[ \t]* 不跨行，避免误匹配到上一行的注释）
+
     private static final Pattern STATIC_BLOCK = Pattern.compile(
             "(?m)^[ \\t]*static\\s*\\{");
+
+    /**
+     * 匹配：修饰符 返回值 get/set/isXXX(){} 同一行的空get/set方法
+     * 约束：骨架输出场景，方法体被置为空{}并且和签名同行；
+     * 如果源码格式化后 { 换行，则无法匹配删除。
+     */
     private static final Pattern GETTER_SETTER = Pattern.compile(
             "^(?:public|protected|private)\\s+" +
                     "(?:[\\w<>\\[\\],\\s?]+?)\\s+" +
@@ -61,6 +71,7 @@ public final class JavaSourceExtractor {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
         List<int[]> ranges = new ArrayList<>();
+
         // ① 普通方法（含构造器）
         Matcher m = METHOD_SIGN.matcher(cleaned);
         while (m.find()) {
@@ -71,6 +82,7 @@ public final class JavaSourceExtractor {
             if (bodyClose < 0) continue;
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
+
         // ② ★ 静态块 static { ... }
         Matcher sm = STATIC_BLOCK.matcher(cleaned);
         while (sm.find()) {
@@ -79,6 +91,7 @@ public final class JavaSourceExtractor {
             if (bodyClose < 0) continue;
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
+
         if (ranges.isEmpty()) {
             String s = SourceUtils.removeComments(source);
             if(removeJavaImports){
@@ -86,6 +99,7 @@ public final class JavaSourceExtractor {
             }
             return s;
         }
+
         // 合并重叠区间
         ranges.sort((a, b) -> a[0] - b[0]);
         List<int[]> merged = new ArrayList<>();
@@ -97,6 +111,7 @@ public final class JavaSourceExtractor {
                 merged.add(new int[]{r[0], r[1]});
             }
         }
+
         // 逐段拷贝（跳过方法体/静态块内容）
         StringBuilder sb = new StringBuilder(source.length());
         int cursor = 0;
@@ -105,6 +120,7 @@ public final class JavaSourceExtractor {
             cursor = r[1];
         }
         sb.append(source, cursor, source.length());
+
         // ★ 注释剥离
         String skeleton = SourceUtils.removeComments(sb.toString());
 
@@ -120,13 +136,20 @@ public final class JavaSourceExtractor {
         return skeleton;
     }
 
-    /** 删除所有 import 语句；保留 package 语句 */
+    /**
+     * 删除所有 import 语句；保留 package 语句
+     * 修复BUG：兼容import行位于文件末尾，后面没有换行符的场景
+     */
     private static String removeAllJavaImports(String src){
         if(src == null) return "";
-        return src.replaceAll("(?m)^[ \\t]*import\\s+[^;]+;[ \\t]*\n", "");
+        // (?m)多行模式，行结尾可以是 \n 或者文本结束 $
+        return src.replaceAll("(?m)^[ \\t]*import\\s+[^;]+;[ \\t]*(\\n|$)", "");
     }
 
-    /** 彻底删除get/set/isXXX 空方法，整条删除，不留注释 */
+    /**
+     * 彻底删除get/set/isXXX 空方法，整条删除，不留注释
+     * 约束：只匹配方法签名与空{}在同一行的输出；骨架模式输出满足该条件
+     */
     private static String dropGetterSetterMethods(String skeleton){
         String[] lines = skeleton.split("\n",-1);
         List<String> outList = new ArrayList<>();
@@ -134,6 +157,7 @@ public final class JavaSourceExtractor {
             String trim = line.trim();
             Matcher matcher = GETTER_SETTER.matcher(trim);
             if(matcher.matches()){
+                // 匹配到get/set，直接丢弃该行，不输出
                 continue;
             }
             outList.add(line);
@@ -200,7 +224,7 @@ public final class JavaSourceExtractor {
         return line.substring(0, i);
     }
 
-    // ---------------- 内部 ----------------
+    // ---------------- 内部工具 ----------------
     private static boolean isControlKeyword(String name) {
         if (name == null) return true;
         switch (name) {

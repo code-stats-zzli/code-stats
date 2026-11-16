@@ -8,32 +8,32 @@ import java.util.regex.Pattern;
 /**
  * JS / TS 方法级骨架提取。
  *
- * ★ 修复：
- *   - 所有顶层匹配器的 "^\\s*" 改为 "^[ \\t]*"（不跨行），
+ * ★修复：全部正则：长破折号U+2011替换为普通短横线 `-`
  *   - re‑export 检测
  *   - const 常量字典精简
  *   - 开关 stripJsTemplateStyle=true 彻底删除 <template> <style>整块
  */
 public final class JsSourceExtractor {
     private JsSourceExtractor() {}
-    // ★ 关键修复：所有 ^\\s* 改为 ^[ \\t]*，只匹配行内空白，不跨行
+
+    // !!!重要修复：全部 [A‑Za‑z_$] → [A-Za-z_$]，使用普通减号，禁用U+2011长破折号
     private static final Pattern P_OBJ = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A‑Za‑z_$][\\w$]*\\s*)?=\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
     );
     private static final Pattern P_FN = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+[A‑Za‑z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+[A-Za-z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
     );
     private static final Pattern P_ARROW = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?const\\s+[A‑Za‑z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A‑Za‑z_$][\\w$]*)\\s*=>\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
     );
     private static final Pattern P_CLS = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?class\\s+[A‑Za‑z_$][\\w$]*[^{]*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?class\\s+[A-Za-z_$][\\w$]*[^{]*\\{"
     );
     private static final Pattern P_IMPORT = Pattern.compile(
             "(?m)^[ \\t]*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)[ \\t]*$"
     );
     private static final Pattern P_CONST_NAME = Pattern.compile(
-            "\\bconst\\s+([A‑Za‑z_$][\\w$]*)\\s*=");
+            "\\bconst\\s+([A-Za-z_$][\\w$]*)\\s*=");
 
 
     public static String extractSkeleton(String source, boolean stripJsTemplateStyle) {
@@ -103,10 +103,10 @@ public final class JsSourceExtractor {
 
     /**
      * 彻底删除vue文件 <template>...</template> 和 <style>...</style> 整块
+     * (?is): ignore‑case + dotall .匹配换行
      */
     private static String dropVueTemplateAndStyle(String src){
         if(src == null) return "";
-        // (?is): ignore‑case + dotall .匹配换行
         src = src.replaceAll("(?is)<template[\\s>].*?</template>", "");
         src = src.replaceAll("(?is)<style[\\s>].*?</style>", "");
         return src;
@@ -138,7 +138,7 @@ public final class JsSourceExtractor {
         Matcher m = P_CONST_NAME.matcher(prefix);
         if (!m.find()) return false;
         String name = m.group(1);
-        if (name.matches("[A‑Z][A‑Z0‑9_]*")) return true;
+        if (name.matches("[A-Z][A-Z0-9_]*")) return true;
         if (name.matches(".*_(MAP|DICT|CONFIG|TO|LIST|SET|REGISTRY|CACHE)$")) return true;
         return false;
     }
@@ -217,22 +217,6 @@ public final class JsSourceExtractor {
                 while (i < end && (Character.isLetterOrDigit(orig.charAt(i))
                         || orig.charAt(i) == '_' || orig.charAt(i) == '$')) i++;
                 key = orig.substring(keyStart, i);
-            }
-            if (key.isEmpty()) { i++; continue; }
-            while (isModifier(key)) {
-                while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
-                if (i >= end) { key = ""; break; }
-                int ks = i;
-                if (orig.charAt(i) == '\'' || orig.charAt(i) == '"') {
-                    char q = orig.charAt(i); i++;
-                    while (i < end && orig.charAt(i) != q) i++;
-                    if (i < end) i++;
-                    key = orig.substring(ks, i);
-                } else {
-                    while (i < end && (Character.isLetterOrDigit(orig.charAt(i))
-                            || orig.charAt(i) == '_' || orig.charAt(i) == '$')) i++;
-                    key = orig.substring(ks, i);
-                }
             }
             if (key.isEmpty()) { i++; continue; }
             while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
@@ -381,25 +365,10 @@ public final class JsSourceExtractor {
                 key = inner.substring(kStart, i);
             }
             if (key.isEmpty()) { i++; continue; }
-            while (isModifier(key)) {
-                while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
-                if (i >= end) { key = ""; break; }
-                int ks = i;
-                if (inner.charAt(i) == '\'' || inner.charAt(i) == '"') {
-                    char q = inner.charAt(i); i++;
-                    while (i < end && inner.charAt(i) != q) i++;
-                    if (i < end) i++;
-                    key = inner.substring(ks, i);
-                } else {
-                    while (i < end && (Character.isLetterOrDigit(inner.charAt(i))
-                            || inner.charAt(i) == '_' || inner.charAt(i) == '$')) i++;
-                    key = inner.substring(ks, i);
-                }
-            }
-            if (key.isEmpty()) { i++; continue; }
-            int saveI = i;
             while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
-            if (i < end && inner.charAt(i) == '(') {
+            if (i >= end) { keys.add(key); continue; }
+            int saveI = i;
+            if (inner.charAt(i) == '(') {
                 keys.add(key + "()");
                 int bodyOpen = findFnBodyOpen(inner, i);
                 if (bodyOpen >= 0) {

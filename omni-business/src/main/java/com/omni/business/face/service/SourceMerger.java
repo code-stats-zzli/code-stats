@@ -8,7 +8,9 @@ import java.util.logging.Logger;
 /**
  * 分派规则：
  *   line   → 原样返回（完整代码，方法体全在）
- *   method → Java/JS/TS 骨架（保留类/字段/import + 方法签名，方法体清空）；CSS 及其他保留原文
+ *   method → Java/JS/TS 骨架（保留类/字段/import + 方法签名，方法体清空）
+ *            CSS → 只保留选择器和 {}，属性全删
+ *            其他 → 原样
  *   class  → Java 仅类名；其他保留原文
  */
 public final class SourceMerger {
@@ -22,9 +24,7 @@ public final class SourceMerger {
         if (granularity == null) granularity = "method";
         granularity = granularity.trim().toLowerCase();
 
-        // ★ 行级：原样返回
         if ("line".equals(granularity)) return rawLineLevel;
-
         if (!"method".equals(granularity) && !"class".equals(granularity)) {
             granularity = "method";
         }
@@ -56,12 +56,10 @@ public final class SourceMerger {
             String filtered = "class".equals(granularity)
                     ? classLevel(path, content)
                     : methodLevel(path, content);
-
             if (filtered != null && !filtered.isEmpty()) {
                 out.append(filtered);
                 if (!filtered.endsWith("\n")) out.append('\n');
             } else {
-                // 非目标语言 / 解析为空 → 回退原文
                 out.append(content);
                 if (!content.endsWith("\n")) out.append('\n');
             }
@@ -88,7 +86,43 @@ public final class SourceMerger {
                 || lower.endsWith(".mjs") || lower.endsWith(".cjs")) {
             return JsSourceExtractor.extractSkeleton(content);
         }
-        // CSS / SCSS / Less / XML / properties / md … 完整保留
+        if (lower.endsWith(".css") || lower.endsWith(".scss") || lower.endsWith(".less")) {
+            return cssSkeleton(content);
+        }
         return content;
+    }
+
+    /**
+     * CSS 骨架：只保留选择器 + {}，属性全删。
+     * 递归处理 @media / @keyframes 等 @ 规则。
+     */
+    private static String cssSkeleton(String content) {
+        StringBuilder out = new StringBuilder();
+        int i = 0, len = content.length();
+        while (i < len) {
+            // 找下一个 {
+            int braceOpen = -1;
+            for (int k = i; k < len; k++) {
+                if (content.charAt(k) == '{') { braceOpen = k; break; }
+            }
+            if (braceOpen < 0) break;
+
+            String selector = content.substring(i, braceOpen).trim();
+            int braceClose = SourceUtils.findMatching(content, braceOpen);
+            if (braceClose < 0) break;
+
+            if (selector.startsWith("@")) {
+                // @ 规则：保留外层，递归处理内部
+                String inner = content.substring(braceOpen + 1, braceClose);
+                out.append(selector).append(" {\n");
+                out.append(cssSkeleton(inner));
+                out.append("}\n");
+            } else if (!selector.isEmpty()) {
+                // 普通选择器：selector {}
+                out.append(selector).append(" {}\n");
+            }
+            i = braceClose + 1;
+        }
+        return out.toString();
     }
 }

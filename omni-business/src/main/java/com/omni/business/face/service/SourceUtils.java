@@ -1,16 +1,15 @@
 package com.omni.business.face.service;
 
-/**
- * 源码处理工具（供 JavaSourceExtractor / JsSourceExtractor 复用）。
- * stripCommentsAndStrings 返回与原 src 等长的字符串，位置一一对应，
- * 因此"cleaned 上定位 → 原 src 上替换"是安全的。
- */
 final class SourceUtils {
 
     private SourceUtils() {}
 
-    /** 剥离 // 行注释、/* *\/ 块注释、字符串/字符字面量（用空格替换，保持位置） */
+    /**
+     * 剥离 // 行注释、/* *\/ 块注释、字符串/字符/模板字符串字面量（用空格替换，保持位置）。
+     * 反引号模板字符串（JS/TS）内容清空，换行保留。
+     */
     static String stripCommentsAndStrings(String src) {
+        if (src == null || src.isEmpty()) return "";
         StringBuilder sb = new StringBuilder(src.length());
         int i = 0, len = src.length();
         while (i < len) {
@@ -45,6 +44,16 @@ final class SourceUtils {
                     char ch = src.charAt(i);
                     if (ch == '\\' && i + 1 < len) { sb.append("  "); i += 2; }
                     else if (ch == '\'') { sb.append(' '); i++; break; }
+                    else { sb.append(ch == '\n' ? '\n' : ' '); i++; }
+                }
+                continue;
+            }
+            if (c == '`') {
+                sb.append(' '); i++;
+                while (i < len) {
+                    char ch = src.charAt(i);
+                    if (ch == '\\' && i + 1 < len) { sb.append("  "); i += 2; }
+                    else if (ch == '`') { sb.append(' '); i++; break; }
                     else { sb.append(ch == '\n' ? '\n' : ' '); i++; }
                 }
                 continue;

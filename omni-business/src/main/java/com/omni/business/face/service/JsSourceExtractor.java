@@ -5,159 +5,185 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * JS / TS 方法级骨架提取。
+ *
+ * 输出合法 JS（每个属性带逗号/冒号），保证：
+ *   - 顶层 export const / function / class 完整
+ *   - 对象属性：方法简写 → name()；函数值 → ()=>{} / function(){}；
+ *     嵌套对象 → { keys }；字符串 → 摘要；简单值 → 保留
+ *   - 修饰符 async/get/set/static 显式跳过
+ *   - data() 特判：提取 return {...} 里的键名
+ */
 public final class JsSourceExtractor {
 
     private JsSourceExtractor() {}
 
-    // ==================== 主入口 ====================
+    // ★ 顶层结构：^ 行首匹配，避免带入 import 末尾的 ;
+    private static final Pattern P_OBJ = Pattern.compile(
+            "(?m)^\\s*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
+    );
+    private static final Pattern P_FN = Pattern.compile(
+            "(?m)^\\s*(?:export\\s+)?(?:async\\s+)?function\\s+[A-Za-z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
+    );
+    private static final Pattern P_ARROW = Pattern.compile(
+            "(?m)^\\s*(?:export\\s+)?const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
+    );
+    private static final Pattern P_CLS = Pattern.compile(
+            "(?m)^\\s*(?:export\\s+)?class\\s+[A-Za-z_$][\\w$]*[^{]*\\{"
+    );
+    private static final Pattern P_IMPORT = Pattern.compile(
+            "(?m)^\\s*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)\\s*$"
+    );
+
     public static String extractSkeleton(String source) {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
 
         StringBuilder out = new StringBuilder();
-        // 1) import / export ... from ... 原样保留
-        Matcher imp = Pattern.compile(
-                "(?m)^\\s*(?:import\\b[^;\\n]*;?|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];?)\\s*$"
-        ).matcher(cleaned);
-        while (imp.find()) out.append(source, imp.start(), imp.end()).append('\n');
 
-        // 2) 遍历所有"顶层"结构
-        int i = 0, len = cleaned.length();
-        while (i < len) {
-            // 2.1 export const X = { ... } / export default { ... } / const X = { ... }
-            Matcher objDef = Pattern.compile(
-                    "(?m)(?:^|;)\\s*(?:(export\\s+(?:default|const|let|var))\\s+)?([A-Za-z_$][\\w$]*)?\\s*=\\s*\\{"
-            ).matcher(cleaned);
-            objDef.region(i, len);
-            if (objDef.find() && objDef.start() < len) {
-                int braceOpen = objDef.end() - 1;
-                int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
-                if (braceClose > braceOpen) {
-                    String objText = source.substring(braceOpen, braceClose + 1);
-                    String processed = processObjectLiteral(objText);
-                    out.append(source, objDef.start(), braceOpen).append(processed).append(";\n\n");
-                    i = braceClose + 1;
-                    continue;
-                }
-            }
-
-            // 2.2 顶层 function f(...) {...}
-            Matcher fnDef = Pattern.compile(
-                    "(?m)(?:^|;)\\s*(?:export\\s+)?(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\([^()]*\\)\\s*\\{"
-            ).matcher(cleaned);
-            fnDef.region(i, len);
-            if (fnDef.find() && fnDef.start() < len) {
-                int braceOpen = fnDef.end() - 1;
-                int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
-                if (braceClose > braceOpen) {
-                    out.append(source, fnDef.start(), braceOpen).append("{}\n\n");
-                    i = braceClose + 1;
-                    continue;
-                }
-            }
-
-            // 2.3 顶层 const f = () => {...} 或 const f = x => {...}
-            Matcher arrow = Pattern.compile(
-                    "(?m)(?:^|;)\\s*(?:export\\s+)?const\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
-            ).matcher(cleaned);
-            arrow.region(i, len);
-            if (arrow.find() && arrow.start() < len) {
-                int braceOpen = arrow.end() - 1;
-                int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
-                if (braceClose > braceOpen) {
-                    out.append(source, arrow.start(), braceOpen).append("{}\n\n");
-                    i = braceClose + 1;
-                    continue;
-                }
-            }
-
-            // 2.4 class X { ... }
-            Matcher clsDef = Pattern.compile(
-                    "(?m)(?:^|;)\\s*(?:export\\s+)?class\\s+([A-Za-z_$][\\w$]*)[^{]*\\{"
-            ).matcher(cleaned);
-            clsDef.region(i, len);
-            if (clsDef.find() && clsDef.start() < len) {
-                int braceOpen = clsDef.end() - 1;
-                int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
-                if (braceClose > braceOpen) {
-                    out.append(source, clsDef.start(), braceOpen).append("{ /* methods */ }\n\n");
-                    i = braceClose + 1;
-                    continue;
-                }
-            }
-
-            i++;
+        // 1) import 段（原样）
+        Matcher imp = P_IMPORT.matcher(cleaned);
+        int lastImportEnd = 0;
+        while (imp.find()) {
+            out.append(source, imp.start(), imp.end()).append('\n');
+            lastImportEnd = imp.end();
         }
+        if (lastImportEnd > 0) out.append('\n');
+
+        // 2) 主循环：从 import 之后开始，找最近的顶层结构
+        int i = lastImportEnd, len = cleaned.length();
+        while (i < len) {
+            Matcher bestM = null;
+            String kind = null;
+            int minStart = Integer.MAX_VALUE;
+
+            Matcher m;
+            m = P_OBJ.matcher(cleaned); m.region(i, len);
+            if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "obj"; }
+
+            m = P_FN.matcher(cleaned); m.region(i, len);
+            if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "fn"; }
+
+            m = P_ARROW.matcher(cleaned); m.region(i, len);
+            if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "arrow"; }
+
+            m = P_CLS.matcher(cleaned); m.region(i, len);
+            if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "cls"; }
+
+            if (bestM == null) break;
+
+            int declStart = bestM.start();
+            int braceOpen = bestM.end() - 1;
+            int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
+            if (braceClose <= braceOpen) { i = declStart + 1; continue; }
+
+            if ("obj".equals(kind)) {
+                String bodyOrig = source.substring(braceOpen + 1, braceClose);
+                String bodyCleaned = cleaned.substring(braceOpen + 1, braceClose);
+                out.append(source, declStart, braceOpen);
+                out.append(processObjectBody(bodyOrig, bodyCleaned));
+                out.append(";\n\n");
+            } else if ("fn".equals(kind) || "arrow".equals(kind)) {
+                out.append(source, declStart, braceOpen);
+                out.append("{}\n\n");
+            } else {
+                out.append(source, declStart, braceOpen);
+                out.append("{ /* methods */ }\n\n");
+            }
+            i = braceClose + 1;
+        }
+
         return out.length() > 0 ? out.toString() : source;
     }
 
-    // ==================== 对象字面量处理 ====================
+    // ==================== 对象字面量处理（输出合法 JS） ====================
 
-    /**
-     * 输入 "  { a: 1, b() {...}, c: () => {...} }  "
-     * 输出骨架版：a、b()、c()
-     */
-    private static String processObjectLiteral(String orig) {
-        if (orig.length() < 2) return orig;
-        StringBuilder out = new StringBuilder("{\n");
+    private static String processObjectBody(String orig, String cleaned) {
+        if (orig == null || orig.isEmpty()) return "{}";
+        List<String> entries = new ArrayList<>();
 
-        int i = 1, end = orig.length() - 1;
+        int i = 0, end = orig.length();
         while (i < end) {
-            // 跳过空白和逗号
             while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
             if (i >= end) break;
 
-            // 属性名：identifier / 'string' / "string" / [computed]
+            // 解析键名
             int keyStart = i;
+            char c0 = orig.charAt(i);
             String key;
-            if (orig.charAt(i) == '\'' || orig.charAt(i) == '"') {
-                char q = orig.charAt(i);
-                i++;
+            if (c0 == '\'' || c0 == '"') {
+                char q = c0; i++;
                 while (i < end && orig.charAt(i) != q) i++;
-                // ★ 修复：kStart → keyStart
-                key = orig.substring(keyStart, Math.min(i + 1, end));
-                i++;
-            } else if (orig.charAt(i) == '[') {
+                if (i < end) i++;
+                key = orig.substring(keyStart, i);
+            } else if (c0 == '[') {
                 int depth = 0;
                 while (i < end) {
-                    char c = orig.charAt(i);
-                    if (c == '[') depth++;
-                    else if (c == ']') { depth--; if (depth == 0) { i++; break; } }
+                    char ch = orig.charAt(i);
+                    if (ch == '[') depth++;
+                    else if (ch == ']') { depth--; if (depth == 0) { i++; break; } }
                     i++;
                 }
                 key = orig.substring(keyStart, i);
+            } else if (c0 == '.') {
+                i++;
+                while (i < end && orig.charAt(i) != ',' && orig.charAt(i) != '}') i++;
+                key = orig.substring(keyStart, i);
             } else {
-                int kEnd = i;
-                while (kEnd < end && (Character.isLetterOrDigit(orig.charAt(kEnd))
-                        || orig.charAt(kEnd) == '_' || orig.charAt(kEnd) == '$')) kEnd++;
-                key = orig.substring(keyStart, kEnd);
-                i = kEnd;
+                while (i < end && (Character.isLetterOrDigit(orig.charAt(i))
+                        || orig.charAt(i) == '_' || orig.charAt(i) == '$')) i++;
+                key = orig.substring(keyStart, i);
             }
-            if (key == null || key.isEmpty()) { i++; continue; }
+            if (key.isEmpty()) { i++; continue; }
 
-            // 跳过空白
+            // ★ 跳过修饰符 async / get / set / static
+            while (isModifier(key)) {
+                while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
+                if (i >= end) { key = ""; break; }
+                int ks = i;
+                if (orig.charAt(i) == '\'' || orig.charAt(i) == '"') {
+                    char q = orig.charAt(i); i++;
+                    while (i < end && orig.charAt(i) != q) i++;
+                    if (i < end) i++;
+                    key = orig.substring(ks, i);
+                } else {
+                    while (i < end && (Character.isLetterOrDigit(orig.charAt(i))
+                            || orig.charAt(i) == '_' || orig.charAt(i) == '$')) i++;
+                    key = orig.substring(ks, i);
+                }
+            }
+            if (key.isEmpty()) { i++; continue; }
+
             while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
-            char c = i < end ? orig.charAt(i) : 0;
+            if (i >= end) break;
+            char c = orig.charAt(i);
 
-            // 情形 A：方法简写 b() {...} 或 b(a,b) {...}
+            // 情形 A：方法简写 name(...) {...}
             if (c == '(') {
                 int bodyOpen = findFnBodyOpen(orig, i);
-                if (bodyOpen < 0) { out.append("    ").append(key).append("\n"); continue; }
+                if (bodyOpen < 0) { i++; entries.add(key + "() {}"); continue; }
                 int bodyClose = SourceUtils.findMatching(orig, bodyOpen);
                 if (bodyClose < 0) bodyClose = end - 1;
-                out.append("    ").append(key).append("()\n");
+
+                if ("data".equals(key)) {
+                    String body = orig.substring(bodyOpen + 1, bodyClose);
+                    entries.add(key + "() { return " + extractDataReturn(body) + "; }");
+                } else {
+                    entries.add(key + "() {}");
+                }
                 i = bodyClose + 1;
                 continue;
             }
 
-            // 情形 B：键值对 a: value
+            // 情形 B：键值对 name: value
             if (c == ':') {
                 i++;
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
-                char vc = i < end ? orig.charAt(i) : 0;
+                if (i >= end) break;
+                char vc = orig.charAt(i);
 
-                // B1: 字符串值（template / style 特殊处理）
-                String keyLower = key.replace("'", "").replace("\"", "");
+                // B1：字符串值（template / style 特殊处理）
                 if (vc == '`' || vc == '\'' || vc == '"') {
                     char quote = vc;
                     int vStart = i;
@@ -169,49 +195,57 @@ public final class JsSourceExtractor {
                         i++;
                     }
                     String val = orig.substring(vStart, Math.min(i, end));
-                    String replacement = summarizeStringValue(keyLower, val);
-                    out.append("    ").append(key).append(": ").append(replacement).append("\n");
+                    entries.add(key + ": " + summarizeStringValue(key, val));
                     while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
                     continue;
                 }
 
-                // B2: 函数值 () => {...} / x => {...} / function() {...}
+                // B2：函数值 function(){} / () => {}
                 if (vc == '(' || vc == 'f' || isIdentifierStart(vc)) {
                     int arrowPos = -1;
-                    int scanEnd = Math.min(i + 200, end);
+                    int braceOpenScan = -1;
+                    int scanEnd = Math.min(i + 300, end);
                     for (int k = i; k < scanEnd; k++) {
-                        if (orig.startsWith("=>", k)) { arrowPos = k; break; }
-                        if (orig.charAt(k) == '{') break;
-                        if (orig.charAt(k) == ',' || orig.charAt(k) == '}') break;
+                        char ch = orig.charAt(k);
+                        if (ch == '=' && k + 1 < scanEnd && orig.charAt(k + 1) == '>') { arrowPos = k; break; }
+                        if (ch == '{') { braceOpenScan = k; break; }
+                        if (ch == ',' || ch == '}' || ch == ';') break;
                     }
                     if (arrowPos >= 0) {
-                        int braceOpen = arrowPos + 2;
-                        while (braceOpen < end && orig.charAt(braceOpen) != '{') braceOpen++;
-                        if (braceOpen < end) {
-                            int braceClose = SourceUtils.findMatching(orig, braceOpen);
-                            if (braceClose < 0) braceClose = end - 1;
-                            out.append("    ").append(key).append(": () => {}\n");
-                            i = braceClose + 1;
+                        int bOpen = arrowPos + 2;
+                        while (bOpen < end && orig.charAt(bOpen) != '{') bOpen++;
+                        if (bOpen < end) {
+                            int bClose = SourceUtils.findMatching(orig, bOpen);
+                            if (bClose < 0) bClose = end - 1;
+                            entries.add(key + ": () => {}");
+                            i = bClose + 1;
                             while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
                             continue;
                         }
                     }
+                    if (braceOpenScan >= 0) {
+                        int bClose = SourceUtils.findMatching(orig, braceOpenScan);
+                        if (bClose < 0) bClose = end - 1;
+                        entries.add(key + ": function() {}");
+                        i = bClose + 1;
+                        while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
+                        continue;
+                    }
                 }
 
-                // B3: 嵌套对象 { ... } —— 只保键名
+                // B3：嵌套对象 → 只保键名
                 if (vc == '{') {
-                    int braceClose = SourceUtils.findMatching(orig, i);
-                    if (braceClose < 0) braceClose = end - 1;
-                    String nested = orig.substring(i, braceClose + 1);
-                    String nestedProcessed = extractKeysOnly(nested);
-                    out.append("    ").append(key).append(": ").append(nestedProcessed).append("\n");
-                    i = braceClose + 1;
+                    int bClose = SourceUtils.findMatching(orig, i);
+                    if (bClose < 0) bClose = end - 1;
+                    String nested = orig.substring(i + 1, bClose);
+                    entries.add(key + ": " + extractNestedKeys(nested));
+                    i = bClose + 1;
                     while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
                     continue;
                 }
 
-                // B4: 简单值 → 省略值，只留键名
-                out.append("    ").append(key).append("\n");
+                // B4：简单值
+                int valStart = i;
                 int depth = 0;
                 while (i < end) {
                     char ch = orig.charAt(i);
@@ -220,85 +254,140 @@ public final class JsSourceExtractor {
                     else if (ch == ',' && depth == 0) { i++; break; }
                     i++;
                 }
+                String valText = orig.substring(valStart, Math.min(i, end)).trim();
+                if (valText.isEmpty()) valText = "null";
+                else if (valText.length() > 60) valText = valText.substring(0, 60) + "...";
+                entries.add(key + ": " + valText);
+                continue;
+            }
+
+            // 情形 C：简写属性 { name }
+            if (c == ',' || c == '}') {
+                entries.add(key);
                 continue;
             }
 
             i++;
         }
-        out.append("  }");
+
+        if (entries.isEmpty()) return "{}";
+        StringBuilder out = new StringBuilder("{\n");
+        for (int k = 0; k < entries.size(); k++) {
+            out.append("    ").append(entries.get(k));
+            if (k < entries.size() - 1) out.append(',');
+            out.append('\n');
+        }
+        out.append("}");
         return out.toString();
     }
 
-    /**
-     * 从嵌套对象中只提取顶层键名（去值）。
-     * 例：{ totalPages() {...}, pagedFiles() {...}, overview() {...} }
-     * →  { totalPages, pagedFiles, overview }
-     */
-    private static String extractKeysOnly(String objText) {
-        if (objText == null || objText.length() < 2) return "{}";
-        StringBuilder out = new StringBuilder("{ ");
-        int i = 1, end = objText.length() - 1;
-        boolean first = true;
+    // ==================== 嵌套对象 → 键名列表 ====================
+
+    private static String extractNestedKeys(String inner) {
+        if (inner == null || inner.isEmpty()) return "{}";
+        List<String> keys = new ArrayList<>();
+        int i = 0, end = inner.length();
         while (i < end) {
-            while (i < end && (Character.isWhitespace(objText.charAt(i)) || objText.charAt(i) == ',')) i++;
+            while (i < end && (Character.isWhitespace(inner.charAt(i)) || inner.charAt(i) == ',')) i++;
             if (i >= end) break;
             int kStart = i;
-            char c = objText.charAt(i);
+            char c = inner.charAt(i);
             String key;
             if (c == '\'' || c == '"') {
-                char q = c;
-                i++;
-                while (i < end && objText.charAt(i) != q) i++;
-                i++;
-                key = objText.substring(kStart, Math.min(i, end));
+                char q = c; i++;
+                while (i < end && inner.charAt(i) != q) i++;
+                if (i < end) i++;
+                key = inner.substring(kStart, i);
             } else if (c == '[') {
                 int depth = 0;
                 while (i < end) {
-                    char ch = objText.charAt(i);
+                    char ch = inner.charAt(i);
                     if (ch == '[') depth++;
                     else if (ch == ']') { depth--; if (depth == 0) { i++; break; } }
                     i++;
                 }
-                key = objText.substring(kStart, i);
+                key = inner.substring(kStart, i);
+            } else if (c == '.') {
+                i++;
+                while (i < end && inner.charAt(i) != ',' && inner.charAt(i) != '}') i++;
+                key = inner.substring(kStart, i);
             } else {
-                while (i < end && (Character.isLetterOrDigit(objText.charAt(i))
-                        || objText.charAt(i) == '_' || objText.charAt(i) == '$')) i++;
-                key = objText.substring(kStart, i);
+                while (i < end && (Character.isLetterOrDigit(inner.charAt(i))
+                        || inner.charAt(i) == '_' || inner.charAt(i) == '$')) i++;
+                key = inner.substring(kStart, i);
             }
             if (key.isEmpty()) { i++; continue; }
 
-            if (!first) out.append(", ");
-            out.append(key);
-            first = false;
+            // 跳过修饰符
+            while (isModifier(key)) {
+                while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
+                if (i >= end) { key = ""; break; }
+                int ks = i;
+                if (inner.charAt(i) == '\'' || inner.charAt(i) == '"') {
+                    char q = inner.charAt(i); i++;
+                    while (i < end && inner.charAt(i) != q) i++;
+                    if (i < end) i++;
+                    key = inner.substring(ks, i);
+                } else {
+                    while (i < end && (Character.isLetterOrDigit(inner.charAt(i))
+                            || inner.charAt(i) == '_' || inner.charAt(i) == '$')) i++;
+                    key = inner.substring(ks, i);
+                }
+            }
+            if (key.isEmpty()) { i++; continue; }
 
-            // 跳过这个键的值（到下一个顶层逗号）
-            while (i < end && Character.isWhitespace(objText.charAt(i))) i++;
-            if (i < end && objText.charAt(i) == ':') i++;
+            // ★ 判断是方法还是属性
+            int saveI = i;
+            while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
+            if (i < end && inner.charAt(i) == '(') {
+                keys.add(key + "()");   // 方法加 ()
+                int bodyOpen = findFnBodyOpen(inner, i);
+                if (bodyOpen >= 0) {
+                    int bodyClose = SourceUtils.findMatching(inner, bodyOpen);
+                    if (bodyClose > bodyOpen) i = bodyClose + 1;
+                }
+            } else {
+                keys.add(key);
+                i = saveI;
+            }
+
+            // 跳值
             int depth = 0;
             while (i < end) {
-                char ch = objText.charAt(i);
+                char ch = inner.charAt(i);
                 if (ch == '{' || ch == '[' || ch == '(') depth++;
-                else if (ch == '}' || ch == ']' || ch == ')') {
-                    if (depth == 0) break;
-                    depth--;
-                } else if (ch == ',' && depth == 0) { i++; break; }
+                else if (ch == '}' || ch == ']' || ch == ')') { if (depth == 0) break; depth--; }
+                else if (ch == ',' && depth == 0) { i++; break; }
                 i++;
             }
         }
-        out.append(" }");
-        return out.toString();
+        return "{ " + String.join(", ", keys) + " }";
     }
 
-    /**
-     * 字符串值摘要：
-     *   template: `<section>...200行...</section>` → `<section class="xxx">…` /* ~200 行 HTML
-     *   style:    `.a{...}.b{...}`               → /* 选择器: .a, .b */ /* ~100 行 CSS
-     */
+    // ==================== data() 特判：提取 return {...} 键名 ====================
+
+    private static String extractDataReturn(String body) {
+        if (body == null || body.isEmpty()) return "{}";
+        int retIdx = body.indexOf("return");
+        if (retIdx < 0) return "{}";
+        int braceOpen = -1;
+        for (int k = retIdx; k < body.length(); k++) {
+            if (body.charAt(k) == '{') { braceOpen = k; break; }
+            if (body.charAt(k) == ';') break;
+        }
+        if (braceOpen < 0) return "{}";
+        int braceClose = SourceUtils.findMatching(body, braceOpen);
+        if (braceClose < 0) return "{}";
+        return extractNestedKeys(body.substring(braceOpen + 1, braceClose));
+    }
+
+    // ==================== 字符串值摘要 ====================
+
     private static String summarizeStringValue(String keyName, String val) {
-        String lower = keyName.toLowerCase();
+        String lower = keyName.replace("'", "").replace("\"", "").toLowerCase();
         if (lower.equals("template") || lower.equals("html") || lower.equals("render")) {
             String inner = val;
-            if (inner.length() > 2) inner = inner.substring(1, inner.length() - 1); // 去引号
+            if (inner.length() > 2) inner = inner.substring(1, inner.length() - 1);
             int firstTag = inner.indexOf('<');
             if (firstTag >= 0) {
                 int endTag = inner.indexOf('>', firstTag);
@@ -308,25 +397,30 @@ public final class JsSourceExtractor {
                     return "`" + rootTag + "…` /* ~" + lines + " 行 HTML */";
                 }
             }
-            return "`…` /* 模板已省略 */";
+            int lines = inner.split("\n", -1).length;
+            return "`…` /* 模板 " + lines + " 行 */";
         }
         if (lower.equals("style") || lower.equals("css")) {
             List<String> selectors = new ArrayList<>();
             Matcher m = Pattern.compile("([^{}]+)\\{").matcher(val);
             while (m.find()) {
                 String sel = m.group(1).trim();
-                if (sel.isEmpty() || sel.startsWith("@") || sel.startsWith("/*")) continue;
+                if (sel.isEmpty() || sel.startsWith("@") || sel.startsWith("/*") || sel.startsWith("`")) continue;
                 if (sel.length() > 40) sel = sel.substring(0, 40) + "…";
                 selectors.add(sel);
-                if (selectors.size() >= 15) { selectors.add("…"); break; }
+                if (selectors.size() >= 20) { selectors.add("…"); break; }
             }
             int lines = val.split("\n", -1).length;
+            if (selectors.isEmpty()) {
+                return "/* 空样式 */ /* ~" + lines + " 行 */";
+            }
             return "/* 选择器: " + String.join(", ", selectors) + " */ /* ~" + lines + " 行 CSS */";
         }
-        // 其他字符串：过长则截断
         if (val.length() > 80) return val.substring(0, 50) + "…" + val.charAt(val.length() - 1);
         return val;
     }
+
+    // ==================== 工具 ====================
 
     private static int findFnBodyOpen(String src, int from) {
         int depth = 0;
@@ -350,5 +444,9 @@ public final class JsSourceExtractor {
 
     private static boolean isIdentifierStart(char c) {
         return Character.isLetter(c) || c == '_' || c == '$';
+    }
+
+    private static boolean isModifier(String s) {
+        return "async".equals(s) || "get".equals(s) || "set".equals(s) || "static".equals(s);
     }
 }

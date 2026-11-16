@@ -210,12 +210,6 @@ public class FaceCodeService {
         StatisticsResult result = new StatisticsResult();
         for (FileInfo info : infos) result.addFileInfo(info);
 
-        // =====================================================
-        // 合并输出（按粒度）
-        //   line   → 原样（完整代码，MergeFilesStage 直接输出）
-        //   method → 骨架：Java/JS/TS 保留类/字段/import + 方法签名（方法体清空）；CSS 及其他保留原文
-        //   class  → 仅 Java 输出类名；其他保留原文
-        // =====================================================
         String mergeOutput = null;
         String mergeToken = null;
         String mergeFileName = null;
@@ -236,14 +230,11 @@ public class FaceCodeService {
                     Files.createDirectories(output.getParent());
                 }
                 if ("line".equals(granularity)) {
-                    // 行级：原样输出，不做骨架过滤
                     new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
                 } else {
-                    // 方法级/类级：临时文件 → SourceMerger 过滤 → 正式输出
                     tmp = Files.createTempFile("face-merge-", ".txt");
                     new MergeFilesStage(rootDir, Collections.emptyList(), tmp).process(files);
                     String raw = new String(Files.readAllBytes(tmp), StandardCharsets.UTF_8);
-                    // 【修改点】传递3个压缩开关参数给SourceMerger
                     String filtered = SourceMerger.filter(raw, granularity,
                             req.getRemoveJavaImports(),
                             req.getRemovePojoGetterSetter(),

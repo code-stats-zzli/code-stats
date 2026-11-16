@@ -11,17 +11,17 @@ public class FaceCodeRequest {
     private boolean mergeEnabled = false;
     private String mergeOutputFile;
     private boolean useGitIgnore = false;
-    /** ★ 新增：选中的模块（绝对路径或相对 rootDir 的路径），逗号分隔 */
+    /** 选中的模块，逗号分隔 */
     private String modules;
     /**
-     * ★ 新增：分析/合并粒度
-     *   line   - 行级（完整代码，默认原行为）
-     *   method - 方法级（默认）：文件路径 + 类头 + 每个方法完整代码
-     *   class  - 类级：文件路径 + 每个类声明（仅一行）
+     * 粒度：
+     * line   完整原始代码
+     * method 方法骨架
+     * class  仅类声明
      */
     private String granularity = "method";
 
-    // ========== 前端不传，默认true ==========
+    // 前端不传参数默认true
     private Boolean mergeSkeletonTrimEnabled = true;
     private Boolean removeJavaImports = true;
     private Boolean removePojoGetterSetter = true;
@@ -30,7 +30,6 @@ public class FaceCodeRequest {
     private Boolean trimBlankLine;
     private Boolean compactFileMarker;
 
-    // 对应的getter setter
     public Boolean getMergeSkeletonTrimEnabled() { return mergeSkeletonTrimEnabled; }
     public void setMergeSkeletonTrimEnabled(Boolean mergeSkeletonTrimEnabled) { this.mergeSkeletonTrimEnabled = mergeSkeletonTrimEnabled; }
     public Boolean getRemoveJavaImports() { return removeJavaImports; }

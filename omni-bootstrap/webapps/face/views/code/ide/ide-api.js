@@ -15,9 +15,10 @@ export const ideApi = {
     saveJdkMaven:   body => post('/face/api/ide/jdk-maven', body),
 
     runLifecycle:   body => post('/face/api/ide/lifecycle', body),
+    
+    // 执行启动命令的核心接口
     runMain:        body => post('/face/api/ide/run', body),
     stopProcess:    sessionId => post('/face/api/ide/stop', { sessionId }),
 
     getConsole:     sessionId => get('/face/api/ide/console', { sessionId })
 };
-

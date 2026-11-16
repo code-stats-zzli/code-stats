@@ -3,8 +3,7 @@ import { IdeSidebar } from './ide/IdeSidebar.js';
 import { IdeLifecycle } from './ide/IdeLifecycle.js';
 import { IdeEditor } from './ide/IdeEditor.js';
 import { IdeConsole } from './ide/IdeConsole.js';
-import { IdeRunDialog } from './ide/IdeRunDialog.js';
-import { IdeJdkDialog } from './ide/IdeJdkDialog.js';
+import { IdeConfigDialog } from './ide/IdeConfigDialog.js';
 
 export const LocalIdePanel = {
     name: 'local-ide-panel',
@@ -13,8 +12,7 @@ export const LocalIdePanel = {
         'ide-lifecycle': IdeLifecycle,
         'ide-editor':    IdeEditor,
         'ide-console':   IdeConsole,
-        'ide-run-dialog': IdeRunDialog,
-        'ide-jdk-dialog': IdeJdkDialog
+        'ide-config-dialog': IdeConfigDialog
     },
     data() {
         return {
@@ -25,8 +23,7 @@ export const LocalIdePanel = {
             consoleLines: [],
             runSessionId: null,
             consolePollTimer: null,
-            showRunDialog: false,
-            showJdkDialog: false
+            showConfigDialog: false // 统一配置弹窗
         };
     },
     async mounted() {
@@ -80,7 +77,6 @@ export const LocalIdePanel = {
             }
         },
 
-        // -------------------- Maven 生命周期 --------------------
         async runLifecycle(phase) {
             if (!this.currentProject) {
                 this.appendConsole('error', '未选择项目');
@@ -102,7 +98,6 @@ export const LocalIdePanel = {
             }
         },
 
-        // -------------------- 运行 Java main --------------------
         async runMain(cfg) {
             if (!this.currentProject) {
                 this.appendConsole('error', '未选择项目');
@@ -114,7 +109,7 @@ export const LocalIdePanel = {
                 this.consoleVisible = true;
                 return;
             }
-            this.showRunDialog = false;
+            this.showConfigDialog = false;
             this.consoleVisible = true;
             this.appendConsole('info', '▶ 运行 ' + cfg.mainClass);
             try {
@@ -162,8 +157,7 @@ export const LocalIdePanel = {
                 <span class="ide-brand">🔷 WEB-IDE</span>
                 <span class="ide-project-tag" v-if="currentProject">📦 {{ currentProject }}</span>
                 <span class="ide-spacer"></span>
-                <button class="ide-btn" @click="showRunDialog = true">▶️ 运行配置</button>
-                <button class="ide-btn" @click="showJdkDialog = true">⚙️ JDK/Maven</button>
+                <button class="ide-btn" @click="showConfigDialog = true">⚙️ 构建与运行配置</button>
                 <button class="ide-btn" @click="toggleConsole">
                     {{ consoleVisible ? '▼ 隐藏控制台' : '▲ 显示控制台' }}
                 </button>
@@ -184,11 +178,9 @@ export const LocalIdePanel = {
                          @toggle="toggleConsole"
                          @clear="clearConsole"></ide-console>
 
-            <ide-run-dialog v-if="showRunDialog"
-                            @close="showRunDialog = false"
-                            @run="runMain"></ide-run-dialog>
-            <ide-jdk-dialog v-if="showJdkDialog"
-                            @close="showJdkDialog = false"></ide-jdk-dialog>
+            <ide-config-dialog v-if="showConfigDialog"
+                               @close="showConfigDialog = false"
+                               @run="runMain"></ide-config-dialog>
         </section>
     `,
     style: `
@@ -217,3 +209,4 @@ export const LocalIdePanel = {
         .ide-btn:disabled{opacity:.55;cursor:not-allowed}
     `
 };
+

@@ -58,6 +58,7 @@ public class FaceCodeService {
             m.put("mergeOutputFile",
                     cfg.getDefaultOutputPath() != null ? cfg.getDefaultOutputPath().toString() : "");
             m.put("useGitIgnore", cfg.isUseGitIgnore());
+            m.put("granularity", "method");
         } catch (Throwable t) {
             m.put("rootDir", ".");
             m.put("extensions", "java");
@@ -69,15 +70,11 @@ public class FaceCodeService {
             m.put("mergeEnabled", false);
             m.put("mergeOutputFile", "");
             m.put("useGitIgnore", false);
+            m.put("granularity", "method");
         }
         return m;
     }
 
-    /**
-     * ★ 新增：扫描根目录下的直接子目录，作为可选模块。
-     * 默认勾选规则：目录名以 "omni-" 开头。
-     * 返回：[{name, path, relativePath, selected}]
-     */
     public List<Map<String, Object>> scanModules(String rootDirStr) {
         List<Map<String, Object>> result = new ArrayList<>();
         try {
@@ -185,7 +182,6 @@ public class FaceCodeService {
 
         List<Path> files;
         try {
-            // ★ 新增：如果指定了 modules，只扫描这些模块
             List<String> modules = split(req.getModules());
             if (!modules.isEmpty()) {
                 Set<Path> merged = new LinkedHashSet<>();
@@ -225,25 +221,66 @@ public class FaceCodeService {
         StatisticsResult result = new StatisticsResult();
         for (FileInfo info : infos) result.addFileInfo(info);
 
+        // =====================================================
+        // 合并输出（按粒度）
+        //   line   → 原样（完整代码，MergeFilesStage 直接输出）
+        //   method → 骨架：Java/JS/TS 保留类/字段/import + 方法签名（方法体清空）；CSS 及其他保留原文
+        //   class  → 仅 Java 输出类名；其他保留原文
+        // =====================================================
         String mergeOutput = null;
         String mergeToken = null;
         String mergeFileName = null;
+        String mergeGranularity = null;
 
         if (req.isMergeEnabled() && !isBlank(req.getMergeOutputFile())) {
+            String granularity = req.getGranularity();
+            if (granularity == null || granularity.trim().isEmpty()) granularity = "method";
+            granularity = granularity.trim().toLowerCase();
+            if (!"line".equals(granularity)
+                    && !"method".equals(granularity)
+                    && !"class".equals(granularity)) {
+                granularity = "method";
+            }
+
+            Path tmp = null;
             try {
                 Path output = Paths.get(req.getMergeOutputFile()).toAbsolutePath().normalize();
-                new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
+                if (output.getParent() != null) {
+                    Files.createDirectories(output.getParent());
+                }
+
+                if ("line".equals(granularity)) {
+                    // 行级：原样输出
+                    new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
+                } else {
+                    // 方法级/类级：临时文件 → SourceMerger 过滤 → 正式输出
+                    tmp = Files.createTempFile("face-merge-", ".txt");
+                    new MergeFilesStage(rootDir, Collections.emptyList(), tmp).process(files);
+                    String raw = new String(Files.readAllBytes(tmp), StandardCharsets.UTF_8);
+                    String filtered = SourceMerger.filter(raw, granularity);
+                    Files.write(output, filtered.getBytes(StandardCharsets.UTF_8));
+                }
+
                 mergeOutput = output.toString();
                 mergeToken = MergeOutputRegistry.register(output);
                 mergeFileName = output.getFileName().toString();
+                mergeGranularity = granularity;
             } catch (Exception ignored) {
                 mergeOutput = null;
+                mergeToken = null;
+                mergeFileName = null;
+                mergeGranularity = null;
+            } finally {
+                if (tmp != null) {
+                    try { Files.deleteIfExists(tmp); } catch (Exception ignored) {}
+                }
             }
         }
 
         FaceCodeResponse resp = toResponse(result, mergeOutput);
         resp.setMergeToken(mergeToken);
         resp.setMergeFileName(mergeFileName);
+        resp.setMergeGranularity(mergeGranularity);
         return resp;
     }
 
@@ -294,7 +331,6 @@ public class FaceCodeService {
             return resp;
         }
 
-        // ★ 选中文件集合（空 = 全部）
         Set<String> selectedPaths = new HashSet<>();
         if (req.getSelectedPaths() != null) {
             for (String p : req.getSelectedPaths()) {

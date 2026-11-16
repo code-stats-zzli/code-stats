@@ -12,6 +12,8 @@ public class FaceCodeResponse {
     private String mergeOutput;
     private String mergeToken;
     private String mergeFileName;
+    /** ★ 新增：本次合并实际生效的粒度（line/method/class） */
+    private String mergeGranularity;
 
     public static class FileItem {
         private String path;
@@ -85,4 +87,6 @@ public class FaceCodeResponse {
     public void setMergeToken(String mergeToken) { this.mergeToken = mergeToken; }
     public String getMergeFileName() { return mergeFileName; }
     public void setMergeFileName(String mergeFileName) { this.mergeFileName = mergeFileName; }
+    public String getMergeGranularity() { return mergeGranularity; }
+    public void setMergeGranularity(String mergeGranularity) { this.mergeGranularity = mergeGranularity; }
 }

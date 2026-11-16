@@ -12,11 +12,16 @@ public class FaceCodeRequest {
     private String mergeOutputFile;
     private boolean useGitIgnore = false;
 
-    /**
-     * ★ 新增：选中的模块（绝对路径或相对 rootDir 的路径），逗号分隔。
-     * 为空 = 扫描 rootDir 全部；非空 = 仅扫描这些模块目录。
-     */
+    /** ★ 新增：选中的模块（绝对路径或相对 rootDir 的路径），逗号分隔 */
     private String modules;
+
+    /**
+     * ★ 新增：分析/合并粒度
+     *   line   - 行级（完整代码，默认原行为）
+     *   method - 方法级（默认）：文件路径 + 类头 + 每个方法完整代码
+     *   class  - 类级：文件路径 + 每个类声明（仅一行）
+     */
+    private String granularity = "method";
 
     public String getRootDir() { return rootDir; }
     public void setRootDir(String rootDir) { this.rootDir = rootDir; }
@@ -40,4 +45,6 @@ public class FaceCodeRequest {
     public void setUseGitIgnore(boolean useGitIgnore) { this.useGitIgnore = useGitIgnore; }
     public String getModules() { return modules; }
     public void setModules(String modules) { this.modules = modules; }
+    public String getGranularity() { return granularity; }
+    public void setGranularity(String granularity) { this.granularity = granularity; }
 }

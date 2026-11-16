@@ -20,9 +20,10 @@ export const ProjectAnalysisPanel = {
                 sortBy: 'lines',
                 mergeEnabled: true,
                 mergeOutputFile: '',
-                useGitIgnore: false
+                useGitIgnore: false,
+                // ★ 新增：分析粒度 line | method | class，默认方法级
+                granularity: 'method'
             },
-            // ★ 新增：模块选择
             modules: [],
             selectedModules: [],
             modulesLoading: false,
@@ -36,6 +37,7 @@ export const ProjectAnalysisPanel = {
             languages: [],
             mergeToken: null,
             mergeFileName: '',
+            mergeGranularity: '',
             page: 1,
             pageSize: 20
         };
@@ -80,6 +82,12 @@ export const ProjectAnalysisPanel = {
                 return { files: tFiles, lines: tLines, code: tCode, comments: tComments, blanks: tBlanks };
             }
             return { files: 0, lines: 0, code: 0, comments: 0, blanks: 0 };
+        },
+        /** ★ 粒度展示文案 */
+        granularityLabel() {
+            const g = this.mergeGranularity || this.config.granularity;
+            const map = { line: '行级（完整代码）', method: '方法级', class: '类级（仅类名）' };
+            return map[g] || g || '-';
         }
     },
 
@@ -97,18 +105,19 @@ export const ProjectAnalysisPanel = {
                 if (!this.config.threadCount || this.config.threadCount <= 0) {
                     this.config.threadCount = 4;
                 }
+                if (!this.config.granularity) {
+                    this.config.granularity = 'method';
+                }
             } catch (e) {
                 console.warn('[FaceCode] 加载默认配置失败', e);
             }
         },
 
-        /** ★ 扫描根目录下的模块列表 */
         async loadModules() {
             this.modulesLoading = true;
             try {
                 const list = await analysisApi.getModules(this.config.rootDir || '.');
                 this.modules = Array.isArray(list) ? list : [];
-                // 默认勾选 omni- 开头的模块
                 this.selectedModules = this.modules.filter(m => m.selected).map(m => m.path);
             } catch (e) {
                 console.warn('[FaceCode] 扫描模块失败', e);
@@ -130,7 +139,6 @@ export const ProjectAnalysisPanel = {
         onDirSelect(node) {
             if (!node || !node.directory) return;
             this.config.rootDir = node.path;
-            // ★ 切换根目录后自动刷新模块
             this.loadModules();
         },
 
@@ -143,6 +151,7 @@ export const ProjectAnalysisPanel = {
             this.languages = [];
             this.mergeToken = null;
             this.mergeFileName = '';
+            this.mergeGranularity = '';
             this.page = 1;
             this.progress = 5;
             this.progressText = '正在启动分析...';
@@ -153,8 +162,9 @@ export const ProjectAnalysisPanel = {
                 body.excludeComments = !!body.excludeComments;
                 body.mergeEnabled = !!body.mergeEnabled;
                 body.useGitIgnore = !!body.useGitIgnore;
+                // ★ 粒度字段（line | method | class）
+                body.granularity = this.config.granularity || 'method';
 
-                // ★ 传入选中的模块（逗号分隔，空则代表扫描根目录全部）
                 if (this.selectedModules && this.selectedModules.length > 0) {
                     body.modules = this.selectedModules.join(',');
                 }
@@ -168,6 +178,7 @@ export const ProjectAnalysisPanel = {
                 this.summary = data.summary || {};
                 this.mergeToken = data.mergeToken || null;
                 this.mergeFileName = data.mergeFileName || '';
+                this.mergeGranularity = data.mergeGranularity || '';
 
                 this.languages = Object.keys(data.languages || {}).map(name => {
                     const s = data.languages[name] || {};
@@ -220,13 +231,15 @@ export const ProjectAnalysisPanel = {
                 sortBy: 'lines',
                 mergeEnabled: true,
                 mergeOutputFile: '',
-                useGitIgnore: false
+                useGitIgnore: false,
+                granularity: 'method'
             };
             this.files = [];
             this.summary = null;
             this.languages = [];
             this.mergeToken = null;
             this.mergeFileName = '';
+            this.mergeGranularity = '';
             this.error = '';
             this.progress = 0;
             this.progressText = '';
@@ -262,14 +275,11 @@ export const ProjectAnalysisPanel = {
 
     template: `
     <section class="project-panel">
-        <!-- 中栏：目录树 -->
         <aside class="project-tree">
             <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
         </aside>
 
-        <!-- 右栏：配置 + 模块 + 统计 + 结果 -->
         <div class="project-right">
-            <!-- 配置 -->
             <div class="face-card">
                 <div class="face-card-title">
                     ⚙️ 代码分析配置
@@ -312,6 +322,15 @@ export const ProjectAnalysisPanel = {
                             <option value="complexity">复杂度</option>
                         </select>
                     </div>
+                    <!-- ★ 新增：分析粒度 -->
+                    <div class="face-form-row">
+                        <label>分析粒度</label>
+                        <select v-model="config.granularity" title="控制合并文件（可导入）的输出粒度">
+                            <option value="line">行级（完整代码）</option>
+                            <option value="method">方法级（默认）</option>
+                            <option value="class">类级（仅类名）</option>
+                        </select>
+                    </div>
                     <div class="face-form-row">
                         <label>排除注释</label>
                         <input type="checkbox" v-model="config.excludeComments">
@@ -346,7 +365,6 @@ export const ProjectAnalysisPanel = {
                 <div class="face-error" v-if="error">❌ {{ error }}</div>
             </div>
 
-            <!-- ★ 新增：模块选择 -->
             <div class="face-card" v-if="modules.length > 0">
                 <div class="face-card-title">
                     📦 项目模块
@@ -369,7 +387,6 @@ export const ProjectAnalysisPanel = {
                 </div>
             </div>
 
-            <!-- 统计总览 -->
             <div class="face-card">
                 <div class="face-card-title">📈 统计总览</div>
                 <div class="stat-overview">
@@ -406,18 +423,21 @@ export const ProjectAnalysisPanel = {
 
                 <div class="face-actions" style="margin-top:12px">
                     <button class="face-btn primary" v-if="mergeToken" @click="downloadMerge">
-                        📥 下载所有文件合并文件（可导入）
+                        📥 下载合并文件（可导入）
                     </button>
                     <button class="face-btn" @click="exportCsv" :disabled="!files.length">
                         📎 导出 CSV
                     </button>
                 </div>
+                <!-- ★ 展示当前粒度 -->
                 <div v-if="mergeToken" class="merge-tip">
                     ✅ 已生成可导入合并文件：<b>{{ mergeFileName || 'merged.txt' }}</b>
+                    <span style="margin-left:8px;color:#0369a1;">
+                        （输出粒度：{{ granularityLabel }}）
+                    </span>
                 </div>
             </div>
 
-            <!-- 合并文件列表（分页） -->
             <div class="face-result">
                 <div class="face-result-head">
                     <div class="face-card-title" style="margin-bottom:0">📄 合并文件列表</div>

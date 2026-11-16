@@ -11,17 +11,9 @@ public class FaceCodeRequest {
     private boolean mergeEnabled = false;
     private String mergeOutputFile;
     private boolean useGitIgnore = false;
-    /** 选中的模块，逗号分隔 */
     private String modules;
-    /**
-     * 粒度：
-     * line   完整原始代码
-     * method 方法骨架
-     * class  仅类声明
-     */
     private String granularity = "method";
 
-    // 前端不传参数默认true
     private Boolean mergeSkeletonTrimEnabled = true;
     private Boolean removeJavaImports = true;
     private Boolean removePojoGetterSetter = true;
@@ -29,6 +21,8 @@ public class FaceCodeRequest {
     private Boolean stripJsTemplateStyle = true;
     private Boolean trimBlankLine;
     private Boolean compactFileMarker;
+    /** AI面向极简骨架，默认true；false=旧详细输出 */
+    private Boolean aiSkeletonCompact = true;
 
     public Boolean getMergeSkeletonTrimEnabled() { return mergeSkeletonTrimEnabled; }
     public void setMergeSkeletonTrimEnabled(Boolean mergeSkeletonTrimEnabled) { this.mergeSkeletonTrimEnabled = mergeSkeletonTrimEnabled; }
@@ -44,6 +38,8 @@ public class FaceCodeRequest {
     public void setTrimBlankLine(Boolean trimBlankLine) { this.trimBlankLine = trimBlankLine; }
     public Boolean getCompactFileMarker() { return compactFileMarker; }
     public void setCompactFileMarker(Boolean compactFileMarker) { this.compactFileMarker = compactFileMarker; }
+    public Boolean getAiSkeletonCompact() { return aiSkeletonCompact; }
+    public void setAiSkeletonCompact(Boolean aiSkeletonCompact) { this.aiSkeletonCompact = aiSkeletonCompact; }
 
     public String getRootDir() { return rootDir; }
     public void setRootDir(String rootDir) { this.rootDir = rootDir; }

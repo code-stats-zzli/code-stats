@@ -9,7 +9,8 @@ import java.util.regex.Pattern;
  * 简化的 Java 源码结构提取器。
  *
  *   class  → extractClassNames : 仅类名
- *   method → extractSkeleton   : package/import/类/字段/常量 + 方法签名（方法体清空）
+ *   method → extractSkeleton   : package/import/类/字段/方法签名（方法体清空）
+ *                               ★ 连续 3+ 个 getter/setter 合并为一行注释
  *
  * 行级（line）不经过本类，由 MergeFilesStage 原样输出。
  */
@@ -20,9 +21,14 @@ public final class JavaSourceExtractor {
     private static final Pattern TYPE_KEYWORD = Pattern.compile(
             "\\b(class|interface|enum|record)\\s+(\\w+)");
 
-    // 方法签名 + { ；含构造器 / throws；控制关键字由 isControlKeyword 排除
     private static final Pattern METHOD_SIGN = Pattern.compile(
             "\\b(\\w+)\\s*\\([^()]*\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
+
+    // ★ 匹配骨架化后的 getter/setter：public String getName() {} / public void setName(String name) {}
+    private static final Pattern GETTER_SETTER = Pattern.compile(
+            "^(?:public|protected|private)\\s+" +
+                    "(?:[\\w<>\\[\\],\\s?]+?)\\s+" +
+                    "(get|set|is)([A-Z]\\w*)\\s*\\([^)]*\\)\\s*\\{\\s*\\}$");
 
     // ==============================================================
     // 类级：仅类名
@@ -42,16 +48,13 @@ public final class JavaSourceExtractor {
     }
 
     // ==============================================================
-    // 方法级（骨架）：保留 package/import/类/字段/常量 + 方法签名，方法体清空
-    //   ★ 修复：不再用 sb.replace（嵌套替换位置会偏移），改为
-    //     1) 收集所有方法体内部区间 [bodyOpen+1, bodyClose)
-    //     2) 合并重叠区间（嵌套方法体完全被外层吞掉）
-    //     3) 逐段拷贝 source，跳过被合并的区间
+    // 方法级（骨架）
     // ==============================================================
     public static String extractSkeleton(String source) {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
 
+        // 1) 收集所有方法体内部区间 [bodyOpen+1, bodyClose)
         List<int[]> ranges = new ArrayList<>();
         Matcher m = METHOD_SIGN.matcher(cleaned);
         while (m.find()) {
@@ -65,7 +68,7 @@ public final class JavaSourceExtractor {
 
         if (ranges.isEmpty()) return source;
 
-        // 合并重叠区间
+        // 2) 合并重叠区间（嵌套方法体完全被外层吞掉）
         ranges.sort((a, b) -> a[0] - b[0]);
         List<int[]> merged = new ArrayList<>();
         for (int[] r : ranges) {
@@ -77,7 +80,7 @@ public final class JavaSourceExtractor {
             }
         }
 
-        // 逐段拷贝：跳过 [from, to) 区间，保留其余原样（含注释、字段）
+        // 3) 逐段拷贝，跳过被合并的区间
         StringBuilder sb = new StringBuilder(source.length());
         int cursor = 0;
         for (int[] r : merged) {
@@ -85,7 +88,72 @@ public final class JavaSourceExtractor {
             cursor = r[1];
         }
         sb.append(source, cursor, source.length());
-        return sb.toString();
+
+        // 4) ★ getter/setter 合并
+        return mergeGettersSetters(sb.toString());
+    }
+
+    // ---------------- getter/setter 合并 ----------------
+
+    private static String mergeGettersSetters(String skeleton) {
+        String[] lines = skeleton.split("\n", -1);
+        StringBuilder out = new StringBuilder(skeleton.length());
+        int i = 0;
+        while (i < lines.length) {
+            String name = parseGetterSetterName(lines[i]);
+            if (name != null) {
+                // 收集连续 getter/setter
+                List<String> names = new ArrayList<>();
+                int j = i;
+                while (j < lines.length) {
+                    String n = parseGetterSetterName(lines[j]);
+                    if (n == null) break;
+                    names.add(n);
+                    j++;
+                }
+                // 只有 3+ 个连续才合并（1-2 个保持原样，避免过度压缩）
+                if (names.size() >= 3) {
+                    String indent = getIndent(lines[i]);
+                    out.append(indent).append("// getters/setters (")
+                            .append(names.size()).append("): ");
+                    for (int k = 0; k < names.size(); k++) {
+                        if (k > 0 && k % 8 == 0) {
+                            out.append("\n").append(indent).append("//   ");
+                        } else if (k > 0) {
+                            out.append(", ");
+                        }
+                        out.append(names.get(k));
+                    }
+                    out.append('\n');
+                    i = j;
+                    continue;
+                }
+            }
+            out.append(lines[i]).append('\n');
+            i++;
+        }
+        // 若原骨架不以换行结尾，去掉末尾多加的一个
+        if (out.length() > 0 && out.charAt(out.length() - 1) == '\n'
+                && !skeleton.endsWith("\n")) {
+            out.setLength(out.length() - 1);
+        }
+        return out.toString();
+    }
+
+    private static String parseGetterSetterName(String line) {
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) return null;
+        Matcher m = GETTER_SETTER.matcher(trimmed);
+        if (m.matches()) {
+            return m.group(1) + m.group(2) + "()";
+        }
+        return null;
+    }
+
+    private static String getIndent(String line) {
+        int i = 0;
+        while (i < line.length() && Character.isWhitespace(line.charAt(i))) i++;
+        return line.substring(0, i);
     }
 
     // ---------------- 内部 ----------------

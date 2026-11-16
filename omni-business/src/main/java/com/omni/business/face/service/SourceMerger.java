@@ -7,11 +7,18 @@ import java.util.logging.Logger;
 
 /**
  * 分派规则：
- *   line   → 原样返回（完整代码，方法体全在）
- *   method → Java/JS/TS 骨架（保留类/字段/import + 方法签名，方法体清空）
- *            CSS → 只保留选择器和 {}，属性全删
- *            其他 → 原样
+ *
+ *   line   → 原样返回
+ *
+ *   method → Java         : 骨架（含 getter/setter 合并）
+ *            JS/TS        : 骨架（含 re-export 跳过、template/style 精简）
+ *            CSS/SCSS/Less: 只保留选择器和 {}
+ *            XML/properties/YAML/JSON/TOML/INI/env → 不输出
+ *            其他（.md/.html）                    : 原样
+ *
  *   class  → Java 仅类名；其他保留原文
+ *
+ * ★ P0 修复：方法级/类级最终输出统一合并 3+ 空行 → 2 空行，去掉行尾空白。
  */
 public final class SourceMerger {
 
@@ -24,51 +31,71 @@ public final class SourceMerger {
         if (granularity == null) granularity = "method";
         granularity = granularity.trim().toLowerCase();
 
+        // 行级：原样返回（不做空行合并，保留完整空白格式）
         if ("line".equals(granularity)) return rawLineLevel;
         if (!"method".equals(granularity) && !"class".equals(granularity)) {
             granularity = "method";
         }
 
         String[] lines = rawLineLevel.split("\r?\n", -1);
-        StringBuilder out = new StringBuilder();
-        StringBuilder current = new StringBuilder();
-        String currentPath = null;
 
-        for (String line : lines) {
-            if (MergeFileFormat.isHeader(line)) {
-                flush(out, currentPath, current.toString(), granularity);
-                currentPath = MergeFileFormat.parseHeaderPath(line);
-                current.setLength(0);
-                out.append(line).append('\n');
-            } else if (currentPath != null) {
-                current.append(line).append('\n');
-            } else {
-                out.append(line).append('\n');
-            }
+        // 前导内容（第一个文件头之前）
+        StringBuilder pre = new StringBuilder();
+        int i = 0;
+        while (i < lines.length && !MergeFileFormat.isHeader(lines[i])) {
+            pre.append(lines[i]).append('\n');
+            i++;
         }
-        flush(out, currentPath, current.toString(), granularity);
-        return out.toString();
+
+        StringBuilder body = new StringBuilder();
+        boolean anyEmitted = false;
+        int skippedCount = 0;
+
+        while (i < lines.length) {
+            if (!MergeFileFormat.isHeader(lines[i])) { i++; continue; }
+
+            String header = lines[i];
+            String path = MergeFileFormat.parseHeaderPath(header);
+            StringBuilder content = new StringBuilder();
+            i++;
+            while (i < lines.length && !MergeFileFormat.isHeader(lines[i])) {
+                content.append(lines[i]).append('\n');
+                i++;
+            }
+
+            String filtered;
+            try {
+                filtered = "class".equals(granularity)
+                        ? classLevel(path, content.toString())
+                        : methodLevel(path, content.toString());
+            } catch (Throwable t) {
+                LOG.log(Level.WARNING, "粒度过滤失败: " + path, t);
+                filtered = content.toString();
+            }
+
+            if (filtered == null) { skippedCount++; continue; }
+            if (filtered.isEmpty()) filtered = content.toString();
+
+            anyEmitted = true;
+            body.append(header).append('\n');
+            body.append(filtered);
+            if (!filtered.endsWith("\n")) body.append('\n');
+            body.append('\n');
+        }
+
+        if (!anyEmitted) {
+            return "// [方法级] 已跳过 " + skippedCount
+                    + " 个配置文件（xml/properties/yaml/json 等），无源代码文件可输出\n";
+        }
+
+        // ★ P0：合并 3+ 空行 → 2 空行；去行尾空白
+        String result = pre.toString() + body.toString();
+        result = result.replaceAll("[ \\t]+\\n", "\n");
+        result = result.replaceAll("\\n{3,}", "\n\n");
+        return result;
     }
 
-    private static void flush(StringBuilder out, String path, String content, String granularity) {
-        if (path == null) return;
-        try {
-            String filtered = "class".equals(granularity)
-                    ? classLevel(path, content)
-                    : methodLevel(path, content);
-            if (filtered != null && !filtered.isEmpty()) {
-                out.append(filtered);
-                if (!filtered.endsWith("\n")) out.append('\n');
-            } else {
-                out.append(content);
-                if (!content.endsWith("\n")) out.append('\n');
-            }
-        } catch (Throwable t) {
-            LOG.log(Level.WARNING, "粒度过滤失败: " + path, t);
-            out.append(content);
-            if (!content.endsWith("\n")) out.append('\n');
-        }
-    }
+    // ---------------- 类级 ----------------
 
     private static String classLevel(String path, String content) {
         return path.toLowerCase().endsWith(".java")
@@ -76,8 +103,23 @@ public final class SourceMerger {
                 : content;
     }
 
+    // ---------------- 方法级 ----------------
+
     private static String methodLevel(String path, String content) {
         String lower = path.toLowerCase();
+
+        // 配置文件：方法级不输出
+        if (lower.endsWith(".xml")
+                || lower.endsWith(".properties")
+                || lower.endsWith(".yaml") || lower.endsWith(".yml")
+                || lower.endsWith(".json")
+                || lower.endsWith(".toml")
+                || lower.endsWith(".ini") || lower.endsWith(".conf")
+                || lower.endsWith(".lock")
+                || lower.endsWith(".env")) {
+            return null;
+        }
+
         if (lower.endsWith(".java")) {
             return JavaSourceExtractor.extractSkeleton(content);
         }
@@ -92,15 +134,12 @@ public final class SourceMerger {
         return content;
     }
 
-    /**
-     * CSS 骨架：只保留选择器 + {}，属性全删。
-     * 递归处理 @media / @keyframes 等 @ 规则。
-     */
+    // ---------------- CSS 骨架 ----------------
+
     private static String cssSkeleton(String content) {
         StringBuilder out = new StringBuilder();
         int i = 0, len = content.length();
         while (i < len) {
-            // 找下一个 {
             int braceOpen = -1;
             for (int k = i; k < len; k++) {
                 if (content.charAt(k) == '{') { braceOpen = k; break; }
@@ -112,13 +151,11 @@ public final class SourceMerger {
             if (braceClose < 0) break;
 
             if (selector.startsWith("@")) {
-                // @ 规则：保留外层，递归处理内部
                 String inner = content.substring(braceOpen + 1, braceClose);
                 out.append(selector).append(" {\n");
                 out.append(cssSkeleton(inner));
                 out.append("}\n");
             } else if (!selector.isEmpty()) {
-                // 普通选择器：selector {}
                 out.append(selector).append(" {}\n");
             }
             i = braceClose + 1;

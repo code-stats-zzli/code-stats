@@ -8,18 +8,16 @@ import java.util.regex.Pattern;
 /**
  * JS / TS 方法级骨架提取。
  *
- * 输出合法 JS（每个属性带逗号/冒号），保证：
- *   - 顶层 export const / function / class 完整
- *   - 对象属性：方法简写 → name()；函数值 → ()=>{} / function(){}；
- *     嵌套对象 → { keys }；字符串 → 摘要；简单值 → 保留
- *   - 修饰符 async/get/set/static 显式跳过
- *   - data() 特判：提取 return {...} 里的键名
+ * 输出合法 JS（每个属性带逗号/冒号）。
+ *
+ * ★ 本次修复：
+ *   P3: re-export-only 文件（如 vue/ui/index.js）直接跳过，避免一堆 import 占空间
+ *   P1: template/style 摘要精简（template 截断到 50 字符，style 只显示前 5 个选择器 + 总数）
  */
 public final class JsSourceExtractor {
 
     private JsSourceExtractor() {}
 
-    // ★ 顶层结构：^ 行首匹配，避免带入 import 末尾的 ;
     private static final Pattern P_OBJ = Pattern.compile(
             "(?m)^\\s*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
     );
@@ -36,9 +34,23 @@ public final class JsSourceExtractor {
             "(?m)^\\s*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)\\s*$"
     );
 
+    // re-export 检测
+    private static final Pattern P_RE_IMPORT = Pattern.compile(
+            "(?m)^\\s*import\\b[^;\\n]*;?\\s*$");
+    private static final Pattern P_RE_EXPORT_FROM = Pattern.compile(
+            "(?m)^\\s*export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];?\\s*$");
+    private static final Pattern P_RE_EXPORT_LIST = Pattern.compile(
+            "(?m)^\\s*export\\s+\\{[^}]*\\};?\\s*$");
+
     public static String extractSkeleton(String source) {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
+
+        // ★ P3：re-export-only 文件跳过
+        if (isReExportOnly(cleaned)) {
+            int lines = source.split("\n", -1).length;
+            return "// [re-export only] " + lines + " 行 import/export，无实质内容\n";
+        }
 
         StringBuilder out = new StringBuilder();
 
@@ -51,7 +63,7 @@ public final class JsSourceExtractor {
         }
         if (lastImportEnd > 0) out.append('\n');
 
-        // 2) 主循环：从 import 之后开始，找最近的顶层结构
+        // 2) 主循环
         int i = lastImportEnd, len = cleaned.length();
         while (i < len) {
             Matcher bestM = null;
@@ -97,7 +109,21 @@ public final class JsSourceExtractor {
         return out.length() > 0 ? out.toString() : source;
     }
 
-    // ==================== 对象字面量处理（输出合法 JS） ====================
+    // ---------------- re-export 检测 ----------------
+
+    private static boolean isReExportOnly(String cleaned) {
+        String s = cleaned;
+        s = P_RE_IMPORT.matcher(s).replaceAll("");
+        s = P_RE_EXPORT_FROM.matcher(s).replaceAll("");
+        s = P_RE_EXPORT_LIST.matcher(s).replaceAll("");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!Character.isWhitespace(c) && c != ';' && c != ',') return false;
+        }
+        return true;
+    }
+
+    // ---------------- 对象字面量处理（输出合法 JS） ----------------
 
     private static String processObjectBody(String orig, String cleaned) {
         if (orig == null || orig.isEmpty()) return "{}";
@@ -137,7 +163,7 @@ public final class JsSourceExtractor {
             }
             if (key.isEmpty()) { i++; continue; }
 
-            // ★ 跳过修饰符 async / get / set / static
+            // 跳过修饰符 async / get / set / static
             while (isModifier(key)) {
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
                 if (i >= end) { key = ""; break; }
@@ -200,7 +226,7 @@ public final class JsSourceExtractor {
                     continue;
                 }
 
-                // B2：函数值 function(){} / () => {}
+                // B2：函数值
                 if (vc == '(' || vc == 'f' || isIdentifierStart(vc)) {
                     int arrowPos = -1;
                     int braceOpenScan = -1;
@@ -233,7 +259,7 @@ public final class JsSourceExtractor {
                     }
                 }
 
-                // B3：嵌套对象 → 只保键名
+                // B3：嵌套对象
                 if (vc == '{') {
                     int bClose = SourceUtils.findMatching(orig, i);
                     if (bClose < 0) bClose = end - 1;
@@ -281,7 +307,7 @@ public final class JsSourceExtractor {
         return out.toString();
     }
 
-    // ==================== 嵌套对象 → 键名列表 ====================
+    // ---------------- 嵌套对象 → 键名列表 ----------------
 
     private static String extractNestedKeys(String inner) {
         if (inner == null || inner.isEmpty()) return "{}";
@@ -318,7 +344,6 @@ public final class JsSourceExtractor {
             }
             if (key.isEmpty()) { i++; continue; }
 
-            // 跳过修饰符
             while (isModifier(key)) {
                 while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
                 if (i >= end) { key = ""; break; }
@@ -336,11 +361,11 @@ public final class JsSourceExtractor {
             }
             if (key.isEmpty()) { i++; continue; }
 
-            // ★ 判断是方法还是属性
+            // 方法加 ()
             int saveI = i;
             while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
             if (i < end && inner.charAt(i) == '(') {
-                keys.add(key + "()");   // 方法加 ()
+                keys.add(key + "()");
                 int bodyOpen = findFnBodyOpen(inner, i);
                 if (bodyOpen >= 0) {
                     int bodyClose = SourceUtils.findMatching(inner, bodyOpen);
@@ -364,7 +389,7 @@ public final class JsSourceExtractor {
         return "{ " + String.join(", ", keys) + " }";
     }
 
-    // ==================== data() 特判：提取 return {...} 键名 ====================
+    // ---------------- data() 特判 ----------------
 
     private static String extractDataReturn(String body) {
         if (body == null || body.isEmpty()) return "{}";
@@ -381,46 +406,50 @@ public final class JsSourceExtractor {
         return extractNestedKeys(body.substring(braceOpen + 1, braceClose));
     }
 
-    // ==================== 字符串值摘要 ====================
+    // ---------------- 字符串值摘要（★ 精简） ----------------
 
     private static String summarizeStringValue(String keyName, String val) {
         String lower = keyName.replace("'", "").replace("\"", "").toLowerCase();
         if (lower.equals("template") || lower.equals("html") || lower.equals("render")) {
             String inner = val;
             if (inner.length() > 2) inner = inner.substring(1, inner.length() - 1);
+            int lines = inner.split("\n", -1).length;
             int firstTag = inner.indexOf('<');
             if (firstTag >= 0) {
                 int endTag = inner.indexOf('>', firstTag);
                 if (endTag >= 0) {
                     String rootTag = inner.substring(firstTag, endTag + 1);
-                    int lines = inner.split("\n", -1).length;
-                    return "`" + rootTag + "…` /* ~" + lines + " 行 HTML */";
+                    if (rootTag.length() > 50) rootTag = rootTag.substring(0, 50) + "…";
+                    return "`" + rootTag + "…` /* ~" + lines + " 行 */";
                 }
             }
-            int lines = inner.split("\n", -1).length;
-            return "`…` /* 模板 " + lines + " 行 */";
+            return "`…` /* ~" + lines + " 行 */";
         }
         if (lower.equals("style") || lower.equals("css")) {
             List<String> selectors = new ArrayList<>();
             Matcher m = Pattern.compile("([^{}]+)\\{").matcher(val);
+            int total = 0;
             while (m.find()) {
                 String sel = m.group(1).trim();
                 if (sel.isEmpty() || sel.startsWith("@") || sel.startsWith("/*") || sel.startsWith("`")) continue;
-                if (sel.length() > 40) sel = sel.substring(0, 40) + "…";
-                selectors.add(sel);
-                if (selectors.size() >= 20) { selectors.add("…"); break; }
+                total++;
+                if (selectors.size() < 5) {
+                    selectors.add(sel.length() > 30 ? sel.substring(0, 30) + "…" : sel);
+                }
             }
             int lines = val.split("\n", -1).length;
-            if (selectors.isEmpty()) {
+            if (total == 0) {
                 return "/* 空样式 */ /* ~" + lines + " 行 */";
             }
-            return "/* 选择器: " + String.join(", ", selectors) + " */ /* ~" + lines + " 行 CSS */";
+            String list = String.join(", ", selectors);
+            if (total > 5) list += ", …";
+            return "/* " + total + " 个选择器: " + list + " */ /* ~" + lines + " 行 */";
         }
         if (val.length() > 80) return val.substring(0, 50) + "…" + val.charAt(val.length() - 1);
         return val;
     }
 
-    // ==================== 工具 ====================
+    // ---------------- 工具 ----------------
 
     private static int findFnBodyOpen(String src, int from) {
         int depth = 0;

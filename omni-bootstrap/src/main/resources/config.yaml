@@ -47,3 +47,12 @@ questionbank:
     keyword: ""
     namePrefixes: "1-,5-,8-,15-,18-,19-,21-,22-,23-,24-,59-1-"
 
+# merge骨架导出裁剪开关，仅method/class粒度生效
+mergeSkeletonTrim:
+  enabled: true               # 总开关，骨架模式才生效
+  removeJavaImports: true      # 删除java import语句块
+  removePojoGetterSetter: true # POJO删除get/set骨架方法
+  removeJavaComments: true     # 删除java注释
+  stripJsTemplateStyle: true  # JS组件剥离template、style字符串
+  trimBlankLine: true         # 压缩多余空行，最多保留1个连续空行
+  compactFileMarker: false     # 【可选】压缩文件分割标记（调试关闭，正式导出可开启）

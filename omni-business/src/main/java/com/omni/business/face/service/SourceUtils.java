@@ -6,14 +6,7 @@ final class SourceUtils {
 
     /**
      * 剥离 // 行注释、/* *\/ 块注释、字符串/字符/模板字符串字面量、正则字面量（用空格替换，保持位置）。
-     *
-     * ★ 修复：正确识别正则字面量 `/[&<>"']/g`，避免内部的 " 和 ' 被误认为字符串起始，
-     *        导致 cleaned 与 source 位置错位、findMatching 返回错误位置、骨架化整体失效。
-     *
-     * 判断是否为正则起始：
-     *   前一个有效 token 是 return/typeof/case/... 等关键字 → 是正则
-     *   前一个字符是 = ( , : ? & | ! [ { ; + - * % ^ ~ < > 等符号 → 是正则
-     *   前一个字符是 ) ] } 或标识符/数字 → 是除法
+     * 用于在 cleaned 版本上做定位；注释和字符串内容都变成空格，位置对齐。
      */
     static String stripCommentsAndStrings(String src) {
         if (src == null || src.isEmpty()) return "";
@@ -23,12 +16,10 @@ final class SourceUtils {
         while (i < len) {
             char c = src.charAt(i);
 
-            // // 行注释
             if (c == '/' && i + 1 < len && src.charAt(i + 1) == '/') {
                 while (i < len && src.charAt(i) != '\n') { sb.append(' '); i++; }
                 continue;
             }
-            // /* */ 块注释
             if (c == '/' && i + 1 < len && src.charAt(i + 1) == '*') {
                 sb.append("  "); i += 2;
                 while (i + 1 < len && !(src.charAt(i) == '*' && src.charAt(i + 1) == '/')) {
@@ -38,7 +29,6 @@ final class SourceUtils {
                 if (i + 1 < len) { sb.append("  "); i += 2; }
                 continue;
             }
-            // ★ 正则字面量：整段内容用空格替换，flags 保留
             if (c == '/' && isRegexStart(sb)) {
                 sb.append('/'); i++;
                 boolean inClass = false;
@@ -52,14 +42,12 @@ final class SourceUtils {
                     sb.append(' ');
                     i++;
                 }
-                // 消费 flags（g/i/m/s/u/y）
                 while (i < len && Character.isLetter(src.charAt(i))) {
                     sb.append(src.charAt(i));
                     i++;
                 }
                 continue;
             }
-            // "..." 双引号
             if (c == '"') {
                 sb.append(' '); i++;
                 while (i < len) {
@@ -70,7 +58,6 @@ final class SourceUtils {
                 }
                 continue;
             }
-            // '...' 单引号
             if (c == '\'') {
                 sb.append(' '); i++;
                 while (i < len) {
@@ -81,7 +68,6 @@ final class SourceUtils {
                 }
                 continue;
             }
-            // `...` 反引号模板字符串
             if (c == '`') {
                 sb.append(' '); i++;
                 while (i < len) {
@@ -112,22 +98,66 @@ final class SourceUtils {
         return -1;
     }
 
+    /**
+     * ★ 新增：字符串感知的注释删除。
+     * 与 stripCommentsAndStrings 的区别：
+     *   - 注释直接删除（不留空格）
+     *   - 字符串 / 字符 / 模板字符串内容保留
+     * 用于骨架输出的最终清理（避免把源码注释带到方法级骨架里）。
+     */
+    static String removeComments(String src) {
+        if (src == null || src.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(src.length());
+        int i = 0, len = src.length();
+        while (i < len) {
+            char c = src.charAt(i);
+
+            // // 行注释 → 删除
+            if (c == '/' && i + 1 < len && src.charAt(i + 1) == '/') {
+                while (i < len && src.charAt(i) != '\n') i++;
+                continue;
+            }
+            // /* */ 块注释 → 删除
+            if (c == '/' && i + 1 < len && src.charAt(i + 1) == '*') {
+                i += 2;
+                while (i + 1 < len && !(src.charAt(i) == '*' && src.charAt(i + 1) == '/')) i++;
+                if (i + 1 < len) i += 2;
+                continue;
+            }
+            // 字符串 / 字符 / 模板字符串 → 保留
+            if (c == '"' || c == '\'' || c == '`') {
+                char quote = c;
+                sb.append(c); i++;
+                while (i < len) {
+                    char ch = src.charAt(i);
+                    if (ch == '\\' && i + 1 < len) {
+                        sb.append(ch).append(src.charAt(i + 1));
+                        i += 2;
+                        continue;
+                    }
+                    if (ch == quote) { sb.append(ch); i++; break; }
+                    sb.append(ch); i++;
+                }
+                continue;
+            }
+            sb.append(c);
+            i++;
+        }
+        return sb.toString();
+    }
+
     // ---------------- 内部：判断 / 是否为正则起始 ----------------
 
     private static boolean isRegexStart(StringBuilder sb) {
-        // 往前找最近的非空白
         int i = sb.length() - 1;
         while (i >= 0 && Character.isWhitespace(sb.charAt(i))) i--;
-        if (i < 0) return true;   // 行首 → 正则
+        if (i < 0) return true;
 
         char c = sb.charAt(i);
-
-        // 明确的除法上下文
         if (c == ')' || c == ']' || c == '}') return false;
         if (c == '"' || c == '\'' || c == '`') return false;
         if (Character.isDigit(c)) return false;
 
-        // 前一个 token 是标识符：需要看是否为关键字
         if (Character.isLetterOrDigit(c) || c == '_' || c == '$') {
             int end = i + 1;
             int start = i;
@@ -148,8 +178,6 @@ final class SourceUtils {
                     return false;
             }
         }
-
-        // = ( , : ? & | ! [ { ; + - * % ^ ~ < > 等 → 正则
         return true;
     }
 }

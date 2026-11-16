@@ -22,6 +22,37 @@ public class FaceCodeRequest {
      *   class  - 类级：文件路径 + 每个类声明（仅一行）
      */
     private String granularity = "method";
+    // 在FaceCodeRequest增加下面字段
+    private Boolean mergeSkeletonTrimEnabled;
+    private Boolean removeJavaImports;
+    private Boolean removePojoGetterSetter;
+    private Boolean removeJavaComments;
+    private Boolean stripJsTemplateStyle;
+    private Boolean trimBlankLine;
+    private Boolean compactFileMarker;
+
+    // 对应的getter setter
+    public Boolean getMergeSkeletonTrimEnabled() { return mergeSkeletonTrimEnabled; }
+    public void setMergeSkeletonTrimEnabled(Boolean mergeSkeletonTrimEnabled) { this.mergeSkeletonTrimEnabled = mergeSkeletonTrimEnabled; }
+
+    public Boolean getRemoveJavaImports() { return removeJavaImports; }
+    public void setRemoveJavaImports(Boolean removeJavaImports) { this.removeJavaImports = removeJavaImports; }
+
+    public Boolean getRemovePojoGetterSetter() { return removePojoGetterSetter; }
+    public void setRemovePojoGetterSetter(Boolean removePojoGetterSetter) { this.removePojoGetterSetter = removePojoGetterSetter; }
+
+    public Boolean getRemoveJavaComments() { return removeJavaComments; }
+    public void setRemoveJavaComments(Boolean removeJavaComments) { this.removeJavaComments = removeJavaComments; }
+
+    public Boolean getStripJsTemplateStyle() { return stripJsTemplateStyle; }
+    public void setStripJsTemplateStyle(Boolean stripJsTemplateStyle) { this.stripJsTemplateStyle = stripJsTemplateStyle; }
+
+    public Boolean getTrimBlankLine() { return trimBlankLine; }
+    public void setTrimBlankLine(Boolean trimBlankLine) { this.trimBlankLine = trimBlankLine; }
+
+    public Boolean getCompactFileMarker() { return compactFileMarker; }
+    public void setCompactFileMarker(Boolean compactFileMarker) { this.compactFileMarker = compactFileMarker; }
+
 
     public String getRootDir() { return rootDir; }
     public void setRootDir(String rootDir) { this.rootDir = rootDir; }

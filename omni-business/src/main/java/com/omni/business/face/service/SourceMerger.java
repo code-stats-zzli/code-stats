@@ -1,6 +1,6 @@
 package com.omni.business.face.service;
 
-import com.omni.framework.ext.codestats.format.MergeFileFormat;
+import com.omni.framework.extend.codestats.format.MergeFileFormat;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;

@@ -8,35 +8,35 @@ import java.util.regex.Pattern;
 /**
  * JS / TS 方法级骨架提取。
  *
- * 输出合法 JS（每个属性带逗号/冒号）。
- *
  * ★ 本次修复：
- *   - re-export 检测：改为逐行判断，正确识别只有 import/export 的文件（如 vue/index.js）
- *   - const 常量字典（LANG_MAP / DEFAULT_IMPL_MAP 等）只保留前 5 键 + 总数
- *   - template 摘要精简：只留根标签（≤30 字符）+ 行数
- *   - style 摘要精简：只报数量 + 行数，不列选择器
+ *   - 所有顶层匹配器的 "^\\s*" 改为 "^[ \\t]*"（不跨行），
+ *     彻底解决"前面一行的注释被带进骨架"的 bug（如 Watcher.js 的 "// ★ 判断..." 行）
+ *   - re-export 检测
+ *   - const 常量字典精简
+ *   - template/style 摘要再压
+ *   - 骨架最终输出（import 段 + 声明头）不再包含源码注释
  */
 public final class JsSourceExtractor {
 
     private JsSourceExtractor() {}
 
+    // ★ 关键修复：所有 ^\\s* 改为 ^[ \\t]*，只匹配行内空白，不跨行
     private static final Pattern P_OBJ = Pattern.compile(
-            "(?m)^\\s*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
     );
     private static final Pattern P_FN = Pattern.compile(
-            "(?m)^\\s*(?:export\\s+)?(?:async\\s+)?function\\s+[A-Za-z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+[A-Za-z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
     );
     private static final Pattern P_ARROW = Pattern.compile(
-            "(?m)^\\s*(?:export\\s+)?const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
     );
     private static final Pattern P_CLS = Pattern.compile(
-            "(?m)^\\s*(?:export\\s+)?class\\s+[A-Za-z_$][\\w$]*[^{]*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?class\\s+[A-Za-z_$][\\w$]*[^{]*\\{"
     );
     private static final Pattern P_IMPORT = Pattern.compile(
-            "(?m)^\\s*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)\\s*$"
+            "(?m)^[ \\t]*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)[ \\t]*$"
     );
 
-    // const 变量名提取
     private static final Pattern P_CONST_NAME = Pattern.compile(
             "\\bconst\\s+([A-Za-z_$][\\w$]*)\\s*=");
 
@@ -44,7 +44,7 @@ public final class JsSourceExtractor {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
 
-        // ★ re-export-only 文件跳过（逐行判断）
+        // re-export-only 文件跳过
         if (isReExportOnly(cleaned)) {
             int lines = source.split("\n", -1).length;
             return "// [re-export only] " + lines + " 行 import/export，无实质内容\n";
@@ -52,7 +52,7 @@ public final class JsSourceExtractor {
 
         StringBuilder out = new StringBuilder();
 
-        // 1) import 段
+        // 1) import 段（原样）
         Matcher imp = P_IMPORT.matcher(cleaned);
         int lastImportEnd = 0;
         while (imp.find()) {
@@ -61,7 +61,7 @@ public final class JsSourceExtractor {
         }
         if (lastImportEnd > 0) out.append('\n');
 
-        // 2) 主循环
+        // 2) 主循环：找最近的顶层结构
         int i = lastImportEnd, len = cleaned.length();
         while (i < len) {
             Matcher bestM = null;
@@ -93,7 +93,6 @@ public final class JsSourceExtractor {
                 String bodyCleaned = cleaned.substring(braceOpen + 1, braceClose);
                 String prefix = source.substring(declStart, braceOpen);
                 out.append(source, declStart, braceOpen);
-                // ★ const 常量字典精简
                 if (isConstDictDecl(prefix)) {
                     out.append(processConstDictOnly(bodyOrig));
                 } else {
@@ -114,7 +113,7 @@ public final class JsSourceExtractor {
     }
 
     // ============================================================
-    // re-export 检测（逐行判断，更稳健）
+    // re-export 检测
     // ============================================================
 
     private static boolean isReExportOnly(String cleaned) {
@@ -124,20 +123,16 @@ public final class JsSourceExtractor {
             String t = line.trim();
             if (t.isEmpty() || t.equals(";")) continue;
             hasAny = true;
-            // import ...; / import * as X from '...'; / import { X } from '...';
             if (t.matches("^import\\b.*;?$")) continue;
-            // export { X } from '...'; / export * from '...';
             if (t.matches("^export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];?$")) continue;
-            // export { X };（无 from，纯导出别名）
             if (t.matches("^export\\s+\\{[^}]*\\};?$")) continue;
-            // 其他任何内容 → 不是纯 re-export
             return false;
         }
         return hasAny;
     }
 
     // ============================================================
-    // const 常量字典：{ LANG_MAP: { ... }, MESSAGE_TYPES: { ... } }
+    // const 常量字典
     // ============================================================
 
     private static boolean isConstDictDecl(String prefix) {
@@ -145,7 +140,6 @@ public final class JsSourceExtractor {
         Matcher m = P_CONST_NAME.matcher(prefix);
         if (!m.find()) return false;
         String name = m.group(1);
-        // 全大写 SNAKE_CASE 或含特定后缀
         if (name.matches("[A-Z][A-Z0-9_]*")) return true;
         if (name.matches(".*_(MAP|DICT|CONFIG|TO|LIST|SET|REGISTRY|CACHE)$")) return true;
         return false;
@@ -175,7 +169,6 @@ public final class JsSourceExtractor {
             if (key.isEmpty()) { i++; continue; }
             total++;
             if (keys.size() < 5) keys.add(key);
-            // 跳值
             int depth = 0;
             while (i < end) {
                 char ch = bodyOrig.charAt(i);
@@ -192,7 +185,7 @@ public final class JsSourceExtractor {
     }
 
     // ============================================================
-    // 对象字面量处理（输出合法 JS）
+    // 对象字面量处理
     // ============================================================
 
     private static String processObjectBody(String orig, String cleaned) {
@@ -232,7 +225,6 @@ public final class JsSourceExtractor {
             }
             if (key.isEmpty()) { i++; continue; }
 
-            // 跳过修饰符 async / get / set / static
             while (isModifier(key)) {
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
                 if (i >= end) { key = ""; break; }
@@ -254,7 +246,6 @@ public final class JsSourceExtractor {
             if (i >= end) break;
             char c = orig.charAt(i);
 
-            // 情形 A：方法简写 name(...) {...}
             if (c == '(') {
                 int bodyOpen = findFnBodyOpen(orig, i);
                 if (bodyOpen < 0) { i++; entries.add(key + "() {}"); continue; }
@@ -271,14 +262,12 @@ public final class JsSourceExtractor {
                 continue;
             }
 
-            // 情形 B：键值对 name: value
             if (c == ':') {
                 i++;
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
                 if (i >= end) break;
                 char vc = orig.charAt(i);
 
-                // B1：字符串值
                 if (vc == '`' || vc == '\'' || vc == '"') {
                     char quote = vc;
                     int vStart = i;
@@ -295,7 +284,6 @@ public final class JsSourceExtractor {
                     continue;
                 }
 
-                // B2：函数值
                 if (vc == '(' || vc == 'f' || isIdentifierStart(vc)) {
                     int arrowPos = -1;
                     int braceOpenScan = -1;
@@ -328,7 +316,6 @@ public final class JsSourceExtractor {
                     }
                 }
 
-                // B3：嵌套对象
                 if (vc == '{') {
                     int bClose = SourceUtils.findMatching(orig, i);
                     if (bClose < 0) bClose = end - 1;
@@ -339,7 +326,6 @@ public final class JsSourceExtractor {
                     continue;
                 }
 
-                // B4：简单值
                 int valStart = i;
                 int depth = 0;
                 while (i < end) {
@@ -356,7 +342,6 @@ public final class JsSourceExtractor {
                 continue;
             }
 
-            // 情形 C：简写属性 { name }
             if (c == ',' || c == '}') {
                 entries.add(key);
                 continue;
@@ -377,7 +362,7 @@ public final class JsSourceExtractor {
     }
 
     // ============================================================
-    // 嵌套对象 → 键名列表
+    // 嵌套对象键名
     // ============================================================
 
     private static String extractNestedKeys(String inner) {
@@ -478,7 +463,7 @@ public final class JsSourceExtractor {
     }
 
     // ============================================================
-    // 字符串值摘要（★ 再精简）
+    // 字符串值摘要
     // ============================================================
 
     private static String summarizeStringValue(String keyName, String val) {

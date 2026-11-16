@@ -10,10 +10,9 @@ import java.util.regex.Pattern;
  *
  *   class  → extractClassNames : 仅类名
  *   method → extractSkeleton   : package/import/类/字段/方法签名（方法体清空）
- *                               ★ 连续 3+ 个 getter/setter 合并为一行注释
- *                               ★ Javadoc 全部剥离（-50K）
- *
- * 行级（line）不经过本类，由 MergeFilesStage 原样输出。
+ *                               静态块 static { ... } 也清空
+ *                               全部注释（Javadoc / 行注释 / 块注释）剥离
+ *                               连续 3+ 个 getter/setter 合并为一行
  */
 public final class JavaSourceExtractor {
 
@@ -22,18 +21,20 @@ public final class JavaSourceExtractor {
     private static final Pattern TYPE_KEYWORD = Pattern.compile(
             "\\b(class|interface|enum|record)\\s+(\\w+)");
 
+    // ★ 修复 1：允许参数中嵌套一层括号（如 @RequestParam(value = "x", required = false)）
     private static final Pattern METHOD_SIGN = Pattern.compile(
-            "\\b(\\w+)\\s*\\([^()]*\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
+            "\\b(\\w+)\\s*\\("
+                    + "(?:[^()]|\\([^()]*\\))*"
+                    + "\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
 
-    // 骨架化后的 getter/setter：public String getName() {}
+    // ★ 修复 2：static { ... } 静态初始化块（^[ \t]* 不跨行，避免误匹配到上一行的注释）
+    private static final Pattern STATIC_BLOCK = Pattern.compile(
+            "(?m)^[ \\t]*static\\s*\\{");
+
     private static final Pattern GETTER_SETTER = Pattern.compile(
             "^(?:public|protected|private)\\s+" +
                     "(?:[\\w<>\\[\\],\\s?]+?)\\s+" +
                     "(get|set|is)([A-Z]\\w*)\\s*\\([^)]*\\)\\s*\\{\\s*\\}$");
-
-    // Javadoc（含前后空白与换行）
-    private static final Pattern JAVADOC_PATTERN = Pattern.compile(
-            "/\\*\\*[\\s\\S]*?\\*/[ \\t]*\\n?");
 
     // ==============================================================
     // 类级：仅类名
@@ -59,8 +60,9 @@ public final class JavaSourceExtractor {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
 
-        // 1) 收集所有方法体内部区间 [bodyOpen+1, bodyClose)
         List<int[]> ranges = new ArrayList<>();
+
+        // ① 普通方法（含构造器）
         Matcher m = METHOD_SIGN.matcher(cleaned);
         while (m.find()) {
             String name = m.group(1);
@@ -71,9 +73,20 @@ public final class JavaSourceExtractor {
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
 
-        if (ranges.isEmpty()) return stripJavadoc(source);
+        // ② ★ 静态块 static { ... }
+        Matcher sm = STATIC_BLOCK.matcher(cleaned);
+        while (sm.find()) {
+            int bodyOpen = sm.end() - 1;
+            int bodyClose = SourceUtils.findMatching(cleaned, bodyOpen);
+            if (bodyClose < 0) continue;
+            ranges.add(new int[]{bodyOpen + 1, bodyClose});
+        }
 
-        // 2) 合并重叠区间
+        if (ranges.isEmpty()) {
+            return SourceUtils.removeComments(source);
+        }
+
+        // 合并重叠区间
         ranges.sort((a, b) -> a[0] - b[0]);
         List<int[]> merged = new ArrayList<>();
         for (int[] r : ranges) {
@@ -85,7 +98,7 @@ public final class JavaSourceExtractor {
             }
         }
 
-        // 3) 逐段拷贝，跳过方法体区间
+        // 逐段拷贝（跳过方法体/静态块内容）
         StringBuilder sb = new StringBuilder(source.length());
         int cursor = 0;
         for (int[] r : merged) {
@@ -94,21 +107,9 @@ public final class JavaSourceExtractor {
         }
         sb.append(source, cursor, source.length());
 
-        // 4) ★ Javadoc 剥离
-        String skeleton = stripJavadoc(sb.toString());
-
-        // 5) ★ getter/setter 合并
+        // ★ 注释剥离 + getter/setter 合并
+        String skeleton = SourceUtils.removeComments(sb.toString());
         return mergeGettersSetters(skeleton);
-    }
-
-    // ---------------- Javadoc 剥离 ----------------
-
-    /**
-     * 全剥 Javadoc（保留类/方法签名行本身）。
-     * 处理后的 {@code /** xxx *\/} 全部变空，通常能减 15-20% 的体积。
-     */
-    private static String stripJavadoc(String source) {
-        return JAVADOC_PATTERN.matcher(source).replaceAll("");
     }
 
     // ---------------- getter/setter 合并 ----------------

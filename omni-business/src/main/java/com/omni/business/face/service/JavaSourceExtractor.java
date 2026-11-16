@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  *   class  → extractClassNames : 仅类名
  *   method → extractSkeleton   : package/import/类/字段/方法签名（方法体清空）
  *                               ★ 连续 3+ 个 getter/setter 合并为一行注释
+ *                               ★ Javadoc 全部剥离（-50K）
  *
  * 行级（line）不经过本类，由 MergeFilesStage 原样输出。
  */
@@ -24,11 +25,15 @@ public final class JavaSourceExtractor {
     private static final Pattern METHOD_SIGN = Pattern.compile(
             "\\b(\\w+)\\s*\\([^()]*\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
 
-    // ★ 匹配骨架化后的 getter/setter：public String getName() {} / public void setName(String name) {}
+    // 骨架化后的 getter/setter：public String getName() {}
     private static final Pattern GETTER_SETTER = Pattern.compile(
             "^(?:public|protected|private)\\s+" +
                     "(?:[\\w<>\\[\\],\\s?]+?)\\s+" +
                     "(get|set|is)([A-Z]\\w*)\\s*\\([^)]*\\)\\s*\\{\\s*\\}$");
+
+    // Javadoc（含前后空白与换行）
+    private static final Pattern JAVADOC_PATTERN = Pattern.compile(
+            "/\\*\\*[\\s\\S]*?\\*/[ \\t]*\\n?");
 
     // ==============================================================
     // 类级：仅类名
@@ -66,9 +71,9 @@ public final class JavaSourceExtractor {
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
 
-        if (ranges.isEmpty()) return source;
+        if (ranges.isEmpty()) return stripJavadoc(source);
 
-        // 2) 合并重叠区间（嵌套方法体完全被外层吞掉）
+        // 2) 合并重叠区间
         ranges.sort((a, b) -> a[0] - b[0]);
         List<int[]> merged = new ArrayList<>();
         for (int[] r : ranges) {
@@ -80,7 +85,7 @@ public final class JavaSourceExtractor {
             }
         }
 
-        // 3) 逐段拷贝，跳过被合并的区间
+        // 3) 逐段拷贝，跳过方法体区间
         StringBuilder sb = new StringBuilder(source.length());
         int cursor = 0;
         for (int[] r : merged) {
@@ -89,8 +94,21 @@ public final class JavaSourceExtractor {
         }
         sb.append(source, cursor, source.length());
 
-        // 4) ★ getter/setter 合并
-        return mergeGettersSetters(sb.toString());
+        // 4) ★ Javadoc 剥离
+        String skeleton = stripJavadoc(sb.toString());
+
+        // 5) ★ getter/setter 合并
+        return mergeGettersSetters(skeleton);
+    }
+
+    // ---------------- Javadoc 剥离 ----------------
+
+    /**
+     * 全剥 Javadoc（保留类/方法签名行本身）。
+     * 处理后的 {@code /** xxx *\/} 全部变空，通常能减 15-20% 的体积。
+     */
+    private static String stripJavadoc(String source) {
+        return JAVADOC_PATTERN.matcher(source).replaceAll("");
     }
 
     // ---------------- getter/setter 合并 ----------------
@@ -102,7 +120,6 @@ public final class JavaSourceExtractor {
         while (i < lines.length) {
             String name = parseGetterSetterName(lines[i]);
             if (name != null) {
-                // 收集连续 getter/setter
                 List<String> names = new ArrayList<>();
                 int j = i;
                 while (j < lines.length) {
@@ -111,7 +128,6 @@ public final class JavaSourceExtractor {
                     names.add(n);
                     j++;
                 }
-                // 只有 3+ 个连续才合并（1-2 个保持原样，避免过度压缩）
                 if (names.size() >= 3) {
                     String indent = getIndent(lines[i]);
                     out.append(indent).append("// getters/setters (")
@@ -132,7 +148,6 @@ public final class JavaSourceExtractor {
             out.append(lines[i]).append('\n');
             i++;
         }
-        // 若原骨架不以换行结尾，去掉末尾多加的一个
         if (out.length() > 0 && out.charAt(out.length() - 1) == '\n'
                 && !skeleton.endsWith("\n")) {
             out.setLength(out.length() - 1);

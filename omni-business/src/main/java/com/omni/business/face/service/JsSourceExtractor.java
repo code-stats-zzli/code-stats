@@ -8,91 +8,81 @@ import java.util.regex.Pattern;
 /**
  * JS / TS 方法级骨架提取。
  *
- * ★ 本次修复：
+ * ★ 修复：
  *   - 所有顶层匹配器的 "^\\s*" 改为 "^[ \\t]*"（不跨行），
- *     彻底解决"前面一行的注释被带进骨架"的 bug（如 Watcher.js 的 "// ★ 判断..." 行）
- *   - re-export 检测
+ *   - re‑export 检测
  *   - const 常量字典精简
- *   - template/style 摘要再压
- *   - 骨架最终输出（import 段 + 声明头）不再包含源码注释
+ *   - 开关 stripJsTemplateStyle=true 彻底删除 <template> <style>整块
  */
 public final class JsSourceExtractor {
-
     private JsSourceExtractor() {}
-
     // ★ 关键修复：所有 ^\\s* 改为 ^[ \\t]*，只匹配行内空白，不跨行
     private static final Pattern P_OBJ = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A-Za-z_$][\\w$]*\\s*)?=\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:default\\s+|const\\s+|let\\s+|var\\s+)?(?:[A‑Za‑z_$][\\w$]*\\s*)?=\\s*\\{"
     );
     private static final Pattern P_FN = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+[A-Za-z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?(?:async\\s+)?function\\s+[A‑Za‑z_$][\\w$]*\\s*\\([^()]*\\)\\s*\\{"
     );
     private static final Pattern P_ARROW = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?const\\s+[A-Za-z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A-Za-z_$][\\w$]*)\\s*=>\\s*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?const\\s+[A‑Za‑z_$][\\w$]*\\s*=\\s*(?:\\([^()]*\\)|[A‑Za‑z_$][\\w$]*)\\s*=>\\s*\\{"
     );
     private static final Pattern P_CLS = Pattern.compile(
-            "(?m)^[ \\t]*(?:export\\s+)?class\\s+[A-Za-z_$][\\w$]*[^{]*\\{"
+            "(?m)^[ \\t]*(?:export\\s+)?class\\s+[A‑Za‑z_$][\\w$]*[^{]*\\{"
     );
     private static final Pattern P_IMPORT = Pattern.compile(
             "(?m)^[ \\t]*(?:import\\b[^;\\n]*;|export\\s+(?:\\{[^}]*\\}|\\*)\\s+from\\s+['\"][^'\"]+['\"];)[ \\t]*$"
     );
-
     private static final Pattern P_CONST_NAME = Pattern.compile(
-            "\\bconst\\s+([A-Za-z_$][\\w$]*)\\s*=");
+            "\\bconst\\s+([A‑Za‑z_$][\\w$]*)\\s*=");
 
-    public static String extractSkeleton(String source) {
+
+    public static String extractSkeleton(String source, boolean stripJsTemplateStyle) {
         if (source == null || source.isEmpty()) return "";
-        String cleaned = SourceUtils.stripCommentsAndStrings(source);
-
-        // re-export-only 文件跳过
-        if (isReExportOnly(cleaned)) {
-            int lines = source.split("\n", -1).length;
-            return "// [re-export only] " + lines + " 行 import/export，无实质内容\n";
+        String workingSource = source;
+        // 如果开启，直接整块删除 template/style
+        if(stripJsTemplateStyle){
+            workingSource = dropVueTemplateAndStyle(workingSource);
         }
-
+        String cleaned = SourceUtils.stripCommentsAndStrings(workingSource);
+        // re‑export‑only 文件跳过
+        if (isReExportOnly(cleaned)) {
+            int lines = workingSource.split("\n", -1).length;
+            return "// [re‑export only] " + lines + " 行 import/export，无实质内容\n";
+        }
         StringBuilder out = new StringBuilder();
-
         // 1) import 段（原样）
         Matcher imp = P_IMPORT.matcher(cleaned);
         int lastImportEnd = 0;
         while (imp.find()) {
-            out.append(source, imp.start(), imp.end()).append('\n');
+            out.append(workingSource, imp.start(), imp.end()).append('\n');
             lastImportEnd = imp.end();
         }
         if (lastImportEnd > 0) out.append('\n');
-
         // 2) 主循环：找最近的顶层结构
         int i = lastImportEnd, len = cleaned.length();
         while (i < len) {
             Matcher bestM = null;
             String kind = null;
             int minStart = Integer.MAX_VALUE;
-
             Matcher m;
             m = P_OBJ.matcher(cleaned); m.region(i, len);
             if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "obj"; }
-
             m = P_FN.matcher(cleaned); m.region(i, len);
             if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "fn"; }
-
             m = P_ARROW.matcher(cleaned); m.region(i, len);
             if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "arrow"; }
-
             m = P_CLS.matcher(cleaned); m.region(i, len);
             if (m.find() && m.start() < minStart) { minStart = m.start(); bestM = m; kind = "cls"; }
-
             if (bestM == null) break;
-
             int declStart = bestM.start();
             int braceOpen = bestM.end() - 1;
             int braceClose = SourceUtils.findMatching(cleaned, braceOpen);
             if (braceClose <= braceOpen) { i = declStart + 1; continue; }
-
             if ("obj".equals(kind)) {
-                String bodyOrig = source.substring(braceOpen + 1, braceClose);
+                String bodyOrig = workingSource.substring(braceOpen + 1, braceClose);
                 String bodyCleaned = cleaned.substring(braceOpen + 1, braceClose);
-                String prefix = source.substring(declStart, braceOpen);
-                out.append(source, declStart, braceOpen);
+                String prefix = workingSource.substring(declStart, braceOpen);
+                out.append(workingSource, declStart, braceOpen);
                 if (isConstDictDecl(prefix)) {
                     out.append(processConstDictOnly(bodyOrig));
                 } else {
@@ -100,22 +90,31 @@ public final class JsSourceExtractor {
                 }
                 out.append(";\n\n");
             } else if ("fn".equals(kind) || "arrow".equals(kind)) {
-                out.append(source, declStart, braceOpen);
+                out.append(workingSource, declStart, braceOpen);
                 out.append("{}\n\n");
             } else {
-                out.append(source, declStart, braceOpen);
+                out.append(workingSource, declStart, braceOpen);
                 out.append("{ /* methods */ }\n\n");
             }
             i = braceClose + 1;
         }
+        return out.length() > 0 ? out.toString() : workingSource;
+    }
 
-        return out.length() > 0 ? out.toString() : source;
+    /**
+     * 彻底删除vue文件 <template>...</template> 和 <style>...</style> 整块
+     */
+    private static String dropVueTemplateAndStyle(String src){
+        if(src == null) return "";
+        // (?is): ignore‑case + dotall .匹配换行
+        src = src.replaceAll("(?is)<template[\\s>].*?</template>", "");
+        src = src.replaceAll("(?is)<style[\\s>].*?</style>", "");
+        return src;
     }
 
     // ============================================================
-    // re-export 检测
+    // re‑export 检测
     // ============================================================
-
     private static boolean isReExportOnly(String cleaned) {
         String[] lines = cleaned.split("\n", -1);
         boolean hasAny = false;
@@ -134,13 +133,12 @@ public final class JsSourceExtractor {
     // ============================================================
     // const 常量字典
     // ============================================================
-
     private static boolean isConstDictDecl(String prefix) {
         if (prefix.contains("export")) return false;
         Matcher m = P_CONST_NAME.matcher(prefix);
         if (!m.find()) return false;
         String name = m.group(1);
-        if (name.matches("[A-Z][A-Z0-9_]*")) return true;
+        if (name.matches("[A‑Z][A‑Z0‑9_]*")) return true;
         if (name.matches(".*_(MAP|DICT|CONFIG|TO|LIST|SET|REGISTRY|CACHE)$")) return true;
         return false;
     }
@@ -187,16 +185,13 @@ public final class JsSourceExtractor {
     // ============================================================
     // 对象字面量处理
     // ============================================================
-
     private static String processObjectBody(String orig, String cleaned) {
         if (orig == null || orig.isEmpty()) return "{}";
         List<String> entries = new ArrayList<>();
-
         int i = 0, end = orig.length();
         while (i < end) {
             while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
             if (i >= end) break;
-
             int keyStart = i;
             char c0 = orig.charAt(i);
             String key;
@@ -224,7 +219,6 @@ public final class JsSourceExtractor {
                 key = orig.substring(keyStart, i);
             }
             if (key.isEmpty()) { i++; continue; }
-
             while (isModifier(key)) {
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
                 if (i >= end) { key = ""; break; }
@@ -241,17 +235,14 @@ public final class JsSourceExtractor {
                 }
             }
             if (key.isEmpty()) { i++; continue; }
-
             while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
             if (i >= end) break;
             char c = orig.charAt(i);
-
             if (c == '(') {
                 int bodyOpen = findFnBodyOpen(orig, i);
                 if (bodyOpen < 0) { i++; entries.add(key + "() {}"); continue; }
                 int bodyClose = SourceUtils.findMatching(orig, bodyOpen);
                 if (bodyClose < 0) bodyClose = end - 1;
-
                 if ("data".equals(key)) {
                     String body = orig.substring(bodyOpen + 1, bodyClose);
                     entries.add(key + "() { return " + extractDataReturn(body) + "; }");
@@ -261,13 +252,11 @@ public final class JsSourceExtractor {
                 i = bodyClose + 1;
                 continue;
             }
-
             if (c == ':') {
                 i++;
                 while (i < end && Character.isWhitespace(orig.charAt(i))) i++;
                 if (i >= end) break;
                 char vc = orig.charAt(i);
-
                 if (vc == '`' || vc == '\'' || vc == '"') {
                     char quote = vc;
                     int vStart = i;
@@ -283,7 +272,6 @@ public final class JsSourceExtractor {
                     while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
                     continue;
                 }
-
                 if (vc == '(' || vc == 'f' || isIdentifierStart(vc)) {
                     int arrowPos = -1;
                     int braceOpenScan = -1;
@@ -315,7 +303,6 @@ public final class JsSourceExtractor {
                         continue;
                     }
                 }
-
                 if (vc == '{') {
                     int bClose = SourceUtils.findMatching(orig, i);
                     if (bClose < 0) bClose = end - 1;
@@ -325,7 +312,6 @@ public final class JsSourceExtractor {
                     while (i < end && (Character.isWhitespace(orig.charAt(i)) || orig.charAt(i) == ',')) i++;
                     continue;
                 }
-
                 int valStart = i;
                 int depth = 0;
                 while (i < end) {
@@ -341,15 +327,12 @@ public final class JsSourceExtractor {
                 entries.add(key + ": " + valText);
                 continue;
             }
-
             if (c == ',' || c == '}') {
                 entries.add(key);
                 continue;
             }
-
             i++;
         }
-
         if (entries.isEmpty()) return "{}";
         StringBuilder out = new StringBuilder("{\n");
         for (int k = 0; k < entries.size(); k++) {
@@ -364,7 +347,6 @@ public final class JsSourceExtractor {
     // ============================================================
     // 嵌套对象键名
     // ============================================================
-
     private static String extractNestedKeys(String inner) {
         if (inner == null || inner.isEmpty()) return "{}";
         List<String> keys = new ArrayList<>();
@@ -399,7 +381,6 @@ public final class JsSourceExtractor {
                 key = inner.substring(kStart, i);
             }
             if (key.isEmpty()) { i++; continue; }
-
             while (isModifier(key)) {
                 while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
                 if (i >= end) { key = ""; break; }
@@ -416,7 +397,6 @@ public final class JsSourceExtractor {
                 }
             }
             if (key.isEmpty()) { i++; continue; }
-
             int saveI = i;
             while (i < end && Character.isWhitespace(inner.charAt(i))) i++;
             if (i < end && inner.charAt(i) == '(') {
@@ -430,7 +410,6 @@ public final class JsSourceExtractor {
                 keys.add(key);
                 i = saveI;
             }
-
             int depth = 0;
             while (i < end) {
                 char ch = inner.charAt(i);
@@ -446,7 +425,6 @@ public final class JsSourceExtractor {
     // ============================================================
     // data() 特判
     // ============================================================
-
     private static String extractDataReturn(String body) {
         if (body == null || body.isEmpty()) return "{}";
         int retIdx = body.indexOf("return");
@@ -465,7 +443,6 @@ public final class JsSourceExtractor {
     // ============================================================
     // 字符串值摘要
     // ============================================================
-
     private static String summarizeStringValue(String keyName, String val) {
         String lower = keyName.replace("'", "").replace("\"", "").toLowerCase();
         if (lower.equals("template") || lower.equals("html") || lower.equals("render")) {
@@ -502,7 +479,6 @@ public final class JsSourceExtractor {
     // ============================================================
     // 工具
     // ============================================================
-
     private static int findFnBodyOpen(String src, int from) {
         int depth = 0;
         for (int i = from; i < src.length(); i++) {

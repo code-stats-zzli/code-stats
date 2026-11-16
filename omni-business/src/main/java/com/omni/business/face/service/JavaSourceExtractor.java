@@ -12,34 +12,31 @@ import java.util.regex.Pattern;
  *   method → extractSkeleton   : package/import/类/字段/方法签名（方法体清空）
  *                               静态块 static { ... } 也清空
  *                               全部注释（Javadoc / 行注释 / 块注释）剥离
- *                               连续 3+ 个 getter/setter 合并为一行
+ *                               开关：removePojoGetterSetter=true彻底删除get/set；false则3+getter/setter合并为一行注释
+ *                               开关：removeJavaImports=true 删除全部import语句，保留package
  */
 public final class JavaSourceExtractor {
-
     private JavaSourceExtractor() {}
-
     private static final Pattern TYPE_KEYWORD = Pattern.compile(
             "\\b(class|interface|enum|record)\\s+(\\w+)");
-
     // ★ 修复 1：允许参数中嵌套一层括号（如 @RequestParam(value = "x", required = false)）
     private static final Pattern METHOD_SIGN = Pattern.compile(
             "\\b(\\w+)\\s*\\("
                     + "(?:[^()]|\\([^()]*\\))*"
                     + "\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
-
     // ★ 修复 2：static { ... } 静态初始化块（^[ \t]* 不跨行，避免误匹配到上一行的注释）
     private static final Pattern STATIC_BLOCK = Pattern.compile(
             "(?m)^[ \\t]*static\\s*\\{");
-
     private static final Pattern GETTER_SETTER = Pattern.compile(
             "^(?:public|protected|private)\\s+" +
                     "(?:[\\w<>\\[\\],\\s?]+?)\\s+" +
                     "(get|set|is)([A-Z]\\w*)\\s*\\([^)]*\\)\\s*\\{\\s*\\}$");
 
+
     // ==============================================================
     // 类级：仅类名
     // ==============================================================
-    public static String extractClassNames(String source) {
+    public static String extractClassNames(String source, boolean removeJavaImports) {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
         Matcher m = TYPE_KEYWORD.matcher(cleaned);
@@ -50,18 +47,20 @@ public final class JavaSourceExtractor {
             if (isNoiseTypeName(name)) continue;
             sb.append(kind).append(' ').append(name).append('\n');
         }
-        return sb.toString();
+        String result = sb.toString();
+        if(removeJavaImports){
+            result = removeAllJavaImports(result);
+        }
+        return result;
     }
 
     // ==============================================================
     // 方法级（骨架）
     // ==============================================================
-    public static String extractSkeleton(String source) {
+    public static String extractSkeleton(String source, boolean removeJavaImports, boolean removePojoGetterSetter) {
         if (source == null || source.isEmpty()) return "";
         String cleaned = SourceUtils.stripCommentsAndStrings(source);
-
         List<int[]> ranges = new ArrayList<>();
-
         // ① 普通方法（含构造器）
         Matcher m = METHOD_SIGN.matcher(cleaned);
         while (m.find()) {
@@ -72,7 +71,6 @@ public final class JavaSourceExtractor {
             if (bodyClose < 0) continue;
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
-
         // ② ★ 静态块 static { ... }
         Matcher sm = STATIC_BLOCK.matcher(cleaned);
         while (sm.find()) {
@@ -81,11 +79,13 @@ public final class JavaSourceExtractor {
             if (bodyClose < 0) continue;
             ranges.add(new int[]{bodyOpen + 1, bodyClose});
         }
-
         if (ranges.isEmpty()) {
-            return SourceUtils.removeComments(source);
+            String s = SourceUtils.removeComments(source);
+            if(removeJavaImports){
+                s = removeAllJavaImports(s);
+            }
+            return s;
         }
-
         // 合并重叠区间
         ranges.sort((a, b) -> a[0] - b[0]);
         List<int[]> merged = new ArrayList<>();
@@ -97,7 +97,6 @@ public final class JavaSourceExtractor {
                 merged.add(new int[]{r[0], r[1]});
             }
         }
-
         // 逐段拷贝（跳过方法体/静态块内容）
         StringBuilder sb = new StringBuilder(source.length());
         int cursor = 0;
@@ -106,14 +105,43 @@ public final class JavaSourceExtractor {
             cursor = r[1];
         }
         sb.append(source, cursor, source.length());
-
-        // ★ 注释剥离 + getter/setter 合并
+        // ★ 注释剥离
         String skeleton = SourceUtils.removeComments(sb.toString());
-        return mergeGettersSetters(skeleton);
+
+        if(removePojoGetterSetter){
+            skeleton = dropGetterSetterMethods(skeleton);
+        }else{
+            skeleton = mergeGettersSetters(skeleton);
+        }
+
+        if(removeJavaImports){
+            skeleton = removeAllJavaImports(skeleton);
+        }
+        return skeleton;
     }
 
-    // ---------------- getter/setter 合并 ----------------
+    /** 删除所有 import 语句；保留 package 语句 */
+    private static String removeAllJavaImports(String src){
+        if(src == null) return "";
+        return src.replaceAll("(?m)^[ \\t]*import\\s+[^;]+;[ \\t]*\n", "");
+    }
 
+    /** 彻底删除get/set/isXXX 空方法，整条删除，不留注释 */
+    private static String dropGetterSetterMethods(String skeleton){
+        String[] lines = skeleton.split("\n",-1);
+        List<String> outList = new ArrayList<>();
+        for(String line : lines){
+            String trim = line.trim();
+            Matcher matcher = GETTER_SETTER.matcher(trim);
+            if(matcher.matches()){
+                continue;
+            }
+            outList.add(line);
+        }
+        return String.join("\n", outList);
+    }
+
+    // ---------------- getter/setter 合并（旧逻辑，关闭删除开关才走这里） ----------------
     private static String mergeGettersSetters(String skeleton) {
         String[] lines = skeleton.split("\n", -1);
         StringBuilder out = new StringBuilder(skeleton.length());
@@ -173,7 +201,6 @@ public final class JavaSourceExtractor {
     }
 
     // ---------------- 内部 ----------------
-
     private static boolean isControlKeyword(String name) {
         if (name == null) return true;
         switch (name) {

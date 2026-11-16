@@ -13,8 +13,6 @@ import com.omni.framework.extend.codestats.filter.CompositeFilter;
 import com.omni.framework.extend.codestats.filter.ExcludePathFilter;
 import com.omni.framework.extend.codestats.filter.ExtensionFilter;
 import com.omni.framework.extend.codestats.filter.GitIgnoreFilter;
-import com.omni.framework.extend.codestats.format.MergeFileFormat;
-import com.omni.framework.extend.codestats.language.Language;
 import com.omni.framework.extend.codestats.pipeline.CollectStage;
 import com.omni.framework.extend.codestats.pipeline.MergeFilesStage;
 import com.omni.framework.extend.codestats.pipeline.ParallelAnalyzeStage;
@@ -37,7 +35,6 @@ import java.util.Map;
 import java.util.Set;
 
 public class FaceCodeService {
-
     /** 扫描模块时忽略的常见目录 */
     private static final Set<String> IGNORE_MODULE_DIRS = new HashSet<>(Arrays.asList(
             "target", "node_modules", "build", "dist", "out", "bin", "logs", ".git", ".idea", ".vscode"
@@ -81,13 +78,11 @@ public class FaceCodeService {
             Path rootDir = Paths.get(isBlank(rootDirStr) ? "." : rootDirStr.trim())
                     .toAbsolutePath().normalize();
             if (!Files.isDirectory(rootDir)) return result;
-
             try (DirectoryStream<Path> stream = Files.newDirectoryStream(rootDir)) {
                 for (Path child : stream) {
                     if (!Files.isDirectory(child)) continue;
                     String name = child.getFileName().toString();
                     if (name.startsWith(".") || IGNORE_MODULE_DIRS.contains(name)) continue;
-
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("name", name);
                     m.put("path", child.toString());
@@ -107,7 +102,6 @@ public class FaceCodeService {
         Path root = cfg.getRootDir() != null
                 ? cfg.getRootDir().toAbsolutePath().normalize()
                 : Paths.get(".").toAbsolutePath().normalize();
-
         Path target;
         if (pathStr == null || pathStr.trim().isEmpty()) {
             target = root;
@@ -115,21 +109,18 @@ public class FaceCodeService {
             Path p = Paths.get(pathStr.trim());
             target = (p.isAbsolute() ? p : root.resolve(p)).normalize();
         }
-
         if (!target.startsWith(root)) {
             throw new IllegalArgumentException("路径越界: " + target);
         }
         if (!Files.exists(target)) {
             throw new IllegalArgumentException("路径不存在: " + target);
         }
-
         DirectoryNode node = new DirectoryNode();
         String rel = root.relativize(target).toString().replace('\\', '/');
         node.setRelativePath(rel);
         node.setPath(target.toString());
         node.setName(target.getFileName() == null ? target.toString() : target.getFileName().toString());
         node.setDirectory(Files.isDirectory(target));
-
         if (!Files.isDirectory(target)) {
             try {
                 node.setSize(Files.size(target));
@@ -137,7 +128,6 @@ public class FaceCodeService {
             } catch (Exception ignored) {}
             return node;
         }
-
         List<DirectoryNode> children = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(target)) {
             for (Path child : stream) {
@@ -172,7 +162,6 @@ public class FaceCodeService {
     public FaceCodeResponse analyze(FaceCodeRequest req) {
         String rootDirStr = isBlank(req.getRootDir()) ? "." : req.getRootDir().trim();
         Path rootDir = Paths.get(rootDirStr).toAbsolutePath().normalize();
-
         CompositeFilter filter = new CompositeFilter();
         List<String> exts = split(req.getExtensions());
         if (!exts.isEmpty()) filter.add(new ExtensionFilter(exts));
@@ -216,8 +205,8 @@ public class FaceCodeService {
         } catch (Exception e) {
             throw new RuntimeException("分析失败: " + e.getMessage(), e);
         }
-
         infos.sort(SorterRegistry.getComparator(req.getSortBy()));
+
         StatisticsResult result = new StatisticsResult();
         for (FileInfo info : infos) result.addFileInfo(info);
 
@@ -231,7 +220,6 @@ public class FaceCodeService {
         String mergeToken = null;
         String mergeFileName = null;
         String mergeGranularity = null;
-
         if (req.isMergeEnabled() && !isBlank(req.getMergeOutputFile())) {
             String granularity = req.getGranularity();
             if (granularity == null || granularity.trim().isEmpty()) granularity = "method";
@@ -241,26 +229,28 @@ public class FaceCodeService {
                     && !"class".equals(granularity)) {
                 granularity = "method";
             }
-
             Path tmp = null;
             try {
                 Path output = Paths.get(req.getMergeOutputFile()).toAbsolutePath().normalize();
                 if (output.getParent() != null) {
                     Files.createDirectories(output.getParent());
                 }
-
                 if ("line".equals(granularity)) {
-                    // 行级：原样输出
+                    // 行级：原样输出，不做骨架过滤
                     new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
                 } else {
                     // 方法级/类级：临时文件 → SourceMerger 过滤 → 正式输出
                     tmp = Files.createTempFile("face-merge-", ".txt");
                     new MergeFilesStage(rootDir, Collections.emptyList(), tmp).process(files);
                     String raw = new String(Files.readAllBytes(tmp), StandardCharsets.UTF_8);
-                    String filtered = SourceMerger.filter(raw, granularity);
+                    // 【修改点】传递3个压缩开关参数给SourceMerger
+                    String filtered = SourceMerger.filter(raw, granularity,
+                            req.getRemoveJavaImports(),
+                            req.getRemovePojoGetterSetter(),
+                            req.getStripJsTemplateStyle()
+                    );
                     Files.write(output, filtered.getBytes(StandardCharsets.UTF_8));
                 }
-
                 mergeOutput = output.toString();
                 mergeToken = MergeOutputRegistry.register(output);
                 mergeFileName = output.getFileName().toString();
@@ -290,21 +280,19 @@ public class FaceCodeService {
             resp.setError("内容为空");
             return resp;
         }
-
         String[] lines = content.split("\r?\n", -1);
         String currentPath = null;
         StringBuilder currentContent = new StringBuilder();
         long totalSize = 0;
-
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            if (MergeFileFormat.isHeader(line)) {
+            if (com.omni.framework.extend.codestats.format.MergeFileFormat.isHeader(line)) {
                 if (currentPath != null) {
                     long size = currentContent.toString().getBytes(StandardCharsets.UTF_8).length;
                     resp.getFiles().add(new ImportModels.FileNode(currentPath, size));
                     totalSize += size;
                 }
-                currentPath = MergeFileFormat.parseHeaderPath(line);
+                currentPath = com.omni.framework.extend.codestats.format.MergeFileFormat.parseHeaderPath(line);
                 currentContent = new StringBuilder();
             } else if (currentPath != null) {
                 currentContent.append(line);
@@ -316,7 +304,6 @@ public class FaceCodeService {
             resp.getFiles().add(new ImportModels.FileNode(currentPath, size));
             totalSize += size;
         }
-
         resp.setTotal(resp.getFiles().size());
         resp.setTotalSize(totalSize);
         return resp;
@@ -330,7 +317,6 @@ public class FaceCodeService {
         if (req.getContent() == null) {
             return resp;
         }
-
         Set<String> selectedPaths = new HashSet<>();
         if (req.getSelectedPaths() != null) {
             for (String p : req.getSelectedPaths()) {
@@ -340,17 +326,15 @@ public class FaceCodeService {
             }
         }
         boolean selectAll = selectedPaths.isEmpty();
-
         Path targetRoot = Paths.get(req.getTargetRoot()).toAbsolutePath().normalize();
         String[] lines = req.getContent().split("\r?\n", -1);
         String currentPath = null;
         StringBuilder currentContent = new StringBuilder();
         int total = 0;
         int skipped = 0;
-
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            if (MergeFileFormat.isHeader(line)) {
+            if (com.omni.framework.extend.codestats.format.MergeFileFormat.isHeader(line)) {
                 if (currentPath != null) {
                     if (selectAll || selectedPaths.contains(currentPath)) {
                         total++;
@@ -360,7 +344,7 @@ public class FaceCodeService {
                         skipped++;
                     }
                 }
-                currentPath = MergeFileFormat.parseHeaderPath(line);
+                currentPath = com.omni.framework.extend.codestats.format.MergeFileFormat.parseHeaderPath(line);
                 currentContent = new StringBuilder();
             } else if (currentPath != null) {
                 currentContent.append(line);
@@ -376,7 +360,6 @@ public class FaceCodeService {
                 skipped++;
             }
         }
-
         resp.setTotal(total);
         resp.setSkipped(skipped);
         return resp;
@@ -396,12 +379,10 @@ public class FaceCodeService {
                 resp.setFailed(resp.getFailed() + 1);
                 return;
             }
-
             if (Files.exists(file) && "skip".equals(strategy)) {
                 resp.getLogs().add(new ImportModels.ImportLog(relPath, "SKIPPED", "文件已存在，跳过"));
                 return;
             }
-
             Path parent = file.getParent();
             if (parent != null && !Files.exists(parent)) {
                 Files.createDirectories(parent);
@@ -437,7 +418,6 @@ public class FaceCodeService {
 
     private FaceCodeResponse toResponse(StatisticsResult result, String mergeOutput) {
         FaceCodeResponse resp = new FaceCodeResponse();
-
         List<FaceCodeResponse.FileItem> fileItems = new ArrayList<>();
         for (FileInfo f : result.getFileInfos()) {
             FaceCodeResponse.FileItem item = new FaceCodeResponse.FileItem();
@@ -461,7 +441,7 @@ public class FaceCodeService {
         resp.setSummary(summary);
 
         Map<String, FaceCodeResponse.LanguageSummary> langs = new LinkedHashMap<>();
-        for (Map.Entry<Language, StatisticsResult.LanguageSummary> e : result.getLanguageSummary().entrySet()) {
+        for (Map.Entry<com.omni.framework.extend.codestats.language.Language, StatisticsResult.LanguageSummary> e : result.getLanguageSummary().entrySet()) {
             StatisticsResult.LanguageSummary src = e.getValue();
             FaceCodeResponse.LanguageSummary dst = new FaceCodeResponse.LanguageSummary();
             dst.setFiles(src.getFiles());

@@ -1,15 +1,17 @@
 package com.omni.business.face.service;
 
 import com.omni.framework.extend.codestats.format.MergeFileFormat;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.nio.file.Paths;
-import java.nio.file.Path;
-
 
 public final class SourceMerger {
     private static final Logger LOG = Logger.getLogger(SourceMerger.class.getName());
-    private SourceMerger() {}
+
+    private SourceMerger() {
+    }
 
     /**
      * @param rawLineLevel 原始合并文本
@@ -30,12 +32,10 @@ public final class SourceMerger {
         if (!"method".equals(granularity) && !"class".equals(granularity)) {
             granularity = "method";
         }
-
         // null视为true（前端不传参数默认开启）
         boolean optRemoveJavaImports = !Boolean.FALSE.equals(removeJavaImports);
         boolean optRemovePojoGetterSetter = !Boolean.FALSE.equals(removePojoGetterSetter);
         boolean optStripJsTemplateStyle = !Boolean.FALSE.equals(stripJsTemplateStyle);
-
         String[] lines = rawLineLevel.split("\r?\n", -1);
         // 前导内容（第一个文件头之前）
         StringBuilder pre = new StringBuilder();
@@ -48,7 +48,10 @@ public final class SourceMerger {
         boolean anyEmitted = false;
         int skippedCount = 0;
         while (i < lines.length) {
-            if (!MergeFileFormat.isHeader(lines[i])) { i++; continue; }
+            if (!MergeFileFormat.isHeader(lines[i])) {
+                i++;
+                continue;
+            }
             String header = lines[i];
             String path = MergeFileFormat.parseHeaderPath(header);
             StringBuilder content = new StringBuilder();
@@ -66,7 +69,10 @@ public final class SourceMerger {
                 LOG.log(Level.WARNING, "粒度过滤失败: " + path, t);
                 filtered = content.toString();
             }
-            if (filtered == null) { skippedCount++; continue; }
+            if (filtered == null) {
+                skippedCount++;
+                continue;
+            }
             if (filtered.isEmpty()) filtered = content.toString();
             anyEmitted = true;
             body.append(header).append('\n');
@@ -86,11 +92,16 @@ public final class SourceMerger {
         return result;
     }
 
-    // ---------------- 类级 ----------------
+    // ---------------- 类级【已修改】 ----------------
     private static String classLevel(String path, String content, boolean removeJavaImports, boolean removePojoGetterSetter) {
-        return path.toLowerCase().endsWith(".java")
-                ? JavaSourceExtractor.extractClassNames(content, removeJavaImports)
-                : content;
+        String lower = path.toLowerCase();
+        if (lower.endsWith(".java")) {
+            // Java文件保持原有逻辑不变
+            return JavaSourceExtractor.extractClassNames(content, removeJavaImports);
+        } else {
+            // 其他所有文件仅输出文件名注释占位，丢弃全部原始内容
+            return "/* file: " + path + " */\n";
+        }
     }
 
     // ---------------- 方法级 ----------------

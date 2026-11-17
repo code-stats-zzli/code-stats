@@ -230,7 +230,17 @@ public class FaceCodeService {
                     Files.createDirectories(output.getParent());
                 }
                 if ("line".equals(granularity)) {
-                    new MergeFilesStage(rootDir, Collections.emptyList(), output).process(files);
+                    // line粒度：输出到临时文件，读取，拼接skills头部，再写入目标output
+                    tmp = Files.createTempFile("face-merge-line-", ".txt");
+                    new MergeFilesStage(rootDir, Collections.emptyList(), tmp).process(files);
+                    String rawLineContent = new String(Files.readAllBytes(tmp), StandardCharsets.UTF_8);
+
+                    com.omni.business.face.config.SkillsConfig skillsCfg = com.omni.business.face.util.SkillsLoader.loadSkillsConfig();
+                    String skillsPrefix = com.omni.business.face.util.SkillsLoader.buildPrependContent(skillsCfg);
+                    if (!skillsPrefix.isEmpty()) {
+                        rawLineContent = skillsPrefix + rawLineContent;
+                    }
+                    Files.write(output, rawLineContent.getBytes(StandardCharsets.UTF_8));
                 } else {
                     tmp = Files.createTempFile("face-merge-", ".txt");
                     new MergeFilesStage(rootDir, Collections.emptyList(), tmp).process(files);
@@ -240,8 +250,15 @@ public class FaceCodeService {
                             req.getRemovePojoGetterSetter(),
                             req.getStripJsTemplateStyle()
                     );
+
+                    com.omni.business.face.config.SkillsConfig skillsCfg = com.omni.business.face.util.SkillsLoader.loadSkillsConfig();
+                    String skillsPrefix = com.omni.business.face.util.SkillsLoader.buildPrependContent(skillsCfg);
+                    if (!skillsPrefix.isEmpty()) {
+                        filtered = skillsPrefix + filtered;
+                    }
                     Files.write(output, filtered.getBytes(StandardCharsets.UTF_8));
                 }
+
                 mergeOutput = output.toString();
                 mergeToken = MergeOutputRegistry.register(output);
                 mergeFileName = output.getFileName().toString();

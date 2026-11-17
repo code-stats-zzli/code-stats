@@ -65,6 +65,7 @@ skills:
   extensions:
     - md
     - txt
+    - skills
   recursive: true
   prependToMergeFile: true
   ignoreMissingDir: true

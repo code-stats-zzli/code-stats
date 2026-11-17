@@ -1,7 +1,6 @@
 /**
  * 文件目录多选弹窗【子组件：只输出弹窗内容，不处理mask、v‑if】
- * 父组件负责v‑if实例销毁、遮罩、开关状态
- * 绕过简易vue watch缺陷：由父组件ref直接调用子组件方法传入根路径
+ * 修复：简易vue直接修改对象子属性无响应，节点整体替换触发视图更新
  */
 export const FileSelectDialog = {
     name: 'file-select-dialog',
@@ -14,61 +13,100 @@ export const FileSelectDialog = {
             localSelected: [],
             treeRoot: null,
             expanded: {},
-            isLoadingTree: false
+            loadingNodeMap: {}
         }
     },
     mounted() {
         this.localSelected = [...(this.value || [])];
         this.expanded = {};
-        // 移除mounted加载，由父组件ref调用triggerLoadTree
+        this.loadingNodeMap = {};
     },
     methods: {
-        // ====【对外公开方法，父组件通过 $refs 调用】====
         triggerLoadTree(rootPathVal){
             console.log("[FileSelectDialog] triggerLoadTree rootPathVal=", rootPathVal);
             if(!rootPathVal || rootPathVal.trim() === ''){
                 console.log("[FileSelectDialog] rootPathVal为空，放弃加载");
                 return;
             }
-            this.loadTree(rootPathVal);
+            this.loadTree(rootPathVal, null, null);
         },
 
-        async loadTree(rootPathVal) {
-            if (!rootPathVal || this.isLoadingTree) {
-                return;
-            }
-            this.isLoadingTree = true;
+        /**
+         * @param pathVal 请求路径
+         * @param parentRef 父节点原始对象
+         * @param parentList 父节点所在的children数组（用于替换，解决响应式失效）
+         */
+        async loadTree(pathVal, parentRef, parentList){
+            const key = pathVal;
+            if(this.loadingNodeMap[key]) return;
+            this.loadingNodeMap[key] = true;
             try {
-                const url = `${CONTEXT_PATH}/face/api/code/browse?path=${encodeURIComponent(rootPathVal)}`;
-                console.log("[FileSelectDialog] 请求地址：", url);
+                const url = `${CONTEXT_PATH}/face/api/code/browse?path=${encodeURIComponent(pathVal)}`;
+                console.log("[FileSelectDialog] 请求browse：", url);
                 const resp = await fetch(url);
                 if(!resp.ok){
-                    console.error("[FileSelectDialog] 目录树接口异常 status:", resp.status, resp.statusText);
+                    console.error("[FileSelectDialog] browse接口异常 status:", resp.status);
                     return;
                 }
                 const data = await resp.json();
-                console.log("[FileSelectDialog] browse接口返回数据：", data);
-                this.buildTree(data);
+                console.log("[FileSelectDialog] browse返回节点 data=", data);
+
+                if(parentRef === null){
+                    // 根节点，直接替换整个treeRoot，触发响应更新
+                    this.treeRoot = {...data};
+                }else{
+                    // ✅简易vue响应式修复：不能直接 parentRef.children = data.children
+                    // 需要在父数组里面整体替换这个节点对象
+                    const newNodeObj = {...parentRef, children: data.children || []};
+                    // 在父children数组找到索引，整体替换元素
+                    const idx = parentList.findIndex(item=>item.path === parentRef.path);
+                    if(idx >=0){
+                        parentList.splice(idx, 1, newNodeObj);
+                    }
+                }
             } catch (e) {
-                console.error("[FileSelectDialog] 加载目录树异常", e);
+                console.error("[FileSelectDialog] 加载目录异常", e);
             } finally {
-                this.isLoadingTree = false;
+                delete this.loadingNodeMap[key];
             }
         },
-        buildTree(node) {
-            if (!node) {
-                console.warn("[FileSelectDialog] buildTree node为空");
-                return;
+
+        /**
+         * 点击展开文件夹
+         */
+        async toggleExpand(row) {
+            if (!row || !row.isDir) return;
+            const node = row.sourceNode;
+            const path = node.path;
+            const needLoad = (node.children === undefined || node.children === null || node.children.length === 0);
+            console.log("[FileSelectDialog] toggleExpand needLoad=", needLoad, " node.children=", node.children);
+
+            if(needLoad){
+                // 向上查找该节点所在的父children数组
+                const findRes = this.findNodeAndParentList(this.treeRoot, path);
+                if(findRes){
+                    await this.loadTree(path, findRes.node, findRes.parentArr);
+                }
             }
-            this.treeRoot = node;
-            const ex = {};
-            const walkAll = (n) => {
-                if (n.directory && n.path) ex[n.path] = true;
-                if (n.children) n.children.forEach(walkAll);
-            };
-            walkAll(node);
-            this.expanded = ex;
+            // 切换展开标记，expanded是顶层data属性，修改可以响应
+            this.expanded[path] = !this.expanded[path];
         },
+
+        /**
+         * 递归查找：返回 {node:目标节点, parentArr:该节点所处的父children数组}
+         */
+        findNodeAndParentList(currentNode, targetPath){
+            if(!currentNode || !currentNode.children) return null;
+            for(const item of currentNode.children){
+                if(item.path === targetPath){
+                    return { node: item, parentArr: currentNode.children };
+                }
+                const sub = this.findNodeAndParentList(item, targetPath);
+                if(sub) return sub;
+            }
+            return null;
+        },
+
         flatTreeRows(node, depth = 0) {
             const rows = [];
             if (!node || !node.children) return rows;
@@ -85,22 +123,19 @@ export const FileSelectDialog = {
                         sourceNode: child
                     });
                 }
-                if (child.directory && this.expanded[child.path]) {
+                if (child.directory && this.expanded[child.path] && child.children && child.children.length>0) {
                     rows.push(...this.flatTreeRows(child, depth + 1));
                 }
             });
             return rows;
         },
-        toggleExpand(row) {
-            if (!row || !row.isDir) return;
-            this.expanded[row.path] = !this.expanded[row.path];
-        },
+
         collectAllFilePaths(node) {
             const list = [];
             const walk = (n) => {
                 if (!n) return;
                 if (!n.isDir) list.push(n.path);
-                else if (n.children) n.children.forEach(walk);
+                else if (n.children && n.children.length>0) n.children.forEach(walk);
             };
             walk(node);
             return list;
@@ -156,13 +191,15 @@ export const FileSelectDialog = {
         <button class="face-btn" @click="clearAll">清空</button>
     </div>
     <div class="tree-wrap">
-        <div v-if="isLoadingTree" class="tree-loading">⏳加载目录树...</div>
-        <div v-else-if="!treeRoot" class="tree-loading">目录加载失败</div>
+        <div v-if="!treeRoot" class="tree-loading">⏳加载目录树...</div>
         <div v-else class="import-tree">
             <div v-for="row in flatTreeRows(treeRoot)" :key="row.path" class="import-tree-row"
                  :style="{paddingLeft: (row.depth * 18 + 8) + 'px'}">
                 <span class="tree-toggle" @click="toggleExpand(row)">
-                    {{ row.isDir ? (expanded[row.path] ? '▼' : '▶') : '' }}
+                    <span v-if="row.isDir">
+                        {{ expanded[row.path] ? '▼' : '▶' }}
+                    </span>
+                    <span v-else>&nbsp;</span>
                 </span>
                 <input v-if="row.isDir" type="checkbox"
                        :checked="isDirAllSelected(row)"

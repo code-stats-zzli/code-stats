@@ -1,5 +1,7 @@
 package com.omni.business.face.model;
 
+import java.util.List;
+
 public class FaceCodeRequest {
     private String rootDir;
     private String extensions;
@@ -13,7 +15,6 @@ public class FaceCodeRequest {
     private boolean useGitIgnore = false;
     private String modules;
     private String granularity = "method";
-
     private Boolean mergeSkeletonTrimEnabled = true;
     private Boolean removeJavaImports = true;
     private Boolean removePojoGetterSetter = true;
@@ -21,8 +22,16 @@ public class FaceCodeRequest {
     private Boolean stripJsTemplateStyle = true;
     private Boolean trimBlankLine;
     private Boolean compactFileMarker;
-    /** AI面向极简骨架，默认true；false=旧详细输出 */
     private Boolean aiSkeletonCompact = true;
+    private List<String> extraFullCodePaths;
+
+    public List<String> getExtraFullCodePaths() {
+        return extraFullCodePaths;
+    }
+
+    public void setExtraFullCodePaths(List<String> extraFullCodePaths) {
+        this.extraFullCodePaths = extraFullCodePaths;
+    }
 
     public Boolean getMergeSkeletonTrimEnabled() { return mergeSkeletonTrimEnabled; }
     public void setMergeSkeletonTrimEnabled(Boolean mergeSkeletonTrimEnabled) { this.mergeSkeletonTrimEnabled = mergeSkeletonTrimEnabled; }
@@ -40,7 +49,6 @@ public class FaceCodeRequest {
     public void setCompactFileMarker(Boolean compactFileMarker) { this.compactFileMarker = compactFileMarker; }
     public Boolean getAiSkeletonCompact() { return aiSkeletonCompact; }
     public void setAiSkeletonCompact(Boolean aiSkeletonCompact) { this.aiSkeletonCompact = aiSkeletonCompact; }
-
     public String getRootDir() { return rootDir; }
     public void setRootDir(String rootDir) { this.rootDir = rootDir; }
     public String getExtensions() { return extensions; }

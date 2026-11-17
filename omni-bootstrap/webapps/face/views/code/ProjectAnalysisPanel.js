@@ -1,13 +1,14 @@
+import { DirectoryTree } from './DirectoryTree.js';
+import { FileSelectDialog } from './FileSelectDialog.js';
 import { analysisApi } from './analysis-api.js';
 import { downloadCsv } from '../../../vue/shared/download.js';
-import { DirectoryTree } from './DirectoryTree.js';
 
 export const ProjectAnalysisPanel = {
     name: 'face-project-analysis-panel',
     components: {
-        'directory-tree': DirectoryTree
+        'directory-tree': DirectoryTree,
+        'file-select-dialog': FileSelectDialog
     },
-
     data() {
         return {
             config: {
@@ -21,13 +22,13 @@ export const ProjectAnalysisPanel = {
                 mergeEnabled: true,
                 mergeOutputFile: '',
                 useGitIgnore: false,
-                // ★ 新增：分析粒度 line | method | class，默认方法级
-                granularity: 'method'
+                granularity: 'method',
+                extraFullCodePaths: []
             },
+            showFileSelectDialog: false,
             modules: [],
             selectedModules: [],
             modulesLoading: false,
-
             loading: false,
             progress: 0,
             progressText: '',
@@ -42,7 +43,6 @@ export const ProjectAnalysisPanel = {
             pageSize: 20
         };
     },
-
     computed: {
         totalPages() {
             return Math.max(1, Math.ceil(this.files.length / this.pageSize));
@@ -83,19 +83,30 @@ export const ProjectAnalysisPanel = {
             }
             return { files: 0, lines: 0, code: 0, comments: 0, blanks: 0 };
         },
-        /** ★ 粒度展示文案 */
         granularityLabel() {
             const g = this.mergeGranularity || this.config.granularity;
             const map = { line: '行级（完整代码）', method: '方法级', class: '类级（仅类名）' };
             return map[g] || g || '-';
         }
     },
-
     mounted() {
+        // 原生onclick兜底，挂载组件实例到根DOM
+        if(this.$el){
+            this.$el.__panelComp = this;
+        }
         this.loadDefaultConfig().then(() => this.loadModules());
     },
-
     methods: {
+        openFileSelectDialog(){
+            this.showFileSelectDialog = true;
+        },
+        handleSelectDialogClose(){
+            this.showFileSelectDialog = false;
+        },
+        handleSelectConfirm(val){
+            this.config.extraFullCodePaths = val;
+            this.showFileSelectDialog = false;
+        },
         async loadDefaultConfig() {
             try {
                 const cfg = await analysisApi.getCodeConfig();
@@ -112,7 +123,6 @@ export const ProjectAnalysisPanel = {
                 console.warn('[FaceCode] 加载默认配置失败', e);
             }
         },
-
         async loadModules() {
             this.modulesLoading = true;
             try {
@@ -127,21 +137,17 @@ export const ProjectAnalysisPanel = {
                 this.modulesLoading = false;
             }
         },
-
         selectAllModules() {
             this.selectedModules = this.modules.map(m => m.path);
         },
-
         clearAllModules() {
             this.selectedModules = [];
         },
-
         onDirSelect(node) {
             if (!node || !node.directory) return;
             this.config.rootDir = node.path;
             this.loadModules();
         },
-
         async analyze() {
             if (this.loading) return;
             this.loading = true;
@@ -155,31 +161,25 @@ export const ProjectAnalysisPanel = {
             this.page = 1;
             this.progress = 5;
             this.progressText = '正在启动分析...';
-
             try {
                 const body = Object.assign({}, this.config);
                 body.threadCount = parseInt(body.threadCount, 10) || 4;
                 body.excludeComments = !!body.excludeComments;
                 body.mergeEnabled = !!body.mergeEnabled;
                 body.useGitIgnore = !!body.useGitIgnore;
-                // ★ 粒度字段（line | method | class）
                 body.granularity = this.config.granularity || 'method';
-
+                body.extraFullCodePaths = this.config.extraFullCodePaths;
                 if (this.selectedModules && this.selectedModules.length > 0) {
                     body.modules = this.selectedModules.join(',');
                 }
-
                 this.progress = 30;
                 this.progressText = '正在扫描文件...';
-
                 const data = await analysisApi.analyzeCode(body);
-
                 this.files = Array.isArray(data.files) ? data.files : [];
                 this.summary = data.summary || {};
                 this.mergeToken = data.mergeToken || null;
                 this.mergeFileName = data.mergeFileName || '';
                 this.mergeGranularity = data.mergeGranularity || '';
-
                 this.languages = Object.keys(data.languages || {}).map(name => {
                     const s = data.languages[name] || {};
                     return {
@@ -191,7 +191,6 @@ export const ProjectAnalysisPanel = {
                         blanks: s.blanks || 0
                     };
                 });
-
                 if ((!this.summary || !this.summary.totalFiles) && this.files.length > 0) {
                     let tLines = 0, tCode = 0, tComments = 0, tBlanks = 0;
                     this.files.forEach(f => {
@@ -208,7 +207,6 @@ export const ProjectAnalysisPanel = {
                         totalBlankLines: tBlanks
                     };
                 }
-
                 this.progress = 100;
                 this.progressText = '分析完成';
             } catch (e) {
@@ -219,7 +217,6 @@ export const ProjectAnalysisPanel = {
                 this.loading = false;
             }
         },
-
         clearConfig() {
             this.config = {
                 rootDir: '.',
@@ -232,7 +229,8 @@ export const ProjectAnalysisPanel = {
                 mergeEnabled: true,
                 mergeOutputFile: '',
                 useGitIgnore: false,
-                granularity: 'class'
+                granularity: 'class',
+                extraFullCodePaths: []
             };
             this.files = [];
             this.summary = null;
@@ -247,17 +245,14 @@ export const ProjectAnalysisPanel = {
             this.modules = [];
             this.selectedModules = [];
         },
-
         goPage(p) {
             if (p < 1 || p > this.totalPages || p === this.page) return;
             this.page = p;
         },
-
         downloadMerge() {
             if (!this.mergeToken) return;
             window.open(analysisApi.downloadMergeUrl(this.mergeToken), '_blank');
         },
-
         exportCsv() {
             if (!this.files.length) return;
             const headers = [
@@ -272,13 +267,11 @@ export const ProjectAnalysisPanel = {
             downloadCsv(this.files, 'face-code-stats.csv', headers);
         }
     },
-
     template: `
     <section class="project-panel">
         <aside class="project-tree">
             <directory-tree :root-path="config.rootDir" @select="onDirSelect"></directory-tree>
         </aside>
-
         <div class="project-right">
             <div class="face-card">
                 <div class="face-card-title">
@@ -322,7 +315,6 @@ export const ProjectAnalysisPanel = {
                             <option value="complexity">复杂度</option>
                         </select>
                     </div>
-                    <!-- ★ 新增：分析粒度 -->
                     <div class="face-form-row">
                         <label>分析粒度</label>
                         <select v-model="config.granularity" title="控制合并文件（可导入）的输出粒度">
@@ -330,6 +322,12 @@ export const ProjectAnalysisPanel = {
                             <option value="method">方法级（默认）</option>
                             <option value="class">类级（仅类名）</option>
                         </select>
+                    </div>
+                    <div class="face-form-row">
+                        <label>追加完整行级文件</label>
+                        <button class="face-btn" onclick="this.closest('.project-panel').__panelComp.openFileSelectDialog()">
+                            📂 选择({{config.extraFullCodePaths.length}}项)
+                        </button>
                     </div>
                     <div class="face-form-row">
                         <label>排除注释</label>
@@ -364,7 +362,6 @@ export const ProjectAnalysisPanel = {
                 </div>
                 <div class="face-error" v-if="error">❌ {{ error }}</div>
             </div>
-
             <div class="face-card" v-if="modules.length > 0">
                 <div class="face-card-title">
                     📦 项目模块
@@ -386,7 +383,6 @@ export const ProjectAnalysisPanel = {
                     💡 未选中任何模块 = 扫描根目录全部文件；勾选后 = 仅分析/合并选中模块。
                 </div>
             </div>
-
             <div class="face-card">
                 <div class="face-card-title">📈 统计总览</div>
                 <div class="stat-overview">
@@ -411,7 +407,6 @@ export const ProjectAnalysisPanel = {
                         <div class="stat-label">代码总行数</div>
                     </div>
                 </div>
-
                 <div class="stat-lang-block" v-if="languages.length">
                     <div class="stat-lang-title">🌐 语言类型</div>
                     <div class="face-lang-list">
@@ -420,7 +415,6 @@ export const ProjectAnalysisPanel = {
                         </span>
                     </div>
                 </div>
-
                 <div class="face-actions" style="margin-top:12px">
                     <button class="face-btn primary" v-if="mergeToken" @click="downloadMerge">
                         📥 下载合并文件（可导入）
@@ -429,7 +423,6 @@ export const ProjectAnalysisPanel = {
                         📎 导出 CSV
                     </button>
                 </div>
-                <!-- ★ 展示当前粒度 -->
                 <div v-if="mergeToken" class="merge-tip">
                     ✅ 已生成可导入合并文件：<b>{{ mergeFileName || 'merged.txt' }}</b>
                     <span style="margin-left:8px;color:#0369a1;">
@@ -437,7 +430,6 @@ export const ProjectAnalysisPanel = {
                     </span>
                 </div>
             </div>
-
             <div class="face-result">
                 <div class="face-result-head">
                     <div class="face-card-title" style="margin-bottom:0">📄 合并文件列表</div>
@@ -483,37 +475,36 @@ export const ProjectAnalysisPanel = {
                 </div>
             </div>
         </div>
+        <!-- 弹窗遮罩+内容：全部父组件控制v‑if，销毁整个组件实例 -->
+        <div v-if="showFileSelectDialog" class="file-select-mask" @click.self="handleSelectDialogClose">
+          <file-select-dialog
+              @close="handleSelectDialogClose"
+              :root-path="config.rootDir"
+              :value="config.extraFullCodePaths"
+              @confirm="handleSelectConfirm"
+          ></file-select-dialog>
+        </div>
     </section>
     `,
     style: `
-    /* 布局 */
     .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
-
-    /* 左侧目录树 */
     .project-tree{width:280px;flex-shrink:0;min-height:550px;
         background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
         border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
         display:flex;flex-direction:column}
-
     .project-right{flex:1;min-width:0;min-height:0;
         display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-right:4px}
-
-    /* 统计面板 */
     .stat-overview{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
     .stat-box{background:rgba(0,102,255,.06);border:1px solid rgba(0,102,255,.15);
         border-radius:12px;padding:12px 8px;text-align:center}
     .stat-num{font-size:22px;font-weight:700;color:#0066ff;
         font-family:'JetBrains Mono',monospace;line-height:1.2}
     .stat-label{font-size:12px;color:#64748b;margin-top:4px}
-
     .stat-lang-block{margin-top:6px}
     .stat-lang-title{font-size:13px;color:#475569;font-weight:600;margin-bottom:8px}
-
     .merge-tip{margin-top:10px;padding:10px 14px;border-radius:10px;
         background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
         color:#166534;font-size:12.5px;line-height:1.6}
-
-    /* ★ 新增：模块选择 */
     .module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
         gap:8px 12px;margin:6px 0}
     .module-item{display:flex;align-items:center;gap:6px;padding:6px 10px;
@@ -524,12 +515,14 @@ export const ProjectAnalysisPanel = {
     .module-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .module-tip{margin-top:10px;padding:8px 12px;border-radius:8px;
         background:rgba(0,102,255,.06);color:#64748b;font-size:12px;line-height:1.5}
-
-    /* 结果表格区域 */
     .face-result{display:flex;flex-direction:column;min-height:400px;
         background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
         border-radius:18px;overflow:hidden}
     .face-table-wrap{flex:1;overflow:auto}
     .face-table th{position:sticky;top:0;z-index:2;background:#f8fafc}
+    .file-select-mask{
+        position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;
+        display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)
+    }
     `
 };

@@ -1,7 +1,9 @@
 /**
  * 文件目录多选弹窗【子组件：只输出弹窗内容，不处理mask、v‑if】
- * 修复点1：treeVersion版本号强制computed刷新
- * 修复点2：❗禁止click传递完整row对象，闭包缓存旧对象；只传path字符串，方法内实时取最新flatTreeRows
+ * 修复清单：
+ * 1. treeVersion版本计数器，解决简易Vue嵌套对象变更不会触发computed刷新
+ * 2. click事件只传递path字符串，规避DOM闭包缓存旧对象引用
+ * 3. walk递归移出match判断块，展开目录不受搜索关键词过滤，子节点正常渲染
  */
 export const FileSelectDialog = {
     name: 'file-select-dialog',
@@ -63,10 +65,9 @@ export const FileSelectDialog = {
             }
         },
         /**
-         * 【重要】入参只接收path字符串，不要接收row对象！避免DOM闭包缓存旧对象引用
+         * 仅接收path字符串，禁止接收完整row对象，规避DOM闭包缓存旧对象
          */
         async toggleExpand(path) {
-            // 每次从最新computed数组拿最新row实例
             const row = this.flatTreeRows.find(r => r.path === path);
             if (!row || !row.isDir) return;
             const node = row.sourceNode;
@@ -91,6 +92,12 @@ export const FileSelectDialog = {
                 if(sub) return sub;
             }
             return null;
+        },
+        close() {
+            this.$emit('close');
+        },
+        confirm() {
+            this.$emit('confirm', [...this.localSelected]);
         }
     },
     computed: {
@@ -103,6 +110,7 @@ export const FileSelectDialog = {
                 node.children.forEach(child => {
                     const name = String(child.name).toLowerCase();
                     const match = kw === '' || name.includes(kw);
+                    // 匹配搜索词才渲染当前行
                     if (match) {
                         rows.push({
                             name: child.name,
@@ -113,7 +121,8 @@ export const FileSelectDialog = {
                             sourceNode: child
                         });
                     }
-                    if (child.directory && this.expanded[child.path] && child.children && child.children.length>0) {
+                    // ✅ 递归逻辑移出match判断，目录展开就递归子节点，不受搜索过滤限制
+                    if (child.directory && this.expanded[child.path] && child.children && child.children.length > 0) {
                         walk(child, depth + 1);
                     }
                 });
@@ -182,7 +191,6 @@ export const FileSelectDialog = {
     <div class="tree-wrap">
         <div v-if="!treeRoot" class="tree-loading">⏳加载目录树...</div>
         <div v-else class="import-tree">
-            <!-- ⚠️重要：toggleExpand只传递path字符串，禁止传递完整row对象！避免闭包缓存旧对象 -->
             <div v-for="row in flatTreeRows" :key="row.path" class="import-tree-row"
                  :style="{paddingLeft: (row.depth * 18 + 8) + 'px'}">
                 <span class="tree-toggle" @click="toggleExpand(row.path)">

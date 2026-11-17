@@ -27,7 +27,7 @@ public final class SourceMerger {
         if (rawLineLevel == null) return "";
         if (granularity == null) granularity = "method";
         granularity = granularity.trim().toLowerCase();
-        // 行级：原样返回（不做骨架过滤，保留原始格式，CSS原样输出）
+        // 行级：原样返回（不做骨架过滤，保留原始格式，CSS原样输出）class
         if ("line".equals(granularity)) return rawLineLevel;
         if (!"method".equals(granularity) && !"class".equals(granularity)) {
             granularity = "method";

@@ -232,7 +232,7 @@ export const ProjectAnalysisPanel = {
                 mergeEnabled: true,
                 mergeOutputFile: '',
                 useGitIgnore: false,
-                granularity: 'method'
+                granularity: 'class'
             };
             this.files = [];
             this.summary = null;

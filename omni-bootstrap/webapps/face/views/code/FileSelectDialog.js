@@ -1,12 +1,11 @@
 /**
  * 文件目录多选弹窗【子组件：只输出弹窗内容，不处理mask、v‑if】
  * 父组件负责v‑if实例销毁、遮罩、开关状态
- * 修复：移除未定义apiUrl，直接使用相对接口路径
+ * 绕过简易vue watch缺陷：由父组件ref直接调用子组件方法传入根路径
  */
 export const FileSelectDialog = {
     name: 'file-select-dialog',
     props: {
-        rootPath: { type: String, default: '' },
         value: { type: Array, default: () => [] }
     },
     data() {
@@ -21,35 +20,44 @@ export const FileSelectDialog = {
     mounted() {
         this.localSelected = [...(this.value || [])];
         this.expanded = {};
-        this.loadTree();
+        // 移除mounted加载，由父组件ref调用triggerLoadTree
     },
     methods: {
-        async loadTree() {
-            if (!this.rootPath || this.isLoadingTree) {
-                console.log("loadTree跳过，rootPath为空或者正在加载", this.rootPath);
+        // ====【对外公开方法，父组件通过 $refs 调用】====
+        triggerLoadTree(rootPathVal){
+            console.log("[FileSelectDialog] triggerLoadTree rootPathVal=", rootPathVal);
+            if(!rootPathVal || rootPathVal.trim() === ''){
+                console.log("[FileSelectDialog] rootPathVal为空，放弃加载");
+                return;
+            }
+            this.loadTree(rootPathVal);
+        },
+
+        async loadTree(rootPathVal) {
+            if (!rootPathVal || this.isLoadingTree) {
                 return;
             }
             this.isLoadingTree = true;
             try {
-                const url = `/face/api/code/browse?path=${encodeURIComponent(this.rootPath)}`;
-                console.log("FileSelectDialog 请求地址：", url);
+                const url = `${CONTEXT_PATH}/face/api/code/browse?path=${encodeURIComponent(rootPathVal)}`;
+                console.log("[FileSelectDialog] 请求地址：", url);
                 const resp = await fetch(url);
                 if(!resp.ok){
-                    console.error("目录树接口异常 status:", resp.status, resp.statusText);
+                    console.error("[FileSelectDialog] 目录树接口异常 status:", resp.status, resp.statusText);
                     return;
                 }
                 const data = await resp.json();
-                console.log("browse接口返回数据：", data);
+                console.log("[FileSelectDialog] browse接口返回数据：", data);
                 this.buildTree(data);
             } catch (e) {
-                console.error("加载目录树异常", e);
+                console.error("[FileSelectDialog] 加载目录树异常", e);
             } finally {
                 this.isLoadingTree = false;
             }
         },
         buildTree(node) {
             if (!node) {
-                console.warn("buildTree node为空");
+                console.warn("[FileSelectDialog] buildTree node为空");
                 return;
             }
             this.treeRoot = node;

@@ -99,6 +99,19 @@ export const ProjectAnalysisPanel = {
     methods: {
         openFileSelectDialog(){
             this.showFileSelectDialog = true;
+            setTimeout(()=>{
+                // 兜底：如果undefined/null，强制赋值 '.'
+                let root = this.config.rootDir;
+                if(root === undefined || root === null || root.trim() === ''){
+                    root = '.';
+                }
+                console.log("[父] openFileSelectDialog 准备调用子组件 triggerLoadTree，root=", root);
+                if(this.$refs.fileSelectComp){
+                    this.$refs.fileSelectComp.triggerLoadTree(root);
+                }else{
+                    console.warn("[父] $refs.fileSelectComp 获取不到子组件实例！");
+                }
+            },0);
         },
         handleSelectDialogClose(){
             this.showFileSelectDialog = false;
@@ -111,7 +124,18 @@ export const ProjectAnalysisPanel = {
             try {
                 const cfg = await analysisApi.getCodeConfig();
                 if (cfg && typeof cfg === 'object') {
-                    Object.assign(this.config, cfg);
+                    // 只复制cfg中不为undefined的字段，不覆盖本地默认值
+                    if(cfg.rootDir !== undefined) this.config.rootDir = cfg.rootDir;
+                    if(cfg.extensions !== undefined) this.config.extensions = cfg.extensions;
+                    if(cfg.excludePaths !== undefined) this.config.excludePaths = cfg.excludePaths;
+                    if(cfg.extraPaths !== undefined) this.config.extraPaths = cfg.extraPaths;
+                    if(cfg.excludeComments !== undefined) this.config.excludeComments = cfg.excludeComments;
+                    if(cfg.threadCount !== undefined) this.config.threadCount = cfg.threadCount;
+                    if(cfg.sortBy !== undefined) this.config.sortBy = cfg.sortBy;
+                    if(cfg.mergeEnabled !== undefined) this.config.mergeEnabled = cfg.mergeEnabled;
+                    if(cfg.mergeOutputFile !== undefined) this.config.mergeOutputFile = cfg.mergeOutputFile;
+                    if(cfg.useGitIgnore !== undefined) this.config.useGitIgnore = cfg.useGitIgnore;
+                    if(cfg.granularity !== undefined) this.config.granularity = cfg.granularity;
                 }
                 if (!this.config.threadCount || this.config.threadCount <= 0) {
                     this.config.threadCount = 4;
@@ -119,8 +143,16 @@ export const ProjectAnalysisPanel = {
                 if (!this.config.granularity) {
                     this.config.granularity = 'method';
                 }
+                // 兜底：保证rootDir永远不为空
+                if(this.config.rootDir === undefined || this.config.rootDir === null || this.config.rootDir.trim() === ''){
+                    this.config.rootDir = '.';
+                }
             } catch (e) {
                 console.warn('[FaceCode] 加载默认配置失败', e);
+                // 异常也要兜底rootDir
+                if(this.config.rootDir === undefined || this.config.rootDir === null || this.config.rootDir.trim() === ''){
+                    this.config.rootDir = '.';
+                }
             }
         },
         async loadModules() {
@@ -478,12 +510,13 @@ export const ProjectAnalysisPanel = {
         <!-- 弹窗遮罩+内容：全部父组件控制v‑if，销毁整个组件实例 -->
         <div v-if="showFileSelectDialog" class="file-select-mask" @click.self="handleSelectDialogClose">
           <file-select-dialog
+              ref="fileSelectComp"
               @close="handleSelectDialogClose"
-              :root-path="config.rootDir"
               :value="config.extraFullCodePaths"
               @confirm="handleSelectConfirm"
           ></file-select-dialog>
         </div>
+
     </section>
     `,
     style: `

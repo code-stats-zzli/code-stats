@@ -56,3 +56,15 @@ mergeSkeletonTrim:
   stripJsTemplateStyle: true  # JS组件剥离template、style字符串
   trimBlankLine: true         # 压缩多余空行，最多保留1个连续空行
   compactFileMarker: false     # 【可选】压缩文件分割标记（调试关闭，正式导出可开启）
+
+
+# skills 提示片段配置，读取【运行工作目录】 ./resources/skills 磁盘目录
+skills:
+  enabled: true
+  dir: "./resources/skills"
+  extensions:
+    - md
+    - txt
+  recursive: true
+  prependToMergeFile: true
+  ignoreMissingDir: true

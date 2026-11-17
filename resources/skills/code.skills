@@ -1,0 +1,426 @@
+# 一、Checklist 开发核对清单（新增功能逐项打勾）
+
+>
+> 适配 CodeStats（自研 Java 迷你 IOC + 手写简易 Vue 前端），开发新功能，每完成一项勾选；分为工程、后端、前端、测试、安全、提交六大块。
+
+## 📦 工程 & Maven 模块
+
+- 确认新增代码归属正确模块，没有跨模块违规依赖
+- 执行 `mvn dependency:tree`，确认**无循环依赖**
+- 业务配置放 `config.yaml`；服务 / 数据库配置放 `application.properties`，职责不混用
+- 所有新增配置项设置**默认值**，配置缺失程序不会崩溃
+- 没有硬编码本地磁盘路径、端口号
+- 静态前端资源放置于 `webapps`，打包可以打进 fat‑jar
+- `mvn clean compile` 编译通过，无编译报错
+
+## ☕ Java 后端开发
+
+### 1 框架 & 分层
+
+- Bean 使用项目自定义注解 `@Component / @Autowired / @RestController`
+- 所有 Bean 类位于 `scan.packages` 扫描包范围内
+- Controller 只做参数接收转发，**无业务实现代码**，业务下沉 Service
+- 接口返回统一 `Result<T>` 对象，包含 code、msg、data
+- 禁止手写读取 yaml/properties 文件，配置全部使用`@Value`注入
+- 全局异常捕获，**原始异常堆栈不直接返回给前端**
+
+### 2 文件 / 骨架解析业务（核心）
+
+- 文件线程池线程数读取配置，无硬编码线程数
+- 文件过滤同时支持排除路径 + `.gitignore` 规则
+- 骨架粒度区分 `line / method / class`，配置驱动裁剪开关
+- 大体积合并文本：生成临时文件 + token 下载，**不在 HTTP 接口直接返回大字符串**，规避 OOM
+- 文件写入 / 读取前执行 `canonicalPath` 路径校验，防御路径穿越
+- AI 反向导入功能：记录成功 / 失败 / 跳过日志，日志返回前端展示
+- 导入具备冲突策略：`overwrite`覆盖 / `skip`跳过
+
+### 3 Web‑IDE 高危子进程模块（如改动该模块必须全勾）
+
+- 每个执行任务分配唯一 `sessionId`，保存 Process 实例
+- 提供 stop 接口，支持手动杀死进程
+- 设置进程最大超时时间，超时自动销毁进程，避免僵尸进程
+- JDK/Maven 路径读取后端配置，**不允许前端传入任意可执行程序路径**
+- 日志分批返回，前端轮询拉取，不在内存加载全部输出
+- 进程退出后关闭 IO 流，释放 Process 资源
+
+### 4 日志、工具类
+
+- 业务代码禁止 `System.out.println`，统一使用自研 Logger
+- DEBUG/INFO/WARN/ERROR 日志级别使用正确；ERROR 日志打印异常堆栈
+- 工具类放在`com.omni.common.util`，final 修饰、私有构造，只写通用能力，不写业务
+- 入参做判空校验，避免空指针异常
+
+### 5 接口约束
+
+- GET 做查询浏览；POST 做提交、执行操作
+- 接口统一前缀 `/face/api/xxx`
+- 使用 POJO 接收入参，避免大量零散参数
+- 文件下载接口使用 token，不传递磁盘绝对路径
+
+## 🎨 前端（自研简易 Vue，无第三方 Vue 库）
+
+### 组件编码
+
+- 组件 `data()` 使用函数返回对象，禁止直接字面量对象，防止多实例污染
+- 底层内核文件（`Component.js / Compiler.js / Watcher.js / Observer.js`）无随意修改
+- 页面做组件拆分，单一组件职责单一
+- API 请求统一封装在`xxx‑api.js`，组件不直接手写 fetch
+- 使用内置 `Message` 消息提示，不使用原生`alert()`
+- 样式：优先使用 css 变量，class 命名遵守 `face‑* / ide‑*` 短横线命名
+
+### 业务逻辑
+
+- 目录树使用**懒加载**，点击展开才加载子节点，不一次性加载全部文件
+- 定时器 (setInterval)，组件 `beforeUnmount` 钩子清除定时器，防止内存泄漏
+- 必须处理 loading 加载、error 错误、empty 空状态三种场景，不假设接口永远成功
+- 弹窗使用组件 + 条件渲染 v‑if，不常驻 DOM
+- 禁止直接使用 `v‑html` 渲染后端返回原始代码文本，防范 XSS
+- IDE 编辑器：支持 Ctrl+S 保存，标记 dirty 文件修改状态
+
+## 🧪 测试校验
+
+- 核心工具、骨架解析逻辑补充单元测试；尽量使用内存临时目录，不写死本地路径
+- 功能测试点
+- 文件过滤、gitignore 规则生效
+- 三种骨架粒度 (line/method/class) 输出符合预期
+- AI 导入：覆盖、跳过冲突；部分勾选导入；错误文本容错
+- Web‑IDE：目录懒加载、读写保存文件、进程启停、超时销毁、控制台日志输出
+- 异常场景：空项目、损坏文件、非法路径，程序不崩溃，返回友好提示
+
+## 🔒 安全强制项（全部必须勾选）
+
+- 本工具定位**本地工具，禁止对公网部署**
+- 所有后端接收的文件路径参数，做 canonicalPath 路径校验
+- Web‑IDE 模块：禁止执行前端传入的任意系统命令
+
+## 📝 Git 提交
+
+- commit 格式：`[模块名] 变更描述`，不写 “修改 / 更新” 这类模糊描述
+- 本地私有配置文件没有提交到仓库
+- 废弃代码直接删除，不做大块注释保留
+
+---
+
+# 二、Markdown 完整规范文档（可直接复制保存为 `CodeStats开发规范.md`）
+
+```
+# CodeStats 完整开发规范 & 实操开发技能手册
+> 项目：自研Java后端迷你Spring容器 + 手写简易Vue前端；能力包含代码统计、骨架提取、Web‑IDE、AI代码反向导入。
+> 所有规则附带✅实操示例、❌禁止写法，用于项目开发约束，新增功能请配套核对checklist。
+
+## 一、整体工程规范（Maven多模块）
+### 1.模块拆分规范
+严格分层，职责隔离，**禁止模块循环依赖**。
+
+|模块|职责|允许依赖|禁止依赖|
+| ---- | ---- | ---- | ---- |
+|omni‑parent|父POM，统一版本、公共属性、依赖管理|无|所有业务模块|
+|omni‑common|通用工具：IO、反射、字符串、日期、异常、常量|无|框架、业务代码|
+|omni‑framework|自研IOC/MVC/Servlet容器核心|omni‑common|业务逻辑，禁止写业务代码|
+|omni‑framework‑extend|框架扩展：代码解析、骨架提取、文件扫描能力|framework、common|controller、业务接口|
+|omni‑business|业务层：接口逻辑、服务、repository|framework‑extend、common|bootstrap，禁止直接读取配置文件|
+|omni‑bootstrap|启动入口，资源配置，打包模块|全部上层模块|禁止编写业务逻辑|
+
+校验循环依赖命令：
+```shell
+mvn dependency:tree
+```
+
+✅实操：pom.xml 引入模块只引入必要依赖
+
+```
+<dependency>
+    <groupId>com.omni</groupId>
+    <artifactId>omni‑framework‑extend</artifactId>
+</dependency>
+```
+
+❌禁止：
+
+1. omni‑common 引入 framework 业务包
+2. framework 模块写业务统计逻辑
+3. bootstrap 模块写大量业务 Java 代码
+
+### 2. 打包构建规范
+
+1. bootstrap 模块使用 maven‑assembly 插件打 fat‑jar，主类固定`com.omni.Bootstrap`。
+2. 静态前端资源全部放置 `src/main/resources/webapps`。
+3. resources 下配置文件分工：
+   - `application.properties`：web 服务、数据库、包扫描运行环境配置
+   - `config.yaml`：业务配置（代码扫描、骨架裁剪规则）
+   - `log‑config.xml`：日志配置
+4. 路径、端口等参数优先读取配置，禁止硬编码。
+
+✅实操
+
+```
+# 编译打包
+mvn clean package -DskipTests
+# 运行
+java -jar omni‑bootstrap‑1.0.0‑SNAPSHOT‑jar‑with‑dependencies.jar
+```
+
+❌禁止：代码写死 `D:/work/git/code‑stats`、硬编码端口。
+
+### 3. 配置文件开发规范
+
+1. properties 放底层服务配置；yaml 存放业务配置，职责不混用。
+2. Java 代码使用`@Value`注入配置，禁止手动读取配置文件流解析。
+3. 全部配置设置默认值，配置缺失程序不能崩溃。
+4. 骨架裁剪`mergeSkeletonTrim`配置统一维护在 config.yaml。
+
+✅实操 yaml 配置
+
+```
+mergeSkeletonTrim:
+  enabled: true
+  removeJavaImports: true
+  removePojoGetterSetter: true
+```
+
+✅Java 读取配置
+
+```
+@Component
+public class SkeletonConfig {
+    @Value("${mergeSkeletonTrim.enabled:true}")
+    private boolean enabled;
+}
+```
+
+❌禁止：手动 new File 读取解析 yaml 文件。
+
+## 二、Java 后端开发规范 & 实操技能
+
+### 1. 自研 IOC/MVC 框架编码规范
+
+1. 使用项目自定义注解：`@Component @Autowired @RestController`。
+2. bean 必须落在`scan.packages`配置的扫描包路径。
+3. Controller 仅接收参数、调用 Service；业务逻辑下沉 Service 层。
+4. Controller 返回统一 JSON 结果；全局异常拦截，原始堆栈不能返回前端。
+
+✅Controller 示例
+
+```
+@RestController
+@RequestMapping("/face/api/code")
+public class CodeAnalyzeController {
+    @Autowired
+    private CodeAnalyzeService codeAnalyzeService;
+
+    @PostMapping("/analyze")
+    public Result<?> analyze(@RequestBody CodeAnalyzeReq req){
+        return Result.success(codeAnalyzeService.analyze(req));
+    }
+}
+```
+
+❌禁止：Controller 内部编写大量文件扫描业务代码。
+
+### 2. 文件 & 骨架提取核心业务规范
+
+1. 文件遍历线程池大小读取配置`threadCount`，禁止硬编码。
+2. 文件过滤同时支持排除路径 + `.gitignore`规则。
+3. 三种骨架粒度：
+   - line：完整原始代码
+   - method：方法级骨架，保留签名删除实现
+   - class：类级骨架，仅保留类与方法签名
+4. 大合并文件生成临时文件 + token 下载，**禁止 HTTP 接口直接返回超大字符串，防止 OOM**。
+5. AI 反向导入：识别标记`// ======== filePath ========`；支持 overwrite/skip 冲突策略；记录导入日志；必须校验路径防路径穿越。
+
+✅路径安全校验
+
+```
+private void validatePath(File root, File targetFile) throws IOException {
+    if(!targetFile.getCanonicalPath().startsWith(root.getCanonicalPath())){
+        throw new IOException("非法路径访问");
+    }
+}
+```
+
+❌禁止：前端传入路径直接读写磁盘，不做校验。
+
+### 3.Web‑IDE 子进程高危模块规范
+
+1. 每次执行分配唯一 sessionId，保存 Process 对象，对外提供 stop 接口。
+2. 设置进程超时时间，超时自动 kill 进程，防止僵尸进程。
+3. 日志分批轮询获取，不一次性全部加载内存。
+4. JDK/Maven 路径由后端配置，**不允许前端传入可执行程序路径**。
+
+✅超时销毁示例
+
+```
+executor.schedule(() -> {
+    if(process != null && process.isAlive()){
+        process.destroy();
+    }
+}, 30, TimeUnit.MINUTES);
+```
+
+❌禁止：直接执行前端传入的任意 cmd/shell 命令。
+
+### 4. 异常、日志开发规范
+
+1. 业务代码禁止 System.out，统一使用自研 Logger 组件。
+2. Service 捕获异常包装业务异常，Controller 全局拦截返回友好信息，不对外输出原始堆栈。
+3. 日志级别严格区分 DEBUG / INFO / WARN / ERROR。
+
+✅日志示例
+
+```
+private static final Logger log = LoggerFactory.getLogger(SkeletonService.class);
+try{
+    //业务逻辑
+}catch (IOException e){
+    log.error("骨架文件处理失败，path:{}",filePath, e);
+    throw new BusinessException("文件解析失败");
+}
+```
+
+❌禁止：System.out.println 打印业务信息。
+
+### 5. 工具类开发规范
+
+1. 工具类放在`com.omni.common.util`，final 修饰、私有构造，不能实例化。
+2. 全部方法 static；入参判空；**工具类只写通用逻辑，不写业务**。
+
+✅工具类模板
+
+```
+public final class FileUtil {
+    private FileUtil(){}
+    public static String readFileToString(File file) throws IOException{
+        Objects.requireNonNull(file);
+        //逻辑
+    }
+}
+```
+
+### 6. 接口设计规范
+
+1. GET 做查询浏览；POST 用于提交、执行操作。
+2. 接口统一前缀 `/face/api/xxx`。
+3. 使用 POJO 接收请求参数。
+4. 返回统一`Result<T>`格式，包含 code、msg、data。
+5. 下载接口使用 token，不传递磁盘绝对路径。
+
+返回示例
+
+```
+{
+  "code":0,
+  "msg":"success",
+  "data":{}
+}
+```
+
+## 三、手写简易 Vue 前端开发规范
+
+>
+> 项目不引入第三方 Vue 库，使用自研 webapps/vue 内核，原生 ES Module，无 npm 构建。
+
+### 1. 内核与组件编码
+
+1. `Observer.js Dep.js Watcher.js Compiler.js Component.js`为底层内核，不随意修改；业务写 face 目录。
+2. 组件 data 必须是函数返回对象，禁止直接字面量，防止多实例状态污染。
+3. template 使用字符串模板；样式写组件 style 字段；全局样式放在独立 css。
+4. 使用`@click`事件、`:`属性绑定，支持 v‑if/v‑for/v‑model/slot。
+
+✅组件示例
+
+```
+export const MyPanel = {
+    name:"my‑panel",
+    data(){
+        return {
+            inputText:""
+        }
+    },
+    methods:{
+        handleClick(){
+
+        }
+    },
+    template:`
+        <div class="my‑panel">
+            <button @click="handleClick">按钮</button>
+        </div>
+    `,
+    style:`
+        .my‑panel{}
+    `
+}
+```
+
+❌禁止：`data:{ inputText:"" }` 直接字面量。
+
+### 2. 业务页面开发
+
+1. 页面拆分为小组件，单一组件单一职责。
+2. 请求统一封装`xxx‑api.js`，组件不手写 fetch。
+3. 目录树懒加载，点击展开才请求子目录。
+4. loading、error、empty 空状态必须处理。
+5. 使用`Message`做提示，禁止 alert ()。
+6. setInterval 定时器，beforeUnmount 清除，防止内存泄漏。
+7. 禁止 v‑html 直接渲染后端返回原始代码文本，防范 XSS。
+
+✅api 封装示例
+
+```
+export const analysisApi = {
+    analyzeCode:(body)=>post("/face/api/code/analyze",body)
+}
+```
+
+### 3.CSS 样式规范
+
+1. 全局主题颜色、圆角、间距统一使用 css 变量，定义在`global‑tech.css`。
+2. class 命名短横线命名：`face‑xxx`、`ide‑xxx`。
+3. 布局优先 flex，使用 min‑height:0 解决滚动溢出。
+
+### 4.Web‑IDE 前端规范
+
+1. 编辑器支持 Ctrl+S 保存，修改标记 dirty 状态。
+2. 控制台使用轮询获取后端日志；组件销毁清除轮询定时器。
+3. JDK/Maven、运行配置封装弹窗组件。
+4. AI 导入：前端预览目录树，勾选文件，将勾选 path 数组传给后端。
+
+## 四、测试规范
+
+1. common、framework‑extend 核心逻辑编写单元测试，优先内存临时目录，不硬编码本地路径。
+2. 功能测试必测项：
+   - 文件统计、gitignore 过滤
+   - line/method/class 三种骨架粒度输出正确性
+   - AI 导入覆盖、跳过、错误容错
+   - Web‑IDE 目录懒加载、文件读写、进程启停、超时销毁
+   - 异常场景：空项目、损坏文件、非法路径，程序不崩溃返回友好提示
+
+## 五、安全强制约束
+
+1. **本工具仅本地使用，严禁部署对公网提供服务**，具备读写磁盘、执行系统命令能力，公网暴露高危。
+2. 后端接收的所有文件路径参数，必须做 canonicalPath 路径校验。
+3. Web‑IDE 不允许前端传入任意可执行程序路径。
+
+## 六、Git 提交规范
+
+1. commit 格式 `[模块] 描述`，示例 `[framework‑extend] 修复骨架getset删除bug`；禁止 “修改、更新” 模糊描述。
+2. 本地私有配置不提交仓库。
+3. 废弃代码直接删除，不要大段注释留在源码。
+4. 提交前执行`mvn compile`保证编译通过。
+
+## 七、新增功能标准开发流程
+
+1. 需求分析：确定配置项、入参、出参、异常场景
+2. 修改配置：yaml/properties 新增配置，设置默认值
+3. 后端开发
+   - common/framework‑extend 新增工具类 / 业务逻辑
+   - service 实现业务
+   - controller 新增接口，统一 Result 封装，参数校验
+4. 前端开发
+   - api.js 增加接口封装
+   - 修改 / 新增组件；处理 loading、error、空状态
+   - css 样式
+   - beforeUnmount 清除定时器、事件监听
+5. 补充单元测试
+6. 本地编译、完整功能测试
+7. 规范格式 git 提交

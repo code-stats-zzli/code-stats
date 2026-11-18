@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeStats 项目深度分析报告</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#2d3748; --muted:#718096; --head:#1a365d;
+    --accent:#2b6cb0; --accent2:#4c51bf; --line:#e2e8f0; --code-bg:#edf2f7;
+    --ok-bg:#c6f6d5; --ok-ink:#22543d; --warn-bg:#feebc8; --warn-ink:#7b341e;
+    --bad-bg:#fed7d7; --bad-ink:#742a2a; --info-bg:#bee3f8; --info-ink:#2a4365;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;font-size:15px}
+  a{color:var(--accent);text-decoration:none}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px 80px}
+  header.hero{background:linear-gradient(135deg,#1a365d 0%,#2b6cb0 55%,#4c51bf 100%);color:#fff;padding:54px 24px 46px;box-shadow:0 8px 28px rgba(26,54,93,.18)}
+  .hero-inner{max-width:1192px;margin:0 auto}
+  .hero h1{font-size:34px;letter-spacing:.5px;margin-bottom:10px}
+  .hero .sub{font-size:17px;opacity:.92;max-width:900px}
+  .hero .meta{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+  .hero .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 13px;border-radius:20px;font-size:13px}
+  .layout{display:grid;grid-template-columns:230px 1fr;gap:34px;margin-top:34px;align-items:start}
+  nav.toc{position:sticky;top:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 16px;max-height:calc(100vh - 44px);overflow:auto}
+  nav.toc h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+  nav.toc a{display:block;font-size:13.5px;color:var(--ink);padding:6px 9px;border-radius:7px;margin:2px 0}
+  nav.toc a:hover{background:var(--code-bg);color:var(--accent)}
+  main section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 30px;margin-bottom:22px;box-shadow:0 2px 10px rgba(0,0,0,.025)}
+  h2{font-size:22px;color:var(--head);padding-bottom:12px;border-bottom:2px solid var(--line);margin-bottom:18px}
+  h3{font-size:17px;color:var(--accent);margin:22px 0 10px}
+  h4{font-size:15px;color:var(--head);margin:16px 0 8px}
+  p{margin:9px 0}
+  ul,ol{margin:8px 0 8px 24px}
+  li{margin:5px 0}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;background:var(--code-bg);padding:1px 6px;border-radius:5px;font-size:13px;color:#b83280}
+  .lead{font-size:16px}
+  .callout{border-radius:10px;padding:16px 18px;margin:16px 0;border-left:4px solid}
+  .callout.conclusion{background:#ebf4ff;border-color:var(--accent)}
+  .callout.tip{background:#f0fff4;border-color:#38a169}
+  .callout.warnbox{background:#fffaf0;border-color:#dd6b20}
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .stat{background:linear-gradient(180deg,#fff,#fafcff);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+  .stat .num{font-size:28px;font-weight:700;color:var(--accent2)}
+  .stat .lab{font-size:12.5px;color:var(--muted);margin-top:2px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#f0f4f9;color:var(--head);font-weight:600}
+  tbody tr:nth-child(even){background:#fafbfd}
+  .tag{display:inline-block;padding:1px 9px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+  .t-ok{background:var(--ok-bg);color:var(--ok-ink)}
+  .t-warn{background:var(--warn-bg);color:var(--warn-ink)}
+  .t-bad{background:var(--bad-bg);color:var(--bad-ink)}
+  .t-info{background:var(--info-bg);color:var(--info-ink)}
+  .path{font-family:"SFMono-Regular",Consolas,monospace;font-size:12.5px;color:#2c7a7b;word-break:break-all}
+  .bar{height:9px;background:#edf2f7;border-radius:6px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2b6cb0,#4c51bf)}
+  .layer{border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:9px 0;background:#fbfdff}
+  .layer b{color:var(--head)}
+  .layer .items{font-size:13px;color:var(--muted);margin-top:3px}
+  .score-row{display:flex;align-items:center;gap:12px;margin:9px 0}
+  .score-row .name{width:120px;font-size:13.5px;flex-shrink:0}
+  .score-row .bar{flex:1}
+  .score-row .v{width:38px;text-align:right;font-size:13px;color:var(--muted)}
+  .small{font-size:12.5px;color:var(--muted)}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}nav.toc{position:static;max-height:none}.g4,.g3,.g2{grid-template-columns:1fr 1fr}}
+  @media(max-width:600px){.g4,.g3,.g2{grid-template-columns:1fr}main section{padding:20px 18px}.hero h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <h1>CodeStats 项目深度分析报告</h1>
+    <div class="sub">从 Socket 手写 Web 服务器，到 IoC / MVC / ORM / 连接池 / 日志 / 缓存 / 表达式 / 前端框架——对 <b>gitee.com/zhouzuoli/code-stats</b> 的一次源码级走读与真伪鉴别。</div>
+    <div class="meta">
+      <span class="chip">分析方式：静态源码走读 + 构建配置核对</span>
+      <span class="chip">源码规模：635 个 Java 文件 / 约 4.99 万行</span>
+      <span class="chip">生成日期：2026-11-18</span>
+      <span class="chip">结论等级：教学级，非生产级</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="layout">
+  <nav class="toc">
+    <h3>目录</h3>
+    <a href="#summary">01 · 执行摘要</a>
+    <a href="#scale">02 · 规模与代码地图</a>
+    <a href="#arch">03 · 架构分层</a>
+    <a href="#fw-tomcat">04 · Mini Tomcat</a>
+    <a href="#fw-spring">05 · IoC 与 MVC</a>
+    <a href="#fw-mybatis">06 · ORM 与 JDBC</a>
+    <a href="#fw-infra">07 · 连接池 / 日志 / 缓存</a>
+    <a href="#fw-expr">08 · 表达式 / 脚本 / Swag</a>
+    <a href="#biz-code">09 · 代码分析引擎</a>
+    <a href="#biz-deps">10 · 依赖与调用链</a>
+    <a href="#biz-ai">11 · AI Agent</a>
+    <a href="#biz-3d">12 · 3D 与系统监控</a>
+    <a href="#biz-others">13 · 其他业务模块</a>
+    <a href="#frontend">14 · SimpleVue 前端</a>
+    <a href="#proscons">15 · 亮点与局限</a>
+    <a href="#gaps">16 · 文档与源码不一致</a>
+    <a href="#risk">17 · 风险提示</a>
+    <a href="#guide">18 · 上手与阅读建议</a>
+  </nav>
+
+  <main>
+  <!-- ============ 01 ============ -->
+  <section id="summary">
+    <h2>01 · 执行摘要</h2>
+    <div class="callout conclusion">
+      <b>一句话结论：</b>这是一个<b>骨架完整、细节用心、经过实际运行打磨</b>的教学级自研 Java Web 框架（Omni）+ 工具演示平台（CodeStats）。HTTP 解析、责任链、连接池、日志、缓存、表达式引擎、代码分析/依赖分析等模块实现扎实；但在 <b>AOP、事务、循环依赖、ClassLoader 隔离/热部署、Session 过期</b> 这些企业级框架核心难点上，要么完全缺失、要么是未接入的骨架。部分业务模块（自动化测试执行、3D 流光动画、项目助手、截图助手）是模拟/占位实现。<b>适合学源码原理与二次开发演示，不适合直接作为生产级框架。</b>
+    </div>
+    <div class="grid g4">
+      <div class="stat"><div class="num">635</div><div class="lab">Java 源文件</div></div>
+      <div class="stat"><div class="num">~4.99万</div><div class="lab">Java 代码行数</div></div>
+      <div class="stat"><div class="num">368</div><div class="lab">framework 框架层文件</div></div>
+      <div class="stat"><div class="num">235</div><div class="lab">business 业务层文件</div></div>
+    </div>
+    <h3>作者自己的定位 vs 实际</h3>
+    <p>作者在 <span class="path">doc/质量评估报告</span> 中自评 <b>79.5/100（B+）</b>，定位为“高级学习/演示级框架”“P6/P7 独立完成水平”。这份走读基本认同该定位，但补充两点：一是报告里的“150+ Java 文件、2 万+行”已严重过时（实际约 4 倍）；二是“零第三方框架依赖”只对核心 Web/IoC/MVC/ORM 层成立，整个工程实际引入了 Jackson、jsoup、Playwright、POI、Tess4J、JSch、MySQL Connector 等第三方库，且自研日志之外还引入了 slf4j。</p>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section id="scale">
+    <h2>02 · 规模与代码地图</h2>
+    <p>仓库根目录除标准 Maven 结构外，还有几个值得注意的“非典型”文件：<code>hs_err_pid19004.log</code>（JVM 崩溃日志，152KB）、<code>merged_output.txt</code>（231KB 合并输出）、<code>lib/</code>（构建期拷贝的依赖）、<code>tessdata/</code>（OCR 训练数据）、<code>skills/</code> 与 <code>resources/</code>。这些均未进 <code>.gitignore</code>，属于应清理的构建/运行残留。</p>
+    <h3>顶层模块与文件数</h3>
+    <table>
+      <thead><tr><th>目录</th><th>Java 文件</th><th>职责</th></tr></thead>
+      <tbody>
+        <tr><td class="path">com/omni/framework/</td><td>368</td><td>自研框架层：tomcat、spring、mybatis、jdbc、pool、log、cache、expression、scriptexec、codestats、jstats、spider、swag、unzip、converter、datacube 等</td></tr>
+        <tr><td class="path">com/omni/business/</td><td>235</td><td>业务功能层：assistance 下 28 个子模块（agent、codestat、autotest、three3d、systemmonitor、questionbank…）+ datasource</td></tr>
+        <tr><td class="path">com/omni/common/</td><td>29</td><td>公共工具：cache、datasource、excel、converter、util</td></tr>
+        <tr><td class="path">webapps/</td><td>194 个前端文件</td><td>demo（39 个 HTML 多页演示）、face（SimpleVue 重构版）、vue（SimpleVue 核心库）</td></tr>
+      </tbody>
+    </table>
+    <h3>构建与依赖（pom.xml）</h3>
+    <ul>
+      <li><b>编译目标：</b><span class="path">maven.compiler.release = 17</span>（第 16 行）。README 写“JDK 8+（推荐 11+）”，与 pom 不符。</li>
+      <li><b>打包：</b>maven-shade 打 fat jar，主类 <span class="path">com.omni.Bootstrap</span>（第 196 行），finalName=<code>CodeStats</code>，即产物为 <code>CodeStats.jar</code>。README 的 <code>CodeStats-1.0.jar</code> / <code>com.omni.run.Bootstrap</code> 均为过时信息。</li>
+      <li><b>资源内嵌：</b>prepare-package 阶段把 webapps、tessdata、resources 拷入 jar 的 <code>META-INF/app-resources/</code>，启动时由 <code>AppResourceExtractor.extractIfNeeded()</code> 解压到运行目录——这是一套自研的“内嵌静态资源 + 首启解压”机制，设计上有可取之处。</li>
+      <li><b>运维友好细节：</b>shade 过滤器刻意排除签名文件（避免 Invalid signature）与 <code>module-info.class</code>（避免 fat jar 冲突），合并 <code>META-INF/services</code> 与 Spring handler/schema——说明作者踩过真实的打包坑。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section id="arch">
+    <h2>03 · 架构分层</h2>
+    <div class="layer"><b>① 前端层</b><div class="items">SimpleVue（响应式 / 模板编译 / 组件化 / 样式隔离）+ demo 多页演示 + face 重构版 · Three.js 0.160 / ECharts GL（CDN）</div></div>
+    <div class="layer"><b>② 业务功能层</b><div class="items">代码分析 · 依赖分析 · 数据库浏览器 · 目录管理 · AI Agent · 自动化测试 · API 调试/发布 · 3D 可视化 · 脚本引擎 · 系统/JVM 监控 · 题库 · 爬虫 · 截图 · 多数据源</div></div>
+    <div class="layer"><b>③ 自研框架层</b><div class="items">Mini Tomcat（Connector/Pipeline/Servlet） · Mini Spring（IoC/MVC/AOP 骨架） · Mini MyBatis（动态代理） · 连接池 · 日志 · 缓存 · 表达式引擎 · 脚本引擎 · Swag · codestats 分析 Pipeline</div></div>
+    <div class="layer"><b>④ 基础设施层</b><div class="items">JDK 17 · Maven · MySQL（可选，动态加载驱动） · Ollama / DeepSeek / 自定义 OpenAI 兼容 API（可选） · JMX + JVM 命令行工具</div></div>
+    <p class="small">启动链：<code>Bootstrap.main</code> → <code>AppResourceExtractor</code> → （可选 Worker 分支）→ <code>SpringApplication.run</code>（建 IoC → Catalina.load/start → ApplicationRunner → CountDownLatch 常驻，shutdown hook 含 15 秒 halt 看门狗）。</p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section id="fw-tomcat">
+    <h2>04 · Mini Tomcat：从 Socket 到 Servlet</h2>
+    <h3>实现扎实的部分</h3>
+    <ul>
+      <li><b>HTTP 解析</b> <span class="path">connector/Request.java</span>：逐字节读请求头直到 <code>\r\n\r\n</code>，<code>MAX_HEADER_SIZE=64KB</code> 防超长头（L19–20、L84–100）；body 按 <code>content-length</code> 用 <code>readNBytes</code> 精确读取（L161–178）；multipart 保留 <code>rawBody</code> 避免预读丢失（L246–263）。注释明确记录“绝不用 BufferedReader 预读”——是踩过坑的代码。</li>
+      <li><b>责任链</b> <span class="path">container/SimplePipeline.java</span>：Valve 用 index 游标执行（L33–40），无自定义 Valve 时按 Wrapper→Context→Host→Engine 层级路由（L42–72）；Filter 链 <span class="path">filter/ApplicationFilterChain.java</span> 同款游标模式（L17–24）。</li>
+      <li><b>容器装配</b> <span class="path">Catalina.java</span>：手工组装 Server→Service→Connector+Engine→Host→Context→Wrapper 对象树（L15–53），Lifecycle 四阶段 + 事件派发结构清晰。</li>
+      <li><b>响应</b> <span class="path">Response.java</span>：手工拼 HTTP 头，<code>PrintWriter</code> 只 flush 不 close（避免关掉底层 socket），<code>sendStatic</code> 用 <code>transferTo</code>。</li>
+    </ul>
+    <h3>简化 / 缺口</h3>
+    <ul>
+      <li><span class="tag t-warn">简化</span> <b>BIO + 无界线程池</b>：<span class="path">Connector.java</span> 用 <code>Executors.newCachedThreadPool</code>、每连接一线程（L33–68），无 NIO/Selector，高并发下线程膨胀。</li>
+      <li><span class="tag t-bad">名存实亡</span> <b>ClassLoader 隔离与热部署</b>：<span class="path">loader/WebappClassLoader.java</span> 仅 14 行，纯 <code>URLClassLoader</code> 薄封装，无 child-first 策略、无 reload；且 <span class="path">PackageScanner.java</span> L68 用 TCCL 而非 webappLoader，容器隔离未真正接通。</li>
+      <li><span class="tag t-warn">缺口</span> <b>Session</b>：<span class="path">session/SessionManager.java</span> 仅静态 ConcurrentHashMap + 自增 id（L10–22），无过期清理、无持久化、无分布式；<code>valid</code> 字段只写不读。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section id="fw-spring">
+    <h2>05 · Mini Spring：IoC 与 MVC</h2>
+    <h3>IoC 容器</h3>
+    <p>注解均 <code>RUNTIME</code> 保留，<code>@RestController</code> 被 <code>@Controller</code> 元注解标注。<span class="path">AnnotationConfigApplicationContext</span> 构造即 <code>refresh()</code>，包扫描识别 <code>@Component/@Service/@Repository/@Controller</code>，封装为 <code>BeanDefinition</code> 注册。<code>AbstractApplicationContext.refresh()</code> 复刻 Spring 的模板方法，但 <code>initMessageSource</code> 等三处为空实现。</p>
+    <div class="callout warnbox">
+      <b>关键限制：</b>① <span class="path">Autowired.java</span> L5 的 <code>@Target</code> 仅 <code>FIELD</code>——<b>只支持字段注入</b>；② <code>instantiateBean</code> 仅无参构造（L31–38）；③ <b>无循环依赖处理</b>：<span class="path">AbstractBeanFactory.java</span> L33–37 在 createBean 完成后才入单例池，无早期引用/三级缓存，A↔B 互注会 <code>StackOverflowError</code>；④ <b>AOP 是未接入的骨架</b>：<span class="path">aop/ProxyFactory.java</span> 的 <code>createProxy()</code> 全仓无调用，无任何 <code>BeanPostProcessor</code> 实现类，声明式 AOP 不存在。
+    </div>
+    <h3>MVC</h3>
+    <ul>
+      <li>13 个参数解析器 + 返回值处理器；<code>@RequestBody</code> 走 Jackson 真正反序列化 POJO；<code>ModelAttributeArgumentResolver</code> 反射 newInstance 后按字段 set。</li>
+      <li><span class="path">RequestMappingHandlerMapping</span>：<code>{var}</code> 转 <code>([^/]+)</code>，用 ArrayList 顺序匹配，<b>无优先级排序、无 HTTP method 过滤</b>——根因是 <code>@RequestMapping</code> 只有 <code>value()</code>，没有 <code>method</code> 属性。</li>
+      <li>静态资源服务含 <code>..</code>/<code>//</code> 与 <code>startsWith(base)</code> 目录穿越防护（L425–445）；请求上下文用 ThreadLocal 传递。</li>
+      <li><span class="tag t-warn">残留</span> <code>MessageConverters.JsonHttpMessageConverter.read()</code> 只返回原始字符串，注释自认“仅演示”，但主路径已被 Jackson 取代。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 06 ============ -->
+  <section id="fw-mybatis">
+    <h2>06 · ORM 与 JDBC</h2>
+    <ul>
+      <li><b>动态代理</b> <span class="path">proxy/MapperProxy.java</span>：读方法上的 <code>@Select/@Insert/@Update/@Delete</code> → <code>SqlParser.parse()</code> → 按返回类型分派 JdbcTemplate（L19–104）。Mapper 接口在 <code>registerMappers()</code> 中直接塞进单例池，绕过 BeanPostProcessor。</li>
+      <li><b>预处理确实存在</b> <span class="path">parse/SqlParser.java</span>：<code>#\{(\w+)\}</code> 替换为 <code>?</code> 并按序收集参数（L10–26），不是简单字符串拼接；支持 <code>@Param</code> 与单 POJO 参数映射。</li>
+      <li><b>结果映射</b>：<code>JdbcTemplate</code> 用 PreparedStatement + underscoreToCamel 做列名到属性映射（L116–145）。</li>
+      <li><span class="tag t-bad">缺失</span> <b>事务完全缺失</b>：全框架无 <code>@Transactional</code>、无 ThreadLocal 连接绑定、无事务管理器，多次 DB 操作无法纳入同一事务。<span class="path">DynamicSqlExecutor.parseSql()</span>（L90–97）直接把 <code>#{tableName}</code> 字符串替换为表名，有 SQL 注入隐患。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 07 ============ -->
+  <section id="fw-infra">
+    <h2>07 · 连接池 / 日志 / 缓存</h2>
+    <h3>连接池 <span class="tag t-ok">较扎实</span></h3>
+    <p><span class="path">pool/SimpleDataSource.java</span>：<code>Semaphore(maxActive)</code> 控并发 + <code>ArrayBlockingQueue(maxIdle)</code> 存空闲连接 + 预热 minIdle + <code>SELECT 1</code> 有效性校验 + <code>tryAcquire(maxWait)</code> 超时（L24–124），配置项齐全（Builder L148–170）。<code>PooledConnection</code> 静态代理使 <code>close()</code> 归还连接。缺口：无连接泄漏检测 / removeAbandoned、不追踪 Statement、失效递归重取可能叠加。<code>DataSourceUtils</code> 静态初始化失败时记录 <code>initFailure</code> 而不让异常逃逸（避免 NoClassDefFoundError），是贴心设计。</p>
+    <h3>日志 <span class="tag t-ok">完整</span></h3>
+    <p><span class="path">framework/log/</span> 是一套相当完整的 log4j 仿真：DOM 解析 XML 配置、级别门控、<code>{}</code> 占位符、<code>additivity</code> 向父 logger 传播、按包逐级继承配置、Console/File/RollingFile/Async 四种 Appender、PatternLayout 正则替换并自动追加异常栈。<code>RollingFileAppender</code> 用 synchronized + “关 writer → move → 重开”解决 Windows 文件句柄占用（L33–95），<code>LoggerFactory</code> 强制 UTF-8 控制台。</p>
+    <h3>缓存 <span class="tag t-info">简洁可用</span></h3>
+    <p><span class="path">common/cache/impl/LocalCache.java</span>：<code>ConcurrentHashMap&lt;K, CacheEntry&lt;V&gt;&gt;</code> + TTL 惰性删除（L64–71）+ <code>putIfAbsent</code> 保证 <code>computeIfAbsent</code> 原子性（L74–84）+ daemon 定时清理（L110–112）。<code>CacheFactory</code> 反射探测可选 Caffeine（但仓库无实现，回退 LOCAL）。缺口：淘汰时取 <code>keySet().iterator().next()</code>（L94–106），<b>不是 LRU</b>，语义粗糙。</p>
+  </section>
+
+  <!-- ============ 08 ============ -->
+  <section id="fw-expr">
+    <h2>08 · 表达式引擎 / 脚本引擎 / Swag</h2>
+    <h3>表达式引擎 <span class="tag t-ok">最扎实之一</span></h3>
+    <p><span class="path">expression/StandardExpressionParser.java</span>（325 行）是完整的递归下降解析器：三元 → 逻辑或 → 与 → 位运算 → 比较 → 位移 → 加减 → 乘除 → 一元 → primary → postfix（L28–245），AST 节点族通过 <code>accept(new StandardEvaluator())</code> 求值。<code>ExpressionEngine</code> 注册内置函数与多种 VariableResolver（RootObject/TabularData/SwitchableRows/ColumnMapping/RowMapping）。缺口：每次 <code>eval</code> 都重新词法+语法解析，<b>无表达式缓存</b>；属性访问靠反射。</p>
+    <h3>脚本引擎 <span class="tag t-warn">模板方法 + 半成品</span></h3>
+    <p><code>BaseScriptExecutor.execute()</code> 用模板方法（L22–36），<code>runProcess()</code> 用 ProcessBuilder + daemon 读 stdout + <code>waitFor(timeout)</code> 超时强杀（L114–169）；<code>JavaExecutor</code>（443 行）优先用 <code>javax.tools.JavaCompiler</code>，无编译器时降级命令行 javac。缺口：<code>ScriptEngine</code> 接口近乎空壳、注释提到的 Registry 类不存在、<code>RestExecutor.java</code> 整文件被块注释包裹；外部命令与 JSON 参数拼接有命令注入风险。</p>
+    <h3>Swag API 扫描 <span class="tag t-info">轻量实现</span></h3>
+    <p><span class="path">swag/SwagHandler.java</span> 反射扫描 Controller、拼路径、读 <code>@ApiOperation</code>、解析参数（L40–149）。模块名优先取 <code>@ApiModule</code>，否则按包名关键字硬编码推断（L62–69）；<code>detectMethod()</code> 靠<b>方法名前缀</b> get/post/delete/put 猜 HTTP 方法（L154–161）。属于元数据提取，非真正 OpenAPI 实现。</p>
+  </section>
+
+  <!-- ============ 09 ============ -->
+  <section id="biz-code">
+    <h2>09 · 代码分析引擎（codestats）</h2>
+    <p>注意实际目录名是 <code>codestats</code>（带 s），README 多处写作 <code>codestat</code>。这是项目<b>最有价值的核心资产</b>之一。</p>
+    <h3>Pipeline 与并行模型</h3>
+    <ul>
+      <li><span class="path">pipeline/Pipeline.java</span>：<code>execute()</code> 串行责任链（L26–40），<code>createDefault()</code> 组装 Collect→ParallelAnalyze→Aggregate→Output（L42–66）。</li>
+      <li><span class="path">ParallelAnalyzeStage.java</span>：<code>newFixedThreadPool(threads)</code> + <code>CompletableFuture.supplyAsync</code> + <code>join</code>（L22–57），单文件异常返回占位 FileInfo 保证整体不失败。</li>
+      <li><b>最严谨的并发代码</b>是 <span class="path">DependencyAnalysisStage.java</span>：<code>submit()</code> + <code>Future.get(60, SECONDS)</code> 单文件超时取消（L40–66），收尾 <code>shutdownNow</code> + <code>awaitTermination</code>（L75–77）。</li>
+    </ul>
+    <h3>统计与语言识别</h3>
+    <ul>
+      <li><span class="path">AnalyzeStage.java</span> L28–104：逐行扫描 + <code>inBlock</code> 状态机区分 code/comment/blank；语言由 <span class="path">LanguageDetector.java</span> 按扩展名 + shebang 探测（L28–48），内置 18 种语言注释符号。</li>
+      <li><span class="tag t-warn">粗略</span> 复杂度是关键字计数 <code>\b(if|else|for|while|do|switch|case|catch|\?\?)\b</code>（L21–22），<b>不是真正的圈复杂度</b>。</li>
+      <li><span class="tag t-bad">缺陷</span> 构造函数参数 <code>excludeComments</code> 被保存后<b>从未读取</b>——前端传 true/false 都无效。</li>
+      <li><span class="tag t-info">死代码</span> <code>statistics/LineCountStrategy.java</code> 无人调用；新旧两份 <code>GitIgnoreLoader</code> 并存，<code>util/</code> 下旧版仍是错误逻辑（不支持 <code>!</code> 取反与复杂 <code>**</code> 语义）。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section id="biz-deps">
+    <h2>10 · 依赖分析与调用链 <span class="tag t-ok">算法质量最高</span></h2>
+    <ul>
+      <li><b>手写词法分析</b> <span class="path">dependency/extractor/SimpleJavaLexer.java</span>：字符扫描产出 7 类 Token，支持转义与 Java 15+ 文本块（L24–117）。</li>
+      <li><b>类级依赖</b> <span class="path">JavaDependencyExtractor.java</span>：解析 package/import/类型声明，按 <code>new Foo</code>、返回/字段类型、泛型、内部类四种模式收集引用（L191–234）；<code>TypeNameResolver</code> 按精确 import→java.lang→通配符→同包解析，<b>通配符兜底直接返回首个匹配包</b>是明显近似。</li>
+      <li><b>循环依赖</b> <span class="path">dependency/model/DependencyGraph.java</span> 的 <code>detectCycles()</code> 实现 <b>Tarjan 强连通分量算法</b>（L66–116），去掉 size≤1 的自环——这是全仓算法含量最高的代码之一。</li>
+      <li><b>方法级调用图</b> <span class="path">MethodExtractorBatch.java</span> 按“方法名 + 参数个数 + receiver 类型提示”启发式匹配（L107–131），属词法启发式而非 AST/符号执行，重载与动态分派会误判。</li>
+      <li><b>输出</b> <code>CallTreeBuilder</code> 带 maxDepth + stack 双重截断防环；<code>PlantUmlExporter.toSequenceDiagram()</code> 递归渲染时序图（L14–67）。业务层 <code>CodeAnalysisService.analyzeDependencies()</code> 带 1 小时 SHA-256 key 缓存（L151–206）。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section id="biz-ai">
+    <h2>11 · AI Agent：真后端 + 伪 AI</h2>
+    <h3>真实的 HTTP 后端</h3>
+    <p><span class="path">agent/service/AIChatService.java</span> 定义 ollama / deepseek / custom / project 四种后端，前三种由策略接口 <code>ChatBackend</code> + <code>ChatBackendRegistry</code> 懒加载：<code>OllamaChatBackend</code> POST 本地 11434；<code>DeepSeekChatBackend</code> POST 官方 <code>/v1/chat/completions</code> 并 Bearer 鉴权；<code>CustomChatBackend</code> 兼容 OpenAI 格式。多轮上下文<b>由前端维护 messages 数组</b>透传，服务端不保存。</p>
+    <h3>“项目助手”是真 AI 吗？</h3>
+    <div class="callout warnbox">
+      <b>不是。</b><span class="path">ProjectAssistantService.java</span> 的决策链是：缓存 → 知识库匹配 → n-gram 生成 → 兜底话术（L73–109）。<code>matchFromKnowledgeBase()</code>（L178–202）只是把问题转小写去标点后做 <code>q.contains(kw)</code> 字符串包含打分；<code>CharNgramLM</code> 用一段硬编码英文项目描述训练<b>字符级 trigram + 加一平滑</b>，<code>generate()</code>（L55–85）按前 2 字符查表随机采样下一个字符。本质是关键词匹配 + 字符马尔可夫链“胡言乱语生成器”，<b>不是语言模型推理</b>。会话用内存 Map 存最近 10 轮、只取最近 3 轮构造 prompt，重启即丢失。
+    </div>
+    <p class="small">配置中 DeepSeek / Custom 的 api.key 均为占位符 <code>your_..._here</code>，未硬编码真实密钥；但 <code>AIChatController.chat()</code> 允许前端传 <code>customUrl</code>/<code>customKey</code> 并被后端直接采用，构成 SSRF + 密钥明文传输的攻击面。三个 LLM 后端无 system 提示词隔离，提示词注入几乎无防护。</p>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section id="biz-3d">
+    <h2>12 · 3D 可视化与系统监控</h2>
+    <h3>3D：真实指标 + 模拟动画</h3>
+    <table>
+      <thead><tr><th>数据</th><th>来源</th><th>真伪</th></tr></thead>
+      <tbody>
+        <tr><td>项目模块图 / 调用链拓扑 / 柱状图</td><td><code>CodeAnalysisService.getDependencyResult()</code> 静态分析结果</td><td><span class="tag t-ok">真实</span></td></tr>
+        <tr><td>实时监控指标</td><td><code>MonitorController.getMonitorData()</code> → <code>JvmMonitorService</code> 聚合 JMX 数据，前端每秒 fetch</td><td><span class="tag t-ok">真实</span></td></tr>
+        <tr><td>流光追踪 / trace</td><td><code>ThreeDController.getTrace()</code> 硬编码 15 节点，<code>durationMs = 100 + Math.random()*400</code>（L171）</td><td><span class="tag t-bad">模拟</span></td></tr>
+        <tr><td>固定调用链数据</td><td><code>SystemCallChainData.getFixedData()</code> 硬编码 30 节点/29 边</td><td><span class="tag t-bad">模拟</span></td></tr>
+        <tr><td>测试链执行</td><td><code>TestChainService</code> 用 <code>Thread.sleep</code> 模拟耗时</td><td><span class="tag t-bad">模拟</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small">前端用 Three.js 0.160 + ECharts 5 / echarts-gl 2（CDN 引入）。<code>MonitorDataScheduler</code> 默认关闭，开启后会自己 HTTP 轮询自己的 <code>/3d/api/monitor-data</code>，带失败熔断。</p>
+    <h3>系统 / JVM 监控</h3>
+    <p>采集手段是 JMX（<code>OperatingSystemMXBean</code>、Runtime/Memory/GC/ClassLoading/Compilation MXBean）+ 外部命令（<code>jps -l</code>、<code>jstat -gc</code>、<code>jstack -l</code>、<code>jmap -histo</code>、<code>jinfo</code>、<code>ps</code>）。<code>SystemMonitorEngine</code> 静态注册 8 个组件并带 500ms 缓存。缺口：<code>JvmMonitor.getCpuMemoryStats()</code> 在 Windows 上直接 <code>return null</code>（L111–112）；jstats 依赖 JDK 工具在 PATH 中，JRE/容器环境不可用；GPU 采集每次 fork 外部进程；<code>JstatsMonitorService.collectAllData()</code> 的堆直方图/JVM 参数/CPU 采集被注释掉并留 <code>//todo</code>（L23–26）。</p>
+  </section>
+
+  <!-- ============ 13 ============ -->
+  <section id="biz-others">
+    <h2>13 · 其他业务模块完成度</h2>
+    <table>
+      <thead><tr><th>模块</th><th>判定</th><th>证据 / 说明</th></tr></thead>
+      <tbody>
+        <tr><td>API 调试 / 发布</td><td><span class="tag t-ok">较完整</span></td><td><code>ApiExecuteService.execute()</code> 分派 table/system/custom，table 路径有 <code>SecurityUtil</code> 表名/列名校验 + 方言分页；custom 走真实 HttpClient</td></tr>
+        <tr><td>多数据源</td><td><span class="tag t-ok">完整</span></td><td><code>DynamicDataSourceManager</code> 动态加载驱动、按 id 缓存；配置服务 + 驱动管理三件套约 680 行，成体系</td></tr>
+        <tr><td>脚本引擎（业务）</td><td><span class="tag t-ok">完整</span></td><td>真正实现在 framework/scriptexec，业务层是薄封装</td></tr>
+        <tr><td>网页爬虫</td><td><span class="tag t-ok">可用</span></td><td><code>SpiderTaskService</code>（476 行）用 Jsoup 真实抓取解析、任务状态机、失败链接合并</td></tr>
+        <tr><td>题库分析</td><td><span class="tag t-ok">可用</span></td><td><code>QuestionBankService</code>（744 行）Excel/文本合并、搜索、预览缓存、导出</td></tr>
+        <tr><td>目录管理</td><td><span class="tag t-ok">可用</span></td><td><code>DirectoryService</code>（990 行）含路径校验；下载走 <code>DOWNLOADABLE_PATHS</code> 白名单</td></tr>
+        <tr><td>自动化测试</td><td><span class="tag t-warn">框架真 / 执行桩</span></td><td>用例/步骤/断言 CRUD 与落库真实；但 <code>ClickAction.execute()</code> 只 return 字符串，<code>AssertTextHandler</code> 把 actual 写死为“模拟文本”，断言必然失败</td></tr>
+        <tr><td>截图助手</td><td><span class="tag t-bad">半成品</span></td><td><code>ScreenshotService</code> L177–181 明确标注“占位方法”，返回空结果 / null</td></tr>
+        <tr><td>系统体检 / 端口扫描 / SSH</td><td><span class="tag t-ok">较完整</span></td><td>10 个具体 Check 实现；端口扫描分平台采集；SSH 用 JSch</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 14 ============ -->
+  <section id="frontend">
+    <h2>14 · SimpleVue 前端框架</h2>
+    <p>核心库仅 <b>566 行</b>（Compiler 233 行 + 其余 8 个文件 333 行），是精简但残缺的教学级实现。</p>
+    <ul>
+      <li><b>响应式</b>：<code>Observer.js</code> L33–49 用 <code>Object.defineProperty</code> 递归劫持（非 Proxy），getter 里 <code>dep.depend()</code>、setter 里 <code>dep.notify()</code>。<b>局限：只劫持已存在属性，新增属性 / 数组 push 不触发更新，无数组方法重写。</b></li>
+      <li><b>依赖收集</b>：<code>Dep</code> 用 Set + 全局 <code>Dep.target</code>；<code>Watcher</code> 用 <code>new Function('vm','with(vm){return '+exp+'}')</code> 解析表达式（L18）——CSP 严格环境不可用，且模板表达式可注入任意 JS。</li>
+      <li><b>模板编译</b>：<code>Compiler</code>（233 行）支持 <code>{{插值}}</code>、事件、<code>:prop</code>/<code>v-bind</code>、<code>v-model</code>、<code>v-if</code>、<code>v-show</code>、class 三种语法，<b>唯独没有 <code>v-for</code></b>。而示例组件 <code>TodoList.js</code> 恰好用了 <code>v-for</code> + <code>push</code>——该示例实际无法正常工作。</li>
+      <li><b>样式隔离</b>：<code>StyleManager.process()</code> 把选择器改写为 <code>selector[data-v-组件ID]</code>，但 <code>Component.render()</code> 只在<b>根 DOM</b> 上设置 <code>data-v</code>（L65）——所有后代元素样式失效，隔离是残缺的。</li>
+      <li><span class="tag t-info">死代码</span> <code>core/SimpleVue.js</code>（22 行）无 import 且未被导出，是被 Component 取代后未删的早期版本。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 15 ============ -->
+  <section id="proscons">
+    <h2>15 · 亮点与局限总评</h2>
+    <h3>作者自评维度（来源：doc/质量评估报告）</h3>
+    <div class="score-row"><span class="name">架构设计</span><span class="bar"><i style="width:85%"></i></span><span class="v">85</span></div>
+    <div class="score-row"><span class="name">代码规范</span><span class="bar"><i style="width:75%"></i></span><span class="v">75</span></div>
+    <div class="score-row"><span class="name">功能完整度</span><span class="bar"><i style="width:88%"></i></span><span class="v">88</span></div>
+    <div class="score-row"><span class="name">健壮性</span><span class="bar"><i style="width:70%"></i></span><span class="v">70</span></div>
+    <div class="score-row"><span class="name">可扩展性</span><span class="bar"><i style="width:80%"></i></span><span class="v">80</span></div>
+    <div class="score-row"><span class="name">文档与注释</span><span class="bar"><i style="width:65%"></i></span><span class="v">65</span></div>
+    <div class="score-row"><span class="name">技术深度</span><span class="bar"><i style="width:90%"></i></span><span class="v">90</span></div>
+    <div class="score-row"><span class="name">前端体验</span><span class="bar"><i style="width:82%"></i></span><span class="v">82</span></div>
+    <h3>本报告补充判断</h3>
+    <div class="grid g2">
+      <div>
+        <h4><span class="tag t-ok">真·亮点</span></h4>
+        <ul>
+          <li>HTTP 报文解析的健壮性与 multipart 处理细节</li>
+          <li>Valve / Filter 双责任链 + 容器层级路由</li>
+          <li>依赖分析的 Tarjan 环检测 + 手写词法器 + PlantUML 导出</li>
+          <li>线程池 + CompletableFuture + 60s 超时取消的并行分析</li>
+          <li>连接池的 Semaphore 限流 + 预热 + 校验</li>
+          <li>日志框架与表达式递归下降解析器的完整度</li>
+          <li>大量“★ 修复”注释记录真实踩坑，经过运行打磨</li>
+        </ul>
+      </div>
+      <div>
+        <h4><span class="tag t-bad">核心局限</span></h4>
+        <ul>
+          <li>AOP 骨架未接入；无声明式事务</li>
+          <li>IoC 只支持字段注入、无参构造、无循环依赖处理</li>
+          <li>@RequestMapping 无 method 语义，HTTP 方法靠猜</li>
+          <li>ClassLoader 隔离 / 热部署名存实亡；Session 无过期</li>
+          <li>BIO 无界线程池；表达式无缓存；缓存淘汰非 LRU</li>
+          <li>多个模块是模拟/占位（自动化测试、3D trace、截图、项目助手）</li>
+          <li>无单元测试；新旧重复代码与死代码并存</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 16 ============ -->
+  <section id="gaps">
+    <h2>16 · 文档与源码不一致清单（实测）</h2>
+    <p>以下是本次走读中<b>亲自核对</b>到的 README / 自评文档与真实代码的偏差，按影响程度排列：</p>
+    <table>
+      <thead><tr><th>#</th><th>文档说法</th><th>源码实际</th><th>影响</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>README 启动类 <code>com.omni.run.Bootstrap</code></td><td>实际是 <code>com.omni.Bootstrap</code>（文件位置 + shade mainClass 双重确认）</td><td><span class="tag t-bad">命令跑不起来</span></td></tr>
+        <tr><td>2</td><td>README jar 包 <code>target/CodeStats-1.0.jar</code>、<code>java -cp …</code></td><td>pom finalName=<code>CodeStats</code>，shade 后是 <code>CodeStats.jar</code>，应 <code>java -jar</code></td><td><span class="tag t-bad">命令跑不起来</span></td></tr>
+        <tr><td>3</td><td>README 环境要求 JDK 8+（推荐 11+）</td><td>pom <code>maven.compiler.release=17</code></td><td><span class="tag t-bad">JDK 8/11 编译失败</span></td></tr>
+        <tr><td>4</td><td>README 数据库密码 <code>123456</code></td><td><code>application.properties</code> 第 7 行是 <code>123456</code></td><td><span class="tag t-warn">连不上库</span></td></tr>
+        <tr><td>5</td><td>自评文档“约 150+ Java 文件，2 万+行”</td><td>实测 635 个文件、约 4.99 万行</td><td><span class="tag t-warn">规模过时约 4 倍</span></td></tr>
+        <tr><td>6</td><td>README 目录名 <code>codestat</code></td><td>框架层实际是 <code>framework/codestats</code>（带 s），另 <code>business/…/codestat</code></td><td><span class="tag t-info">阅读时易混淆</span></td></tr>
+        <tr><td>7</td><td>README “零第三方框架依赖”</td><td>核心 Web/IoC/MVC/ORM 层确实自研，但工程整体依赖 Jackson、jsoup、Playwright、POI、Tess4J、JSch、MySQL Connector、slf4j</td><td><span class="tag t-info">表述需限定范围</span></td></tr>
+      </tbody>
+    </table>
+    <p class="small">另：README 启动命令中的 context path 为 <code>/omni</code>，与配置一致（这一点无误）；但按正确命令启动应为 <code>java -jar target/CodeStats.jar</code> 后访问 <code>http://localhost:28080/omni/demo/index.html</code>。本机检出环境为 Java 19 + 无 Maven，未执行实际编译打包；上述结论均来自 pom 与源码静态核对。</p>
+  </section>
+
+  <!-- ============ 17 ============ -->
+  <section id="risk">
+    <h2>17 · 风险提示</h2>
+    <ul>
+      <li><span class="tag t-bad">安全</span> AI 接口允许前端传 <code>customUrl</code>/<code>customKey</code>，构成 SSRF 与密钥泄露面；LLM 后端无 system 提示词隔离。</li>
+      <li><span class="tag t-bad">安全</span> <code>DynamicSqlExecutor.parseSql()</code> 拼接表名；脚本引擎拼接外部命令与 JSON 参数；SimpleVue 用 <code>new Function + with</code> 执行模板表达式。</li>
+      <li><span class="tag t-warn">配置</span> <code>db.password=123456</code>、<code>cluster.master.token=change-me-please…</code> 为明文/弱默认；<code>files.root.path=D:/temp</code>、<code>screenshot.save.dir=D:/my_screenshots</code> 是 Windows 硬编码绝对路径，跨平台需改配置。</li>
+      <li><span class="tag t-warn">稳定性</span> BIO 无界线程池、Session 无过期、无连接泄漏检测、无事务、大量 <code>e.printStackTrace()</code>、缺少单元测试。</li>
+      <li><span class="tag t-info">仓库卫生</span> <code>hs_err_pid19004.log</code>、<code>merged_output.txt</code>、<code>.idea/</code>、<code>lib/</code> 等构建/运行残留入库，建议清理并补充 <code>.gitignore</code>。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 18 ============ -->
+  <section id="guide">
+    <h2>18 · 上手与阅读建议</h2>
+    <h3>如果你想学框架原理（推荐路线）</h3>
+    <ol>
+      <li><b>先跑起来：</b>装 JDK 17 + Maven，按修正后的命令 <code>mvn clean package</code> → <code>java -jar target/CodeStats.jar</code>，访问 <code>/omni/demo/index.html</code>。MySQL、Ollama 均可不选。</li>
+      <li><b>再读启动链：</b><code>Bootstrap</code> → <code>SpringApplication.run</code> → <code>Catalina.load/start</code>，建立全局视角（约 30 分钟）。</li>
+      <li><b>按“最有价值”顺序精读：</b>① <code>Request.parse()</code>（HTTP 解析）→ ② <code>SimplePipeline</code>（责任链）→ ③ <code>AnnotationConfigApplicationContext</code>（IoC 扫描注入）→ ④ <code>DispatcherServlet</code> + <code>RequestMappingHandlerMapping</code>（MVC）→ ⑤ <code>MapperProxy</code> + <code>SqlParser</code>（ORM）→ ⑥ <code>SimpleDataSource</code>（连接池）。</li>
+      <li><b>然后看亮点模块：</b><code>StandardExpressionParser</code>（递归下降）、<code>framework/codestats</code> Pipeline、<code>DependencyGraph.detectCycles()</code>（Tarjan）。</li>
+      <li><b>对照缺口思考：</b>试着给 IoC 加三级缓存解决循环依赖、给 <code>@RequestMapping</code> 加 method 属性、给连接池加泄漏检测——这三个改动最能加深理解。</li>
+    </ol>
+    <h3>如果你想当工具平台用</h3>
+    <p>代码分析 / 依赖分析 / 数据库浏览器 / 目录管理 / API 调试 / 多数据源 / 爬虫 / 题库这几个模块是真实可用的，可以直接体验或二次开发；<b>不要把自动化测试执行、3D trace、项目助手问答、截图搜索当成生产功能</b>——它们是演示桩。</p>
+    <div class="callout tip">
+      <b>总评：</b>把 README 的宣传成分扣除后，CodeStats 依然是一个不可多得的“从零看懂企业级 Java 框架”的实战样本——它的价值不在于能替代 Spring，而在于把 Spring/Tomcat/MyBatis 的核心机制用 5 万行可读代码摊开给你看，并且诚实标注了哪些是人工设计的骨架、哪些是 AI 生成的 CRUD。带着“找缺口、补缺口”的心态读，收获最大。
+    </div>
+  </section>
+
+  <footer>本报告基于 2026-11-18 检出的源码静态分析生成 · 未执行编译与运行时验证 · 所有行号对应检出版本</footer>
+  </main>
+</div>
+</div>
+</body>
+</html>

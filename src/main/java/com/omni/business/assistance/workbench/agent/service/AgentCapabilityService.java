@@ -1,7 +1,10 @@
 package com.omni.business.assistance.workbench.agent.service;
 
+import com.omni.business.assistance.api.service.SwagService;
 import com.omni.business.assistance.sys.model.SshConnection;
 import com.omni.business.assistance.sys.service.SshConnectionService;
+import com.omni.framework.swag.SwagHandler;
+import com.omni.framework.swag.core.ApiDefinition;
 import com.omni.business.assistance.workbench.common.WbStore;
 import com.omni.business.datasource.service.DataSourceConfigService;
 import com.omni.common.datasource.model.DataSourceConfig;
@@ -55,6 +58,7 @@ public class AgentCapabilityService {
     @Autowired private DataSourceConfigService dataSourceService;
     @Autowired private CommandRunner commandRunner;
     @Autowired private WbStore store;
+    @Autowired private SwagService swagService;
 
     // ==================== 项目目录树 ====================
 
@@ -371,13 +375,74 @@ public class AgentCapabilityService {
 
     // ==================== 项目 API 能力清单 ====================
 
-    /** 扫描项目源码中的 Controller / RequestMapping，形成功能清单。 */
+    /**
+     * 项目 API 清单：优先使用 swag 运行时反射扫描的真实清单（含模块/摘要/参数），
+     * 失败时回退到源码正则扫描。keyword 用于过滤。
+     */
     public String apiList(String root, String keyword) {
+        String swag = apiListFromSwag(keyword);
+        if (swag != null && !swag.isEmpty()) return swag;
+        return apiListFromSource(root, keyword);
+    }
+
+    /** 用 swag 模块（运行时反射 Controller）生成真实 API 清单 */
+    private String apiListFromSwag(String keyword) {
+        try {
+            List<SwagHandler.ModuleApiResult> modules = swagService.getModuleApis();
+            if (modules == null || modules.isEmpty()) return null;
+            String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+            StringBuilder sb = new StringBuilder("【项目 API 接口清单 · swag 运行时扫描】\n");
+            int total = 0;
+            for (SwagHandler.ModuleApiResult mod : modules) {
+                List<ApiDefinition> apis = mod.getApis();
+                if (apis == null || apis.isEmpty()) continue;
+                StringBuilder block = new StringBuilder();
+                block.append("\n■ 模块：").append(n(mod.getModuleName()));
+                if (n(mod.getModuleDescription()).isEmpty() == false) {
+                    block.append(" — ").append(n(mod.getModuleDescription()));
+                }
+                block.append("\n");
+                int inModule = 0;
+                for (ApiDefinition a : apis) {
+                    StringBuilder line = new StringBuilder();
+                    line.append("  ").append(n(a.getMethod())).append(" ").append(n(a.getPath()))
+                            .append("  ->  ").append(n(a.getSummary()));
+                    String desc = n(a.getDescription());
+                    if (!desc.isEmpty()) line.append("  [").append(desc).append("]");
+                    if (a.getParameters() != null && !a.getParameters().isEmpty()) {
+                        StringBuilder params = new StringBuilder();
+                        for (ApiDefinition.ApiParameter p : a.getParameters()) {
+                            if (params.length() > 0) params.append(", ");
+                            params.append(n(p.getName())).append(":")
+                                    .append(n(p.getIn())).append(p.isRequired() ? "*" : "");
+                        }
+                        line.append("  参数(").append(params).append(")");
+                    }
+                    if (a.isRequestBody()) line.append("  [JSON Body]");
+                    String text = line.toString();
+                    if (!kw.isEmpty() && text.toLowerCase(Locale.ROOT).indexOf(kw) < 0) continue;
+                    block.append(text).append("\n");
+                    inModule++;
+                }
+                if (inModule == 0) continue;
+                sb.append(block);
+                total += inModule;
+            }
+            if (total == 0) return kw.isEmpty() ? null : "swag 清单中无匹配「" + keyword + "」的接口";
+            sb.append("\n共 ").append(total).append(" 个接口");
+            return sb.toString();
+        } catch (Throwable t) {
+            return null; // 回退到源码扫描
+        }
+    }
+
+    /** 回退方案：正则扫描源码中的 Controller / RequestMapping */
+    private String apiListFromSource(String root, String keyword) {
         Path src = resolve(root, "src/main/java");
         if (!Files.isDirectory(src)) src = resolve(root, "");
         if (!Files.isDirectory(src)) return "未找到项目源码目录：" + src;
         String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
-        StringBuilder sb = new StringBuilder("【项目 API 功能清单】\n");
+        StringBuilder sb = new StringBuilder("【项目 API 功能清单 · 源码扫描】\n");
         final int[] count = {0};
         final Path scanRoot = src;
         java.util.Set<String> seen = new java.util.LinkedHashSet<>();

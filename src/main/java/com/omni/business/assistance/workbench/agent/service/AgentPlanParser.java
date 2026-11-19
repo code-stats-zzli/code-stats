@@ -36,9 +36,7 @@ public class AgentPlanParser {
             Pattern.compile("^\\s*(?://|#|--|/\\*)\\s*(?:path|file)\\s*[:：]\\s*(\\S+)\\s*(?:\\*/)?\\s*\\r?\\n?",
                     Pattern.CASE_INSENSITIVE);
 
-    private static final Set<String> ALLOWED_TYPES = new HashSet<>(Arrays.asList(
-            "exec", "ssh", "sql", "maven", "read", "write",
-            "tree", "search", "readmany", "sysinfo", "conn", "conntest", "api"));
+    // 工具类型白名单 / ETA / 默认标题统一来自 AgentToolRegistry（单一事实源）
 
     private static final int MAX_STEPS = 12;
 
@@ -133,8 +131,8 @@ public class AgentPlanParser {
         boolean allowWrite = Boolean.TRUE.equals(ctx.get("allowWrite"));
         String execTarget = str(ctx.get("execTarget"));
 
-        // 未知类型 → skip
-        if (!ALLOWED_TYPES.contains(type)) {
+        // 未知类型 → skip（白名单来自统一注册表）
+        if (!AgentToolRegistry.isAllowed(type)) {
             return skip(st, "不支持的工具类型：" + type);
         }
 
@@ -327,45 +325,13 @@ public class AgentPlanParser {
         return p == null ? "" : p.trim().replace('\\', '/').replaceFirst("^\\./", "");
     }
 
-    /** 每步预估耗时，供前端显示 ETA */
+    /** 每步预估耗时，供前端显示 ETA（来自统一注册表） */
     public static int estimateMs(String type) {
-        if (type == null) return 5000;
-        switch (type) {
-            case "maven": return 90000;
-            case "ssh": return 15000;
-            case "exec": return 10000;
-            case "sql": return 5000;
-            case "write": return 3000;
-            case "read": return 2000;
-            case "tree": return 3000;
-            case "search": return 6000;
-            case "readmany": return 4000;
-            case "sysinfo": return 6000;
-            case "conn": return 4000;
-            case "conntest": return 15000;
-            case "api": return 8000;
-            case "skip": return 0;
-            default: return 5000;
-        }
+        return AgentToolRegistry.etaMs(type);
     }
 
     private static String defaultTitle(String type) {
-        if (type == null) return "执行步骤";
-        switch (type) {
-            case "ssh": return "SSH 命令";
-            case "sql": return "SQL 查询";
-            case "maven": return "Maven 构建";
-            case "read": return "读取文件";
-            case "write": return "写入代码";
-            case "tree": return "查看项目目录";
-            case "search": return "搜索项目代码";
-            case "readmany": return "读取项目文件";
-            case "sysinfo": return "查看系统信息";
-            case "conn": return "列出连接";
-            case "conntest": return "测试连接";
-            case "api": return "查看项目API";
-            default: return "服务器命令";
-        }
+        return AgentToolRegistry.label(type);
     }
 
     private static String firstNonEmpty(String... values) {

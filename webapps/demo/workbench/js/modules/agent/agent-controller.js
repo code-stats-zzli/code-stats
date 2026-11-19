@@ -276,6 +276,8 @@
             '<details class="oc-loop-thinkbox" hidden><summary>查看模型思考过程</summary>' +
                 '<div class="oc-loop-thinktext"></div></details>' +
             '<div class="oc-loop-status">正在读取项目与能力…</div>' +
+            '<div class="oc-loop-progress" hidden><div class="oc-loop-progress-bar"><span></span></div>' +
+                '<span class="oc-loop-progress-text">闭环进行中</span></div>' +
             '<div class="oc-loop-live oc-md" hidden><div class="oc-loop-live-bar">模型正在输出<span class="oc-loop-live-caret"></span></div>' +
                 '<div class="oc-loop-live-text"></div></div>' +
             '<div class="oc-loop-rounds"></div>' +
@@ -446,6 +448,40 @@
             roundsEl.appendChild(round);
             if (statusEl) statusEl.textContent = '第 ' + evt.index + ' 轮执行中…';
             this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'progress') {
+            // 闭环进度：识别意图 → 执行 → 验证 → 继续
+            var pg = card.querySelector('.oc-loop-progress');
+            if (pg) {
+                pg.hidden = false;
+                var txt = pg.querySelector('.oc-loop-progress-text');
+                var bar = pg.querySelector('.oc-loop-progress-bar span');
+                var done = evt.state === '完成' || evt.state === '已完成';
+                if (txt) {
+                    txt.textContent = '闭环 · ' + (evt.intent || 'agent') + ' · 第 ' + (evt.round || 1) +
+                        ' 步 · ' + (evt.phase || evt.state || '') +
+                        (evt.gathered ? ' · 已取 ' + evt.gathered + ' 项真实数据' : '');
+                }
+                if (bar) bar.style.width = done ? '100%' : Math.min(90, 20 + (evt.round || 1) * 12) + '%';
+                pg.classList.toggle('is-done', !!done);
+            }
+            if (statusEl && evt.phase) statusEl.textContent = '闭环：' + evt.phase + (evt.state ? '（' + evt.state + '）' : '');
+            return;
+        }
+        if (evt.type === 'verify') {
+            // 单步验证结果：✓ 数据可信 / ✗ 无输出或失败
+            var vrow = card.querySelector('.oc-agent-step[data-id="' + evt.id + '"]');
+            if (vrow) {
+                var vhead = vrow.querySelector('.oc-agent-step-head');
+                if (vhead && !vhead.querySelector('.oc-verify')) {
+                    var badge = document.createElement('span');
+                    badge.className = 'oc-verify ' + (evt.ok ? 'is-ok' : 'is-bad');
+                    badge.textContent = evt.ok ? '✓ 已验证' : '✗ 未通过';
+                    if (evt.note) badge.title = evt.note;
+                    vhead.appendChild(badge);
+                }
+            }
             return;
         }
         if (evt.type === 'step_delta') { this._appendDelta(card, evt); return; }

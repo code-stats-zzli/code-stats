@@ -6,6 +6,7 @@ import com.omni.business.assistance.workbench.agent.service.AgentContextService;
 import com.omni.business.assistance.workbench.agent.service.AgentLoopService;
 import com.omni.business.assistance.workbench.agent.service.AgentPlanner;
 import com.omni.business.assistance.workbench.agent.service.AgentRunner;
+import com.omni.business.assistance.workbench.agent.service.AgentToolRegistry;
 import com.omni.business.assistance.workbench.common.WbStore;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
@@ -32,6 +33,7 @@ public class AgentController {
     @Autowired private AgentRunner runner;
     @Autowired private AgentLoopService loopService;
     @Autowired private AgentContextService contextService;
+    @Autowired private AgentToolRegistry toolRegistry;
     @Autowired private WbStore store;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -130,6 +132,20 @@ public class AgentController {
                 write(response, err, dropped);
                 response.endStream();
             } catch (Exception ignore) {}
+        }
+    }
+
+    /** 统一工具清单（供前端展示，与 system prompt 同源） */
+    @RequestMapping("/agent/tools")
+    @ResponseBody
+    public String tools() {
+        try {
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("tools", toolRegistry.toList());
+            data.put("count", toolRegistry.all().size());
+            return store.ok(data);
+        } catch (Exception e) {
+            return store.error(e.getMessage());
         }
     }
 

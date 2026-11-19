@@ -1169,6 +1169,32 @@
     color: var(--ink-600);
 }
 
+/* ---- 闭环进度条 ---- */
+.oc-loop-progress {
+    margin: 8px 12px 4px; display: flex; align-items: center; gap: 8px;
+}
+.oc-loop-progress-bar {
+    flex: 1; height: 5px; background: var(--bg-soft); border-radius: 999px; overflow: hidden;
+    border: 1px solid var(--line);
+}
+.oc-loop-progress-bar span {
+    display: block; height: 100%; width: 20%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--brand-500), var(--brand-700));
+    transition: width .35s ease;
+}
+.oc-loop-progress.is-done .oc-loop-progress-bar span { background: #2e9e5b; }
+.oc-loop-progress-text {
+    font-size: 11px; color: var(--ink-500); white-space: nowrap;
+}
+
+/* ---- 单步验证徽标 ---- */
+.oc-verify {
+    margin-left: 8px; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+    font-weight: 500; white-space: nowrap;
+}
+.oc-verify.is-ok { color: #1f7a45; background: rgba(46,158,91,.12); }
+.oc-verify.is-bad { color: #b42318; background: rgba(180,35,24,.10); }
+
 /* ---- 模型正文实时输出（边生成边显示）---- */
 .oc-loop-live {
     margin: 8px 12px; padding: 8px 12px;

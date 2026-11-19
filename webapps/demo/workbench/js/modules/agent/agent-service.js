@@ -21,6 +21,23 @@
             return http.post('/workbench/api/agent/context', {});
         },
 
+        /** 统一工具清单（与 system prompt 同源），成功则刷新本地常量 */
+        tools: function () {
+            var self = this;
+            return http.post('/workbench/api/agent/tools', {}).then(function (res) {
+                var list = res && res.data ? res.data.tools : (res && res.tools ? res.tools : null);
+                if (list && list.length && OC.Const) {
+                    OC.Const.AGENT_TOOLS = list.map(function (t) {
+                        return { key: t.type, label: t.label, desc: t.desc, group: t.group, fields: t.fields };
+                    });
+                    if (OC.controllers.agent && OC.controllers.agent.renderToolList) {
+                        OC.controllers.agent.renderToolList();
+                    }
+                }
+                return res;
+            });
+        },
+
         /**
          * 多轮 Agent 循环：模型规划 → 执行 → 结果回灌 → 再规划。
          * handlers.onEvent 收到 status/round/step/step_delta/round_done/answer/done/error。

@@ -3,10 +3,6 @@ package com.omni.business.assistance.workbench.agent.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.agent.service.AIChatService;
-import com.omni.business.assistance.workbench.agent.service.AgentContextService;
-import com.omni.business.assistance.workbench.agent.service.AgentPlanParser;
-import com.omni.business.assistance.workbench.agent.service.AgentPlanner;
-import com.omni.business.assistance.workbench.agent.service.AgentRunner;
 import com.omni.business.assistance.workbench.agent.service.AgentPlanParser.Result;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
@@ -21,18 +17,28 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Agent 多轮循环（L2）：模型规划 → 工具执行 → 结果回灌 → 再规划，直到给出最终答案。
+ * Agent 闭环执行引擎。
  *
- * <p>模型不可用时自动降级到 {@link AgentPlanner} 的规则规划（L3），保证离线也能执行
- * 代码块与常见运维命令。所有事件通过 SSE 推送，前端逐轮渲染。</p>
+ * <p>两条执行路径，互为补充：</p>
+ * <ol>
+ *   <li><b>确定性闭环（主）</b>：能力类问题（API 清单 / 项目结构 / 系统信息 / 连接 / 库表 /
+ *       SSH / 文件 / 命令）由 {@link AgentIntentPlanner} 基于真实能力编排工具，
+ *       执行 → 验证 → 继续，直到满足完成条件。模型不参与，因此不会臆造接口名，
+ *       且本地毫秒级完成，不受弱模型 15s+ 延迟影响。</li>
+ *   <li><b>模型闭环（兜底）</b>：开放性问题走多轮模型规划，工具结果回灌后再规划。
+ *       轮次不再固定，靠完成判定 / 全局时限 / 取消信号终止。</li>
+ * </ol>
+ *
+ * <p>每一步执行后都会做结果验证并发 {@code verify} 事件；闭环进度发 {@code progress} 事件。</p>
  */
 @Service
 public class AgentLoopService {
 
     private static final Logger log = LoggerFactory.getLogger(AgentLoopService.class);
-    private static final int MAX_ROUNDS = 6;
+    /** 安全硬上限：正常靠完成判定提前结束，这里只防止失控 */
+    private static final int MAX_ROUNDS = 20;
     private static final int MAX_HISTORY = 10;
-    /** 思考心跳节流阈值：累积到该字符数才推送一次，避免 SSE 事件刷屏 */
+    /** 思考心跳节流阈值：累积到该字符数才推送一次 */
     private static final int HEARTBEAT_CHARS = 80;
 
     @Autowired private AIChatService aiChatService;
@@ -41,6 +47,7 @@ public class AgentLoopService {
     @Autowired private AgentPlanner rulePlanner;
     @Autowired private AgentRunner runner;
     @Autowired private TokenBudgetService tokenBudget;
+    @Autowired private AgentIntentPlanner intentPlanner;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -48,10 +55,6 @@ public class AgentLoopService {
         run(root, emit, () -> false);
     }
 
-    /**
-     * 带取消检测的入口。{@code cancelled} 每读到一段模型输出就检测一次，
-     * 前端断开（Controller 里的 dropped）时尽快中止本地推理，释放 CPU。
-     */
     public void run(JsonNode root, Consumer<Map<String, Object>> emit, BooleanSupplier cancelled) {
         long started = System.currentTimeMillis();
         long deadlineMs = readLong("agent.loop.deadline.seconds", 180) * 1000L;
@@ -63,7 +66,8 @@ public class AgentLoopService {
         String model = root.has("model") && !root.path("model").asText("").isEmpty()
                 ? root.path("model").asText() : null;
         double temperature = root.has("temperature") ? root.path("temperature").asDouble(0.3) : 0.3;
-        int defaultRounds = readInt("agent.loop.maxRounds", 2);
+        // 轮次不再是固定的 2/4：默认给足空间，靠完成判定终止
+        int defaultRounds = readInt("agent.loop.maxRounds", 12);
         int reqRounds = root.has("maxRounds") && root.path("maxRounds").isInt()
                 ? root.path("maxRounds").asInt() : defaultRounds;
         int maxRounds = Math.max(1, Math.min(reqRounds, MAX_ROUNDS));
@@ -72,6 +76,144 @@ public class AgentLoopService {
 
         emit(emit, "status", "text", "正在读取项目、SSH、数据库与环境能力…");
 
+        // 发一个初始上下文事件，输入框指示器立即可用
+        Map<String, Object> initCtx = new LinkedHashMap<>();
+        initCtx.put("type", "context");
+        initCtx.put("window", window);
+        initCtx.put("used", question.length() * 2);
+        initCtx.put("ratio", window > 0 ? Math.round(question.length() * 200.0 / window) : 0);
+        initCtx.put("backend", useBackend);
+        emit.accept(initCtx);
+
+        // ===== 路径 1：确定性闭环（能力类问题，不调用模型，不会瞎编）=====
+        String intent = intentPlanner.detect(question);
+        if (intent != null) {
+            emit(emit, "status", "text", "识别为能力查询，直接调用真实工具（无需等待模型）…");
+            runDeterministic(intent, question, ctx, started, deadlineMs, cancelled, emit, maxRounds);
+            return;
+        }
+
+        // ===== 路径 2：模型闭环（开放性问题）=====
+        runWithModel(root, question, sessionId, backend, model, temperature, useBackend, window,
+                ctx, started, deadlineMs, cancelled, emit, maxRounds);
+    }
+
+    // ==================== 路径 1：确定性闭环 ====================
+
+    private void runDeterministic(String intent, String question, Map<String, Object> ctx,
+                                  long started, long deadlineMs, BooleanSupplier cancelled,
+                                  Consumer<Map<String, Object>> emit, int maxRounds) {
+        Map<String, String> gathered = new LinkedHashMap<>();
+        int rounds = 0;
+        String finalText = "";
+        long toolTotal = 0;
+
+        for (int round = 1; round <= maxRounds; round++) {
+            if (System.currentTimeMillis() - started > deadlineMs) {
+                emit(emit, "status", "text", "已达到时间上限，正在整理已获取的真实数据…");
+                break;
+            }
+            if (cancelled.getAsBoolean()) {
+                emit(emit, "status", "text", "已收到停止指令。");
+                break;
+            }
+            rounds = round;
+
+            AgentIntentPlanner.IntentPlan plan = intentPlanner.next(intent, question, ctx, gathered);
+            emitProgress(emit, round, intent, plan.title, plan.complete ? "完成" : "执行步骤", gathered.size());
+
+            if (plan.complete) {
+                finalText = plan.answer;
+                break;
+            }
+            if (plan.steps.isEmpty()) {
+                finalText = "未能编排有效步骤，请换一种问法或先在「连接」页完成配置。";
+                break;
+            }
+
+            int estimated = 0;
+            for (Map<String, Object> s : plan.steps) estimated += AgentToolRegistry.etaMs(str(s.get("type")));
+
+            List<Map<String, Object>> steps = renumber(plan.steps, round);
+            Map<String, Object> roundEvt = new LinkedHashMap<>();
+            roundEvt.put("type", "round");
+            roundEvt.put("index", round);
+            roundEvt.put("total", maxRounds);
+            roundEvt.put("title", plan.title);
+            roundEvt.put("steps", steps);
+            roundEvt.put("estimatedMs", estimated);
+            roundEvt.put("source", "intent");
+            emit.accept(roundEvt);
+
+            long t0 = System.currentTimeMillis();
+            Map<String, String> typeById = new LinkedHashMap<>();
+            for (Map<String, Object> s : steps) typeById.put(str(s.get("id")), str(s.get("type")));
+
+            final StringBuilder outputs = new StringBuilder();
+            final int[] failed = {0};
+            final int currentRound = round;
+            Map<String, Object> runRoot = new LinkedHashMap<>();
+            runRoot.put("steps", steps);
+            try {
+                runner.run(mapper.valueToTree(runRoot), evt -> {
+                    if ("step".equals(evt.get("type")) && "done".equals(evt.get("status"))) {
+                        String id = str(evt.get("id"));
+                        String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
+                        String type = typeById.get(id);
+                        boolean ok = verifyOutput(type, out);
+                        emitVerify(emit, id, str(evt.get("title")), ok, out, currentRound);
+                        if (ok) gathered.put(type, out); else failed[0]++;
+                        outputs.append("[").append(evt.get("title")).append("] ")
+                                .append(truncate(out, 3000)).append("\n\n");
+                    } else if ("step".equals(evt.get("type")) && "error".equals(evt.get("status"))) {
+                        failed[0]++;
+                        String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
+                        emitVerify(emit, str(evt.get("id")), str(evt.get("title")), false, out, currentRound);
+                        outputs.append("[失败] ").append(truncate(out, 1000)).append("\n");
+                    }
+                    emit.accept(evt);
+                });
+            } catch (Exception e) {
+                failed[0]++;
+                outputs.append("执行异常：").append(e.getMessage()).append("\n");
+                emit(emit, "error", "message", "执行异常：" + e.getMessage());
+            }
+            long dur = System.currentTimeMillis() - t0;
+            toolTotal += dur;
+
+            Map<String, Object> doneEvt = new LinkedHashMap<>();
+            doneEvt.put("type", "round_done");
+            doneEvt.put("index", round);
+            doneEvt.put("durationMs", dur);
+            doneEvt.put("estimatedMs", estimated);
+            doneEvt.put("failed", failed[0]);
+            emit.accept(doneEvt);
+
+            // 关键：每一步执行后立刻重新判定完成条件，满足即产出答案（闭环收敛）
+            AgentIntentPlanner.IntentPlan check = intentPlanner.next(intent, question, ctx, gathered);
+            if (check.complete) {
+                finalText = check.answer;
+                emitProgress(emit, round, intent, plan.title, "已完成", gathered.size());
+                break;
+            }
+        }
+
+        if (finalText.isEmpty()) {
+            finalText = gathered.isEmpty()
+                    ? "工具未返回有效数据，请检查项目目录与连接配置。"
+                    : intentPlanner.groundedAnswer(intent, question, gathered);
+        }
+        emitAnswer(emit, finalText);
+        emitDone(emit, finalText, rounds, started);
+    }
+
+    // ==================== 路径 2：模型闭环 ====================
+
+    private void runWithModel(JsonNode root, String question, String sessionId, String backend,
+                              String model, double temperature, String useBackend, int window,
+                              Map<String, Object> ctx, long started, long deadlineMs,
+                              BooleanSupplier cancelled, Consumer<Map<String, Object>> emit,
+                              int maxRounds) {
         List<Map<String, String>> history = new ArrayList<>();
         Map<String, String> systemMsg = new LinkedHashMap<>();
         systemMsg.put("role", "system");
@@ -83,15 +225,14 @@ public class AgentLoopService {
         String finalText = "";
         String toolResults = "";
         boolean modelFailed = false;
+        boolean executedTools = false;
 
         for (int round = 1; round <= maxRounds; round++) {
-            // 全局时限：到点强制收尾，避免本地弱模型长时间挂起
             if (System.currentTimeMillis() - started > deadlineMs) {
                 emit(emit, "status", "text", "已达到时间上限（" + (deadlineMs / 1000) +
                         "s），正在基于已有结果整理答案…");
                 break;
             }
-            // 前端已断开 → 立即停止，不再发起新一轮本地推理
             if (cancelled.getAsBoolean()) {
                 emit(emit, "status", "text", "已收到停止指令。");
                 break;
@@ -99,15 +240,17 @@ public class AgentLoopService {
             rounds = round;
             String prompt = round == 1
                     ? question
-                    : "上一步工具执行结果：\n" + truncate(toolResults, 6000)
-                    + "\n\n根据结果继续。若已完成，直接输出最终答案；若还需执行工具，只输出 ```plan 围栏。";
+                    : "上一步工具执行结果（已验证）：\n" + truncate(toolResults, 6000)
+                    + "\n\n根据结果继续。信息已足够时直接输出最终答案（不要 plan）；还需工具时只输出 ```plan 围栏。\n"
+                    + "严禁编造接口名/类名/表名，只能使用上面结果里出现的真实名称。";
 
-            // 上下文预算：规划前压缩历史，避免提示词越滚越长 → prefill 变慢 → 超时
             TokenBudgetService.CompactResult compact = tokenBudget.compact(history, useBackend);
             boolean wasCompacted = compact.changed;
             history = compact.messages;
             int usedTokens = compact.usedAfter;
             boolean nearLimit = usedTokens >= window * 0.85;
+
+            emitProgress(emit, round, "model", "模型规划中", nearLimit ? "上下文已压缩" : "思考", usedTokens);
 
             Map<String, Object> ctxEvt = new LinkedHashMap<>();
             ctxEvt.put("type", "context");
@@ -135,7 +278,6 @@ public class AgentLoopService {
                 userMsg.put("content", prompt);
                 history.add(userMsg);
 
-                // 思考心跳：推理模型的 thinking 片段节流后推送，前端实时显示"正在思考…"
                 final StringBuilder hb = new StringBuilder();
                 final int currentRound = round;
                 Consumer<String> onHeartbeat = piece -> {
@@ -150,12 +292,9 @@ public class AgentLoopService {
                         hb.setLength(0);
                     }
                 };
-                // 取消检测：前端停止 或 超过总时限 → 底层流式读取尽快中止
                 BooleanSupplier stop = () -> cancelled.getAsBoolean()
                         || System.currentTimeMillis() - started > deadlineMs;
 
-                // 正文实时推送：模型边写就把内容作为 answer_delta 推出，前端逐字显示，
-                // 不再等到整段生成完才出结果（解决"流式却卡到最后才出"）。
                 Consumer<String> onContent = chunk -> {
                     if (chunk == null || chunk.isEmpty()) return;
                     Map<String, Object> deltaEvt = new LinkedHashMap<>();
@@ -165,11 +304,9 @@ public class AgentLoopService {
                     emit.accept(deltaEvt);
                 };
 
-                // 走流式收集通道（单轮预算可配），而非 chat() 的 60s 硬超时
                 reply = aiChatService.chatCollect(sessionId, prompt, history,
                         useBackend, model, temperature, null, null, window, onHeartbeat, stop, onContent);
 
-                // Flush 不足阈值的心跳尾巴
                 if (hb.length() > 0) {
                     Map<String, Object> hbEvt = new LinkedHashMap<>();
                     hbEvt.put("type", "thinking_delta");
@@ -194,20 +331,21 @@ public class AgentLoopService {
             if (reply == null || reply.trim().isEmpty()) break;
 
             Result parsed = parser.parse(reply, ctx);
-            // 历史里只回灌精简版助手消息（标题+步骤），完整代码块不再累积，防止上下文膨胀
             Map<String, String> assistantMsg = new LinkedHashMap<>();
             assistantMsg.put("role", "assistant");
             assistantMsg.put("content", briefAssistantReply(parsed, reply));
             history.add(assistantMsg);
 
             if (!parsed.hasPlan || parsed.steps.isEmpty()) {
+                // 模型给了纯文本：若已执行过工具或已到多轮，视为基于真实结果的答案；否则作为普通对话答案
                 finalText = parsed.answer.isEmpty() ? reply : parsed.answer;
+                emitProgress(emit, round, "model", "给出答案", "完成", usedTokens);
                 break;
             }
 
             List<Map<String, Object>> steps = renumber(parsed.steps, round);
             int estimated = 8000;
-            for (Map<String, Object> st : steps) estimated += AgentPlanParser.estimateMs(str(st.get("type")));
+            for (Map<String, Object> st : steps) estimated += AgentToolRegistry.etaMs(str(st.get("type")));
 
             Map<String, Object> roundEvt = new LinkedHashMap<>();
             roundEvt.put("type", "round");
@@ -216,25 +354,41 @@ public class AgentLoopService {
             roundEvt.put("title", parsed.title);
             roundEvt.put("steps", steps);
             roundEvt.put("estimatedMs", estimated);
+            roundEvt.put("source", "model");
             emit.accept(roundEvt);
 
             long t0 = System.currentTimeMillis();
             final StringBuilder outputs = new StringBuilder();
-            int failed = 0;
+            final int[] failed = {0};
+            final boolean[] okHolder = {false};
+            final int currentRound2 = round;
+            Map<String, String> typeById = new LinkedHashMap<>();
+            for (Map<String, Object> s : steps) typeById.put(str(s.get("id")), str(s.get("type")));
             Map<String, Object> runRoot = new LinkedHashMap<>();
             runRoot.put("steps", steps);
             try {
                 String summary = runner.run(mapper.valueToTree(runRoot), evt -> {
                     if ("step".equals(evt.get("type")) && "done".equals(evt.get("status"))) {
-                        Object o = evt.get("output");
-                        if (o != null) outputs.append("[").append(evt.get("title")).append("] ")
-                                .append(truncate(String.valueOf(o), 2500)).append("\n\n");
+                        String id = str(evt.get("id"));
+                        String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
+                        boolean ok = verifyOutput(typeById.get(id), out);
+                        emitVerify(emit, id, str(evt.get("title")), ok, out, currentRound2);
+                        if (ok) { okHolder[0] = true; } else failed[0]++;
+                        outputs.append("[").append(evt.get("title")).append("] ")
+                                .append(ok ? "" : "[验证未通过] ")
+                                .append(truncate(out, 2500)).append("\n\n");
+                    } else if ("step".equals(evt.get("type")) && "error".equals(evt.get("status"))) {
+                        failed[0]++;
+                        String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
+                        emitVerify(emit, str(evt.get("id")), str(evt.get("title")), false, out, currentRound2);
+                        outputs.append("[失败] ").append(truncate(out, 1000)).append("\n");
                     }
                     emit.accept(evt);
                 });
+                if (okHolder[0]) executedTools = true;
                 toolResults = outputs.length() > 0 ? outputs.toString() : summary;
             } catch (Exception e) {
-                failed++;
+                failed[0]++;
                 toolResults = "执行异常：" + e.getMessage();
                 emit(emit, "error", "message", toolResults);
             }
@@ -244,15 +398,11 @@ public class AgentLoopService {
             doneEvt.put("index", round);
             doneEvt.put("durationMs", System.currentTimeMillis() - t0);
             doneEvt.put("estimatedMs", estimated);
-            doneEvt.put("failed", failed);
+            doneEvt.put("failed", failed[0]);
             emit.accept(doneEvt);
-
-            if (round == maxRounds) {
-                emit(emit, "status", "text", "已达到最大轮次，正在整理结果…");
-            }
         }
 
-        // 模型不可用 → 规则兜底，仍然走同一套执行器
+        // 模型不可用 → 规则兜底
         if (modelFailed && rounds == 1) {
             AgentPlanner.Plan fallback = rulePlanner.plan(root);
             if (!fallback.steps.isEmpty()) {
@@ -272,18 +422,63 @@ public class AgentLoopService {
             }
         }
 
-        if (finalText.isEmpty()) finalText = toolResults.isEmpty()
-                ? "已完成 " + rounds + " 轮执行，未产生额外结论。"
-                : toolResults;
+        if (finalText.isEmpty()) {
+            finalText = executedTools && !toolResults.isEmpty()
+                    ? "已按计划完成工具执行并验证：\n\n" + truncate(toolResults, 6000)
+                    : "已完成 " + rounds + " 轮编排，未产生额外结论。";
+        }
+        emitAnswer(emit, finalText);
+        emitDone(emit, finalText, rounds, started);
+    }
 
+    // ==================== 验证 / 事件 ====================
+
+    /** 验证一步输出是否可信（非空、非错误、非"未找到"） */
+    private boolean verifyOutput(String type, String out) {
+        if ("skip".equals(type)) return false;
+        if (out == null || out.trim().isEmpty()) return false;
+        String t = out.trim();
+        String[] badPrefix = {"未找到", "未发现", "未配置", "缺少", "失败", "错误", "异常", "执行超时",
+                "扫描 API 失败", "路径包含", "无法识别", "不支持的", "未选择", "调用 AI 服务失败"};
+        for (String bad : badPrefix) if (t.startsWith(bad)) return false;
+        return true;
+    }
+
+    private void emitVerify(Consumer<Map<String, Object>> emit, String id, String title,
+                            boolean ok, String out, int round) {
+        Map<String, Object> v = new LinkedHashMap<>();
+        v.put("type", "verify");
+        v.put("id", id);
+        v.put("title", title);
+        v.put("round", round);
+        v.put("ok", ok);
+        if (!ok) v.put("note", out == null || out.trim().isEmpty() ? "无输出" : truncate(out, 160));
+        emit.accept(v);
+    }
+
+    private void emitProgress(Consumer<Map<String, Object>> emit, int round, String intent,
+                              String phase, String state, int gathered) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("type", "progress");
+        p.put("round", round);
+        p.put("intent", intent);
+        p.put("phase", phase);
+        p.put("state", state);
+        p.put("gathered", gathered);
+        emit.accept(p);
+    }
+
+    private void emitAnswer(Consumer<Map<String, Object>> emit, String text) {
         Map<String, Object> answerEvt = new LinkedHashMap<>();
         answerEvt.put("type", "answer");
-        answerEvt.put("text", finalText);
+        answerEvt.put("text", text);
         emit.accept(answerEvt);
+    }
 
+    private void emitDone(Consumer<Map<String, Object>> emit, String text, int rounds, long started) {
         Map<String, Object> done = new LinkedHashMap<>();
         done.put("type", "done");
-        done.put("text", finalText);
+        done.put("text", text);
         done.put("rounds", rounds);
         done.put("durationMs", System.currentTimeMillis() - started);
         emit.accept(done);
@@ -316,7 +511,6 @@ public class AgentLoopService {
         return def;
     }
 
-    /** 把模型回复压缩成简短历史：有 plan 时保留标题+步骤类型，否则截断答案 */
     private String briefAssistantReply(Result parsed, String raw) {
         if (parsed.hasPlan && !parsed.steps.isEmpty()) {
             StringBuilder sb = new StringBuilder();

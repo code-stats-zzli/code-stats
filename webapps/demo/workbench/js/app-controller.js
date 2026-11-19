@@ -30,6 +30,8 @@
             S.config.apply(store.get('config') || {});
             S.model.renderOptions();
             S.file.loadProjects();
+            // 统一工具清单：从服务端拉取（与 system prompt 同源），失败则用本地兜底
+            S.agent.tools().catch(function () {});
             // 连接器：默认读取数据库/SSH 配置，完成后立即渲染左栏连接树
             S.connector.loadAll().then(function () {
                 OC.controllers.connector.renderConnTree();

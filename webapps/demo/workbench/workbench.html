@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeBuddy · 开发工作台</title>
+    <link rel="stylesheet" href="../global-tech.css">
+    <link rel="stylesheet" href="workbench.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="wb-app">
+
+    <!-- ============ 顶栏：核心功能 ============ -->
+    <header class="wb-topbar">
+        <div class="wb-brand">
+            <span class="wb-brand-icon">◆</span>
+            <span class="wb-brand-name">CodeBuddy</span>
+            <span class="wb-brand-sub">开发工作台</span>
+        </div>
+        <nav class="wb-core-nav" id="wbCoreNav">
+            <button class="wb-core-btn active" data-action="chat" title="AI 对话与编码"><span>💬</span>对话</button>
+            <button class="wb-core-btn" data-action="review" title="代码项目梳理"><span>🔍</span>项目梳理</button>
+            <button class="wb-core-btn" data-action="run" title="运行项目"><span>▶️</span>运行</button>
+            <button class="wb-core-btn" data-action="build" title="编译打包"><span>📦</span>编译</button>
+            <button class="wb-core-btn" data-action="deploy" title="部署项目"><span>🚀</span>部署</button>
+            <button class="wb-core-btn" data-action="aideploy" title="AI 模型部署"><span>🧠</span>AI 部署</button>
+        </nav>
+        <div class="wb-topbar-status" id="wbTopStatus">
+            <span class="wb-status-dot"></span><span class="wb-status-text">就绪</span>
+        </div>
+    </header>
+
+    <!-- ============ 三栏主体 ============ -->
+    <div class="wb-body">
+
+        <!-- ---------- 左栏：项目 + 会话 ---------- -->
+        <aside class="wb-left" id="wbLeft">
+            <div class="wb-left-head">
+                <span class="wb-left-title">资源</span>
+                <button class="wb-icon-btn" id="wbCollapseLeft" title="折叠侧栏">«</button>
+            </div>
+
+            <div class="wb-left-scroll">
+                <!-- 项目列表 -->
+                <section class="wb-section">
+                    <div class="wb-section-head">
+                        <span>📁 项目</span>
+                        <button class="wb-mini-btn" id="wbRefreshProjects" title="刷新">↻</button>
+                    </div>
+                    <div class="wb-project-list" id="wbProjectList">
+                        <div class="wb-hint">加载中…</div>
+                    </div>
+                </section>
+
+                <!-- 会话列表 -->
+                <section class="wb-section">
+                    <div class="wb-section-head">
+                        <span>🕘 会话</span>
+                        <button class="wb-mini-btn" id="wbNewSessionTop" title="新会话">＋</button>
+                    </div>
+                    <div class="wb-session-list" id="wbSessionList">
+                        <div class="wb-hint">加载中…</div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="wb-left-foot">
+                <button class="wb-new-session" id="wbNewSession">＋ 新建会话</button>
+            </div>
+        </aside>
+
+        <!-- 折叠后的左栏展开条 -->
+        <div class="wb-left-rail" id="wbLeftRail" style="display:none;">
+            <button class="wb-icon-btn" id="wbExpandLeft" title="展开侧栏">»</button>
+        </div>
+
+        <!-- ---------- 中栏：对话 + 工具执行 ---------- -->
+        <main class="wb-center">
+
+            <!-- 会话标题条 -->
+            <div class="wb-chat-head">
+                <div class="wb-chat-title-wrap">
+                    <span class="wb-chat-title" id="wbChatTitle">新会话</span>
+                    <span class="wb-chat-meta" id="wbChatMeta"></span>
+                </div>
+                <div class="wb-chat-actions">
+                    <button class="wb-icon-btn" id="wbRenameSession" title="重命名">✎</button>
+                    <button class="wb-icon-btn" id="wbDeleteSession" title="删除会话">🗑</button>
+                </div>
+            </div>
+
+            <!-- 消息流 -->
+            <div class="wb-messages" id="wbMessages">
+                <div class="wb-msg assistant">
+                    <div class="wb-avatar">◆</div>
+                    <div class="wb-msg-body">
+                        <div class="wb-msg-name">CodeBuddy</div>
+                        <div class="wb-msg-content md-body" id="wbWelcome">
+                            你好，我是 <b>CodeBuddy</b> 开发工作台。<br><br>
+                            我可以帮你完成：<br>
+                            • 💬 对话编码（DeepSeek / 本地模型 / 项目助手）<br>
+                            • 🔍 梳理代码项目结构与依赖<br>
+                            • ⌨️ 执行命令、连接 SSH 服务器<br>
+                            • 📝 读写文件、查询数据库、调试 API<br><br>
+                            在下方输入需求，或点击顶栏功能开始。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工具执行验证区（可折叠面板） -->
+            <div class="wb-tools" id="wbTools">
+                <div class="wb-tools-head" id="wbToolsHead">
+                    <span class="wb-tools-title">🛠️ 功能执行验证</span>
+                    <div class="wb-tools-tabs" id="wbToolsTabs">
+                        <button class="wb-tool-tab active" data-tool="exec">命令</button>
+                        <button class="wb-tool-tab" data-tool="ssh">SSH</button>
+                        <button class="wb-tool-tab" data-tool="file">文件</button>
+                        <button class="wb-tool-tab" data-tool="db">数据库</button>
+                        <button class="wb-tool-tab" data-tool="api">API</button>
+                    </div>
+                    <button class="wb-icon-btn" id="wbToggleTools" title="折叠/展开">▾</button>
+                </div>
+                <div class="wb-tools-body" id="wbToolsBody">
+
+                    <!-- 命令执行 -->
+                    <div class="wb-tool-pane active" data-pane="exec">
+                        <div class="wb-tool-row">
+                            <input type="text" id="wbExecCmd" class="wb-input" placeholder="输入命令，如：git status  或  mvn -v">
+                            <label class="wb-inline-label">超时 <input type="number" id="wbExecTimeout" value="30" min="1" max="300" class="wb-input wb-input-sm"></label>
+                            <button class="wb-btn wb-btn-primary" id="wbExecRun">执行</button>
+                        </div>
+                        <div class="wb-tool-row wb-tool-row-sub">
+                            <label class="wb-inline-label">工作目录 <input type="text" id="wbExecCwd" class="wb-input" placeholder="留空=项目根目录，可填 D:/work/git/code-stats"></label>
+                        </div>
+                        <pre class="wb-output" id="wbExecOutput">$ 等待执行命令…</pre>
+                    </div>
+
+                    <!-- SSH -->
+                    <div class="wb-tool-pane" data-pane="ssh">
+                        <div class="wb-tool-row">
+                            <select id="wbSshConn" class="wb-input wb-select"><option value="">加载连接列表…</option></select>
+                            <button class="wb-btn" id="wbSshRefresh">刷新</button>
+                            <button class="wb-btn" id="wbSshTest">测试连接</button>
+                        </div>
+                        <div class="wb-tool-row">
+                            <input type="text" id="wbSshCmd" class="wb-input" placeholder="远程命令，如：uname -a">
+                            <button class="wb-btn wb-btn-primary" id="wbSshExec">执行</button>
+                        </div>
+                        <pre class="wb-output" id="wbSshOutput">$ 选择 SSH 连接后执行远程命令…</pre>
+                        <div class="wb-tool-note">SSH 连接可在「系统管理」页签的 SSH 管理中配置，配置后此处自动加载。</div>
+                    </div>
+
+                    <!-- 文件 -->
+                    <div class="wb-tool-pane" data-pane="file">
+                        <div class="wb-tool-row">
+                            <input type="text" id="wbFilePath" class="wb-input" placeholder="文件相对路径，如：README.md">
+                            <button class="wb-btn" id="wbFileRead">读取</button>
+                        </div>
+                        <textarea id="wbFileContent" class="wb-code-area" rows="6" placeholder="文件内容将显示在此，可直接编辑后保存"></textarea>
+                        <div class="wb-tool-row">
+                            <span class="wb-tool-note" id="wbFileStatus"></span>
+                            <button class="wb-btn wb-btn-primary" id="wbFileSave">保存文件</button>
+                        </div>
+                    </div>
+
+                    <!-- 数据库 -->
+                    <div class="wb-tool-pane" data-pane="db">
+                        <div class="wb-tool-row">
+                            <select id="wbDbSource" class="wb-input wb-select"><option value="">加载数据源…</option></select>
+                            <button class="wb-btn" id="wbDbRefresh">刷新</button>
+                        </div>
+                        <div class="wb-tool-note">已配置的数据源列表如下。完整的数据浏览与 SQL 查询请前往「数据库」页签。</div>
+                        <div class="wb-db-list" id="wbDbList">加载中…</div>
+                    </div>
+
+                    <!-- API -->
+                    <div class="wb-tool-pane" data-pane="api">
+                        <div class="wb-tool-note">已发布的 API 接口列表如下，可在「API 调试」页签中进行在线调试。工作台对话会自动把这些能力作为上下文参考。</div>
+                        <div class="wb-db-list" id="wbApiList">加载中…</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 输入框 -->
+            <div class="wb-composer">
+                <div class="wb-context-chips" id="wbContextChips"></div>
+                <div class="wb-input-box">
+                    <textarea id="wbUserInput" rows="2" placeholder="输入你的需求，Enter 发送，Shift+Enter 换行…"></textarea>
+                    <div class="wb-composer-actions">
+                        <button class="wb-btn wb-btn-ghost" id="wbAttachBtn" title="添加文件引用">📎 添加文件</button>
+                        <button class="wb-btn wb-btn-primary" id="wbSendBtn">发送 ➤</button>
+                    </div>
+                </div>
+                <div class="wb-composer-hint">💬 对话会携带当前模型与已添加的文件上下文 · 数据保存在本地</div>
+            </div>
+        </main>
+
+        <!-- ---------- 右栏：模型 + 上下文 + 用量 ---------- -->
+        <aside class="wb-right" id="wbRight">
+            <div class="wb-right-scroll">
+
+                <section class="wb-rsection">
+                    <div class="wb-rsection-title">🤖 模型选择</div>
+                    <select id="wbModelSelect" class="wb-input wb-select"></select>
+                    <div class="wb-model-desc" id="wbModelDesc"></div>
+                    <div class="wb-field-row">
+                        <label>温度 <input type="number" id="wbTemperature" value="0.7" step="0.1" min="0" max="2" class="wb-input wb-input-sm"></label>
+                    </div>
+                    <div class="wb-rsection-subtitle">后端服务</div>
+                    <select id="wbBackendSelect" class="wb-input wb-select">
+                        <option value="deepseek">DeepSeek 官网 API</option>
+                        <option value="ollama">本地 Ollama</option>
+                        <option value="custom">自定义 API</option>
+                        <option value="project">项目助手（知识库）</option>
+                    </select>
+                    <div id="wbCustomCfg" style="display:none;">
+                        <input type="text" id="wbCustomUrl" class="wb-input" placeholder="API 地址">
+                        <input type="password" id="wbCustomKey" class="wb-input" placeholder="API Key">
+                    </div>
+                </section>
+
+                <section class="wb-rsection">
+                    <div class="wb-rsection-title">📊 用量展示</div>
+                    <div class="wb-usage-grid">
+                        <div class="wb-usage-card"><div class="wb-usage-num" id="wbUsageReq">0</div><div class="wb-usage-label">请求数</div></div>
+                        <div class="wb-usage-card"><div class="wb-usage-num" id="wbUsageTok">0</div><div class="wb-usage-label">估算 Token</div></div>
+                        <div class="wb-usage-card"><div class="wb-usage-num" id="wbUsageMs">0</div><div class="wb-usage-label">累计耗时(ms)</div></div>
+                    </div>
+                    <div class="wb-usage-bar-wrap">
+                        <div class="wb-usage-bar"><div class="wb-usage-bar-fill" id="wbUsageBar"></div></div>
+                        <div class="wb-tool-note" id="wbUsageNote">按字符数估算，仅供参考</div>
+                    </div>
+                    <button class="wb-btn wb-btn-ghost wb-full" id="wbUsageReset">重置统计</button>
+                </section>
+
+                <section class="wb-rsection">
+                    <div class="wb-rsection-title">🧩 上下文</div>
+                    <div class="wb-context-info" id="wbContextInfo">加载中…</div>
+                </section>
+
+            </div>
+        </aside>
+
+    </div>
+</div>
+
+<!-- 添加文件引用弹窗 -->
+<div class="wb-modal" id="wbFileModal" style="display:none;">
+    <div class="wb-modal-mask" id="wbFileModalMask"></div>
+    <div class="wb-modal-box">
+        <div class="wb-modal-head">
+            <span>添加文件引用到上下文</span>
+            <button class="wb-icon-btn" id="wbFileModalClose">✕</button>
+        </div>
+        <div class="wb-modal-body">
+            <input type="text" id="wbFileSearch" class="wb-input" placeholder="搜索文件名或输入路径…">
+            <div class="wb-file-picker" id="wbFilePicker">加载中…</div>
+        </div>
+    </div>
+</div>
+
+<div class="wb-toast" id="wbToast"></div>
+
+<script src="workbench.js"></script>
+</body>
+</html>

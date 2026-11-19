@@ -266,29 +266,33 @@
     <button data-perm="readonly">只读 · 仅分析不改</button>
 </div>
 
-<!-- ============ 分层脚本：core → services → controllers → bootstrap ============ -->
+<!-- ============ 按功能域分层：core 基础设施 → modules/<功能>/service+controller → app → bootstrap ============ -->
+<!-- core -->
 <script src="js/core/namespace.js"></script>
 <script src="js/core/bus.js"></script>
 <script src="js/core/store.js"></script>
 <script src="js/core/util.js"></script>
 <script src="js/core/http.js"></script>
 
-<script src="js/services/session-service.js"></script>
-<script src="js/services/chat-service.js"></script>
-<script src="js/services/model-service.js"></script>
-<script src="js/services/usage-service.js"></script>
-<script src="js/services/config-service.js"></script>
-<script src="js/services/file-service.js"></script>
-<script src="js/services/connector-service.js"></script>
-<script src="js/services/workflow-service.js"></script>
+<!-- 功能域：services（各模块的数据访问） -->
+<script src="js/modules/session/session-service.js"></script>
+<script src="js/modules/chat/chat-service.js"></script>
+<script src="js/modules/model/model-service.js"></script>
+<script src="js/modules/usage/usage-service.js"></script>
+<script src="js/modules/config/config-service.js"></script>
+<script src="js/modules/file/file-service.js"></script>
+<script src="js/modules/connector/connector-service.js"></script>
+<script src="js/modules/workflow/workflow-service.js"></script>
 
-<script src="js/controllers/sidebar-controller.js"></script>
-<script src="js/controllers/chat-controller.js"></script>
-<script src="js/controllers/composer-controller.js"></script>
-<script src="js/controllers/inspector-controller.js"></script>
-<script src="js/controllers/connector-controller.js"></script>
-<script src="js/controllers/app-controller.js"></script>
+<!-- 功能域：controllers（各模块的视图逻辑） -->
+<script src="js/modules/sidebar/sidebar-controller.js"></script>
+<script src="js/modules/chat/chat-controller.js"></script>
+<script src="js/modules/composer/composer-controller.js"></script>
+<script src="js/modules/inspector/inspector-controller.js"></script>
+<script src="js/modules/connector/connector-controller.js"></script>
 
+<!-- 顶层编排 + 入口 -->
+<script src="js/app-controller.js"></script>
 <script src="js/bootstrap.js"></script>
 </body>
 </html>

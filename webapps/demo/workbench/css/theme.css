@@ -1,0 +1,76 @@
+/* ============================================================
+ * omniCode · theme.css
+ * 设计令牌（Design Tokens）：颜色 / 字号 / 间距 / 圆角 / 阴影
+ * 统一浅色主题，WorkBuddy 质感
+ * ============================================================ */
+:root {
+    /* 品牌主色：靛蓝 → 紫，克制而有质感 */
+    --brand-50:  #eef2ff;
+    --brand-100: #e0e7ff;
+    --brand-200: #c7d2fe;
+    --brand-400: #818cf8;
+    --brand-500: #6366f1;
+    --brand-600: #4f46e5;
+    --brand-700: #4338ca;
+
+    --accent: #7c3aed;
+    --success: #16a34a;
+    --success-soft: #dcfce7;
+    --danger: #dc2626;
+    --warn: #d97706;
+
+    /* 中性色阶 */
+    --bg-app: #f4f5f9;
+    --bg-panel: #ffffff;
+    --bg-soft: #f8fafc;
+    --bg-hover: #f1f3f9;
+    --bg-code: #1e2433;
+    --ink-900: #1e2536;
+    --ink-700: #374151;
+    --ink-500: #6b7280;
+    --ink-400: #9ca3af;
+    --ink-300: #c7cbd4;
+
+    --line: #e8eaf0;
+    --line-strong: #d9dce5;
+
+    /* 圆角 */
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 22px;
+    --r-pill: 999px;
+
+    /* 阴影 */
+    --sh-sm: 0 1px 3px rgba(20, 27, 55, .06), 0 1px 2px rgba(20, 27, 55, .04);
+    --sh-md: 0 6px 20px rgba(20, 27, 55, .08);
+    --sh-lg: 0 18px 48px rgba(20, 27, 55, .16);
+    --sh-focus: 0 0 0 3px rgba(99, 102, 241, .18);
+
+    /* 字体 */
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, 'Courier New', monospace;
+
+    /* 过渡 */
+    --ease: cubic-bezier(.22, .61, .36, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+    font-family: var(--font);
+    color: var(--ink-900);
+    background: var(--bg-app);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* 细滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #d5d9e2; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #b9bfcc; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }

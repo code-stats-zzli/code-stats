@@ -1,0 +1,50 @@
+/* ============================================================
+ * omniCode · controllers/app-controller.js
+ * 应用编排层：按顺序初始化所有控制器，加载初始数据，订阅全局事件。
+ * 这里是唯一的"启动协调者"，各控制器互不感知。
+ * ============================================================ */
+(function (OC) {
+    'use strict';
+    var store = OC.store, U = OC.util, E = OC.Events, bus = OC.bus, S = OC.services;
+
+    function AppController() {}
+
+    AppController.prototype.init = function () {
+        // 1) 初始化各控制器（只绑定事件/DOM，不依赖数据）
+        OC.controllers.sidebar.init();
+        OC.controllers.chat.init();
+        OC.controllers.composer.init();
+        OC.controllers.inspector.init();
+        OC.controllers.connector.init();
+
+        // 2) 全局事件：Toast
+        bus.on(E.TOAST, function (p) { showToast(p && p.msg); });
+
+        // 3) Bootstrap 成功后的编排
+        bus.once(E.BOOTSTRAP_OK, function () {
+            S.config.apply(store.get('config') || {});
+            S.model.renderOptions();
+            S.file.loadProjects();
+            S.connector.loadAll();
+            U.setStatus('就绪', true);
+        });
+
+        // 4) 拉取初始数据
+        U.setStatus('加载中…', true);
+        S.session.bootstrap().catch(function (e) {
+            U.setStatus('初始化失败', false);
+            U.toast('初始化失败：' + (e.message || e));
+        });
+    };
+
+    function showToast(msg) {
+        if (!msg) return;
+        var el = U.$('ocToast');
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.classList.remove('is-show'); }, 2400);
+    }
+
+    OC.controllers.app = new AppController();
+})(window.OC);

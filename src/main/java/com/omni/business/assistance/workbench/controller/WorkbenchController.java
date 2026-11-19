@@ -332,12 +332,13 @@ public class WorkbenchController {
 
     private ArrayNode buildModels() {
         ArrayNode arr = mapper.createArrayNode();
-        arr.add(model("deepseek", "deepseek-chat", "DeepSeek Chat", "DeepSeek 官网 API · 通用对话", true));
-        arr.add(model("deepseek", "deepseek-reasoner", "DeepSeek Reasoner", "DeepSeek 官网 API · 深度推理 (R1)", false));
-        arr.add(model("deepseek", "deepseek-coder", "DeepSeek Coder", "DeepSeek 官网 API · 代码专精", false));
-        arr.add(model("ollama", "deepseek-r1:7b", "Ollama · DeepSeek-R1 7B", "本地私有模型（需启动 Ollama）", false));
-        arr.add(model("custom", "custom", "自定义 OpenAI 兼容 API", "自定义 API 地址与 Key", false));
-        arr.add(model("project", "project", "项目助手 · 内置知识库", "基于项目知识库 + n-gram 降级", false));
+        // 默认：本地免费 DeepSeek 1.5B（基于本机 Ollama 部署，无需联网、无费用）
+        arr.add(model("ollama", "deepseek-r1:1.5b", "DeepSeek R1 1.5B · 本地", "本机免费部署 · 默认工作流模型", true));
+        arr.add(model("ollama", "deepseek-r1:7b", "DeepSeek R1 7B · 本地", "本机免费部署 · 更强推理", false));
+        arr.add(model("deepseek", "deepseek-chat", "DeepSeek Chat · 云端", "DeepSeek 官网 API · 通用对话", false));
+        arr.add(model("deepseek", "deepseek-reasoner", "DeepSeek R1 · 云端", "DeepSeek 官网 API · 深度推理", false));
+        arr.add(model("custom", "custom", "自定义 API", "OpenAI 兼容接口地址与 Key", false));
+        arr.add(model("project", "project", "项目助手", "内置知识库 + n-gram 降级（离线）", false));
         return arr;
     }
 

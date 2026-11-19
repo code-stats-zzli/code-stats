@@ -41,6 +41,8 @@
         U.$('ocConnEdit').addEventListener('click', function () {
             if (self.active) self.openConfig(self.active.type, self.active.conn);
         });
+        var toAgent = U.$('ocConnToAgent');
+        if (toAgent) toAgent.addEventListener('click', function () { self.sendToAgent(); });
         U.$('ocSqlRun').addEventListener('click', function () { self.runSql(); });
         U.$('ocSqlEditor').addEventListener('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); self.runSql(); }
@@ -190,6 +192,19 @@
 
     ConnectorController.prototype._activeId = function () {
         return this.active && this.active.conn ? String(this.active.conn.id) : '';
+    };
+
+    /** 把当前连接设为 Agent 执行目标，并回到对话 */
+    ConnectorController.prototype.sendToAgent = function () {
+        if (!this.active || !this.active.conn) { U.toast('请先选择一个连接'); return; }
+        var id = String(this.active.conn.id);
+        var target = this.active.type === 'database' ? ('db:' + id) : ('ssh:' + id);
+        store.set('agentTarget', target, true);
+        if (OC.controllers.agent) OC.controllers.agent.renderTargetInfo();
+        bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+        U.toast('已设为 Agent 执行目标：' +
+            (this.active.conn.name || this.active.conn.databaseName || this.active.conn.host || id));
+        S.config.save();
     };
 
     /** 选中连接 → 中栏操作台显示对应操作界面 */

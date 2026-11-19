@@ -54,10 +54,36 @@
             S.config.save();
         });
 
+        // Agent 开关（默认开启：无匹配步骤时自动回退为普通对话）
+        var agentBtn = U.$('ocToolAgent');
+        if (agentBtn) {
+            this.renderAgentState();
+            agentBtn.addEventListener('click', function () { self.toggleAgent(); });
+        }
+
         // chips / context 刷新
         bus.on(E.CHIPS_CHANGED, function () { self.renderChips(); });
         bus.on(E.CONTEXT_CHANGED, function () { self.renderContext(); });
-        bus.on(E.BOOTSTRAP_OK, function () { self.renderChips(); self.renderContext(); });
+        bus.on(E.BOOTSTRAP_OK, function () { self.renderChips(); self.renderContext(); self.renderAgentState(); });
+    };
+
+    /** Agent 开关状态回显 */
+    ComposerController.prototype.renderAgentState = function () {
+        var on = store.get('agentOn') !== false;
+        var btn = U.$('ocToolAgent');
+        var label = U.$('ocAgentLabel');
+        if (btn) btn.classList.toggle('is-on', on);
+        if (label) label.textContent = on ? 'Agent · 开' : 'Agent · 关';
+        var target = U.$('ocAgentTarget');
+        if (target) target.disabled = !on;
+    };
+
+    ComposerController.prototype.toggleAgent = function () {
+        var on = store.get('agentOn') === false;   // 取反
+        store.set('agentOn', on, true);
+        this.renderAgentState();
+        S.config.save();
+        U.toast(on ? 'Agent 已开启：自动规划并执行命令' : 'Agent 已关闭：仅对话');
     };
 
     ComposerController.prototype.submit = function () {

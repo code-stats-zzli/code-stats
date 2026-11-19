@@ -68,6 +68,8 @@
                 } else if (evt.type === 'error') {
                     if (handlers.onError) handlers.onError(evt.message || '流式响应错误');
                 }
+                // 通用事件通道：供 agent 的 plan / step / step_delta 使用
+                if (handlers.onEvent) handlers.onEvent(evt);
             }
 
             function pump() {

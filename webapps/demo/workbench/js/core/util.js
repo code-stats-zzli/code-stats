@@ -33,11 +33,13 @@
 
     U.setStatus = function (text, ok) { OC.bus.emit(OC.Events.STATUS, { text: text, ok: ok }); };
 
-    /** 轻量 Markdown：代码块 / 行内代码 / 粗体（先转义再替换，防注入） */
+    /** 轻量 Markdown：代码块 / 行内代码 / 粗体（先转义再替换，防注入）
+     *  代码块保留语言标记 data-lang，供「运行」按钮识别 bash / sql 等。 */
     U.renderMarkdown = function (text) {
         var html = U.escapeHtml(text);
-        html = html.replace(/```([\s\S]*?)```/g, function (m, code) {
-            return '<pre><code>' + code.replace(/^\n/, '') + '</code></pre>';
+        html = html.replace(/```([A-Za-z0-9_+\-#]*)[ \t]*\r?\n?([\s\S]*?)```/g, function (m, lang, code) {
+            var l = (lang || '').toLowerCase();
+            return '<pre data-lang="' + l + '"><code>' + code.replace(/^\n/, '') + '</code></pre>';
         });
         html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
         html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');

@@ -1,25 +1,14 @@
 /* ============================================================
- * OmniCode · modules/sidebar/sidebar-controller.js
+ * OmniCode · controllers/sidebar-controller.js
  * 左栏（功能单位），三种视图：
- *  功能面板：快捷功能 + 会话 + 上下文概览（对话模式默认）
- *  目录树  ：后端服务器项目目录 + 已配置 SSH 服务器目录树（对话/开发）
+ *  功能面板：项目 / 对话 / 开发 三入口 + 当前工作区 + Agent 能力 + 会话
+ *  目录树  ：服务器项目目录 + 已配置 SSH 服务器目录树（对话 / 运行）
  *  连接树  ：由 connector-controller 渲染到 ocConnTree（连接器模式）
- * 目录节点支持展开/折叠与懒加载，不再出现"本地目录"字样。
+ * 目录节点支持展开/折叠与懒加载。
  * ============================================================ */
 (function (OC) {
     'use strict';
     var store = OC.store, U = OC.util, E = OC.Events, bus = OC.bus, S = OC.services;
-
-    // 功能面板快捷入口（复用 workflow 的 prompt 定义）
-    var PANEL_ACTIONS = [
-        { key: 'review', ico: '◫', label: '项目梳理' },
-        { key: 'code', ico: '⌘', label: '代码编写' },
-        { key: 'database', ico: '▤', label: '数据库' },
-        { key: 'run', ico: '▶', label: '运行' },
-        { key: 'build', ico: '⬡', label: '编译' },
-        { key: 'deploy', ico: '⇧', label: '部署' },
-        { key: 'aideploy', ico: '◈', label: 'AI 部署' }
-    ];
 
     function SidebarController() {}
 
@@ -31,6 +20,10 @@
         bus.on(E.PROJECT_CHANGED, function () { self.renderProjects(); });
         bus.on(E.CONTEXT_CHANGED, function () { self.renderPanelContext(); });
         bus.on(E.CHIPS_CHANGED, function () { self.renderPanelContext(); });
+        bus.on(E.WORKSPACE_CHANGED, function (ws) { self._onWorkspace(ws); });
+        bus.on(E.DIR_PICKED, function (res) {
+            if (res && res.purpose === 'workspace') self._onWorkspace(res);
+        });
 
         // 侧栏视图切换：功能面板 / 目录树
         U.qsa('#ocSideTabs .oc-side-tab').forEach(function (tab) {
@@ -41,6 +34,7 @@
         U.$('ocRefreshSessions').addEventListener('click', function () { S.session.list(); });
         U.$('ocRefreshProjects').addEventListener('click', function () { self.refreshWorkspace(); });
         U.$('ocWsSource').addEventListener('change', function () { self.onSourceChange(this.value); });
+        U.$('ocSwitchWorkspace').addEventListener('click', function () { self.pickWorkspace(); });
 
         bus.on(E.BOOTSTRAP_OK, function () { self.loadSources(); });
 
@@ -53,7 +47,8 @@
             U.$('ocSidebarRail').hidden = true;
         });
 
-        this.renderPanelActions();
+        this.renderLaunch();
+        this.renderWorkspaceCard();
         this.renderPanelContext();
         this.renderSessions();
         this.setSideView('panel');
@@ -70,33 +65,115 @@
         });
         store.set('sideView', view, true);
         if (store.get('mode') === 'chat') store.set('chatSideView', view, true);
+        if (view === 'tree') this.refreshWorkspace();
     };
 
-    /** 功能面板：快捷入口网格 */
-    SidebarController.prototype.renderPanelActions = function () {
+    // ==================== 快捷功能：项目 / 对话 / 开发 ====================
+
+    SidebarController.prototype.renderLaunch = function () {
         var el = U.$('ocPanelActions');
         if (!el) return;
-        el.innerHTML = PANEL_ACTIONS.map(function (a) {
-            return '<button class="oc-panel-action" data-action="' + a.key + '" title="' + a.label + '">' +
-                '<span class="oc-panel-action-ico">' + a.ico + '</span>' +
-                '<span class="oc-panel-action-text"><b>' + a.label + '</b></span>' +
-                '</button>';
+        var self = this;
+        el.innerHTML = (OC.Const.LAUNCH || []).map(function (a) {
+            return '<div class="oc-launch-card" data-launch="' + a.key + '">' +
+                '<span class="oc-launch-ico">' + a.ico + '</span>' +
+                '<span class="oc-launch-text"><b>' + a.label + '</b><small>' + a.desc + '</small></span>' +
+                '<button class="oc-launch-pick" data-pickdir="' + a.key + '" title="选择服务器目录">⤢</button>' +
+                '</div>';
         }).join('');
-        if (el._bound) return;
-        el._bound = true;
-        el.addEventListener('click', function (e) {
-            var btn = e.target.closest('.oc-panel-action');
-            if (!btn) return;
-            var action = btn.dataset.action;
-            var label = (btn.querySelector('b') || {}).textContent || '功能';
-            S.workflow.promptFor(action).then(function (res) {
-                bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
-                setTimeout(function () {
-                    OC.controllers.composer.fillInput(res.text);
-                    U.setStatus('已填入「' + label + '」', true);
-                }, 50);
+
+        U.qsa('.oc-launch-card', el).forEach(function (card) {
+            card.addEventListener('click', function (e) {
+                if (e.target.closest('[data-pickdir]')) return;
+                self.launch(card.getAttribute('data-launch'));
             });
         });
+        U.qsa('[data-pickdir]', el).forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                self.pickWorkspace();
+            });
+        });
+    };
+
+    /** 三入口行为：都基于当前工作区（可随时从服务器目录树切换） */
+    SidebarController.prototype.launch = function (key) {
+        var self = this;
+        var ws = S.workspace.current();
+        if (!ws.path) {
+            this.pickWorkspace(function () { self.launch(key); });
+            return;
+        }
+        if (key === 'project') {
+            this.setSideView('tree');
+            this.refreshWorkspace();
+            bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+            U.toast('当前项目：' + S.workspace.label(ws.source, ws.path));
+            return;
+        }
+        if (key === 'chat') {
+            bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+            var input = U.$('ocInput');
+            if (input) {
+                input.focus();
+                input.value = '围绕当前工作区「' + S.workspace.label(ws.source, ws.path) + '」：';
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+            return;
+        }
+        if (key === 'dev') {
+            var ide = store.get('ide') || {};
+            if (S.workspace.isLocal(ws.source)) {
+                ide.rootDir = ws.path;
+                store.set('ide', ide, true);
+                if (OC.controllers.ide) OC.controllers.ide.renderEnvChip();
+            }
+            bus.emit(E.MODE_CHANGED, { mode: 'ide', fromBus: true });
+            U.toast('开发工作区：' + S.workspace.label(ws.source, ws.path));
+        }
+    };
+
+    SidebarController.prototype.pickWorkspace = function (after) {
+        OC.controllers.workspace.open({
+            purpose: 'workspace',
+            title: '选择服务器目录（项目工作区）',
+            onPick: function (res) {
+                if (typeof after === 'function') after(res);
+            }
+        });
+    };
+
+    /** 当前工作区卡片 */
+    SidebarController.prototype.renderWorkspaceCard = function () {
+        var el = U.$('ocWorkspaceCard');
+        if (!el) return;
+        var ws = S.workspace.current();
+        var isSsh = ws.source && ws.source.indexOf('ssh:') === 0;
+        el.innerHTML =
+            '<div class="oc-ws-card">' +
+                '<div class="oc-ws-card-head">' +
+                    '<span class="oc-ws-dot ' + (isSsh ? 'is-remote' : 'is-local') + '"></span>' +
+                    '<b>当前工作区</b>' +
+                    '<span class="oc-ws-kind">' + (isSsh ? 'SSH' : '服务器本地') + '</span>' +
+                '</div>' +
+                '<div class="oc-ws-path" title="' + U.escapeHtml(ws.path || '') + '">' +
+                    U.escapeHtml(ws.path || '未选择目录') + '</div>' +
+                '<button class="oc-ws-switch">切换服务器目录</button>' +
+            '</div>';
+        var btn = el.querySelector('.oc-ws-switch');
+        if (btn) btn.addEventListener('click', function () { OC.controllers.sidebar.pickWorkspace(); });
+    };
+
+    SidebarController.prototype._onWorkspace = function (ws) {
+        this.renderWorkspaceCard();
+        var src = ws.source || 'local';
+        var sel = U.$('ocWsSource');
+        if (sel) sel.value = src;
+        store.set('wsSource', src.indexOf('ssh:') === 0
+            ? { type: 'ssh', id: src.substring(4) }
+            : { type: 'local' }, true);
+        if (src.indexOf('ssh:') === 0) this._loadSshRoot(src.substring(4));
+        else S.file.loadProjects();
     };
 
     /** 功能面板：上下文概览 */
@@ -112,11 +189,13 @@
             '附加文件：<b>' + att + '</b> 个';
     };
 
-    /** 填充目录来源下拉：后端服务器项目目录 + SSH 服务器（无"本地目录"字样） */
+    // ==================== 目录来源 ====================
+
     SidebarController.prototype.loadSources = function () {
         var sel = U.$('ocWsSource');
         if (!sel) return;
-        var cur = sel.value || 'local';
+        var ws = S.workspace.current();
+        var cur = ws.source || 'local';
         var self = this;
 
         S.file.rootInfo().then(function (info) {
@@ -125,34 +204,39 @@
             var label = (name && name !== abs) ? name : '服务器项目目录';
             self._rootLabel = label;
             self._rootPath = abs;
+            var now = S.workspace.current();
+            if (!now.path && abs) {
+                S.workspace.set({ source: 'local', path: abs, name: label });
+            }
             return S.file.sshConnections().then(function (list) {
-                var html = '<option value="local" title="' + U.escapeHtml(abs) + '">🗂 ' + U.escapeHtml(label) + '</option>';
-                (list || []).forEach(function (c) {
-                    html += '<option value="ssh:' + U.escapeHtml(String(c.id)) + '">🖥 ' +
-                        U.escapeHtml(c.name || (c.username + '@' + c.host)) + '</option>';
-                });
-                sel.innerHTML = html;
-                sel.value = cur;
-                if (!sel.value) sel.value = 'local';
-                if (sel.value === 'local') self._setCrumb(self._rootPath || label);
+                self._fillSources(list);
             });
         }).catch(function () {
-            S.file.sshConnections().then(function (list) {
-                var html = '<option value="local">🗂 服务器项目目录</option>';
-                (list || []).forEach(function (c) {
-                    html += '<option value="ssh:' + U.escapeHtml(String(c.id)) + '">🖥 ' +
-                        U.escapeHtml(c.name || (c.username + '@' + c.host)) + '</option>';
-                });
-                sel.innerHTML = html;
-                sel.value = cur || 'local';
-            }).catch(function () {});
+            S.file.sshConnections().then(function (list) { self._fillSources(list); }).catch(function () {});
         });
     };
 
-    /** 来源切换：local 拉服务器项目目录树；ssh:id 加载该服务器根目录 */
+    SidebarController.prototype._fillSources = function (list) {
+        var sel = U.$('ocWsSource');
+        if (!sel) return;
+        var ws = S.workspace.current();
+        var cur = ws.source || 'local';
+        var html = '<option value="local" title="' + U.escapeHtml(ws.path || '') + '">🗂 ' +
+            U.escapeHtml(ws.source === 'local' && ws.name ? ws.name : (this._rootLabel || '服务器项目目录')) + '</option>';
+        (list || []).forEach(function (c) {
+            html += '<option value="ssh:' + U.escapeHtml(String(c.id)) + '">🖥 ' +
+                U.escapeHtml(c.name || (c.username + '@' + c.host)) + '</option>';
+        });
+        sel.innerHTML = html;
+        sel.value = cur || 'local';
+        if (!sel.value) sel.value = 'local';
+        if (sel.value === 'local') this._setCrumb(ws.path || this._rootPath || this._rootLabel || '服务器项目目录');
+    };
+
     SidebarController.prototype.onSourceChange = function (value) {
         if (value === 'local') {
             store.set('wsSource', { type: 'local' }, true);
+            S.workspace.set({ source: 'local', path: this._rootPath || '', name: this._rootLabel || '服务器项目目录' });
             S.file.loadProjects();
             this._setCrumb(this._rootPath || this._rootLabel || '服务器项目目录');
         } else if (value.indexOf('ssh:') === 0) {
@@ -163,8 +247,8 @@
     };
 
     SidebarController.prototype.refreshWorkspace = function () {
-        var src = store.get('wsSource') || { type: 'local' };
-        if (src.type === 'ssh' && src.id) this._loadSshRoot(src.id);
+        var ws = S.workspace.current();
+        if (ws.source && ws.source.indexOf('ssh:') === 0) this._loadSshRoot(ws.source.substring(4));
         else S.file.loadProjects();
     };
 
@@ -172,8 +256,8 @@
         var self = this;
         var el = U.$('ocProjectList');
         if (el) el.innerHTML = '<div class="oc-empty">读取服务器目录…</div>';
-        this._setCrumb('服务器 · 根目录 /');
-        S.file.loadSshChildren(id, '/').then(function (children) {
+        this._setCrumb('SSH · 用户目录');
+        S.file.loadSshChildren(id, '.').then(function (children) {
             if (!el) return;
             if (!children.length) { el.innerHTML = '<div class="oc-empty">服务器目录为空或无法访问</div>'; return; }
             el.innerHTML = '';
@@ -190,8 +274,8 @@
 
     /** 渲染服务器项目目录树根节点 */
     SidebarController.prototype.renderProjects = function () {
-        var src = store.get('wsSource') || { type: 'local' };
-        if (src.type === 'ssh') return;
+        var ws = S.workspace.current();
+        if (ws.source && ws.source.indexOf('ssh:') === 0) return;
         var el = U.$('ocProjectList');
         if (!el) return;
         var list = store.get('projects') || [];
@@ -204,7 +288,7 @@
     /** 追加一个树节点（目录节点带懒加载子容器） */
     SidebarController.prototype._appendTreeNode = function (container, node, depth) {
         var self = this;
-        var isDir = node.type === 'directory' || node.isDirectory || node.dir;
+        var isDir = node.type === 'directory' || node.isDirectory || node.directory;
         var name = node.name || node.path || '';
         var path = node.path || name;
 
@@ -250,9 +334,9 @@
 
     SidebarController.prototype._loadNodeChildren = function (row, kids, path, name, depth) {
         var self = this;
-        var src = store.get('wsSource') || { type: 'local' };
-        var promise = (src.type === 'ssh' && src.id)
-            ? S.file.loadSshChildren(src.id, path)
+        var ws = S.workspace.current();
+        var promise = (ws.source && ws.source.indexOf('ssh:') === 0)
+            ? S.file.loadSshChildren(ws.source.substring(4), path)
             : S.file.loadChildren(path);
         promise.then(function (children) {
             row.setAttribute('data-loaded', '1');

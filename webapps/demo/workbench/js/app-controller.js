@@ -11,14 +11,16 @@
 
     AppController.prototype.init = function () {
         // 1) 初始化各控制器（只绑定事件/DOM，不依赖数据）
-        OC.controllers.mode.init();      // 模式协调器（先初始化，建立视图切换）
+        OC.controllers.mode.init();       // 模式协调器（先初始化，建立视图切换）
         OC.controllers.sidebar.init();
+        OC.controllers.workspace.init();  // 服务器目录树选择器
         OC.controllers.chat.init();
         OC.controllers.composer.init();
+        OC.controllers.agent.init();      // Agent 计划/执行 UI
         OC.controllers.inspector.init();
         OC.controllers.connector.init();
-        OC.controllers.usage.init();     // Token 用量弹窗
-        OC.controllers.ide.init();       // IDE 编辑与构建
+        OC.controllers.usage.init();      // Token 用量弹窗
+        OC.controllers.ide.init();        // IDE 编辑与构建
 
         // 2) 全局事件：Toast
         bus.on(E.TOAST, function (p) { showToast(p && p.msg); });
@@ -31,7 +33,13 @@
             // 连接器：默认读取数据库/SSH 配置，完成后立即渲染左栏连接树
             S.connector.loadAll().then(function () {
                 OC.controllers.connector.renderConnTree();
+                OC.controllers.agent.renderTargetSelect();
             });
+            // 恢复工作区 + Agent 开关状态
+            var ws = store.get('workspace');
+            if (ws) bus.emit(E.WORKSPACE_CHANGED, ws);
+            OC.controllers.composer.renderAgentState();
+            OC.controllers.agent.renderTargetInfo();
             S.usage.refresh();
             U.setStatus('就绪', true);
         });

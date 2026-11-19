@@ -18,7 +18,7 @@
 }
 .oc-brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.4px; color: var(--ink-900); }
 
-/* 模式下拉选择 */
+/* 模式下拉选择（兼容保留） */
 .oc-mode-picker {
     position: relative; display: inline-flex; align-items: center; gap: 8px;
     padding: 0 12px 0 11px; height: 36px;
@@ -263,3 +263,74 @@
     .oc-topbar { gap: 12px; padding: 0 16px; }
     .oc-chat-meta { display: none; }
 }
+@media (max-width: 980px) {
+    .oc-mode-tab { padding: 7px 10px; }
+    .oc-mode-tab > span { display: none; }
+    .oc-brand-name { display: none; }
+}
+
+/* ============================================================
+ * 顶栏 Tab（带图标：对话 / 运行 / 连接）
+ * ============================================================ */
+.oc-mode-tabs {
+    display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+    padding: 3px; background: var(--bg-soft);
+    border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.oc-mode-tab {
+    position: relative; display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 15px; border: none; background: transparent; border-radius: 10px;
+    color: var(--ink-500); font-size: 13px; font-weight: 600; line-height: 1;
+    transition: background .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease);
+}
+.oc-mode-tab:hover { color: var(--brand-600); background: rgba(255, 255, 255, .6); }
+.oc-mode-tab.is-active {
+    background: var(--bg-panel); color: var(--brand-700);
+    box-shadow: var(--sh-xs), inset 0 0 0 1px var(--brand-100);
+}
+.oc-mode-ico {
+    width: 17px; height: 17px; flex-shrink: 0; fill: none;
+    stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform .18s var(--ease);
+}
+.oc-mode-tab.is-active .oc-mode-ico { color: var(--brand-600); }
+.oc-mode-tab:hover .oc-mode-ico { transform: translateY(-1px); }
+
+/* ============================================================
+ * 服务器目录树选择器（弹层骨架）
+ * ============================================================ */
+.oc-dir-modal { width: 900px; max-width: 94vw; height: 76vh; max-height: 720px; }
+.oc-dir-body { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+.oc-dir-sources {
+    width: 236px; flex-shrink: 0; overflow-y: auto; padding: 10px 8px;
+    background: var(--bg-soft); border-right: 1px solid var(--line);
+}
+.oc-dir-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.oc-dir-pathbar {
+    display: flex; align-items: center; gap: 6px; padding: 10px 14px;
+    border-bottom: 1px solid var(--line); background: var(--bg-panel);
+}
+.oc-dir-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 14px; }
+.oc-dir-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; border-top: 1px solid var(--line); background: var(--bg-soft);
+}
+.oc-dir-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* 环境配置弹层里的字段行 */
+.oc-field-row { display: flex; gap: 8px; align-items: center; }
+.oc-field-row .oc-input { flex: 1; min-width: 0; }
+.oc-btn-icon { flex-shrink: 0; padding: 9px 14px; }
+
+/* 运行条环境摘要 */
+.oc-env-chip {
+    flex-shrink: 0; font-size: 10.5px; color: var(--ink-500); font-family: var(--font-mono);
+    padding: 3px 9px; border-radius: var(--r-pill); background: var(--bg-soft);
+    border: 1px solid var(--line); white-space: nowrap;
+}
+.oc-env-chip.is-missing { color: var(--warn); background: var(--warn-soft); border-color: #f3e0c4; }
+.oc-ide-btn-ghost { background: var(--bg-soft); }
+
+/* 连接器详情头部的操作组 */
+.oc-conn-detail-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.oc-op-hint { font-size: 10.5px; color: var(--ink-400); margin-left: auto; }

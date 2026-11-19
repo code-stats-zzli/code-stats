@@ -1,0 +1,250 @@
+package com.omni.business.assistance.workbench.agent.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.omni.business.assistance.sys.service.SshConnectionService;
+import com.omni.business.assistance.workbench.common.WbStore;
+import com.omni.framework.spring.annotation.Autowired;
+import com.omni.framework.spring.annotation.Service;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * Agent 执行器：按计划顺序执行工具步骤，并把每一步的状态与输出实时抛给前端。
+ *
+ * <p>支持的工具：exec（服务器命令）、ssh（远程命令）、sql（数据库）、maven（构建）、
+ * read（读文件）、write（按目录结构落盘代码）、skip（只读模式跳过）。</p>
+ */
+@Service
+public class AgentRunner {
+
+    /** 单步输出上限，避免 SSE 帧过大 */
+    private static final int MAX_OUTPUT = 6000;
+    private static final int DEFAULT_TIMEOUT = 180;
+
+    @Autowired private CommandRunner commandRunner;
+    @Autowired private SshConnectionService sshService;
+    @Autowired private DbToolService dbToolService;
+    @Autowired private WbStore store;
+
+    /**
+     * 执行计划。
+     *
+     * @param root 请求体（含 steps 数组）
+     * @param emit 事件回调：{type: step|step_delta}
+     * @return 汇总文本（Markdown）
+     */
+    public String run(JsonNode root, Consumer<Map<String, Object>> emit) {
+        long start = System.currentTimeMillis();
+        List<String> summary = new ArrayList<>();
+        JsonNode steps = root.get("steps");
+
+        if (steps == null || !steps.isArray() || steps.size() == 0) {
+            return "没有可执行的步骤。";
+        }
+
+        int index = 0;
+        int failed = 0;
+        for (JsonNode step : steps) {
+            index++;
+            String id = step.path("id").asText("s" + index);
+            String type = step.path("type").asText("exec");
+            String title = step.path("title").asText("步骤 " + index);
+            String detail = step.path("detail").asText("");
+
+            emitStep(emit, id, "running", title, detail, null, null, null);
+            long t0 = System.currentTimeMillis();
+
+            try {
+                String output = execute(type, step, id, emit);
+                long ms = System.currentTimeMillis() - t0;
+                emitStep(emit, id, "done", title, detail, output, 0, ms);
+                summary.add(renderResult(index, title, true, output, ms));
+            } catch (Exception e) {
+                long ms = System.currentTimeMillis() - t0;
+                failed++;
+                String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                emitStep(emit, id, "error", title, detail, msg, -1, ms);
+                summary.add(renderResult(index, title, false, msg, ms));
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("### 执行完成\n\n");
+        sb.append("共 ").append(index).append(" 个步骤，成功 ")
+                .append(index - failed).append(" 个");
+        if (failed > 0) sb.append("，失败 ").append(failed).append(" 个");
+        sb.append("。耗时 ").append(System.currentTimeMillis() - start).append(" ms。\n\n");
+        for (String s : summary) sb.append(s).append('\n');
+        return sb.toString();
+    }
+
+    // ==================== 分类型执行 ====================
+
+    private String execute(String type, JsonNode step, String id, Consumer<Map<String, Object>> emit) throws Exception {
+        switch (type) {
+            case "exec":   return execLocal(step, id, emit);
+            case "ssh":    return execSsh(step);
+            case "sql":    return execSql(step);
+            case "maven":  return execMaven(step, id, emit);
+            case "read":   return readFile(step);
+            case "write":  return writeFile(step);
+            case "skip":   return step.path("note").asText("已跳过");
+            default:       return "未知步骤类型：" + type;
+        }
+    }
+
+    private String execLocal(JsonNode step, String id, Consumer<Map<String, Object>> emit) {
+        String cmd = step.path("cmd").asText("");
+        if (cmd.trim().isEmpty()) throw new IllegalArgumentException("缺少命令");
+        String danger = store.checkDangerous(cmd);
+        if (danger != null) throw new SecurityException("已拦截高危命令：" + danger);
+
+        String cwd = step.path("cwd").asText("");
+        String javaHome = step.path("javaHome").asText("");
+        int timeout = step.path("timeout").asInt(DEFAULT_TIMEOUT);
+
+        CommandRunner.Result r = commandRunner.run(cmd, cwd, javaHome, timeout, line -> {
+            Map<String, Object> ev = new LinkedHashMap<>();
+            ev.put("type", "step_delta");
+            ev.put("id", id);
+            ev.put("text", line);
+            emit.accept(ev);
+        });
+        if (r.timeout) throw new IllegalStateException("命令执行超时（" + timeout + " 秒）\n" + truncate(r.output));
+        if (r.exitCode != 0) {
+            throw new IllegalStateException("退出码 " + r.exitCode + "\n" + truncate(r.output));
+        }
+        return truncate(r.output);
+    }
+
+    private String execSsh(JsonNode step) throws Exception {
+        String cmd = step.path("cmd").asText("");
+        if (cmd.trim().isEmpty()) throw new IllegalArgumentException("缺少命令");
+        String server = step.path("server").asText("");
+        if (server.isEmpty()) {
+            String target = step.path("target").asText("");
+            if (target.startsWith("ssh:")) server = target.substring(4);
+        }
+        if (server.isEmpty()) throw new IllegalArgumentException("未选择 SSH 连接");
+
+        Map<String, Object> r = sshService.exec(server, cmd);
+        Object stdout = r.get("stdout");
+        Object stderr = r.get("stderr");
+        Object exit = r.get("exitCode");
+        StringBuilder sb = new StringBuilder();
+        if (stdout != null) sb.append(stdout);
+        if (stderr != null && !String.valueOf(stderr).trim().isEmpty()) sb.append("\n[stderr] ").append(stderr);
+        int code = exit instanceof Number ? ((Number) exit).intValue() : 0;
+        if (code != 0) throw new IllegalStateException("退出码 " + code + "\n" + truncate(sb.toString()));
+        return truncate(sb.toString());
+    }
+
+    private String execSql(JsonNode step) throws Exception {
+        String sql = step.path("sql").asText("");
+        String dsId = step.path("dsId").asText("");
+        String db = step.path("db").asText("");
+        List<Map<String, Object>> rows = dbToolService.query(dsId, db, sql);
+        return truncate(dbToolService.toTextTable(rows));
+    }
+
+    private String execMaven(JsonNode step, String id, Consumer<Map<String, Object>> emit) {
+        String cmd = step.path("cmd").asText("");
+        if (cmd.trim().isEmpty()) cmd = "mvn -v";
+        if (!cmd.trim().startsWith("mvn")) cmd = "mvn " + cmd;
+        String args = cmd.trim().substring(3).trim();
+
+        String mavenDir = step.path("mavenDir").asText("");
+        String javaHome = step.path("javaHome").asText("");
+        String cwd = step.path("cwd").asText("");
+        int timeout = step.path("timeout").asInt(600);
+
+        String full = commandRunner.mvnCommand(mavenDir, args);
+        CommandRunner.Result r = commandRunner.run(full, cwd, javaHome, timeout, line -> {
+            Map<String, Object> ev = new LinkedHashMap<>();
+            ev.put("type", "step_delta");
+            ev.put("id", id);
+            ev.put("text", line);
+            emit.accept(ev);
+        });
+        if (r.timeout) throw new IllegalStateException("Maven 构建超时（" + timeout + " 秒）\n" + truncate(r.output));
+        if (r.exitCode != 0) throw new IllegalStateException("构建失败（退出码 " + r.exitCode + "）\n" + truncate(r.output));
+        return truncate(r.output);
+    }
+
+    private String readFile(JsonNode step) throws Exception {
+        String path = step.path("path").asText("");
+        if (path.isEmpty()) throw new IllegalArgumentException("缺少文件路径");
+        Path p = safePath(path);
+        if (!Files.isRegularFile(p)) throw new IllegalArgumentException("文件不存在：" + path);
+        List<String> lines = Files.readAllLines(p, StandardCharsets.UTF_8);
+        StringBuilder sb = new StringBuilder();
+        int max = Math.min(lines.size(), 200);
+        for (int i = 0; i < max; i++) sb.append(lines.get(i)).append('\n');
+        if (lines.size() > max) sb.append("...（共 ").append(lines.size()).append(" 行，已截断）");
+        return truncate(sb.toString());
+    }
+
+    private String writeFile(JsonNode step) throws Exception {
+        String path = step.path("path").asText("");
+        String content = step.path("content").asText("");
+        if (path.isEmpty()) throw new IllegalArgumentException("缺少目标路径");
+        Path p = safePath(path);
+        File parent = p.getParent() == null ? null : p.getParent().toFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IllegalStateException("无法创建目录：" + parent.getAbsolutePath());
+        }
+        byte[] data = content.getBytes(StandardCharsets.UTF_8);
+        Files.write(p, data);
+        return "已写入 " + p.toString().replace('\\', '/') + "（" + data.length + " 字节）";
+    }
+
+    // ==================== 事件与格式化 ====================
+
+    private void emitStep(Consumer<Map<String, Object>> emit, String id, String status, String title,
+                          String detail, String output, Integer exitCode, Long durationMs) {
+        Map<String, Object> ev = new LinkedHashMap<>();
+        ev.put("type", "step");
+        ev.put("id", id);
+        ev.put("status", status);
+        ev.put("title", title);
+        ev.put("detail", detail == null ? "" : detail);
+        if (output != null) ev.put("output", output);
+        if (exitCode != null) ev.put("exitCode", exitCode);
+        if (durationMs != null) ev.put("durationMs", durationMs);
+        try { emit.accept(ev); } catch (Exception ignore) {}
+    }
+
+    private String renderResult(int index, String title, boolean ok, String output, long ms) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("**").append(index).append(". ").append(title).append("** ")
+                .append(ok ? "✅" : "❌").append("  \n");
+        sb.append("<sub>").append(ms).append(" ms</sub>\n\n");
+        if (output != null && !output.trim().isEmpty()) {
+            String text = output.length() > 1200 ? output.substring(0, 1200) + "\n..." : output;
+            sb.append("```\n").append(text.replace("```", "'''")).append("\n```\n");
+        }
+        return sb.toString();
+    }
+
+    private Path safePath(String path) {
+        String p = path.trim().replace("\u0000", "");
+        for (String seg : p.split("[/\\\\]")) {
+            if ("..".equals(seg)) throw new SecurityException("路径包含非法片段：..");
+        }
+        return Paths.get(p).toAbsolutePath().normalize();
+    }
+
+    private String truncate(String s) {
+        if (s == null) return "";
+        return s.length() > MAX_OUTPUT ? s.substring(0, MAX_OUTPUT) + "\n...(输出已截断)" : s;
+    }
+}

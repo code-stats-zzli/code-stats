@@ -20,8 +20,10 @@
     ModeController.prototype.init = function () {
         var self = this;
 
-        var sel = U.$('ocModeSelect');
-        if (sel) sel.addEventListener('change', function () { self.switchTo(sel.value); });
+        // 顶栏 Tab（带图标）：对话 / 运行 / 连接
+        U.qsa('#ocModeTabs .oc-mode-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () { self.switchTo(tab.dataset.mode); });
+        });
 
         var toggle = U.$('ocToggleInspector');
         if (toggle) toggle.addEventListener('click', function () { self.toggleInspector(); });
@@ -54,7 +56,7 @@
         if (panel) panel.hidden = (side !== 'panel');
         if (tree) tree.hidden = (side !== 'tree');
         if (conn) conn.hidden = (side !== 'connector');
-        if (tabs) tabs.hidden = (side === 'connector');
+        if (tabs) tabs.hidden = (side === 'connector' || side === 'tree');
         // 开发模式隐藏 tabs（仅目录树）；对话模式显示 tabs 并交给 sidebar 决定当前视图
         if (tabs) {
             U.qsa('.oc-side-tab', tabs).forEach(function (t) {
@@ -69,7 +71,7 @@
         }
         if (U.$('ocSideLabel')) {
             U.$('ocSideLabel').textContent = (side === 'connector') ? '连接'
-                : (side === 'tree' ? '工作区' : '功能');
+                : (side === 'tree' ? '项目' : '功能');
         }
         if (U.$('ocNewSession')) U.$('ocNewSession').hidden = (side === 'connector');
 
@@ -87,9 +89,12 @@
             this.setInspector(mode !== 'chat');
         }
 
-        // 4) 下拉选中态
-        var sel = U.$('ocModeSelect');
-        if (sel) sel.value = mode;
+        // 4) Tab 选中态
+        U.qsa('#ocModeTabs .oc-mode-tab').forEach(function (t) {
+            var on = t.dataset.mode === mode;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
     };
 
     ModeController.prototype.setInspector = function (open) {

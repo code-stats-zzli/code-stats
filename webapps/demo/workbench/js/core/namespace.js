@@ -34,7 +34,13 @@
         BUILD_LOG: 'build:log',               // {text}
         BUILD_DONE: 'build:done',             // {success}
         FILE_OPENED: 'file:opened',           // {path, content}
-        TOKEN_OPEN: 'token:open'              // 打开 Token 弹窗
+        TOKEN_OPEN: 'token:open',             // 打开 Token 弹窗
+        WORKSPACE_CHANGED: 'workspace:changed',// {source, path, name} 当前工作区变化
+        DIR_PICK: 'dir:pick',                 // {title, source, path} 打开服务器目录选择器
+        DIR_PICKED: 'dir:picked',             // {path, source, purpose} 目录选择完成
+        AGENT_PLAN_READY: 'agent:plan',       // {plan, question} 计划就绪
+        AGENT_STEP: 'agent:step',             // {id, status, output}
+        ENV_SCANNED: 'env:scanned'            // 环境扫描完成
     };
 
     // 领域常量
@@ -59,7 +65,23 @@
             aideploy: '请指导在本机部署免费的 DeepSeek R1 1.5B 模型（Ollama），并验证服务能力。'
         },
         MAX_ATTACH_CHARS: 6000,
-        DATA_VERSION: 1
+        DATA_VERSION: 1,
+
+        /** 左栏「快捷功能」三入口：项目 / 对话 / 开发 */
+        LAUNCH: [
+            { key: 'project', label: '项目', ico: '▦', desc: '选择服务器目录并读取项目结构' },
+            { key: 'chat', label: '对话', ico: '✦', desc: '带着工作区上下文与 Agent 编排需求' },
+            { key: 'dev', label: '开发', ico: '▶', desc: '编辑文件 · Maven 构建 · 启动运行' }
+        ],
+
+        /** Agent 可执行工具（右栏展示，同时用于前端校验） */
+        AGENT_TOOLS: [
+            { key: 'exec', label: '服务器命令', desc: '本地/后端服务器执行 shell' },
+            { key: 'ssh', label: 'SSH 远程命令', desc: '连接远程服务器后执行' },
+            { key: 'sql', label: '数据库 SQL', desc: '选择数据源执行查询' },
+            { key: 'maven', label: 'Maven 构建', desc: '编译 / 打包 / 安装' },
+            { key: 'write', label: '代码落盘', desc: '按目录结构写入文件' }
+        ]
     };
 
     OC.services = OC.services || {};

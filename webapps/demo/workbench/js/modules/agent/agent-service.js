@@ -1,0 +1,88 @@
+/* ============================================================
+ * OmniCode · services/agent-service.js
+ * Agent 领域：把对话需求交给后端编排（plan），再把计划流式执行（stream）。
+ * 复用项目已有的命令执行 / SSH / 数据源 / Maven 能力，不重复实现底层。
+ * ============================================================ */
+(function (OC) {
+    'use strict';
+    var http = OC.http, store = OC.store;
+
+    OC.services.agent = {
+        /** 生成执行计划（不执行） */
+        plan: function (question, context) {
+            return http.post('/workbench/api/agent/plan', {
+                question: question || '',
+                context: context || OC.services.agent.buildContext()
+            });
+        },
+
+        /** 流式执行计划：handlers.onEvent(evt) 处理 plan/step/step_delta/done */
+        run: function (steps, handlers) {
+            return http.postStream('/workbench/api/agent/stream', {
+                steps: steps || [],
+                context: OC.services.agent.buildContext()
+            }, handlers || {});
+        },
+
+        /**
+         * 组装执行上下文：
+         *  - execTarget：local / ssh:id
+         *  - dsId / db：数据库执行目标
+         *  - root / mavenDir / javaHome：构建环境
+         *  - allowWrite：权限为 auto 时允许落盘代码
+         */
+        buildContext: function () {
+            var ws = OC.services.workspace.current();
+            var ide = store.get('ide') || {};
+            var target = store.get('agentTarget') || 'local';
+            var ctx = {
+                execTarget: 'local',
+                dsId: '',
+                db: '',
+                root: ws.path || ide.rootDir || '',
+                mavenDir: ide.mavenDir || '',
+                javaHome: ide.jdkDir || '',
+                allowWrite: store.get('permission') === 'auto'
+            };
+            if (target.indexOf('ssh:') === 0) {
+                ctx.execTarget = target;
+            } else if (target.indexOf('db:') === 0) {
+                var id = target.substring(3);
+                var list = (store.get('connectors') || {}).database || [];
+                var conn = list.filter(function (c) { return String(c.id) === String(id); })[0];
+                ctx.dsId = id;
+                ctx.db = conn ? (conn.databaseName || '') : '';
+            }
+            return ctx;
+        },
+
+        /** 把一条命令包装成显式步骤（代码块「运行」按钮使用） */
+        buildCommandSteps: function (cmd, lang) {
+            var ctx = this.buildContext();
+            var type = 'exec';
+            if (/^(sql|mysql|postgresql|pgsql|sqlite|oracle)$/.test(lang)) {
+                type = 'sql';
+            } else if (ctx.execTarget.indexOf('ssh:') === 0) {
+                type = 'ssh';
+            }
+            var step = {
+                id: 's1',
+                type: type,
+                title: type === 'ssh' ? 'SSH 命令' : (type === 'sql' ? 'SQL 查询' : '服务器命令'),
+                detail: String(cmd).split('\n')[0],
+                status: 'pending'
+            };
+            if (type === 'sql') {
+                step.sql = cmd;
+                step.dsId = ctx.dsId;
+                step.db = ctx.db;
+            } else {
+                step.cmd = cmd;
+                step.cwd = ctx.root;
+                step.target = ctx.execTarget;
+                step.server = ctx.execTarget.indexOf('ssh:') === 0 ? ctx.execTarget.substring(4) : '';
+            }
+            return [step];
+        }
+    };
+})(window.OC);

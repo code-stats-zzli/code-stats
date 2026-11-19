@@ -46,6 +46,8 @@
 
         // 顶层运行按钮
         U.$('ocIdeRunApp').addEventListener('click', function () { self.runApp(); });
+        var buildBtn = U.$('ocIdeBuild');
+        if (buildBtn) buildBtn.addEventListener('click', function () { self.maven('clean package -DskipTests', 'package'); });
 
         // 运行与构建配置弹层
         U.$('ocMavenCfgBtn').addEventListener('click', function () { self.openConfig(); });
@@ -56,6 +58,8 @@
             if (e.target === U.$('ocMavenCfgOverlay')) U.$('ocMavenCfgOverlay').hidden = true;
         });
         U.$('ocMavenCfgSave').addEventListener('click', function () { self.saveConfig(); });
+        U.$('ocEnvRescan').addEventListener('click', function () { self.scanEnv(true); });
+        U.$('ocEnvApply').addEventListener('click', function () { self.applyDetected(); });
 
         // 文件被点击 → 打开
         bus.on(E.FILE_OPENED, function (p) { if (p && p.path) self.openFile(p.path); });
@@ -248,28 +252,137 @@
 
     // ==================== 运行与构建配置弹层 ====================
 
+    /** 当前项目根：优先工作区（本地），其次已保存配置 */
+    IdeController.prototype._defaultRoot = function () {
+        var ws = S.workspace.current();
+        var ide = store.get('ide') || {};
+        if (ws.path && S.workspace.isLocal(ws.source)) return ws.path;
+        return ide.rootDir || '';
+    };
+
     IdeController.prototype.openConfig = function () {
         var ide = store.get('ide') || {};
-        if (U.$('ocMavenRootDir')) U.$('ocMavenRootDir').value = ide.rootDir || 'D:/work/git/code-stats';
+        if (U.$('ocMavenRootDir')) U.$('ocMavenRootDir').value = this._defaultRoot();
         if (U.$('ocMavenDir')) U.$('ocMavenDir').value = ide.mavenDir || '';
         if (U.$('ocJdkDir')) U.$('ocJdkDir').value = ide.jdkDir || '';
         if (U.$('ocMainClass')) U.$('ocMainClass').value = ide.mainClass || 'com.omni.Bootstrap';
         U.$('ocMavenCfgOverlay').hidden = false;
+        this.scanEnv(false);
+    };
+
+    /** 扫描本机 JDK / Maven 并填充候选 */
+    IdeController.prototype.scanEnv = function (force) {
+        var self = this;
+        var root = U.$('ocMavenRootDir') ? U.$('ocMavenRootDir').value.trim() : '';
+        if (U.$('ocEnvBannerText')) U.$('ocEnvBannerText').textContent = '正在扫描本机 JDK / Maven…';
+        return S.env.scan(root, force).then(function (d) {
+            self._envData = d || {};
+            self._renderEnvOptions(d || {});
+            return d;
+        });
+    };
+
+    IdeController.prototype._renderEnvOptions = function (d) {
+        var jdks = d.jdks || [], mavens = d.mavens || [];
+        var jdkList = U.$('ocJdkOptions'), mavenList = U.$('ocMavenOptions');
+        if (jdkList) {
+            jdkList.innerHTML = jdks.map(function (j) {
+                return '<option value="' + U.escapeHtml(j.path) + '">' + U.escapeHtml(j.label || j.version || '') + '</option>';
+            }).join('');
+        }
+        if (mavenList) {
+            mavenList.innerHTML = mavens.map(function (m) {
+                return '<option value="' + U.escapeHtml(m.path) + '">' + U.escapeHtml(m.label || m.version || '') + '</option>';
+            }).join('');
+        }
+        if (U.$('ocEnvBannerText')) {
+            U.$('ocEnvBannerText').textContent = '检测到 ' + jdks.length + ' 个 JDK · ' +
+                mavens.length + ' 个 Maven' + (d.project && d.project.hasPom ? ' · 项目含 pom.xml' : '');
+        }
+
+        // 未配置时自动填入最佳候选
+        var ide = store.get('ide') || {};
+        if (!ide.jdkDir && jdks.length) {
+            var bestJ = S.env.bestJdk(d);
+            if (bestJ && U.$('ocJdkDir') && !U.$('ocJdkDir').value) U.$('ocJdkDir').value = bestJ.path;
+        }
+        if (!ide.mavenDir && mavens.length) {
+            var bestM = S.env.bestMaven(d);
+            if (bestM && U.$('ocMavenDir') && !U.$('ocMavenDir').value) U.$('ocMavenDir').value = bestM.path;
+        }
+
+        var box = U.$('ocEnvDetected');
+        if (!box) return;
+        if (!jdks.length && !mavens.length) {
+            box.hidden = false;
+            box.innerHTML = '<div class="oc-env-empty">未自动发现安装路径，可点击「浏览」从服务器目录树手动选择。</div>';
+            return;
+        }
+        box.hidden = false;
+        box.innerHTML =
+            (jdks.length ? '<div class="oc-env-row"><span class="oc-env-label">JDK</span>' +
+                jdks.map(function (j) {
+                    return '<button class="oc-env-chip-item" data-use-jdk="' + U.escapeHtml(j.path) + '">' +
+                        U.escapeHtml(j.label || j.path) + '</button>';
+                }).join('') + '</div>' : '') +
+            (mavens.length ? '<div class="oc-env-row"><span class="oc-env-label">Maven</span>' +
+                mavens.map(function (m) {
+                    return '<button class="oc-env-chip-item" data-use-maven="' + U.escapeHtml(m.path) + '">' +
+                        U.escapeHtml(m.label || m.path) + '</button>';
+                }).join('') + '</div>' : '');
+
+        U.qsa('[data-use-jdk]', box).forEach(function (b) {
+            b.addEventListener('click', function () { U.$('ocJdkDir').value = b.getAttribute('data-use-jdk'); });
+        });
+        U.qsa('[data-use-maven]', box).forEach(function (b) {
+            b.addEventListener('click', function () { U.$('ocMavenDir').value = b.getAttribute('data-use-maven'); });
+        });
+    };
+
+    /** 一键使用检测到的最佳 JDK / Maven */
+    IdeController.prototype.applyDetected = function () {
+        var d = this._envData || {};
+        var j = S.env.bestJdk(d), m = S.env.bestMaven(d);
+        if (j && U.$('ocJdkDir')) U.$('ocJdkDir').value = j.path;
+        if (m && U.$('ocMavenDir')) U.$('ocMavenDir').value = m.path;
+        U.toast(j || m ? '已填入检测结果' : '没有可用的检测结果');
     };
 
     IdeController.prototype.saveConfig = function () {
         var ide = store.get('ide') || {};
-        ide.rootDir = (U.$('ocMavenRootDir').value || '').trim() || 'D:/work/git/code-stats';
+        ide.rootDir = (U.$('ocMavenRootDir').value || '').trim() || this._defaultRoot();
         ide.mavenDir = (U.$('ocMavenDir') ? U.$('ocMavenDir').value : '').trim();
         ide.jdkDir = (U.$('ocJdkDir') ? U.$('ocJdkDir').value : '').trim();
         ide.mainClass = (U.$('ocMainClass') ? U.$('ocMainClass').value : '').trim() || 'com.omni.Bootstrap';
         store.set('ide', ide, true);
         this._renderRunBar();
+        S.config.save();
         U.$('ocMavenCfgOverlay').hidden = true;
         U.toast('运行与构建配置已保存');
     };
 
-    IdeController.prototype.restoreConfig = function () { this._renderRunBar(); };
+    IdeController.prototype.restoreConfig = function () {
+        var self = this;
+        this._renderRunBar();
+        // 首次进入时静默扫描，填充默认 JDK / Maven
+        S.env.scan(this._defaultRoot(), false).then(function (d) {
+            var ide = store.get('ide') || {};
+            var changed = false;
+            if (!ide.jdkDir) {
+                var j = S.env.bestJdk(d);
+                if (j) { ide.jdkDir = j.path; changed = true; }
+            }
+            if (!ide.mavenDir) {
+                var m = S.env.bestMaven(d);
+                if (m) { ide.mavenDir = m.path; changed = true; }
+            }
+            if (!ide.rootDir) { ide.rootDir = self._defaultRoot(); changed = changed || !!ide.rootDir; }
+            if (changed) {
+                store.set('ide', ide, true);
+                self._renderRunBar();
+            }
+        }).catch(function () {});
+    };
 
     IdeController.prototype._renderRunBar = function () {
         var el = U.$('ocIdeMainClass');
@@ -279,7 +392,26 @@
         el.textContent = mainClass;
         el.title = '项目根：' + (ide.rootDir || '') + (ide.jdkDir ? ' · JDK：' + ide.jdkDir : '') +
                    (ide.mavenDir ? ' · Maven：' + ide.mavenDir : '');
+        this.renderEnvChip();
     };
+
+    /** 运行条上的环境摘要 */
+    IdeController.prototype.renderEnvChip = function () {
+        var el = U.$('ocIdeEnvChip');
+        if (!el) return;
+        var ide = store.get('ide') || {};
+        var jdk = ide.jdkDir ? shortName(ide.jdkDir) : '未配置';
+        var mvn = ide.mavenDir ? shortName(ide.mavenDir) : 'PATH';
+        el.textContent = 'JDK ' + jdk + ' · Maven ' + mvn;
+        el.title = 'JDK：' + (ide.jdkDir || '跟随运行环境') + '\nMaven：' + (ide.mavenDir || 'PATH 中的 mvn');
+        el.classList.toggle('is-missing', !ide.jdkDir);
+    };
+
+    function shortName(p) {
+        if (!p) return '';
+        var s = String(p).replace(/[\\/]+$/, '').split(/[\\/]/);
+        return s[s.length - 1] || p;
+    }
 
     OC.controllers.ide = new IdeController();
 })(window.OC);

@@ -18,6 +18,15 @@
             });
         },
 
+        /** 加载指定目录的直接子节点（目录树懒加载） */
+        loadChildren: function (path) {
+            var q = '/files/api/tree?rootType=local&path=' + encodeURIComponent(path || '');
+            return http.get(q).then(function (d) {
+                var children = d.children || (d.data && d.data.children) || (Array.isArray(d) ? d : []);
+                return Array.isArray(children) ? children : [];
+            });
+        },
+
         /** 常用入口文件 + 项目根文件，供选文件弹窗检索 */
         candidatePaths: function () {
             var roots = ['README.md', 'pom.xml', 'src/main/java/com/omni/Bootstrap.java',

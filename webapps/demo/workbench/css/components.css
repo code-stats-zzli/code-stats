@@ -374,3 +374,91 @@
     max-width: 80vw;
 }
 .oc-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+ * 新增：功能面板 / 目录树 / Token 悬浮概况
+ * ============================================================ */
+
+/* ---------- 功能面板（WorkBuddy 风格） ---------- */
+.oc-panel-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.oc-panel-action {
+    display: flex; align-items: center; gap: 9px; padding: 10px 10px; text-align: left;
+    border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-panel);
+    transition: .16s var(--ease);
+}
+.oc-panel-action:hover { border-color: var(--brand-300); background: var(--brand-50); transform: translateY(-1px); box-shadow: var(--sh-xs); }
+.oc-panel-action-ico {
+    width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center;
+    border-radius: var(--r-xs); background: var(--brand-50); color: var(--brand-600); font-size: 14px;
+}
+.oc-panel-action:hover .oc-panel-action-ico { background: var(--brand-100); }
+.oc-panel-action-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.oc-panel-action-text b { font-size: 11.5px; font-weight: 700; color: var(--ink-700); white-space: nowrap; }
+.oc-panel-action-text small { font-size: 9.5px; color: var(--ink-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc-panel-context { padding: 4px 10px; }
+
+/* ---------- 目录树 ---------- */
+.oc-tree-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line);
+}
+.oc-tree-title { font-size: 11.5px; font-weight: 700; color: var(--ink-500); }
+.oc-tree-node {
+    display: flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: var(--r-xs);
+    font-size: 12px; color: var(--ink-700); cursor: pointer; transition: .12s var(--ease); white-space: nowrap;
+}
+.oc-tree-node:hover { background: var(--bg-hover); }
+.oc-tree-arrow { width: 12px; flex-shrink: 0; color: var(--ink-400); font-size: 10px; text-align: center; }
+.oc-tree-node.is-open > .oc-tree-arrow { color: var(--brand-500); }
+.oc-tree-ico { width: 15px; flex-shrink: 0; text-align: center; color: var(--ink-400); font-size: 12px; }
+.oc-tree-node.is-dir > .oc-tree-ico { color: var(--brand-400); }
+.oc-tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.oc-tree-children { display: block; }
+.oc-tree-children[hidden] { display: none; }
+
+/* ---------- 输入框内 Token 用量 ---------- */
+.oc-token-meter {
+    position: relative; display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--bg-soft); color: var(--ink-500); outline: none; cursor: pointer;
+    transition: .15s var(--ease); font-variant-numeric: tabular-nums;
+}
+.oc-token-meter:hover, .oc-token-meter:focus { border-color: var(--brand-300); background: var(--brand-50); }
+.oc-token-meter-ico { color: var(--accent); font-size: 12px; line-height: 1; }
+.oc-token-meter-val { font-size: 11.5px; font-weight: 700; color: var(--brand-700); }
+.oc-token-meter-unit { font-size: 9.5px; color: var(--ink-400); }
+
+/* 悬浮概况浮层（body 层，fixed 定位） */
+.oc-token-popover {
+    position: fixed; z-index: 130; width: 290px; padding: 14px 15px;
+    background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-md);
+    box-shadow: var(--sh-lg); animation: oc-rise .18s var(--ease);
+}
+.oc-pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+.oc-pop-head span { font-size: 12.5px; font-weight: 700; color: var(--ink-900); }
+.oc-pop-head small { font-size: 9.5px; color: var(--success); }
+.oc-pop-hero {
+    display: flex; align-items: baseline; gap: 8px; padding: 12px 14px; margin-bottom: 11px;
+    border-radius: var(--r-sm); background: linear-gradient(160deg, var(--brand-50), var(--accent-soft));
+}
+.oc-pop-hero b { font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.5px; color: var(--brand-700); }
+.oc-pop-hero span { font-size: 11px; color: var(--ink-500); }
+.oc-pop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+.oc-pop-grid > div {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 7px 10px; background: var(--bg-soft); border-radius: var(--r-xs);
+}
+.oc-pop-grid b { font-size: 12px; color: var(--brand-700); font-weight: 700; }
+.oc-pop-grid span { font-size: 10px; color: var(--ink-400); }
+.oc-pop-sub {
+    font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--ink-400);
+    text-transform: uppercase; margin: 4px 0 6px;
+}
+.oc-pop-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; font-size: 11px; color: var(--ink-700); border-radius: var(--r-xs);
+}
+.oc-pop-row:nth-child(even) { background: var(--bg-soft); }
+.oc-pop-row b { color: var(--brand-600); }
+.oc-pop-muted { color: var(--ink-400); }
+.oc-pop-foot { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 10px; color: var(--brand-600); text-align: right; }

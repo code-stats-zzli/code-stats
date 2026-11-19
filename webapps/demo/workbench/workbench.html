@@ -19,11 +19,15 @@
             <span class="oc-brand-name">OmniCode</span>
         </div>
 
-        <nav class="oc-mode-switch" id="ocModeSwitch" aria-label="工作模式">
-            <button class="oc-mode-btn is-active" data-mode="chat">对话</button>
-            <button class="oc-mode-btn" data-mode="ide">开发</button>
-            <button class="oc-mode-btn" data-mode="connector">连接器</button>
-        </nav>
+        <div class="oc-mode-picker" title="工作模式">
+            <span class="oc-mode-picker-mark">◈</span>
+            <select id="ocModeSelect" class="oc-mode-select" aria-label="工作模式">
+                <option value="chat" selected>对话</option>
+                <option value="ide">开发</option>
+                <option value="connector">连接器</option>
+            </select>
+            <span class="oc-mode-caret">⌄</span>
+        </div>
 
         <div class="oc-topbar-center">
             <span class="oc-chat-title" id="ocChatTitle">新会话</span>
@@ -31,9 +35,6 @@
         </div>
 
         <div class="oc-topbar-right">
-            <button class="oc-top-action oc-token-btn" id="ocTokenBtn" title="查看 Token 用量">
-                <span class="oc-token-glyph">◈</span><span>用量</span>
-            </button>
             <select id="ocModelSelect" class="oc-model-select oc-top-model" title="模型选择"></select>
             <span class="oc-status" id="ocStatus"><i class="oc-status-dot"></i><span>就绪</span></span>
             <button class="oc-icon-btn oc-inspector-toggle" id="ocToggleInspector" title="展开/折叠侧面板" aria-label="切换侧面板">▤</button>
@@ -49,7 +50,19 @@
                 <span class="oc-sidebar-label">工作区</span>
                 <button class="oc-icon-btn" id="ocCollapseSidebar" title="折叠侧栏">‹</button>
             </div>
-            <div class="oc-sidebar-scroll">
+
+            <!-- 视图切换：功能面板 / 目录树（默认功能面板） -->
+            <div class="oc-side-tabs" id="ocSideTabs" role="tablist">
+                <button class="oc-side-tab is-active" data-side="panel" role="tab">功能面板</button>
+                <button class="oc-side-tab" data-side="tree" role="tab">目录树</button>
+            </div>
+
+            <!-- 视图 A：功能面板（WorkBuddy 风格） -->
+            <div class="oc-side-scroll" id="ocSidePanel">
+                <section class="oc-group">
+                    <div class="oc-group-head"><span>快捷功能</span></div>
+                    <div class="oc-panel-actions" id="ocPanelActions"></div>
+                </section>
                 <section class="oc-group">
                     <div class="oc-group-head">
                         <span>会话</span>
@@ -58,13 +71,20 @@
                     <div class="oc-session-list" id="ocSessionList"></div>
                 </section>
                 <section class="oc-group">
-                    <div class="oc-group-head">
-                        <span>项目文件</span>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
-                    </div>
-                    <div class="oc-file-tree" id="ocProjectList"></div>
+                    <div class="oc-group-head"><span>上下文概览</span></div>
+                    <div class="oc-context-info oc-panel-context" id="ocPanelContextInfo">加载中…</div>
                 </section>
             </div>
+
+            <!-- 视图 B：目录树（支持展开/折叠、懒加载） -->
+            <div class="oc-side-scroll" id="ocSideTree" hidden>
+                <div class="oc-tree-bar">
+                    <span class="oc-tree-title">项目文件</span>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
+                </div>
+                <div class="oc-file-tree" id="ocProjectList"></div>
+            </div>
+
             <div class="oc-sidebar-foot"><span class="oc-foot-dot"></span> 本地工作流 · 数据存于本机</div>
         </aside>
         <div class="oc-sidebar-rail" id="ocSidebarRail" hidden>
@@ -99,6 +119,11 @@
                             <button class="oc-tool" id="ocToolContext" title="上下文概览"><span class="oc-tool-ico">≡</span><span id="ocContextLabel">上下文 0</span></button>
                         </div>
                         <div class="oc-tools-right">
+                            <div class="oc-token-meter" id="ocTokenMeter" tabindex="0" title="Token 用量 · 悬浮查看概况，点击查看详情">
+                                <span class="oc-token-meter-ico">◈</span>
+                                <span class="oc-token-meter-val" id="ocTokenMeterVal">0</span>
+                                <span class="oc-token-meter-unit">tok</span>
+                            </div>
                             <span class="oc-composer-model" id="ocComposerModel">DeepSeek R1 1.5B</span>
                             <button class="oc-send" id="ocSend" title="发送"><span>发送</span><span class="oc-send-arrow">➤</span></button>
                         </div>
@@ -372,6 +397,9 @@
         </div>
     </div>
 </div>
+
+<!-- ============ 悬浮：Token 用量概况（定位到输入框工具条上方） ============ -->
+<div class="oc-token-popover" id="ocTokenPopover" hidden></div>
 
 <div class="oc-toast" id="ocToast"></div>
 <div class="oc-permission-menu" id="ocPermissionMenu" hidden>

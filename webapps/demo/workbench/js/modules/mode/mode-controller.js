@@ -1,8 +1,8 @@
 /* ============================================================
  * OmniCode · modules/mode/mode-controller.js
  * 模式协调控制器（功能单位）：chat / ide / connector 三模式切换。
- * 负责中栏视图显隐、右栏上下文 pane 联动、右栏折叠展开。
- * 不直接操作其他模块业务，仅通过事件广播 MODE_CHANGED。
+ * 顶栏使用单个下拉选择（默认对话）；负责中栏视图显隐、右栏上下文
+ * pane 联动、右栏折叠展开。不直接操作其他模块业务，仅广播 MODE_CHANGED。
  * ============================================================ */
 (function (OC) {
     'use strict';
@@ -16,15 +16,17 @@
     ModeController.prototype.init = function () {
         var self = this;
 
-        // 模式切换按钮
-        U.qsa('#ocModeSwitch .oc-mode-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () { self.switchTo(btn.dataset.mode); });
-        });
+        // 顶栏模式下拉
+        var sel = U.$('ocModeSelect');
+        if (sel) {
+            sel.addEventListener('change', function () { self.switchTo(sel.value); });
+        }
 
         // 右栏折叠/展开
-        U.$('ocToggleInspector').addEventListener('click', function () { self.toggleInspector(); });
+        var toggle = U.$('ocToggleInspector');
+        if (toggle) toggle.addEventListener('click', function () { self.toggleInspector(); });
 
-        // 响应外部切换请求（如工作流动作跳 IDE、连接器选中跳连接器）
+        // 响应外部切换请求（工作流动作跳 IDE、连接器选中跳连接器等）
         bus.on(E.MODE_CHANGED, function (p) { if (p && p.fromBus) self._apply(p.mode); });
     };
 
@@ -35,7 +37,7 @@
         bus.emit(E.MODE_CHANGED, { mode: mode });
     };
 
-    /** 内部：应用模式到 DOM（视图 + pane + 按钮态） */
+    /** 内部：应用模式到 DOM（视图 + pane + 下拉态） */
     ModeController.prototype._apply = function (mode) {
         store.set('mode', mode, true);
 
@@ -49,10 +51,9 @@
             var el = U.$(PANES[k]);
             if (el) el.hidden = (k !== mode);
         });
-        // 模式按钮态
-        U.qsa('#ocModeSwitch .oc-mode-btn').forEach(function (b) {
-            b.classList.toggle('is-active', b.dataset.mode === mode);
-        });
+        // 下拉选中态
+        var sel = U.$('ocModeSelect');
+        if (sel) sel.value = mode;
 
         // 切换模式时自动展开右栏（各模式都有对应上下文面板）
         this.setInspector(true);

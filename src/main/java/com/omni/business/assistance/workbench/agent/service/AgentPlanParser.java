@@ -37,7 +37,8 @@ public class AgentPlanParser {
                     Pattern.CASE_INSENSITIVE);
 
     private static final Set<String> ALLOWED_TYPES = new HashSet<>(Arrays.asList(
-            "exec", "ssh", "sql", "maven", "read", "write"));
+            "exec", "ssh", "sql", "maven", "read", "write",
+            "tree", "search", "readmany", "sysinfo", "conn", "conntest", "api"));
 
     private static final int MAX_STEPS = 12;
 
@@ -192,6 +193,7 @@ public class AgentPlanParser {
                 if (path.trim().isEmpty()) return skip(st, "模型未给出文件路径");
                 if (path.contains("..")) return skip(st, "路径包含非法片段");
                 st.put("path", path);
+                st.put("cwd", root);
                 break;
 
             case "write":
@@ -205,6 +207,51 @@ public class AgentPlanParser {
                 if (content.isEmpty()) return skip(st, "未找到该文件的内容代码块（首行写 // path: " + path + "）");
                 st.put("path", path);
                 st.put("content", content);
+                break;
+
+            // ============ 新增能力（只读，无写入风险）============
+            case "tree":
+                st.put("path", path.isEmpty() ? "" : path);
+                st.put("depth", s.path("depth").asInt(3));
+                st.put("cwd", root);
+                if (!path.isEmpty() && path.contains("..")) return skip(st, "路径包含非法片段");
+                break;
+
+            case "search":
+                String keyword = firstNonEmpty(s.path("keyword").asText(""), s.path("query").asText(""));
+                if (keyword.isEmpty()) return skip(st, "模型未给出搜索关键字");
+                st.put("keyword", keyword);
+                st.put("path", s.path("path").asText(""));
+                st.put("ext", s.path("ext").asText(""));
+                st.put("cwd", root);
+                break;
+
+            case "readmany":
+                String paths = firstNonEmpty(s.path("paths").asText(""), path);
+                if (paths.isEmpty()) return skip(st, "模型未给出文件路径");
+                if (paths.contains("..")) return skip(st, "路径包含非法片段");
+                st.put("paths", paths);
+                st.put("cwd", root);
+                break;
+
+            case "sysinfo":
+                st.put("aspect", firstNonEmpty(s.path("aspect").asText(""), "overview"));
+                st.put("cwd", root);
+                break;
+
+            case "conn":
+                // 列出全部 SSH / 数据库连接，无参数
+                break;
+
+            case "conntest":
+                String target = firstNonEmpty(s.path("target").asText(""), server.isEmpty() ? "" : ("ssh:" + server));
+                if (target.isEmpty()) return skip(st, "模型未给出连接目标（ssh:<id> 或 db:<id>）");
+                st.put("target", target);
+                break;
+
+            case "api":
+                st.put("keyword", s.path("keyword").asText(""));
+                st.put("cwd", root);
                 break;
 
             default:
@@ -290,6 +337,13 @@ public class AgentPlanParser {
             case "sql": return 5000;
             case "write": return 3000;
             case "read": return 2000;
+            case "tree": return 3000;
+            case "search": return 6000;
+            case "readmany": return 4000;
+            case "sysinfo": return 6000;
+            case "conn": return 4000;
+            case "conntest": return 15000;
+            case "api": return 8000;
             case "skip": return 0;
             default: return 5000;
         }
@@ -303,6 +357,13 @@ public class AgentPlanParser {
             case "maven": return "Maven 构建";
             case "read": return "读取文件";
             case "write": return "写入代码";
+            case "tree": return "查看项目目录";
+            case "search": return "搜索项目代码";
+            case "readmany": return "读取项目文件";
+            case "sysinfo": return "查看系统信息";
+            case "conn": return "列出连接";
+            case "conntest": return "测试连接";
+            case "api": return "查看项目API";
             default: return "服务器命令";
         }
     }

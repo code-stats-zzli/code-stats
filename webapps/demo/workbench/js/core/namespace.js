@@ -76,9 +76,17 @@
 
         /** Agent 可执行工具（右栏展示，同时用于前端校验） */
         AGENT_TOOLS: [
-            { key: 'exec', label: '服务器命令', desc: '本地/后端服务器执行 shell' },
-            { key: 'ssh', label: 'SSH 远程命令', desc: '连接远程服务器后执行' },
+            { key: 'tree', label: '项目目录树', desc: '列出项目文件结构' },
+            { key: 'search', label: '代码搜索', desc: '关键字 / 扩展名过滤' },
+            { key: 'read', label: '读取文件', desc: '读单个项目文件' },
+            { key: 'readmany', label: '多文件读取', desc: '一次读多个文件带行号' },
+            { key: 'exec', label: '服务器命令', desc: '本地命令 / 系统信息状态' },
+            { key: 'sysinfo', label: '系统信息', desc: 'OS/CPU/内存/磁盘/网络/进程' },
+            { key: 'conn', label: '列出连接', desc: '数据库 / SSH 连接清单' },
+            { key: 'conntest', label: '测试连接', desc: '测试数据库 / SSH 可用性' },
             { key: 'sql', label: '数据库 SQL', desc: '选择数据源执行查询' },
+            { key: 'ssh', label: 'SSH 远程命令', desc: '连接远程服务器后执行' },
+            { key: 'api', label: '项目 API 清单', desc: '扫描已有接口能力' },
             { key: 'maven', label: 'Maven 构建', desc: '编译 / 打包 / 安装' },
             { key: 'write', label: '代码落盘', desc: '按目录结构写入文件' }
         ]

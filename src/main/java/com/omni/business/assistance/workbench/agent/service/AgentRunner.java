@@ -33,6 +33,7 @@ public class AgentRunner {
     @Autowired private CommandRunner commandRunner;
     @Autowired private SshConnectionService sshService;
     @Autowired private DbToolService dbToolService;
+    @Autowired private AgentCapabilityService capability;
     @Autowired private WbStore store;
 
     /**
@@ -91,15 +92,40 @@ public class AgentRunner {
 
     private String execute(String type, JsonNode step, String id, Consumer<Map<String, Object>> emit) throws Exception {
         switch (type) {
-            case "exec":   return execLocal(step, id, emit);
-            case "ssh":    return execSsh(step);
-            case "sql":    return execSql(step);
-            case "maven":  return execMaven(step, id, emit);
-            case "read":   return readFile(step);
-            case "write":  return writeFile(step);
-            case "skip":   return step.path("note").asText("已跳过");
-            default:       return "未知步骤类型：" + type;
+            case "exec":      return execLocal(step, id, emit);
+            case "ssh":       return execSsh(step);
+            case "sql":       return execSql(step);
+            case "maven":     return execMaven(step, id, emit);
+            case "read":      return readFile(step);
+            case "write":     return writeFile(step);
+            // 新增能力
+            case "tree":      return truncate(capability.tree(projectRoot(step),
+                    step.path("path").asText(""), step.path("depth").asInt(3)));
+            case "search":    return truncate(capability.search(projectRoot(step),
+                    step.path("keyword").asText(""), step.path("path").asText(""),
+                    step.path("ext").asText("")));
+            case "readmany":  return truncate(capability.readMany(projectRoot(step),
+                    step.path("paths").asText("")));
+            case "sysinfo":   return truncate(capability.sysInfo(step.path("aspect").asText(""),
+                    projectRoot(step)));
+            case "conn":      return truncate(capability.listConnections());
+            case "conntest":  return truncate(capability.testConnection(step.path("target").asText("")));
+            case "api":       return truncate(capability.apiList(projectRoot(step),
+                    step.path("keyword").asText("")));
+            case "skip":      return step.path("note").asText("已跳过");
+            default:          return "未知步骤类型：" + type;
         }
+    }
+
+    private String projectRoot(JsonNode step) {
+        String root = step.path("cwd").asText("");
+        if (root.isEmpty()) root = step.path("root").asText("");
+        if (root.isEmpty()) {
+            JsonNode cfg = store.readJsonObject(WbStore.CONFIG_FILE);
+            root = cfg.path("workspace").path("path").asText("");
+            if (root.isEmpty()) root = cfg.path("ide").path("rootDir").asText("");
+        }
+        return root;
     }
 
     private String execLocal(JsonNode step, String id, Consumer<Map<String, Object>> emit) {

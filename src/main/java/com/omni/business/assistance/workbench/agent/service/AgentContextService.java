@@ -126,13 +126,22 @@ public class AgentContextService {
         sb.append("\n");
 
         sb.append("【工具清单】\n");
-        sb.append("- exec: 在项目根目录执行服务器命令。字段: cmd, cwd(可选), timeout(可选)\n");
+        sb.append("- exec: 在项目根目录执行服务器命令。字段: cmd, cwd(可选), timeout(可选)。可用来查看系统信息/状态/进程/网络，例如 systeminfo、df -h、top -n 1、netstat -ano\n");
+        sb.append("- tree: 查看项目目录树。字段: path(可选，相对项目根), depth(可选 1-6)。用于梳理项目结构\n");
+        sb.append("- search: 在项目内搜索代码/配置。字段: keyword(必填), path(可选), ext(可选，如 java,xml,yml)\n");
+        sb.append("- read: 读取单个项目文件（最多 200 行）。字段: path(相对项目根)\n");
+        sb.append("- readmany: 一次读取多个项目文件（带行号）。字段: paths(逗号分隔的相对路径)\n");
+        sb.append("- sysinfo: 查看服务器系统信息与状态。字段: aspect = overview|disk|memory|java|network|process|env\n");
+        sb.append("- conn: 列出全部已配置的数据库连接与 SSH 连接（含真实 id，不含密码）。无字段\n");
+        sb.append("- conntest: 测试某个连接是否可用。字段: target = db:<id> 或 ssh:<id>\n");
+        sb.append("- api: 查看项目已有 API 功能清单。字段: keyword(可选，用于过滤)\n");
         sb.append("- ssh: 在指定 SSH 服务器执行命令。字段: cmd, server(必填，SSH id)\n");
         sb.append("- sql: 在指定数据源执行 SQL。字段: sql, dsId(必填), db(可选)\n");
         sb.append("- maven: Maven 构建。字段: cmd(例如 \"clean package -DskipTests\"), cwd, mavenDir, javaHome\n");
-        sb.append("- read: 读取项目内文件。字段: path(相对项目根目录)\n");
         sb.append("- write: 按目录结构写入代码文件。字段: path(相对项目根目录), content\n");
         sb.append("\n");
+        sb.append("【项目梳理建议】回答\"项目结构/代码在哪/有哪些功能\"类问题时，先用 tree 看目录，再用 search 定位，再用 readmany 读关键文件，最后总结；需要命令获取的信息用 exec。\n");
+        sb.append("【连接与数据库】不知道有哪些连接时先调 conn 拿真实 id，再用 conntest 测试、sql 查询；不要臆造 id。\n\n");
 
         sb.append("【写入权限】").append(Boolean.TRUE.equals(ctx.get("allowWrite"))
                 ? "已开启，可以写文件" : "只读模式，不得写文件；需要写文件时输出 write 步骤并在最终说明中提示用户开启自动权限").append("\n\n");
@@ -142,7 +151,7 @@ public class AgentContextService {
         sb.append("A) 需要执行工具时，只输出一个 ```plan 围栏，里面是 JSON：\n");
         sb.append("```plan\n{\"title\":\"简短标题\",\"steps\":[{\"type\":\"exec\",\"title\":\"步骤名\",\"cmd\":\"命令\"}]}\n```\n");
         sb.append("B) 不需要执行工具时，直接输出最终答案文本（可用 Markdown）。\n");
-        sb.append("step.type 只能是 exec/ssh/sql/maven/read/write；字段值不要臆造，ssh 的 server 与 sql 的 dsId 必须来自上面的真实 id。\n");
+        sb.append("step.type 只能是 exec/tree/search/read/readmany/sysinfo/conn/conntest/api/ssh/sql/maven/write；字段值不要臆造，ssh 的 server 与 sql 的 dsId、conntest 的 target 必须来自上面的真实 id。\n");
         sb.append("写文件时，在 plan 后另加代码块，首行写 // path: 相对路径，模型输出的代码放在其中，write 步骤的 content 可省略。\n");
         return sb.toString();
     }

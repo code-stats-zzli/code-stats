@@ -1118,3 +1118,12 @@
 }
 .oc-loop-ctx.is-compact { border-color: var(--brand-200); color: var(--brand-700); }
 .oc-loop-ctx.is-warn { border-color: var(--danger); color: var(--danger); background: var(--danger-bg, var(--bg-soft)); }
+
+/* ---- 第十七轮：输入上下文常驻指示高亮 ---- */
+.oc-token-meter.is-hot {
+    color: var(--brand-700);
+    border-color: var(--brand-300);
+    background: var(--brand-50);
+}
+.oc-loop-clock b { font-weight: 600; }
+.oc-loop-ctx { white-space: nowrap; }

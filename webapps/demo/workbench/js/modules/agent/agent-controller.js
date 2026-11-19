@@ -313,6 +313,28 @@
         if (this._timer) { clearInterval(this._timer); this._timer = null; }
     };
 
+    /** 把上下文用量同步到输入框常驻 Token 指示器 */
+    AgentController.prototype._syncMeter = function (used, window, ratio) {
+        var val = U.$('ocTokenMeterVal');
+        var meter = U.$('ocTokenMeter');
+        if (val) val.textContent = used >= 1000 ? (used / 1000).toFixed(1) + 'k' : String(used);
+        if (meter) {
+            meter.title = '输入上下文 ' + used + ' / ' + window + ' tok (' + ratio + '%)' +
+                (ratio >= 85 ? ' · 接近上限，已自动压缩' : '');
+            meter.classList.toggle('is-hot', ratio >= 85);
+        }
+    };
+
+    /** 结束后把指示器交还给用量统计 */
+    AgentController.prototype._restoreMeter = function () {
+        var meter = U.$('ocTokenMeter');
+        if (meter) {
+            meter.classList.remove('is-hot');
+            meter.title = 'Token 用量 · 悬浮查看概况，点击查看详情';
+        }
+        if (OC.controllers.usage && OC.controllers.usage.render) OC.controllers.usage.render();
+    };
+
     /** 把一条循环事件写入卡片 */
     AgentController.prototype.applyLoopEvent = function (card, evt, opts) {
         opts = opts || {};
@@ -337,6 +359,7 @@
                 ctxEl.classList.toggle('is-warn', !!evt.nearLimit);
                 ctxEl.classList.toggle('is-compact', !!evt.compacted);
             }
+            self._syncMeter(evt.used || 0, evt.window || 0, ratio);
             return;
         }
         if (evt.type === 'thinking') {
@@ -424,6 +447,7 @@
         }
         if (evt.type === 'done') {
             this._stopClock();
+            this._restoreMeter();
             card.classList.remove('is-running');
             var clockElDone = card.querySelector('.oc-loop-clock');
             if (clockElDone) clockElDone.innerHTML = '总用时 <b>' + fmtMs(evt.durationMs) + '</b> · 共 <b>' + (evt.rounds || 0) + ' 轮</b>';
@@ -459,7 +483,12 @@
 
     function stepHtml(step, i) {
         var type = step.type || 'exec';
-        var icon = type === 'ssh' ? '▣' : (type === 'sql' ? '▤' : (type === 'maven' ? '⬡' : (type === 'write' ? '✎' : '⌘')));
+        var ICONS = {
+            exec: '⌘', tree: '▦', search: '⌕', read: '▤', readmany: '▤',
+            sysinfo: '◉', conn: '⊞', conntest: '◈', sql: '▤', ssh: '▣',
+            maven: '⬡', api: '◫', write: '✎', skip: '⊘'
+        };
+        var icon = ICONS[type] || '⌘';
         var detail = step.detail || step.cmd || step.sql || step.path || '';
         return '<div class="oc-agent-step" data-id="' + U.escapeHtml(step.id || ('s' + (i + 1))) + '" data-status="' +
             U.escapeHtml(step.status || 'pending') + '">' +

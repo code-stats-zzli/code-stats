@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.workbench.agent.service.AgentContextService;
 import com.omni.business.assistance.workbench.agent.service.AgentLoopService;
 import com.omni.business.assistance.workbench.agent.service.AgentPlanner;
+import com.omni.business.assistance.workbench.agent.service.AgentRouteLoop;
+import com.omni.business.assistance.workbench.agent.service.AgentRouteSchema;
 import com.omni.business.assistance.workbench.agent.service.AgentRunner;
 import com.omni.business.assistance.workbench.agent.service.AgentToolRegistry;
 import com.omni.business.assistance.workbench.common.WbStore;
@@ -16,7 +18,9 @@ import com.omni.framework.spring.mvc.ResponseContextHolder;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
 import com.omni.framework.util.JsonUtil;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -34,6 +38,8 @@ public class AgentController {
     @Autowired private AgentLoopService loopService;
     @Autowired private AgentContextService contextService;
     @Autowired private AgentToolRegistry toolRegistry;
+    @Autowired private AgentRouteSchema schema;
+    @Autowired private AgentRouteLoop routeLoop;
     @Autowired private WbStore store;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -143,10 +149,61 @@ public class AgentController {
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("tools", toolRegistry.toList());
             data.put("count", toolRegistry.all().size());
+            data.put("modules", moduleList());
             return store.ok(data);
         } catch (Exception e) {
             return store.error(e.getMessage());
         }
+    }
+
+    /**
+     * 分层路由结构：顶层类别（模型能力 / 系统能力）、chat 子类、模块家族（内置能力 + swag 真实模块）、
+     * 每跳的 JSON 契约。前端据此渲染"系统是怎么理解问题的"，调 prompt 时也用它对齐结构。
+     */
+    @RequestMapping("/agent/route/schema")
+    @ResponseBody
+    public String routeSchema() {
+        try {
+            Map<String, Object> ctx = contextService.build();
+            String root = ctx.get("root") == null ? "" : String.valueOf(ctx.get("root"));
+            return store.ok(schema.contract(root));
+        } catch (Exception e) {
+            return store.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 只做路由决策、不执行工具：用于观察"这个问题会被分到哪个类别/哪个模块"，
+     * 也方便在不产生副作用的前提下调整 prompt。
+     */
+    @RequestMapping("/agent/route/decide")
+    @ResponseBody
+    public String routeDecide() {
+        try {
+            JsonNode root = store.parseBody();
+            String question = root.path("question").asText("").trim();
+            if (question.isEmpty()) return store.error("缺少 question");
+            String backend = root.path("backend").asText("");
+            String model = root.path("model").asText("");
+            Map<String, Object> data = routeLoop.decideOnly(question, backend, model);
+            data.put("question", question);
+            return store.ok(data);
+        } catch (Exception e) {
+            return store.error(e.getMessage());
+        }
+    }
+
+    private List<Map<String, Object>> moduleList() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (AgentToolRegistry.Module m : toolRegistry.modules()) {
+            Map<String, Object> x = new LinkedHashMap<>();
+            x.put("id", m.id);
+            x.put("label", m.label);
+            x.put("desc", m.desc);
+            x.put("tools", toolRegistry.toolTypesOf(m.id));
+            out.add(x);
+        }
+        return out;
     }
 
     /** 当前 Agent 能力上下文（供前端展示，不含密码） */

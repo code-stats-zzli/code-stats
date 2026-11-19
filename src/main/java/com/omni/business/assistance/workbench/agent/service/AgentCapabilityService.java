@@ -376,6 +376,90 @@ public class AgentCapabilityService {
     // ==================== 项目 API 能力清单 ====================
 
     /**
+     * 列出项目 API 的真实模块清单（供模型确定查询范围）。
+     * 优先 swag 运行时反射；失败时回退源码扫描按 Controller 分组。
+     */
+    public String apiModules(String root) {
+        try {
+            List<SwagHandler.ModuleApiResult> mods = swagService.getModuleApis();
+            if (mods != null && !mods.isEmpty()) {
+                StringBuilder sb = new StringBuilder("【项目 API 模块清单 · swag 运行时扫描】\n");
+                int total = 0;
+                for (SwagHandler.ModuleApiResult m : mods) {
+                    int cnt = m.getApis() == null ? 0 : m.getApis().size();
+                    if (cnt == 0) continue;
+                    sb.append("■ ").append(n(m.getModuleName()));
+                    if (!n(m.getModuleDescription()).isEmpty()) sb.append(" — ").append(n(m.getModuleDescription()));
+                    sb.append("（").append(cnt).append(" 个接口）\n");
+                    total += cnt;
+                }
+                sb.append("\n共 ").append(mods.size()).append(" 个模块，").append(total).append(" 个接口。");
+                return sb.toString();
+            }
+        } catch (Throwable ignore) { /* 回退源码 */ }
+        return apiModulesFromSource(root);
+    }
+
+    /** 源码扫描兜底：按 Controller 类分组得到模块清单 */
+    private String apiModulesFromSource(String root) {
+        Path src = resolve(root, "src/main/java");
+        if (!Files.isDirectory(src)) src = resolve(root, "");
+        if (!Files.isDirectory(src)) return "未找到源码目录：" + src + "，无法确定 API 模块。";
+        java.util.Set<String> mods = new java.util.TreeSet<>();
+        try {
+            Files.walk(src, 10).filter(p -> p.toString().endsWith(".java")).forEach(p -> {
+                try {
+                    if (Files.size(p) > MAX_SCAN_FILE_BYTES) return;
+                    String text = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+                    if (text.contains("@RequestMapping") || text.contains("@GetMapping")
+                            || text.contains("@PostMapping") || text.contains("@RestController")) {
+                        mods.add(p.getFileName().toString().replace(".java", ""));
+                    }
+                } catch (Exception ignore) {}
+            });
+        } catch (Exception e) {
+            return "扫描 API 模块失败：" + e.getMessage();
+        }
+        if (mods.isEmpty()) return "未在源码中发现 API 模块。";
+        StringBuilder sb = new StringBuilder("【项目 API 模块清单 · 源码扫描（Controller）】\n");
+        for (String m : mods) sb.append("■ ").append(m).append("\n");
+        sb.append("\n共 ").append(mods.size()).append(" 个模块。");
+        return sb.toString();
+    }
+
+    /**
+     * 按指定模块列出 API（模型选定范围后调用）。module 支持模块名子串匹配；
+     * swag 失败时回退源码扫描按 module 关键字过滤。
+     */
+    public String apiListByModule(String root, String module) {
+        if (module == null || module.trim().isEmpty()) return apiList(root, "");
+        String m = module.trim().toLowerCase(Locale.ROOT);
+        try {
+            List<SwagHandler.ModuleApiResult> mods = swagService.getModuleApis();
+            if (mods != null && !mods.isEmpty()) {
+                StringBuilder sb = new StringBuilder("【模块「").append(module).append("」API 清单 · swag】\n");
+                int cnt = 0;
+                for (SwagHandler.ModuleApiResult mod : mods) {
+                    String name = n(mod.getModuleName());
+                    if (!name.toLowerCase(Locale.ROOT).contains(m)
+                            && !n(mod.getModuleDescription()).toLowerCase(Locale.ROOT).contains(m)) continue;
+                    sb.append("\n■ 模块：").append(name).append("\n");
+                    for (ApiDefinition a : (mod.getApis() == null ? new java.util.ArrayList<ApiDefinition>() : mod.getApis())) {
+                        sb.append("  ").append(n(a.getMethod())).append(" ").append(n(a.getPath()))
+                                .append("  ->  ").append(n(a.getSummary())).append("\n");
+                        cnt++;
+                    }
+                }
+                if (cnt > 0) {
+                    sb.append("\n共 ").append(cnt).append(" 个接口");
+                    return sb.toString();
+                }
+            }
+        } catch (Throwable ignore) { /* 回退源码 */ }
+        return apiListFromSource(root, module);
+    }
+
+    /**
      * 项目 API 清单：优先使用 swag 运行时反射扫描的真实清单（含模块/摘要/参数），
      * 失败时回退到源码正则扫描。keyword 用于过滤。
      */

@@ -273,9 +273,11 @@
                 '<span class="oc-loop-clock" hidden>已用 <b>0.0s</b> · 预计 <b>—</b></span>' +
                 '<span class="oc-loop-ctx" hidden title="上下文窗口用量">上下文 —</span>' +
             '</div>' +
+            '<div class="oc-loop-route" hidden></div>' +
             '<details class="oc-loop-thinkbox" hidden><summary>查看模型思考过程</summary>' +
                 '<div class="oc-loop-thinktext"></div></details>' +
             '<div class="oc-loop-status">正在读取项目与能力…</div>' +
+            '<div class="oc-loop-intents" hidden></div>' +
             '<div class="oc-loop-progress" hidden><div class="oc-loop-progress-bar"><span></span></div>' +
                 '<span class="oc-loop-progress-text">闭环进行中</span></div>' +
             '<div class="oc-loop-live oc-md" hidden><div class="oc-loop-live-bar">模型正在输出<span class="oc-loop-live-caret"></span></div>' +
@@ -353,6 +355,135 @@
 
         if (evt.type === 'status') {
             if (statusEl) statusEl.textContent = evt.text || '';
+            return;
+        }
+        if (evt.type === 'intent') {
+            // 模型意图轨迹：每一步在干什么 + 属于哪一层（L1 路由 / L2 校验 / L3 分流）+ 谁判的（规则/模型）
+            var box = card.querySelector('.oc-loop-intents');
+            if (box) {
+                box.hidden = false;
+                var key = (evt.layer || '') + '|' + (evt.phase || '') + '|' + (evt.step || '');
+                var row = box.querySelector('[data-key="' + key.replace(/["\\]/g, '') + '"]');
+                if (!row) {
+                    row = document.createElement('div');
+                    row.className = 'oc-intent-row';
+                    row.setAttribute('data-key', key);
+                    row.innerHTML = '<span class="oc-intent-step"></span>' +
+                        '<span class="oc-intent-layer"></span>' +
+                        '<span class="oc-intent-phase"></span>' +
+                        '<span class="oc-intent-text"></span>' +
+                        '<span class="oc-intent-state"></span>';
+                    box.appendChild(row);
+                }
+                var stepEl = row.querySelector('.oc-intent-step');
+                var layerEl = row.querySelector('.oc-intent-layer');
+                var phaseEl = row.querySelector('.oc-intent-phase');
+                var textEl = row.querySelector('.oc-intent-text');
+                var stateEl = row.querySelector('.oc-intent-state');
+                if (stepEl) stepEl.textContent = evt.step ? String(evt.step) : '';
+                if (layerEl) {
+                    var lv = Number(evt.layer) || 1;
+                    layerEl.textContent = 'L' + lv;
+                    layerEl.className = 'oc-intent-layer' + (evt.by === 'rule' ? ' is-rule' : ' is-model');
+                    layerEl.title = evt.by === 'rule' ? '确定性规则判定' : '模型判定';
+                }
+                if (phaseEl) phaseEl.textContent = evt.phase || '';
+                if (textEl) textEl.textContent = evt.text || '';
+                if (stateEl) {
+                    var st = evt.state || '';
+                    stateEl.textContent = st === 'done' ? '✓' : (st === 'running' ? '◌' : '');
+                    stateEl.className = 'oc-intent-state' + (st === 'done' ? ' is-done' : (st === 'running' ? ' is-running' : ''));
+                }
+                row.classList.toggle('is-running', evt.state === 'running');
+                var n = box.querySelectorAll('.oc-intent-row').length;
+                if (n > 40) box.removeChild(box.firstChild);
+            }
+            if (statusEl) statusEl.textContent = (evt.phase ? '[' + evt.phase + '] ' : '') + (evt.text || '');
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'route') {
+            // 顶层路由结果：模型能力 / 系统能力 + 选中的模块家族
+            var rEl = card.querySelector('.oc-loop-route');
+            if (rEl) {
+                rEl.hidden = false;
+                var catLabel = evt.category === 'chat' ? '模型能力' : '系统能力';
+                var by = evt.categoryBy === 'rule' ? '规则' : '模型';
+                var txt = '顶层：' + catLabel + '（' + by + '）';
+                if (evt.familyLabel) txt += ' → 模块：' + evt.familyLabel;
+                rEl.textContent = txt;
+                rEl.className = 'oc-loop-route ' + (evt.category === 'chat' ? 'is-chat' : 'is-system');
+                rEl.title = 'Layer1 分层路由：顶层类别 → 模块家族 → 工具';
+            }
+            return;
+        }
+        if (evt.type === 'validate') {
+            // Layer2 确定性校验：schema / 模块归属 / 重复 / 业务规则
+            var vEl = card.querySelector('.oc-loop-validate');
+            if (!vEl) {
+                vEl = document.createElement('div');
+                vEl.className = 'oc-loop-validate';
+                var boxV = card.querySelector('.oc-loop-intents');
+                if (boxV) boxV.parentNode.insertBefore(vEl, boxV.nextSibling);
+                else card.appendChild(vEl);
+            }
+            vEl.hidden = false;
+            vEl.className = 'oc-loop-validate ' + (evt.ok ? 'is-ok' : (evt.hard ? 'is-hard' : 'is-warn'));
+            vEl.textContent = (evt.ok ? '✓ L2 校验通过' : (evt.hard ? '✗ L2 硬违规终止' : '↻ L2 拒绝并回灌')) +
+                (evt.note ? ' · ' + evt.note : '');
+            return;
+        }
+        if (evt.type === 'escalate') {
+            // Layer3 步级分流：置信度不足 / 连续被拒 → 升级单步决策
+            var boxE = card.querySelector('.oc-loop-intents');
+            if (boxE) {
+                var er = document.createElement('div');
+                er.className = 'oc-intent-row is-escalate';
+                er.innerHTML = '<span class="oc-intent-step">↑</span>' +
+                    '<span class="oc-intent-layer is-model">L3</span>' +
+                    '<span class="oc-intent-phase">升级</span>' +
+                    '<span class="oc-intent-text"></span>';
+                var et = er.querySelector('.oc-intent-text');
+                if (et) et.textContent = '升级到 ' + (evt.to || '窄化重问') + '：' + (evt.reason || '');
+                boxE.appendChild(er);
+            }
+            return;
+        }
+        if (evt.type === 'guard') {
+            // 循环守卫触发：不再让模型"再想想"，直接收尾
+            var boxG = card.querySelector('.oc-loop-intents');
+            if (boxG) {
+                var gr = document.createElement('div');
+                gr.className = 'oc-intent-row is-guard';
+                gr.innerHTML = '<span class="oc-intent-step">⛔</span>' +
+                    '<span class="oc-intent-layer is-rule">GUARD</span>' +
+                    '<span class="oc-intent-phase">循环守卫</span>' +
+                    '<span class="oc-intent-text"></span>';
+                var gt = gr.querySelector('.oc-intent-text');
+                if (gt) gt.textContent = evt.engine || '';
+                boxG.appendChild(gr);
+            }
+            if (statusEl) statusEl.textContent = '检测到循环，停止继续尝试…';
+            return;
+        }
+        if (evt.type === 'report') {
+            // 结构化报告：blocked_at 让"卡在哪、为什么"可定位
+            card._report = evt;
+            return;
+        }
+        if (evt.type === 'data') {
+            // 工具返回的真实数据（模块清单/API 清单）——折叠展示，可展开核对
+            var box2 = card.querySelector('.oc-loop-intents');
+            if (box2) {
+                var drow = document.createElement('details');
+                drow.className = 'oc-intent-data';
+                drow.innerHTML = '<summary>' + (evt.key === 'modules' ? '真实模块清单' :
+                    (evt.key === 'api' ? '真实 API 数据' : '工具数据')) + '</summary>' +
+                    '<pre></pre>';
+                var pre = drow.querySelector('pre');
+                if (pre) pre.textContent = evt.text || '';
+                box2.appendChild(drow);
+            }
             return;
         }
         if (evt.type === 'context') {
@@ -560,9 +691,18 @@
                 });
             });
             var failed = steps.filter(function (s) { return s.status === 'error'; }).length;
-            actionsEl.innerHTML = '<span class="oc-loop-done">✓ 完成 ' + (evt.rounds || 0) +
-                ' 轮 · ' + steps.length + ' 步' + (failed ? ' · ' + failed + ' 步失败' : '') +
-                ' · 用时 ' + fmtMs(evt.durationMs) + '</span>';
+            var rep = card._report || {};
+            var resultTag = evt.result === 'failed' ? '⚠ 已放弃（原因见回答）' :
+                (evt.result === 'aborted' ? '■ 已停止' : ('✓ 完成 ' + (evt.rounds || 0) + ' 轮'));
+            if (rep.status === 'partial') resultTag = '◐ 部分完成（' + (evt.rounds || 0) + ' 轮）';
+            var extra = '';
+            if (rep.blocked_at && rep.blocked_at.reason) {
+                extra = ' · 卡在' + (rep.blocked_at.step || '某步') + '：' + rep.blocked_at.reason;
+            }
+            if (rep.escalations_used) extra += ' · 升级 ' + rep.escalations_used + ' 次';
+            actionsEl.innerHTML = '<span class="oc-loop-done' + (evt.result === 'failed' ? ' is-failed' : '') + '">' +
+                resultTag + ' · ' + steps.length + ' 步' + (failed ? ' · ' + failed + ' 步失败' : '') +
+                ' · 用时 ' + fmtMs(evt.durationMs) + U.escapeHtml(extra) + '</span>';
             if (statusEl) statusEl.hidden = true;
             this._active = null;
             if (opts.onFinish) opts.onFinish(evt.text || '', steps, evt);

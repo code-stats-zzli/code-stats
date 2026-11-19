@@ -17,16 +17,17 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * Agent 闭环执行引擎。
+ * Agent 闭环执行引擎（入口）。
  *
- * <p>两条执行路径，互为补充：</p>
+ * <p>三条路径，按"确定性优先、模型兜底"排序：</p>
  * <ol>
- *   <li><b>确定性闭环（主）</b>：能力类问题（API 清单 / 项目结构 / 系统信息 / 连接 / 库表 /
- *       SSH / 文件 / 命令）由 {@link AgentIntentPlanner} 基于真实能力编排工具，
- *       执行 → 验证 → 继续，直到满足完成条件。模型不参与，因此不会臆造接口名，
- *       且本地毫秒级完成，不受弱模型 15s+ 延迟影响。</li>
- *   <li><b>模型闭环（兜底）</b>：开放性问题走多轮模型规划，工具结果回灌后再规划。
- *       轮次不再固定，靠完成判定 / 全局时限 / 取消信号终止。</li>
+ *   <li><b>路径 0 · 确定性快路</b>：信号唯一的能力问题（系统信息 / 连接 / 库表 / SSH / 命令 / 读写文件）
+ *       由 {@link AgentIntentPlanner} 直接编排真实工具，毫秒级完成，不调用模型。
+ *       API 类问题刻意排除在外——它必须先定范围再按模块查，交给分层路由下钻。</li>
+ *   <li><b>路径 1 · 分层路由</b>：{@link AgentRouteLoop} 先做顶层分类
+ *       （模型能力 / 系统能力），系统能力再按模块家族（含 swag 真实模块）下钻到工具，
+ *       每步经确定性校验后执行；闲聊类走精简 prompt 直接回答。</li>
+ *   <li><b>路径 2 · 旧模型闭环</b>：分层路由被关闭时的兼容路径。</li>
  * </ol>
  *
  * <p>每一步执行后都会做结果验证并发 {@code verify} 事件；闭环进度发 {@code progress} 事件。</p>
@@ -48,6 +49,7 @@ public class AgentLoopService {
     @Autowired private AgentRunner runner;
     @Autowired private TokenBudgetService tokenBudget;
     @Autowired private AgentIntentPlanner intentPlanner;
+    @Autowired private AgentRouteLoop routeLoop;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -85,17 +87,44 @@ public class AgentLoopService {
         initCtx.put("backend", useBackend);
         emit.accept(initCtx);
 
-        // ===== 路径 1：确定性闭环（能力类问题，不调用模型，不会瞎编）=====
-        String intent = intentPlanner.detect(question);
-        if (intent != null) {
+        // ===== 路径 0：确定性快路（毫秒级，不调模型；只处理信号唯一的单工具意图）=====
+        // API 类问题例外：它必须"先定范围再按模块查"，交给分层路由下钻，不能一把梭列全部接口
+        String fastIntent = fastPathEnabled() ? intentPlanner.detect(question) : null;
+        if ("api".equals(fastIntent)) fastIntent = null;
+        if (fastIntent != null) {
             emit(emit, "status", "text", "识别为能力查询，直接调用真实工具（无需等待模型）…");
-            runDeterministic(intent, question, ctx, started, deadlineMs, cancelled, emit, maxRounds);
+            emitIntent(emit, "意图直出", "规则命中能力意图：" + fastIntent + "（确定性编排，毫秒级）", "rule");
+            runDeterministic(fastIntent, question, ctx, started, deadlineMs, cancelled, emit, maxRounds);
             return;
         }
 
-        // ===== 路径 2：模型闭环（开放性问题）=====
+        // ===== 路径 1：分层路由（顶层 chat/system → 模块家族 → 工具+参数 → 校验 → 执行）=====
+        if (routeEnabled()) {
+            int handled = routeLoop.run(root, emit, cancelled);
+            if (handled == AgentRouteLoop.HANDLED) return;
+        }
+
+        // ===== 路径 2：模型闭环（分层路由关闭时的兼容路径）=====
         runWithModel(root, question, sessionId, backend, model, temperature, useBackend, window,
                 ctx, started, deadlineMs, cancelled, emit, maxRounds);
+    }
+
+    private static boolean routeEnabled() {
+        try {
+            String v = com.omni.framework.spring.config.ConfigLoader.getProperty("agent.route.enabled", "true");
+            return v == null || !"false".equalsIgnoreCase(v.trim());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static boolean fastPathEnabled() {
+        try {
+            String v = com.omni.framework.spring.config.ConfigLoader.getProperty("agent.route.fastpath", "true");
+            return v == null || !"false".equalsIgnoreCase(v.trim());
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     // ==================== 路径 1：确定性闭环 ====================
@@ -483,8 +512,8 @@ public class AgentLoopService {
 
     // ==================== 验证 / 事件 ====================
 
-    /** 验证一步输出是否可信（非空、非错误、非"未找到"） */
-    private boolean verifyOutput(String type, String out) {
+    /** 验证一步输出是否可信（非空、非错误、非"未找到"）。路由闭环复用同一判定标准 */
+    static boolean verifyOutput(String type, String out) {
         if ("skip".equals(type)) return false;
         if (out == null || out.trim().isEmpty()) return false;
         String t = out.trim();
@@ -516,6 +545,18 @@ public class AgentLoopService {
         p.put("state", state);
         p.put("gathered", gathered);
         emit.accept(p);
+    }
+
+    /** 意图事件：让"为什么这么干"在界面上可见（规则直出 / 模型判定都走这里） */
+    private void emitIntent(Consumer<Map<String, Object>> emit, String phase, String text, String by) {
+        Map<String, Object> e = new LinkedHashMap<>();
+        e.put("type", "intent");
+        e.put("phase", phase);
+        e.put("text", text);
+        e.put("state", "done");
+        e.put("layer", 1);
+        e.put("by", by);
+        emit.accept(e);
     }
 
     private void emitAnswer(Consumer<Map<String, Object>> emit, String text) {

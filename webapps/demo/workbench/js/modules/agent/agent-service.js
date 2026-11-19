@@ -39,8 +39,9 @@
         },
 
         /**
-         * 多轮 Agent 循环：模型规划 → 执行 → 结果回灌 → 再规划。
-         * handlers.onEvent 收到 status/round/step/step_delta/round_done/answer/done/error。
+         * 多轮 Agent 循环：分层路由（顶层 chat/system → 模块家族 → 工具+参数 → 校验 → 执行）。
+         * handlers.onEvent 收到 status/intent/route/validate/escalate/guard/round/step/verify/
+         * round_done/report/answer/done/error。
          */
         loop: function (question, handlers) {
             var opt = {
@@ -57,6 +58,23 @@
                 return { role: m.role, content: String(m.content || '').substring(0, 2000) };
             });
             return http.postStream('/workbench/api/agent/loop', opt, handlers || {});
+        },
+
+        /** 分层路由结构：顶层类别 / chat 子类 / 模块家族（内置能力 + swag 真实模块）/ 每跳 JSON 契约 */
+        routeSchema: function () {
+            return http.post('/workbench/api/agent/route/schema', {});
+        },
+
+        /** 只做路由决策、不执行工具：用于确认"这个问题会被分到哪个类别/模块" */
+        routeDecide: function (question) {
+            var opt = { question: question || '' };
+            var sel = OC.util.$('ocModelSelect');
+            var chosen = sel && sel.options[sel.selectedIndex];
+            if (chosen) {
+                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
+                opt.model = chosen.value;
+            }
+            return http.post('/workbench/api/agent/route/decide', opt);
         },
 
         /** 流式执行计划：handlers.onEvent(evt) 处理 plan/step/step_delta/done */

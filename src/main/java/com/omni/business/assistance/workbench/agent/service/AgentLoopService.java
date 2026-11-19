@@ -162,8 +162,15 @@ public class AgentLoopService {
                         String type = typeById.get(id);
                         boolean ok = verifyOutput(type, out);
                         emitVerify(emit, id, str(evt.get("title")), ok, out, currentRound);
-                        if (ok) gathered.put(type, out); else failed[0]++;
+                        // conntest 的"失败/密码失效"本身就是有效结论，必须累积保留，不能被覆盖或过滤
+                        if (ok) {
+                            gathered.merge(type, out, (a, b) -> a + "\n" + b);
+                        } else {
+                            failed[0]++;
+                            if ("conntest".equals(type)) gathered.merge(type, out, (a, b) -> a + "\n" + b);
+                        }
                         outputs.append("[").append(evt.get("title")).append("] ")
+                                .append(ok ? "" : "[测试未通过] ")
                                 .append(truncate(out, 3000)).append("\n\n");
                     } else if ("step".equals(evt.get("type")) && "error".equals(evt.get("status"))) {
                         failed[0]++;
@@ -226,6 +233,11 @@ public class AgentLoopService {
         String toolResults = "";
         boolean modelFailed = false;
         boolean executedTools = false;
+        // 失败回灌：记录未成功步骤的"工具+原因"，下一轮提示模型换办法
+        List<String> lastFailures = new ArrayList<>();
+        // 失败换办法重试：工具失败但模型直接给文本时，最多强制重试一次，避免死循环
+        List<String> retryHints = new ArrayList<>();
+        int retryLeft = 1;
 
         for (int round = 1; round <= maxRounds; round++) {
             if (System.currentTimeMillis() - started > deadlineMs) {
@@ -238,11 +250,20 @@ public class AgentLoopService {
                 break;
             }
             rounds = round;
+            // 失败回灌：把上一轮每一步的成败与真实输出告诉模型，促使它换工具/换参数
+            StringBuilder fb = new StringBuilder();
+            if (!lastFailures.isEmpty()) {
+                fb.append("\n【上一轮有 ").append(lastFailures.size()).append(" 步未成功，请勿原样重试，改用其他工具或参数】\n");
+                for (String f : lastFailures) fb.append("- ").append(f).append("\n");
+            }
             String prompt = round == 1
                     ? question
-                    : "上一步工具执行结果（已验证）：\n" + truncate(toolResults, 6000)
-                    + "\n\n根据结果继续。信息已足够时直接输出最终答案（不要 plan）；还需工具时只输出 ```plan 围栏。\n"
-                    + "严禁编造接口名/类名/表名，只能使用上面结果里出现的真实名称。";
+                    : "上一步工具执行结果（含真实输出与验证结论）：\n" + truncate(toolResults, 6000)
+                    + fb.toString()
+                    + "\n\n根据结果继续。信息已足够时直接输出最终答案（不要 plan）；还需工具时只输出 ```plan 围栏。"
+                    + "严禁编造接口名/类名/表名，只能使用上面结果里出现的真实名称。"
+                    + "失败的步骤要换一种工具（接口失败可改用 exec/ssh 命令，反之亦然）或修正参数，不要重复失败的操作。\n";
+            lastFailures.clear();
 
             TokenBudgetService.CompactResult compact = tokenBudget.compact(history, useBackend);
             boolean wasCompacted = compact.changed;
@@ -337,8 +358,24 @@ public class AgentLoopService {
             history.add(assistantMsg);
 
             if (!parsed.hasPlan || parsed.steps.isEmpty()) {
-                // 模型给了纯文本：若已执行过工具或已到多轮，视为基于真实结果的答案；否则作为普通对话答案
-                finalText = parsed.answer.isEmpty() ? reply : parsed.answer;
+                String candidate = parsed.answer.isEmpty() ? reply : parsed.answer;
+                // 失败换办法：上一轮工具失败，模型却直接放弃给文本答案 → 强制它再试一次（仅一次）
+                if (!retryHints.isEmpty() && retryLeft > 0 && round < maxRounds
+                        && System.currentTimeMillis() - started < deadlineMs
+                        && !cancelled.getAsBoolean()) {
+                    retryLeft--;
+                    StringBuilder retry = new StringBuilder("你上一轮直接给了答案，但有步骤失败，请换办法重试而不是放弃：\n");
+                    for (String f : retryHints) retry.append("- ").append(f).append("\n");
+                    retry.append("可换用其他工具（接口失败改 exec/ssh 命令，命令失败改专用接口）或修正参数。");
+                    lastFailures.addAll(retryHints);   // 下一轮 prompt 会带上
+                    retryHints.clear();
+                    history.add(userMsg(retry.toString()));
+                    emit(emit, "status", "text", "上一步未成功，正在换一种方式重试…");
+                    emitProgress(emit, round, "model", "换办法重试", "重试中", usedTokens);
+                    continue;
+                }
+                retryHints.clear();
+                finalText = candidate;
                 emitProgress(emit, round, "model", "给出答案", "完成", usedTokens);
                 break;
             }
@@ -377,11 +414,21 @@ public class AgentLoopService {
                         outputs.append("[").append(evt.get("title")).append("] ")
                                 .append(ok ? "" : "[验证未通过] ")
                                 .append(truncate(out, 2500)).append("\n\n");
+                        if (!ok) {
+                            String typ = typeById.get(id);
+                            lastFailures.add(str(evt.get("title")) + "（" + typ + "）：" + truncate(out, 120));
+                        }
                     } else if ("step".equals(evt.get("type")) && "error".equals(evt.get("status"))) {
                         failed[0]++;
                         String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
                         emitVerify(emit, str(evt.get("id")), str(evt.get("title")), false, out, currentRound2);
                         outputs.append("[失败] ").append(truncate(out, 1000)).append("\n");
+                        lastFailures.add(str(evt.get("title")) + "（" + typeById.get(str(evt.get("id"))) + "）：" + truncate(out, 120));
+                    } else if ("fallback".equals(evt.get("type"))) {
+                        // 降级事件也回灌，让模型知道接口失败了
+                        outputs.append("[接口降级] ").append(str(evt.get("from")))
+                                .append(" → ").append(str(evt.get("to")))
+                                .append("：").append(truncate(str(evt.get("reason")), 160)).append("\n");
                     }
                     emit.accept(evt);
                 });
@@ -392,6 +439,9 @@ public class AgentLoopService {
                 toolResults = "执行异常：" + e.getMessage();
                 emit(emit, "error", "message", toolResults);
             }
+
+            // 记住本轮失败，供"模型放弃给文本答案"时强制换办法重试
+            if (!lastFailures.isEmpty()) retryHints = new ArrayList<>(lastFailures);
 
             Map<String, Object> doneEvt = new LinkedHashMap<>();
             doneEvt.put("type", "round_done");
@@ -553,6 +603,13 @@ public class AgentLoopService {
             out.add(copy);
         }
         return out;
+    }
+
+    private static Map<String, String> userMsg(String content) {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("role", "user");
+        m.put("content", content);
+        return m;
     }
 
     private static void emit(Consumer<Map<String, Object>> emit, String type, String key, String value) {

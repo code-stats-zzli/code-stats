@@ -138,13 +138,26 @@ public class AgentContextService {
         sb.append("【写入权限】").append(Boolean.TRUE.equals(ctx.get("allowWrite"))
                 ? "已开启，可以写文件" : "只读模式，不得写文件；需要写文件时输出 write 步骤并在最终说明中提示用户开启自动权限").append("\n\n");
 
+        sb.append("【工具选择规则 · 严禁混用】\n");
+        sb.append("- 查看/梳理项目、列 API、读文件、搜代码 → tree / api / read / readmany / search（只读接口）；失败时系统会用服务器命令兜底\n");
+        sb.append("- 查看服务器系统信息/状态/磁盘/进程 → sysinfo（首选）；网络/端口也可 exec\n");
+        sb.append("- 执行服务器本地命令 → exec（cmd 字段）；远程机器命令 → ssh（server 必须是真实 SSH id）\n");
+        sb.append("- 数据库查询/库表 → sql（dsId 必须是真实数据源 id）；测试某连接是否可用 → conntest（target=db:<id> 或 ssh:<id>）\n");
+        sb.append("- 列出有哪些连接 → conn。不知道 id 时先调 conn 拿真实 id，再决定用 sql/ssh/conntest；严禁臆造 id\n");
+        sb.append("- 绝对禁止：把数据库操作写成 ssh 命令、把连接测试写成数据库查询、用 exec 跑数据库客户端。每类操作只用对应工具\n\n");
+
+        sb.append("【执行原则 · 接口优先】\n");
+        sb.append("优先用上面的专用接口（速度快的本地只读工具），接口拿不到才考虑 exec/ssh 命令。");
+        sb.append("系统会先执行接口，失败会用服务器命令兜底，两者都失败会把真实错误回灌给你，届时请换一种工具或参数重试，而不是重复同一步骤。\n\n");
+
         sb.append("【输出协议 · 必须严格遵守】\n");
-        sb.append("每次回复只能二选一，不要输出多余解释：\n");
-        sb.append("A) 需要执行工具时，只输出一个 ```plan 围栏，里面是 JSON：\n");
-        sb.append("```plan\n{\"title\":\"简短标题\",\"steps\":[{\"type\":\"exec\",\"title\":\"步骤名\",\"cmd\":\"命令\"}]}\n```\n");
-        sb.append("B) 不需要执行工具时，直接输出最终答案文本（可用 Markdown）。\n");
-        sb.append("step.type 只能是工具清单里列出的类型；字段值不要臆造，ssh 的 server 与 sql 的 dsId、conntest 的 target 必须来自上面的真实 id。\n");
-        sb.append("写文件时，在 plan 后另加代码块，首行写 // path: 相对路径，模型输出的代码放在其中，write 步骤的 content 可省略。\n");
+        sb.append("每次回复先在心里判断方向，然后二选一输出，不要写多余解释：\n");
+        sb.append("方向A —— 直接回答（闲聊、解释概念、通用知识、不需要读取真实项目/系统/数据的问答）：直接输出 Markdown 答案文本。\n");
+        sb.append("方向B —— 需要真实能力（读写项目/查数据/跑命令/测连接/列接口）：只输出一个 ```plan 围栏，内含固定格式 JSON：\n");
+        sb.append("```plan\n{\"title\":\"简短标题\",\"steps\":[{\"type\":\"工具名\",\"title\":\"步骤名\",\"字段\":\"值\"}]}\n```\n");
+        sb.append("step.type 只能是工具清单里的类型；字段值不要臆造，ssh 的 server、sql 的 dsId、conntest 的 target 必须来自 conn 返回的真实 id。\n");
+        sb.append("写文件时，在 plan 后另加代码块，首行写 // path: 相对路径，代码放在其中，write 步骤的 content 可省略。\n");
+        sb.append("信息已足够（含工具回灌的真实结果）时，直接输出最终答案文本（方向A），不要再输出 plan。最终答案必须基于真实数据。\n");
         return sb.toString();
     }
 

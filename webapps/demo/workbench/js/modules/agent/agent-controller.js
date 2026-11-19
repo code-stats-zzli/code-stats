@@ -484,6 +484,24 @@
             }
             return;
         }
+        if (evt.type === 'fallback') {
+            // 接口未成功 → 命令兜底：在步骤上显示一行降级说明
+            var frow = card.querySelector('.oc-agent-step[data-id="' + evt.id + '"]');
+            if (frow) {
+                var fb = frow.querySelector('.oc-fallback');
+                if (!fb) {
+                    fb = document.createElement('div');
+                    fb.className = 'oc-fallback';
+                    var body = frow.querySelector('.oc-agent-step-body') || frow;
+                    body.appendChild(fb);
+                }
+                fb.textContent = '↳ ' + (evt.from || '接口') + ' 未成功 → 命令兜底' +
+                    (evt.cmd ? '：' + evt.cmd : '') + (evt.reason ? '（' + evt.reason + '）' : '');
+                fb.title = evt.reason || evt.cmd || '';
+            }
+            if (statusEl) statusEl.textContent = '接口未成功，正在用服务器命令兜底…';
+            return;
+        }
         if (evt.type === 'step_delta') { this._appendDelta(card, evt); return; }
         if (evt.type === 'step') {
             var row = card.querySelector('.oc-agent-step[data-id="' + evt.id + '"]');

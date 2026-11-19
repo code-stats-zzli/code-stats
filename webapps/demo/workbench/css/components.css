@@ -1195,6 +1195,14 @@
 .oc-verify.is-ok { color: #1f7a45; background: rgba(46,158,91,.12); }
 .oc-verify.is-bad { color: #b42318; background: rgba(180,35,24,.10); }
 
+/* 接口失败 → 命令兜底 降级提示 */
+.oc-fallback {
+    margin: 4px 0 2px; padding: 4px 8px; font-size: 11px; line-height: 1.5;
+    color: #9a6700; background: rgba(255,193,7,.10);
+    border-left: 2px solid #d9a400; border-radius: 0 4px 4px 0;
+    word-break: break-word; white-space: pre-wrap;
+}
+
 /* ---- 模型正文实时输出（边生成边显示）---- */
 .oc-loop-live {
     margin: 8px 12px; padding: 8px 12px;

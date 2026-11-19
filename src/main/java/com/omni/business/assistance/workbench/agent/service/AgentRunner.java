@@ -65,7 +65,8 @@ public class AgentRunner {
             long t0 = System.currentTimeMillis();
 
             try {
-                String output = execute(type, step, id, emit);
+                // 接口优先：先走专用能力工具；失败再按映射尝试命令兜底（连接/数据库/SSH 不降级）
+                String output = executeWithFallback(type, step, id, emit);
                 long ms = System.currentTimeMillis() - t0;
                 emitStep(emit, id, "done", title, detail, output, 0, ms);
                 summary.add(renderResult(index, title, true, output, ms));
@@ -86,6 +87,135 @@ public class AgentRunner {
         sb.append("。耗时 ").append(System.currentTimeMillis() - start).append(" ms。\n\n");
         for (String s : summary) sb.append(s).append('\n');
         return sb.toString();
+    }
+
+    // ==================== 接口优先 → 命令兜底 ====================
+
+    /**
+     * 执行一步：先走专用能力接口；接口返回"软失败"时，按映射表尝试服务器命令兜底。
+     * conntest / sql / ssh / conn 不降级到命令，避免工具混用（例如数据库测试跑成 SSH 命令）。
+     */
+    private String executeWithFallback(String type, JsonNode step, String id,
+                                       Consumer<Map<String, Object>> emit) throws Exception {
+        String out;
+        Exception primaryEx = null;
+        try {
+            out = execute(type, step, id, emit);
+        } catch (Exception e) {
+            primaryEx = e;
+            out = null;
+        }
+
+        boolean softFail = out == null || isSoftFailure(out);
+        String fallbackCmd = fallbackCommand(type, step);
+        if (!softFail || fallbackCmd == null) {
+            if (primaryEx != null) throw primaryEx;
+            return out == null ? "" : out;
+        }
+
+        // 发降级事件：让前端看到"专用接口未成功，尝试命令"
+        emitFallback(emit, id, type, fallbackCmd,
+                primaryEx != null ? primaryEx.getMessage() : trimForEvent(out));
+
+        // 尝试命令兜底（带安全校验，路径来自步骤参数）
+        try {
+            String danger = store.checkDangerous(fallbackCmd);
+            if (danger != null) throw new SecurityException("兜底命令被拦截：" + danger);
+            String cwd = step.path("cwd").asText("");
+            if (cwd.isEmpty()) cwd = projectRoot(step);
+            CommandRunner.Result r = commandRunner.run(fallbackCmd, cwd, "", 60, line -> {});
+            String fbOut = r.output == null ? "" : r.output;
+            if (!r.timeout && r.exitCode == 0 && fbOut.trim().length() > 0) {
+                return "【命令兜底成功 · 专用接口未返回有效结果】\n" + truncate(fbOut);
+            }
+            emitFallback(emit, id, type, fallbackCmd,
+                    "命令兜底亦失败（退出码 " + r.exitCode + "）");
+        } catch (Exception fe) {
+            emitFallback(emit, id, type, fallbackCmd, "命令兜底异常：" + fe.getMessage());
+        }
+
+        // 降级也失败：保留原始结果/异常，交给上层回灌模型换办法
+        if (primaryEx != null) throw primaryEx;
+        return out == null ? "" : out;
+    }
+
+    /** 这些类型失败时不降级到命令（避免工具混用） */
+    private static final java.util.Set<String> NO_FALLBACK =
+            new java.util.HashSet<>(java.util.Arrays.asList("conntest", "sql", "ssh", "conn", "api", "maven", "write", "skip"));
+
+    /** 专用接口失败时对应的服务器命令；返回 null 表示不降级 */
+    private String fallbackCommand(String type, JsonNode step) {
+        if (NO_FALLBACK.contains(type)) return null;
+        boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
+        switch (type) {
+            case "tree": {
+                String p = step.path("path").asText("");
+                String dir = p.isEmpty() ? "." : p;
+                return win ? "dir /b \"" + dir + "\"" : "ls -R \"" + dir + "\" | head -200";
+            }
+            case "search": {
+                String kw = step.path("keyword").asText("");
+                if (kw.trim().isEmpty()) return null;
+                return win ? "findstr /s /i /n \"" + kw + "\" *.java *.xml *.yml"
+                        : "grep -rni \"" + kw + "\" . | head -80";
+            }
+            case "read": {
+                String p = step.path("path").asText("");
+                if (p.trim().isEmpty()) return null;
+                return win ? "type \"" + p + "\"" : "head -200 \"" + p + "\"";
+            }
+            case "readmany": {
+                String paths = step.path("paths").asText("");
+                if (paths.trim().isEmpty()) return null;
+                String first = paths.split(",")[0].trim();
+                return win ? "type \"" + first + "\"" : "head -200 \"" + first + "\"";
+            }
+            case "sysinfo": {
+                String aspect = step.path("aspect").asText("overview");
+                if (win) {
+                    if ("disk".equals(aspect)) return "wmic logicaldisk get caption,freespace,size";
+                    if ("memory".equals(aspect)) return "wmic OS get TotalVisibleMemorySize,FreePhysicalMemory";
+                    if ("process".equals(aspect)) return "tasklist";
+                    if ("network".equals(aspect)) return "netstat -ano";
+                    return "systeminfo";
+                }
+                if ("disk".equals(aspect)) return "df -h";
+                if ("memory".equals(aspect)) return "free -h";
+                if ("process".equals(aspect)) return "ps aux";
+                if ("network".equals(aspect)) return "netstat -tlnp";
+                return "uname -a";
+            }
+            default:
+                return null;
+        }
+    }
+
+    /** 软失败：接口返回了但内容明显是"没成功" */
+    private boolean isSoftFailure(String out) {
+        if (out == null || out.trim().isEmpty()) return true;
+        String t = out.trim();
+        String[] bad = {"未找到", "未发现", "未配置", "缺少", "失败", "错误", "异常", "不存在",
+                "目录不存在", "扫描 API 失败", "无法识别", "不支持的", "读取失败"};
+        for (String b : bad) if (t.startsWith(b)) return true;
+        return false;
+    }
+
+    private void emitFallback(Consumer<Map<String, Object>> emit, String id, String from,
+                              String cmd, String reason) {
+        Map<String, Object> ev = new LinkedHashMap<>();
+        ev.put("type", "fallback");
+        ev.put("id", id);
+        ev.put("from", from);
+        ev.put("to", "exec");
+        ev.put("cmd", cmd);
+        ev.put("reason", trimForEvent(reason));
+        try { emit.accept(ev); } catch (Exception ignore) {}
+    }
+
+    private static String trimForEvent(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        return t.length() > 200 ? t.substring(0, 200) : t;
     }
 
     // ==================== 分类型执行 ====================

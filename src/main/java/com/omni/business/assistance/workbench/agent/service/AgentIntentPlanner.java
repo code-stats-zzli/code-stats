@@ -42,18 +42,28 @@ public class AgentIntentPlanner {
         if (question == null || question.trim().isEmpty()) return null;
         String q = question.toLowerCase(Locale.ROOT);
 
+        // 连接检查：优先于 conn / conntest / ssh，避免"列出连接并测试连通性"被 ssh 关键词抢走
+        if (has(q, "检查连接", "检查所有连接", "测试连通", "逐个测试", "测试全部连接", "连接是否正常",
+                "连接是否可用", "测试所有连接", "测试连接可用性", "检查连接状态")) return "conn_check";
+
         if (has(q, "api", "接口", "endpoint", "controller", "对外提供", "有哪些接口", "所有接口")) return "api";
-        if (has(q, "库表", "表结构", "有哪些表", "所有表", "show tables", "数据表", "数据库表")) return "db_tables";
-        if (has(q, "测试连接", "连接测试", "测试.*连接", "连接是否可用", "conn test")) return "conntest";
-        if (has(q, "有哪些连接", "连接列表", "列出连接", "数据源列表", "所有连接", "列出数据源", "ssh连接", "数据库连接列表")) return "conn";
-        if (has(q, "系统信息", "系统状态", "服务器状态", "服务器信息", "磁盘", "内存", "cpu", "进程", "主机信息", "环境变量")) return "sysinfo";
-        if (has(q, "项目结构", "目录结构", "梳理项目", "项目目录", "文件结构", "代码结构", "有哪些模块", "代码在哪")) return "project";
+        if (has(q, "库表", "表结构", "有哪些表", "有什么表", "所有表", "show tables", "数据表", "数据库表")) return "db_tables";
+        if (has(q, "测试连接", "连接测试", "连接是否可用", "conn test")) return "conntest";
+        if (has(q, "有哪些连接", "连接列表", "列出连接", "列出已配置", "数据源列表", "所有连接",
+                "列出数据源", "ssh连接", "ssh 连接", "数据库连接", "已配置的连接")) return "conn";
+        if (has(q, "系统信息", "系统状态", "服务器状态", "服务器信息", "磁盘", "内存", "cpu",
+                "进程", "主机信息", "环境变量")) return "sysinfo";
+        if (has(q, "项目结构", "目录结构", "梳理项目", "项目目录", "文件结构", "代码结构",
+                "有哪些模块", "代码在哪")) return "project";
         if (has(q, "读取文件", "读文件", "查看文件", "打开文件", "文件内容", "读一下")) return "file_read";
         if (has(q, "搜索", "查找", "定位代码", "哪个类", "哪个文件", "在哪定义", "哪里有")) return "search";
         if (has(q, "编译", "构建", "打包", "mvn ", "maven", "clean package")) return "build";
         if (has(q, "查询", "执行sql", "执行 sql", "select ", "数据库查询", "查数据")) return "db_query";
-        if (has(q, "ssh", "远程执行", "远程命令", "服务器上执行")) return "ssh_cmd";
-        if (has(q, "执行命令", "运行命令", "执行一下", "跑一下", "系统命令", "查看端口", "监听端口", "netstat", "进程列表")) return "exec_cmd";
+        // SSH 意图必须带明确的"执行/远程"动词，不能只靠裸 "ssh"（否则"列出 SSH 连接"会被误判）
+        if (has(q, "远程执行", "远程命令", "ssh 执行", "ssh执行", "通过ssh执行", "在服务器上执行",
+                "ssh 上运行", "ssh运行")) return "ssh_cmd";
+        if (has(q, "执行命令", "运行命令", "执行一下", "跑一下", "系统命令", "查看端口",
+                "监听端口", "netstat", "进程列表")) return "exec_cmd";
         return null;
     }
 
@@ -102,6 +112,31 @@ public class AgentIntentPlanner {
                     done(p, "conn", gathered.get("conn"));
                 } else {
                     p.steps.add(tool("conn", "列出数据库/SSH 连接"));
+                }
+                break;
+            }
+            case "conn_check": {
+                p.title = "检查所有连接的连通性";
+                // 已经测过至少一条 → 收敛（避免和逐条测试无限循环）
+                if (gathered.containsKey("conntest")) {
+                    p.complete = true;
+                    p.answer = "【连接检查结果】\n\n" + gathered.get("conntest");
+                    break;
+                }
+                // 还没拿连接清单 → 先 conn（真实 id 只能从这里来，严禁臆造）
+                if (!gathered.containsKey("conn")) {
+                    p.steps.add(tool("conn", "先获取真实的连接 id"));
+                    break;
+                }
+                // 有清单了 → 对每一条真实 id 生成 conntest 步骤
+                List<String> targets = allTargets(gathered.get("conn"));
+                if (targets.isEmpty()) {
+                    p.complete = true;
+                    p.answer = "未发现已配置的数据库或 SSH 连接，请先在「连接」页添加。";
+                    break;
+                }
+                for (String target : targets) {
+                    p.steps.add(tool("conntest", "测试 " + target, "target", target));
                 }
                 break;
             }
@@ -417,6 +452,23 @@ public class AgentIntentPlanner {
             }
         }
         return "";
+    }
+
+    /** 从 conn 工具输出里提取全部 id，按段落生成 ssh:/db: 目标（用于逐条测试闭环） */
+    private static List<String> allTargets(String connText) {
+        List<String> out = new ArrayList<>();
+        if (connText == null) return out;
+        Matcher m = DS_ID.matcher(connText);
+        while (m.find()) {
+            int pos = m.start();
+            String id = m.group(1);
+            // 取最近的段落标题判断该 id 属于 SSH 还是数据库段（避免把数据库 id 当 ssh —— 本次 bug 的反面）
+            int lastSsh = connText.lastIndexOf("SSH 连接", pos);
+            int lastDb = connText.lastIndexOf("数据库连接", pos);
+            boolean isDb = lastDb > lastSsh;
+            out.add((isDb ? "db:" : "ssh:") + id);
+        }
+        return out;
     }
 
     /** 从 conn 工具输出里挑第一个匹配意图的 id */

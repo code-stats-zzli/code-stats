@@ -4,7 +4,7 @@
  *   1) 把后端返回的计划渲染成「计划卡片」（可折叠、可执行 / 取消）
  *   2) 执行时逐步骤更新状态与实时输出
  *   3) 会话恢复时以只读方式重放历史计划
- *   4) 维护「执行位置」下拉（本地 / SSH / 数据库）与右栏提示
+ *   4) 右栏展示当前执行位置（不在对话框内选择目标）
  * ============================================================ */
 (function (OC) {
     'use strict';
@@ -13,6 +13,13 @@
     var STATUS_TEXT = {
         pending: '待执行', running: '执行中', done: '完成', error: '失败', skip: '已跳过'
     };
+
+    function fmtMs(ms) {
+        var n = Number(ms) || 0;
+        if (n < 1000) return n + ' ms';
+        if (n < 60000) return (n / 1000).toFixed(n < 10000 ? 1 : 0) + ' 秒';
+        return Math.floor(n / 60000) + ' 分 ' + Math.round((n % 60000) / 1000) + ' 秒';
+    }
 
     function AgentController() {
         this._active = null;   // {stream, card}
@@ -25,17 +32,8 @@
             self.renderTargetSelect();
             self.renderTargetInfo();
         });
-        bus.on(E.CONTEXT_CHANGED, function () { self.renderTargetSelect(); });
+        bus.on(E.CONTEXT_CHANGED, function () { self.renderTargetInfo(); });
         bus.on(E.WORKSPACE_CHANGED, function () { self.renderTargetInfo(); });
-
-        var sel = U.$('ocAgentTarget');
-        if (sel) {
-            sel.addEventListener('change', function () {
-                store.set('agentTarget', sel.value, true);
-                self.renderTargetInfo();
-                S.config.save();
-            });
-        }
     };
 
     // ==================== 目标与外显信息 ====================
@@ -49,37 +47,22 @@
         }).join('');
     };
 
+    /** 兼容旧调用：执行目标不再在对话框选择，这里只刷新右栏展示 */
     AgentController.prototype.renderTargetSelect = function () {
-        var sel = U.$('ocAgentTarget');
-        if (!sel) return;
-        var cur = store.get('agentTarget') || 'local';
-        var conns = store.get('connectors') || { database: [], ssh: [] };
-        var html = '<option value="local">⌂ 服务器本地</option>';
-        (conns.ssh || []).forEach(function (c) {
-            html += '<option value="ssh:' + U.escapeHtml(String(c.id)) + '">🖥 ' +
-                U.escapeHtml(c.name || (c.username + '@' + c.host)) + '</option>';
-        });
-        (conns.database || []).forEach(function (c) {
-            html += '<option value="db:' + U.escapeHtml(String(c.id)) + '">▤ ' +
-                U.escapeHtml(c.name || c.databaseName || '数据库') + '</option>';
-        });
-        sel.innerHTML = html;
-        sel.value = cur;
-        if (!sel.value) { sel.value = 'local'; store.set('agentTarget', 'local', true); }
+        this.renderTargetInfo();
     };
 
     AgentController.prototype.renderTargetInfo = function () {
         var el = U.$('ocAgentTargetInfo');
         if (!el) return;
-        var target = store.get('agentTarget') || 'local';
+        var target = store.get('agentTarget') || 'auto';
         var text;
         if (target.indexOf('ssh:') === 0) {
             text = '执行位置：SSH · ' + S.workspace.label(target, '');
         } else if (target.indexOf('db:') === 0) {
             text = '执行位置：数据库 · ' + S.workspace.label(target, '');
         } else {
-            var ws = S.workspace.current();
-            text = '执行位置：服务器本地' + (ws.path ? ' · ' + ws.path : '');
+            text = '执行位置：自动识别 · 模型根据问题选择 SSH / 数据库 / 本地';
         }
         el.textContent = text;
     };
@@ -268,6 +251,132 @@
         if (this._active && this._active.stream) {
             try { this._active.stream.abort(); } catch (e) {}
             this._active = null;
+        }
+    };
+
+    // ==================== 多轮循环 ====================
+
+    /** 渲染多轮 Agent 循环容器（事件由 applyLoopEvent 逐步写入） */
+    AgentController.prototype.renderLoop = function (container) {
+        container.innerHTML = '';
+        var card = document.createElement('div');
+        card.className = 'oc-agent-loop';
+        card.innerHTML =
+            '<div class="oc-loop-head"><span class="oc-agent-badge">✦ Agent</span>' +
+                '<span class="oc-loop-head-title">多轮自主执行</span>' +
+                '<span class="oc-loop-total" hidden></span></div>' +
+            '<div class="oc-loop-status">正在读取项目与能力…</div>' +
+            '<div class="oc-loop-rounds"></div>' +
+            '<div class="oc-loop-answer oc-md" hidden></div>' +
+            '<div class="oc-loop-actions"><span class="oc-loop-running">运行中…</span>' +
+                '<button class="oc-btn oc-loop-stop">停止</button></div>';
+        container.appendChild(card);
+        var stopBtn = card.querySelector('.oc-loop-stop');
+        if (stopBtn) stopBtn.addEventListener('click', function () { bus.emit(E.STOP_REQUEST, {}); });
+        return card;
+    };
+
+    /** 把一条循环事件写入卡片 */
+    AgentController.prototype.applyLoopEvent = function (card, evt, opts) {
+        opts = opts || {};
+        if (!card || !evt) return;
+        var self = this;
+        var roundsEl = card.querySelector('.oc-loop-rounds');
+        var statusEl = card.querySelector('.oc-loop-status');
+        var answerEl = card.querySelector('.oc-loop-answer');
+        var actionsEl = card.querySelector('.oc-loop-actions');
+
+        if (evt.type === 'status') {
+            if (statusEl) statusEl.textContent = evt.text || '';
+            return;
+        }
+        if (evt.type === 'round') {
+            var steps = evt.steps || [];
+            var totalEl = card.querySelector('.oc-loop-total');
+            if (totalEl) {
+                totalEl.hidden = false;
+                totalEl.textContent = '第 ' + evt.index + ' / ' + evt.total + ' 轮 · 预计 ' + fmtMs(evt.estimatedMs);
+            }
+            var round = document.createElement('div');
+            round.className = 'oc-loop-round is-running';
+            round.setAttribute('data-round', evt.index);
+            round.innerHTML =
+                '<div class="oc-round-head"><span class="oc-round-badge">' + evt.index + '</span>' +
+                    '<span class="oc-round-title">' + U.escapeHtml(evt.title || '执行计划') + '</span>' +
+                    '<span class="oc-round-ms">预计 ' + fmtMs(evt.estimatedMs) + '</span></div>' +
+                '<div class="oc-agent-steps">' + steps.map(function (s, i) { return stepHtml(s, i); }).join('') + '</div>';
+            roundsEl.appendChild(round);
+            if (statusEl) statusEl.textContent = '第 ' + evt.index + ' 轮执行中…';
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'step_delta') { this._appendDelta(card, evt); return; }
+        if (evt.type === 'step') {
+            var row = card.querySelector('.oc-agent-step[data-id="' + evt.id + '"]');
+            if (!row) return;
+            applyStatus(row, evt.status);
+            if (evt.output != null) {
+                var out = row.querySelector('.oc-agent-step-output');
+                out.hidden = false;
+                out.textContent = evt.output;
+            }
+            if (evt.durationMs != null) {
+                var ms = row.querySelector('.oc-agent-ms');
+                if (ms) ms.textContent = fmtMs(evt.durationMs);
+            }
+            row.classList.remove('is-running');
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'round_done') {
+            var r = roundsEl.querySelector('.oc-loop-round[data-round="' + evt.index + '"]');
+            if (r) {
+                r.classList.remove('is-running');
+                r.classList.add(evt.failed ? 'has-error' : 'is-done');
+                var label = r.querySelector('.oc-round-ms');
+                if (label) label.textContent = '用时 ' + fmtMs(evt.durationMs) + ' · 预计 ' + fmtMs(evt.estimatedMs);
+            }
+            return;
+        }
+        if (evt.type === 'answer') {
+            if (answerEl && evt.text) {
+                answerEl.hidden = false;
+                answerEl.innerHTML = U.renderMarkdown(evt.text);
+                if (opts.decorate) opts.decorate(answerEl, evt.text);
+            }
+            return;
+        }
+        if (evt.type === 'error') {
+            if (statusEl) statusEl.textContent = '提示：' + (evt.message || '执行异常');
+            return;
+        }
+        if (evt.type === 'done') {
+            card.classList.remove('is-running');
+            var steps = [];
+            U.qsa('.oc-agent-step', card).forEach(function (row) {
+                steps.push({
+                    id: row.getAttribute('data-id'),
+                    title: (row.querySelector('.oc-agent-step-title') || {}).textContent || '',
+                    status: row.getAttribute('data-status') || 'done',
+                    output: (row.querySelector('.oc-agent-step-output') || {}).textContent || ''
+                });
+            });
+            var failed = steps.filter(function (s) { return s.status === 'error'; }).length;
+            actionsEl.innerHTML = '<span class="oc-loop-done">✓ 完成 ' + (evt.rounds || 0) +
+                ' 轮 · ' + steps.length + ' 步' + (failed ? ' · ' + failed + ' 步失败' : '') +
+                ' · 用时 ' + fmtMs(evt.durationMs) + '</span>';
+            if (statusEl) statusEl.hidden = true;
+            this._active = null;
+            if (opts.onFinish) opts.onFinish(evt.text || '', steps, evt);
+            return;
+        }
+    };
+
+    AgentController.prototype._scrollLoop = function (card) {
+        var body = U.$('ocMessages');
+        if (body) {
+            var nearBottom = (body.scrollHeight - body.scrollTop - body.clientHeight) < 200;
+            if (nearBottom) body.scrollTop = body.scrollHeight;
         }
     };
 

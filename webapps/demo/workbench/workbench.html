@@ -161,7 +161,6 @@
                             <button class="oc-tool oc-tool-agent is-on" id="ocToolAgent" title="Agent 自动编排：识别命令 / SSH / SQL 并执行">
                                 <span class="oc-tool-ico">✦</span><span id="ocAgentLabel">Agent · 开</span>
                             </button>
-                            <select id="ocAgentTarget" class="oc-select oc-agent-target" title="Agent 执行位置"></select>
                             <button class="oc-tool" id="ocToolPermission" title="执行权限"><span class="oc-tool-ico">◇</span><span id="ocPermissionLabel">权限:默认</span></button>
                             <button class="oc-tool" id="ocToolContext" title="上下文概览"><span class="oc-tool-ico">≡</span><span id="ocContextLabel">上下文 0</span></button>
                         </div>
@@ -297,7 +296,7 @@
                                 <div class="oc-agent-tool"><b>maven</b><span>编译 / 打包</span></div>
                                 <div class="oc-agent-tool"><b>write</b><span>按目录结构落盘代码</span></div>
                             </div>
-                            <div class="oc-agent-target-info" id="ocAgentTargetInfo">执行位置：服务器本地</div>
+                            <div class="oc-agent-target-info" id="ocAgentTargetInfo">执行位置：自动识别 · 模型根据问题选择 SSH / 数据库 / 本地</div>
                         </div>
                     </div>
                     <div class="oc-panel">

@@ -2,6 +2,8 @@ package com.omni.business.assistance.workbench.agent.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.workbench.agent.service.AgentContextService;
+import com.omni.business.assistance.workbench.agent.service.AgentLoopService;
 import com.omni.business.assistance.workbench.agent.service.AgentPlanner;
 import com.omni.business.assistance.workbench.agent.service.AgentRunner;
 import com.omni.business.assistance.workbench.common.WbStore;
@@ -28,6 +30,8 @@ public class AgentController {
 
     @Autowired private AgentPlanner planner;
     @Autowired private AgentRunner runner;
+    @Autowired private AgentLoopService loopService;
+    @Autowired private AgentContextService contextService;
     @Autowired private WbStore store;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -99,6 +103,43 @@ public class AgentController {
                 write(response, err, dropped);
                 response.endStream();
             } catch (Exception ignore) {}
+        }
+    }
+
+    /**
+     * 多轮 Agent 循环：模型获取真实能力上下文 → 规划 → 执行 → 结果回灌 → 再规划。
+     * SSE 事件：status / round / step / step_delta / round_done / answer / done / error
+     */
+    @RequestMapping("/agent/loop")
+    public void loop() {
+        HttpServletResponse response = ResponseContextHolder.getResponse();
+        if (response == null) return;
+        AtomicBoolean dropped = new AtomicBoolean(false);
+        try {
+            JsonNode root = store.parseBody();
+            response.beginStream("text/event-stream; charset=utf-8");
+            loopService.run(root, evt -> write(response, evt, dropped));
+            try { response.endStream(); } catch (Exception ignore) {}
+        } catch (Exception e) {
+            try {
+                if (!response.isCommitted()) response.beginStream("text/event-stream; charset=utf-8");
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("type", "error");
+                err.put("message", e.getMessage() == null ? "未知错误" : e.getMessage());
+                write(response, err, dropped);
+                response.endStream();
+            } catch (Exception ignore) {}
+        }
+    }
+
+    /** 当前 Agent 能力上下文（供前端展示，不含密码） */
+    @RequestMapping("/agent/context")
+    @ResponseBody
+    public String context() {
+        try {
+            return store.ok(contextService.build());
+        } catch (Exception e) {
+            return store.error(e.getMessage());
         }
     }
 

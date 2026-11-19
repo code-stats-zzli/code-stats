@@ -269,20 +269,61 @@
         this.streamBody = node.contentEl;
         this.streamRaw = '';
         this._setSendState(true);
-        U.setStatus('规划中…', true);
+        U.setStatus('读取项目能力…', true);
 
         if (store.get('agentOn') !== false) {
-            S.agent.plan(text).then(function (res) {
-                if (!self.streamBody) return;
-                if (res && res.success !== false && res.count > 0 && res.plan && res.plan.steps.length) {
-                    self._runAgent(res.plan, text, node);
-                } else {
-                    self._startStream(text);
-                }
-            }).catch(function () { self._startStream(text); });
+            this._runLoop(text, node);
         } else {
             this._startStream(text);
         }
+    };
+
+    /** 多轮 Agent：模型看得到真实能力，循环规划与执行 */
+    ChatController.prototype._runLoop = function (text, node) {
+        var self = this;
+        var card = OC.controllers.agent.renderLoop(node.contentEl);
+        node.contentEl.classList.add('has-agent');
+        this._forceScroll = true;
+        this._scrollBottom();
+
+        var gotRound = false;
+        var finished = false;
+        var stream = S.agent.loop(text, {
+            onEvent: function (evt) {
+                if (evt.type === 'round') gotRound = true;
+                OC.controllers.agent.applyLoopEvent(card, evt, {
+                    decorate: function (el, raw) { self._decorateCode(el, raw); },
+                    onFinish: function (answer, steps, meta) {
+                        if (finished) return;
+                        finished = true;
+                        store.get('messages').push({
+                            role: 'assistant',
+                            content: answer || '',
+                            meta: { agent: {
+                                plan: { title: '多轮自主执行 · ' + (meta.rounds || 0) + ' 轮', steps: steps },
+                                steps: steps,
+                                rounds: meta.rounds || 0
+                            } }
+                        });
+                        self._finish(meta.durationMs, false);
+                    }
+                });
+                if (evt.type === 'status') U.setStatus(evt.text || 'Agent 运行中…', true);
+                if (evt.type === 'round') U.setStatus('第 ' + evt.index + ' 轮执行中…', true);
+            },
+            onError: function (msg) {
+                if (gotRound || finished) return;   // 执行中的提示不算致命错误
+                if (finished) return;
+                finished = true;
+                U.toast('Agent 循环不可用，已切换普通对话：' + (msg || ''));
+                self._startStream(text);
+            }
+        });
+        this.activeStream = stream.stream;
+        OC.controllers.agent._active = { stream: stream.stream, card: card };
+        stream.stream.promise.then(function () {
+            if (!finished && store.get('sending')) self._finish(undefined, true);
+        });
     };
 
     /** 普通流式对话 */
@@ -381,8 +422,13 @@
             return;
         }
         if (/^(sql|mysql|postgresql|pgsql|sqlite|oracle)$/.test(lang) && !S.agent.buildContext().dsId) {
-            U.toast('请先在输入框「执行位置」选择数据库连接');
-            return;
+            var dbs = (store.get('connectors') || {}).database || [];
+            if (!dbs.length) {
+                U.toast('还没有数据库连接，请先到「连接」页添加');
+                return;
+            }
+            store.set('agentTarget', 'db:' + dbs[0].id, false);
+            U.toast('已自动使用第一个数据库连接：' + (dbs[0].name || dbs[0].databaseName));
         }
         var steps = S.agent.buildCommandSteps(cmd, lang);
         var node = this._createMsg('assistant', '', { noActions: true });

@@ -173,7 +173,15 @@
             ? { type: 'ssh', id: src.substring(4) }
             : { type: 'local' }, true);
         if (src.indexOf('ssh:') === 0) this._loadSshRoot(src.substring(4));
-        else S.file.loadProjects();
+        else {
+            if (ws.path) {
+                var ide = store.get('ide') || {};
+                ide.rootDir = String(ws.path).replace(/\\/g, '/');
+                store.set('ide', ide, true);
+                S.config.save();
+            }
+            S.file.loadProjects();
+        }
     };
 
     /** 功能面板：上下文概览 */

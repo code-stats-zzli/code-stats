@@ -1030,3 +1030,64 @@
     background: var(--bg-panel); display: inline-block; border: 1px dashed var(--line-strong);
 }
 .oc-empty-err { color: var(--danger); }
+
+/* ---- 第十五轮：多轮 Agent 循环卡片 ---- */
+.oc-agent-loop {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg-panel);
+    overflow: hidden;
+}
+.oc-loop-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border-bottom: 1px solid var(--line);
+    background: var(--brand-50);
+}
+.oc-loop-head-title { font-size: 13px; font-weight: 500; color: var(--ink-900); }
+.oc-loop-total {
+    margin-left: auto; font-size: 11px; color: var(--brand-700);
+    background: var(--bg-panel); border-radius: var(--r-pill);
+    padding: 3px 9px; border: 1px solid var(--brand-200);
+}
+.oc-loop-status {
+    padding: 8px 12px; font-size: 12px; color: var(--ink-500);
+    border-bottom: 1px dashed var(--line);
+}
+.oc-loop-rounds { padding: 4px 10px 8px; }
+.oc-loop-round {
+    margin-top: 10px; border: 1px solid var(--line);
+    border-radius: var(--r-md); overflow: hidden;
+}
+.oc-loop-round.is-running { border-color: var(--brand-300); }
+.oc-loop-round.has-error { border-color: var(--danger); }
+.oc-round-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; background: var(--bg-soft);
+    border-bottom: 1px solid var(--line);
+}
+.oc-round-badge {
+    display: inline-grid; place-items: center; width: 19px; height: 19px;
+    border-radius: 6px; background: var(--brand-600); color: #fff;
+    font-size: 11px; font-weight: 500;
+}
+.oc-round-title { font-size: 12px; color: var(--ink-900); font-weight: 500; }
+.oc-round-ms {
+    margin-left: auto; font-size: 11px; color: var(--ink-400);
+    font-variant-numeric: tabular-nums;
+}
+.oc-loop-round .oc-agent-steps { padding: 6px 10px 10px; }
+.oc-loop-answer { padding: 10px 14px; border-top: 1px solid var(--line); }
+.oc-loop-actions {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-top: 1px solid var(--line); background: var(--bg-soft);
+}
+.oc-loop-running { font-size: 11px; color: var(--brand-600); }
+.oc-loop-done { font-size: 11px; color: var(--success); }
+.oc-loop-stop {
+    margin-left: auto; border: 1px solid var(--line-strong);
+    background: var(--bg-panel); color: var(--ink-500);
+    border-radius: var(--r-sm); padding: 4px 10px; font-size: 11px; cursor: pointer;
+}
+.oc-loop-stop:hover { background: var(--bg-hover); color: var(--danger); }
+.oc-agent-step.is-running .oc-agent-step-status { color: var(--brand-600); }
+.oc-agent-ms { font-size: 11px; color: var(--ink-400); margin-left: auto; }

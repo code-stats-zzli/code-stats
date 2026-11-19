@@ -16,6 +16,32 @@
             });
         },
 
+        /** 服务端真实能力上下文（项目 / SSH / 数据库 / JDK / Maven） */
+        context: function () {
+            return http.post('/workbench/api/agent/context', {});
+        },
+
+        /**
+         * 多轮 Agent 循环：模型规划 → 执行 → 结果回灌 → 再规划。
+         * handlers.onEvent 收到 status/round/step/step_delta/round_done/answer/done/error。
+         */
+        loop: function (question, handlers) {
+            var opt = {
+                question: question || '',
+                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
+            };
+            var sel = OC.util.$('ocModelSelect');
+            var chosen = sel && sel.options[sel.selectedIndex];
+            if (chosen) {
+                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
+                opt.model = chosen.value;
+            }
+            opt.messages = (store.get('messages') || []).slice(-10).map(function (m) {
+                return { role: m.role, content: String(m.content || '').substring(0, 2000) };
+            });
+            return http.postStream('/workbench/api/agent/loop', opt, handlers || {});
+        },
+
         /** 流式执行计划：handlers.onEvent(evt) 处理 plan/step/step_delta/done */
         run: function (steps, handlers) {
             return http.postStream('/workbench/api/agent/stream', {
@@ -34,7 +60,7 @@
         buildContext: function () {
             var ws = OC.services.workspace.current();
             var ide = store.get('ide') || {};
-            var target = store.get('agentTarget') || 'local';
+            var target = store.get('agentTarget') || 'auto';
             var ctx = {
                 execTarget: 'local',
                 dsId: '',
@@ -64,6 +90,9 @@
                 type = 'sql';
             } else if (ctx.execTarget.indexOf('ssh:') === 0) {
                 type = 'ssh';
+            }
+            if (type === 'exec' && ctx.execTarget.indexOf('db:') === 0) {
+                ctx.execTarget = 'local';
             }
             var step = {
                 id: 's1',

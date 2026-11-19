@@ -74,8 +74,6 @@
         var label = U.$('ocAgentLabel');
         if (btn) btn.classList.toggle('is-on', on);
         if (label) label.textContent = on ? 'Agent · 开' : 'Agent · 关';
-        var target = U.$('ocAgentTarget');
-        if (target) target.disabled = !on;
     };
 
     ComposerController.prototype.toggleAgent = function () {
@@ -114,7 +112,10 @@
         });
         U.$('ocPermissionMenu').hidden = true;
         S.config.save();
-        U.toast('执行权限已切换：' + (OC.Const.PERMISSION_LABEL[perm] || perm));
+        var hint = perm === 'auto'
+            ? '：允许写入代码文件到项目目录'
+            : (perm === 'readonly' ? '：仅查询与读文件，不会写入磁盘' : '：命令需确认，代码不会自动落盘');
+        U.toast('执行权限已切换：' + (OC.Const.PERMISSION_LABEL[perm] || perm) + hint);
     };
 
     ComposerController.prototype.togglePermissionMenu = function () {

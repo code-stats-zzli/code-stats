@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · controllers/chat-controller.js
+ * OmniCode · controllers/chat-controller.js
  * 负责：消息流渲染、会话打开/新建/切换、发送编排。
  * 监听 SEND_REQUEST 发起对话；不直接绑定输入框（由 composer 负责）。
  * ============================================================ */
@@ -94,7 +94,7 @@
         body.className = 'oc-msg-body';
         var author = document.createElement('div');
         author.className = 'oc-msg-author';
-        author.textContent = role === 'user' ? '我' : 'omniCode';
+        author.textContent = role === 'user' ? '我' : 'OmniCode';
         var contentEl = document.createElement('div');
         contentEl.className = 'oc-msg-content oc-md';
         contentEl.innerHTML = raw ? U.renderMarkdown(content || '') : U.escapeHtml(content || '');
@@ -109,7 +109,7 @@
         var wrap = document.createElement('div');
         wrap.className = 'oc-msg oc-msg-assistant';
         wrap.innerHTML = '<div class="oc-avatar">◈</div><div class="oc-msg-body">' +
-            '<div class="oc-msg-author">omniCode</div>' +
+            '<div class="oc-msg-author">OmniCode</div>' +
             '<div class="oc-msg-content oc-typing">思考中</div></div>';
         this.messagesEl.appendChild(wrap);
         this.messagesEl.scrollTop = this.messagesEl.scrollHeight;

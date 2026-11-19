@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · controllers/app-controller.js
+ * OmniCode · controllers/app-controller.js
  * 应用编排层：按顺序初始化所有控制器，加载初始数据，订阅全局事件。
  * 这里是唯一的"启动协调者"，各控制器互不感知。
  * ============================================================ */
@@ -11,11 +11,14 @@
 
     AppController.prototype.init = function () {
         // 1) 初始化各控制器（只绑定事件/DOM，不依赖数据）
+        OC.controllers.mode.init();      // 模式协调器（先初始化，建立视图切换）
         OC.controllers.sidebar.init();
         OC.controllers.chat.init();
         OC.controllers.composer.init();
         OC.controllers.inspector.init();
         OC.controllers.connector.init();
+        OC.controllers.usage.init();     // Token 用量弹窗
+        OC.controllers.ide.init();       // IDE 编辑与构建
 
         // 2) 全局事件：Toast
         bus.on(E.TOAST, function (p) { showToast(p && p.msg); });
@@ -26,6 +29,7 @@
             S.model.renderOptions();
             S.file.loadProjects();
             S.connector.loadAll();
+            S.usage.refresh();
             U.setStatus('就绪', true);
         });
 

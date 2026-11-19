@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · controllers/sidebar-controller.js
+ * OmniCode · controllers/sidebar-controller.js
  * 负责：左栏会话列表、项目文件列表、新建/删除会话、折叠展开。
  * ============================================================ */
 (function (OC) {
@@ -70,12 +70,26 @@
                 '<span class="oc-item-text">' + U.escapeHtml(c.name) + '</span></div>';
         }).join('');
         U.qsa('.oc-project-item', el).forEach(function (item) {
+            var path = item.getAttribute('data-path');
+            var name = item.getAttribute('data-name');
+            var isDir = item.querySelector('.oc-item-ico') &&
+                item.querySelector('.oc-item-ico').textContent === '▸';
             item.addEventListener('click', function () {
-                var path = item.getAttribute('data-path');
-                var name = item.getAttribute('data-name');
-                S.file.attach(path).then(function () {
-                    U.toast('已加入上下文：' + name);
-                });
+                if (isDir) return; // 目录暂不支持展开，仅文件可操作
+                // 依据当前模式：IDE 模式直接打开编辑；否则加入对话上下文
+                if (store.get('mode') === 'ide') {
+                    bus.emit(E.FILE_OPENED, { path: path });
+                } else {
+                    S.file.attach(path).then(function () {
+                        U.toast('已加入上下文：' + name);
+                    });
+                }
+            });
+            item.addEventListener('dblclick', function () {
+                if (isDir) return;
+                // 双击始终在 IDE 打开文件
+                bus.emit(E.FILE_OPENED, { path: path });
+                bus.emit(E.MODE_CHANGED, { mode: 'ide', fromBus: true });
             });
         });
     };

@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · services/session-service.js
+ * OmniCode · services/session-service.js
  * 会话领域：bootstrap / 保存 / 删除 / 重命名。
  * ============================================================ */
 (function (OC) {

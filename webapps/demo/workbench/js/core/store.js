@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · core/store.js
+ * OmniCode · core/store.js
  * 单一状态源：集中管理应用状态，提供受控读写与变更订阅。
  * Controller 只读/派发，不各自持有全局状态。
  * ============================================================ */
@@ -21,7 +21,14 @@
             selectedModel: null,
             backend: 'ollama',
             temperature: 0.7,
-            connectors: { database: [], ssh: [] }
+            connectors: { database: [], ssh: [] },
+            // 工作模式：chat / ide / connector
+            mode: 'chat',
+            inspectorOpen: false,
+            // IDE 编辑器状态
+            ide: { path: null, content: '', dirty: false, rootDir: 'D:/work/git/code-stats', jdk: '' },
+            // 连接器操作台当前选中的连接
+            activeConn: null
         }, initial || {});
         this._subs = [];
     }

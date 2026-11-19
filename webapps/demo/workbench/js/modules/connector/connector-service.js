@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · services/connector-service.js
+ * OmniCode · services/connector-service.js
  * 连接器领域：数据库 / SSH 的列表、保存、测试，复用现有后端接口。
  * ============================================================ */
 (function (OC) {
@@ -50,6 +50,25 @@
         },
 
         testDatabase: function (form) { return http.post('/datasource/api/test', form); },
-        testSsh: function (form) { return http.post('/sys/api/ssh/connection/test', form); }
+        testSsh: function (form) { return http.post('/sys/api/ssh/connection/test', form); },
+
+        /** 删除连接 */
+        deleteDatabase: function (id) { return http.post('/datasource/api/delete', { id: id }); },
+        deleteSsh: function (id) { return http.post('/sys/api/ssh/connection/delete', { id: id }); },
+
+        /** 数据库：列出该数据源下的库名（Array<string>） */
+        listDatabases: function (dsId) {
+            return http.get('/dbclient/api/databases?dsId=' + encodeURIComponent(dsId));
+        },
+
+        /** 数据库：执行自定义 SQL，返回行数据数组 */
+        sqlQuery: function (dsId, db, sql) {
+            return http.post('/dbclient/api/sqlQuery?dsId=' + encodeURIComponent(dsId), { db: db, sql: sql });
+        },
+
+        /** SSH：执行远程命令 */
+        sshExec: function (id, cmd) {
+            return http.post('/sys/api/ssh/exec', { id: id, cmd: cmd });
+        }
     };
 })(window.OC);

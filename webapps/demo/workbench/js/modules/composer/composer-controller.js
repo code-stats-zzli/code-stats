@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · controllers/composer-controller.js
+ * OmniCode · controllers/composer-controller.js
  * 负责：输入框发送、选文件弹层、权限菜单、附件 chips、上下文数字。
  * 唯一的发送入口 —— 通过 SEND_REQUEST 事件交给 chat-controller。
  * ============================================================ */
@@ -32,15 +32,13 @@
         });
         document.addEventListener('click', function () { U.$('ocPermissionMenu').hidden = true; });
 
-        // 连接器（转交 connector-controller 弹层）
-        U.$('ocToolConnector').addEventListener('click', function () {
-            bus.emit('connector:open');
-        });
-
-        // 上下文按钮：滚动右栏上下文面板
+        // 上下文按钮：切回对话模式并展开右栏的上下文面板
         U.$('ocToolContext').addEventListener('click', function () {
-            var info = U.$('ocContextInfo');
-            if (info) info.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+            setTimeout(function () {
+                var info = U.$('ocContextInfo');
+                if (info) info.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
         });
 
         // 模型下拉
@@ -119,12 +117,6 @@
                 '上下文字符：<b>' + chars + '</b><br>' +
                 '附加文件：<b>' + att + '</b> 个<br>' +
                 '工作流：<b>本地编排</b>';
-        }
-        var connCount = ((store.get('connectors') || {}).database || []).length +
-            ((store.get('connectors') || {}).ssh || []).length;
-        if (U.$('ocConnectorBadge')) {
-            U.$('ocConnectorBadge').hidden = connCount === 0;
-            U.$('ocConnectorBadge').textContent = connCount;
         }
     };
 

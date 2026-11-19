@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · core/namespace.js
+ * OmniCode · core/namespace.js
  * 全局命名空间 + 事件常量 + 领域常量。所有模块挂载到 window.OC。
  * ============================================================ */
 (function (global) {
@@ -9,20 +9,31 @@
 
     // 应用级事件名（发布订阅），避免模块间直接互相调用
     OC.Events = {
-        BOOTSTRAP_OK: 'bootstrap:ok',        // 初始数据加载完成
-        STATUS: 'status',                    // 顶栏状态 {text, ok}
-        TOAST: 'toast',                      // 轻提示 {msg}
-        SESSION_CHANGED: 'session:changed',  // 当前会话切换/更新
-        SESSION_LIST_CHANGED: 'session:list',// 会话列表变更
-        MESSAGE_APPEND: 'message:append',    // 追加一条消息 {role, content, raw}
-        MESSAGE_STREAM: 'message:stream',    // 流式占位/更新
-        SEND_REQUEST: 'send:request',        // 请求发送一条输入 {text}
-        CHAT_DONE: 'chat:done',              // 一次对话完成
-        MODEL_CHANGED: 'model:changed',      // 模型/后端/温度变化
-        CONTEXT_CHANGED: 'context:changed',  // 上下文（文件/会话）变化
-        CHIPS_CHANGED: 'chips:changed',      // 附件 chips 变化
-        PROJECT_CHANGED: 'project:changed',  // 项目列表变化
-        USAGE_CHANGED: 'usage:changed'       // 用量变化
+        BOOTSTRAP_OK: 'bootstrap:ok',         // 初始数据加载完成
+        STATUS: 'status',                     // 顶栏状态 {text, ok}
+        TOAST: 'toast',                       // 轻提示 {msg}
+        SESSION_CHANGED: 'session:changed',   // 当前会话切换/更新
+        SESSION_LIST_CHANGED: 'session:list', // 会话列表变更
+        MESSAGE_APPEND: 'message:append',     // 追加一条消息 {role, content, raw}
+        MESSAGE_STREAM: 'message:stream',     // 流式占位/更新
+        SEND_REQUEST: 'send:request',         // 请求发送一条输入 {text}
+        CHAT_DONE: 'chat:done',               // 一次对话完成
+        MODEL_CHANGED: 'model:changed',       // 模型/后端/温度变化
+        CONTEXT_CHANGED: 'context:changed',   // 上下文（文件/会话）变化
+        CHIPS_CHANGED: 'chips:changed',       // 附件 chips 变化
+        PROJECT_CHANGED: 'project:changed',   // 项目列表变化
+        USAGE_CHANGED: 'usage:changed',       // 用量变化
+        MODE_CHANGED: 'mode:changed',         // {mode} chat/ide/connector
+        INSPECTOR_TOGGLE: 'inspector:toggle', // 右栏展开/折叠
+        CONNECTOR_PICK: 'connector:pick',     // {type, conn} 选中连接
+        CONNECTOR_OPEN: 'connector:open',     // {type} 打开配置弹层
+        SQL_RESULT: 'sql:result',             // SQL 查询结果
+        SSH_OUTPUT: 'ssh:output',             // SSH 终端输出
+        BUILD_START: 'build:start',           // {cmd, kind}
+        BUILD_LOG: 'build:log',               // {text}
+        BUILD_DONE: 'build:done',             // {success}
+        FILE_OPENED: 'file:opened',           // {path, content}
+        TOKEN_OPEN: 'token:open'              // 打开 Token 弹窗
     };
 
     // 领域常量
@@ -32,6 +43,11 @@
             auto: '权限:自动',
             readonly: '权限:只读'
         },
+        MODES: [
+            { key: 'chat', label: '对话' },
+            { key: 'ide', label: '开发' },
+            { key: 'connector', label: '连接器' }
+        ],
         WORKFLOW_PROMPT: {
             review: '请梳理当前项目的结构、核心模块与依赖关系，并给出阅读入口。',
             code: '请帮我编写/修改代码。我会把相关文件和需求一并提供，先给出实现方案，再给出完整代码。',

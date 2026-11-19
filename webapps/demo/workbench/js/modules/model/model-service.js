@@ -1,5 +1,5 @@
 /* ============================================================
- * omniCode · services/model-service.js
+ * OmniCode · services/model-service.js
  * 模型领域：模型列表渲染选项、应用/保存选择。
  * ============================================================ */
 (function (OC) {
@@ -38,7 +38,7 @@
                 U.$('ocModelTag').style.color = local ? 'var(--success)' : 'var(--brand-700)';
             }
             if (U.$('ocModelName')) U.$('ocModelName').textContent = m.label;
-            if (U.$('ocModelPill')) U.$('ocModelPill').textContent = m.label;
+            if (U.$('ocComposerModel')) U.$('ocComposerModel').textContent = m.label;
             if (U.$('ocBackendSelect')) U.$('ocBackendSelect').value = m.backend;
             OC.bus.emit(E.MODEL_CHANGED, m);
         },

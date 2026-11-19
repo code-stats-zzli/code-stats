@@ -14,8 +14,14 @@
 
         // 发送
         U.$('ocSend').addEventListener('click', function () { self.submit(); });
+        var stopBtn = U.$('ocStop');
+        if (stopBtn) stopBtn.addEventListener('click', function () { bus.emit(E.STOP_REQUEST, {}); });
         U.$('ocInput').addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); self.submit(); }
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (store.get('sending')) bus.emit(E.STOP_REQUEST, {});
+                else self.submit();
+            }
         });
 
         // 选文件

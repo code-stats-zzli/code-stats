@@ -90,6 +90,18 @@
 
         <plugins>
 
+            <!-- 显式声明编译器插件：默认的 3.1 不识别 maven.compiler.release，
+                 会回退到 source/target 5，导致高版本 JDK 编译失败 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.10.1</version>
+                <configuration>
+                    <release>17</release>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+
             <!-- ================================================================ -->
             <!-- ① 资源打进 jar 的 META-INF/app-resources/                          -->
             <!--    AppResourceExtractor 启动时解压到 user.dir（即 deploy/）        -->

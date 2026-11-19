@@ -10,6 +10,7 @@ import com.omni.framework.spring.config.ConfigLoader;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Service
 public class AIChatService {
@@ -68,6 +69,61 @@ public class AIChatService {
         } catch (Exception e) {
             log.error("调用 ChatBackend[{}] 失败", useBackend, e);
             return "调用 AI 服务失败: " + e.getMessage();
+        }
+    }
+
+    /**
+     * 流式聊天入口：逐块把文本通过 onToken 推送。
+     * project 后端为本地一次性生成，采用“伪流式”分段吐出，保证一致的打字机体验。
+     */
+    public void chatStream(String sessionId, String question, List<Map<String, String>> messages,
+                           String backend, String model, double temperature,
+                           String customUrlOverride, String customKeyOverride,
+                           Consumer<String> onToken) {
+        String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
+
+        if (BACKEND_PROJECT.equals(useBackend)) {
+            String userInput = (messages != null && !messages.isEmpty())
+                    ? toJsonLastMessage(messages) : question;
+            String answer = projectAssistant.chat(sessionId, userInput);
+            emitPseudoStream(answer == null ? "" : answer, onToken);
+            return;
+        }
+
+        ChatBackend backendImpl = backendRegistry.get(useBackend);
+        if (backendImpl == null) {
+            onToken.accept("不支持的后端类型: " + useBackend);
+            return;
+        }
+        String userQuestion = extractLastUserMessage(messages, question);
+        if (userQuestion == null || userQuestion.trim().isEmpty()) {
+            onToken.accept("请提供有效的问题内容。");
+            return;
+        }
+        try {
+            backendImpl.chatStream(model, messages, temperature,
+                    customUrlOverride, customKeyOverride, onToken);
+        } catch (Exception e) {
+            log.error("流式调用 ChatBackend[{}] 失败", useBackend, e);
+            onToken.accept("\n\n[调用 AI 服务失败: " + e.getMessage() + "]");
+        }
+    }
+
+    /** 把一次性文本按小块吐出，模拟打字机效果 */
+    private void emitPseudoStream(String text, Consumer<String> onToken) {
+        if (text == null || text.isEmpty()) return;
+        int len = text.length();
+        int i = 0;
+        while (i < len) {
+            int step = Math.min(3 + (int) (Math.random() * 4), len - i); // 每块 3~6 字符
+            onToken.accept(text.substring(i, i + step));
+            i += step;
+            try {
+                Thread.sleep(18);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
     }
 

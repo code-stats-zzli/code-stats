@@ -2,6 +2,7 @@ package com.omni.business.assistance.agent.service.backend;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * AI 聊天后端策略接口。
@@ -27,4 +28,20 @@ public interface ChatBackend {
                 double temperature,
                 String customUrl,
                 String customKey) throws Exception;
+
+    /**
+     * 流式对话：逐块把生成文本推送给 onToken 回调。
+     * 默认实现退化为一次性返回（兼容未实现流式的后端），子类可覆写为真正的流式输出。
+     *
+     * @param onToken  每生成一小段文本就回调一次
+     */
+    default void chatStream(String model,
+                            List<Map<String, String>> messages,
+                            double temperature,
+                            String customUrl,
+                            String customKey,
+                            Consumer<String> onToken) throws Exception {
+        String full = chat(model, messages, temperature, customUrl, customKey);
+        if (full != null && !full.isEmpty()) onToken.accept(full);
+    }
 }

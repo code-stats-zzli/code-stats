@@ -17,6 +17,7 @@
         MESSAGE_APPEND: 'message:append',     // 追加一条消息 {role, content, raw}
         MESSAGE_STREAM: 'message:stream',     // 流式占位/更新
         SEND_REQUEST: 'send:request',         // 请求发送一条输入 {text}
+        STOP_REQUEST: 'send:stop',            // 中止当前流式生成
         CHAT_DONE: 'chat:done',               // 一次对话完成
         MODEL_CHANGED: 'model:changed',       // 模型/后端/温度变化
         CONTEXT_CHANGED: 'context:changed',   // 上下文（文件/会话）变化

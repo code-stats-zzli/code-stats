@@ -125,6 +125,37 @@ public class Response implements HttpServletResponse {
         return output;
     }
 
+    /**
+     * 开启 SSE 流式响应：写出 HTTP 头（不设置 Content-Length，使用 chunked）、标记 committed。
+     * 每个请求一个 socket，请求处理完毕后 socket 关闭即代表流结束，浏览器可正常解析 SSE。
+     */
+    public void beginStream(String type) throws IOException {
+        if (committed) return;
+        if (type != null && !type.isEmpty()) this.contentType = type;
+        PrintWriter pw = new PrintWriter(new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8), false);
+        pw.print("HTTP/1.1 200 OK\r\n");
+        pw.print("Content-Type: " + contentType + "\r\n");
+        pw.print("Cache-Control: no-cache, no-transform\r\n");
+        pw.print("Connection: close\r\n");
+        pw.print("X-Accel-Buffering: no\r\n");
+        pw.print("\r\n");
+        pw.flush();
+        committed = true;
+    }
+
+    /** 写出一段流式数据（SSE 帧）并立即 flush */
+    public void writeStream(String text) throws IOException {
+        if (text == null) return;
+        output.write(text.getBytes(StandardCharsets.UTF_8));
+        output.flush();
+    }
+
+    /** 结束流式响应 */
+    public void endStream() throws IOException {
+        output.flush();
+    }
+
+    @Override
     public void sendStatic(InputStream inputStream, String contentType, long contentLength) throws IOException {
         if (committed) return;
         this.contentType = contentType;

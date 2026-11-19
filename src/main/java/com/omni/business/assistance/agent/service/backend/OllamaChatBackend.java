@@ -7,14 +7,19 @@ import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Component;
 import com.omni.framework.spring.config.ConfigLoader;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Component
 public class OllamaChatBackend implements ChatBackend {
@@ -58,5 +63,44 @@ public class OllamaChatBackend implements ChatBackend {
         }
         JsonNode node = objectMapper.readTree(response.body());
         return node.path("message").path("content").asText();
+    }
+
+    @Override
+    public void chatStream(String model, List<Map<String, String>> messages, double temperature,
+                           String customUrl, String customKey, Consumer<String> onToken) throws Exception {
+        Map<String, Object> request = new HashMap<>();
+        request.put("model", model != null ? model : "deepseek-r1:7b");
+        request.put("messages", messages);
+        request.put("stream", true);
+        request.put("options", Map.of("temperature", temperature));
+
+        String json = objectMapper.writeValueAsString(request);
+        HttpRequest httpReq = HttpRequest.newBuilder()
+                .uri(URI.create(ollamaUrl))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(300))
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        // Ollama 流式返回 NDJSON：每行一个 {"message":{"content":"..."},"done":false}
+        HttpResponse<InputStream> response = httpClient.send(httpReq, HttpResponse.BodyHandlers.ofInputStream());
+        if (response.statusCode() != 200) {
+            onToken.accept("Ollama 错误: " + response.statusCode());
+            return;
+        }
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+                try {
+                    JsonNode node = objectMapper.readTree(line);
+                    String content = node.path("message").path("content").asText();
+                    if (!content.isEmpty()) onToken.accept(content);
+                    if (node.path("done").asBoolean(false)) break;
+                } catch (Exception ignore) {
+                    // 跳过无法解析的行
+                }
+            }
+        }
     }
 }

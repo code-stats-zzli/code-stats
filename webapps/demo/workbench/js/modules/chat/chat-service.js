@@ -45,6 +45,16 @@
             });
         },
 
+        /**
+         * 流式发送：返回 { built, stream }
+         * stream = { abort(), promise }，handlers 由调用方提供。
+         */
+        sendStream: function (question, handlers) {
+            var built = this.buildBody(question);
+            var stream = http.postStream('/workbench/api/chat/stream', built.body, handlers || {});
+            return { built: built, stream: stream };
+        },
+
         /** Ollama 本地服务状态探测（AI 部署 / 工作流用） */
         ollamaStatus: function () {
             return http.get('/agent/api/ollama/status');

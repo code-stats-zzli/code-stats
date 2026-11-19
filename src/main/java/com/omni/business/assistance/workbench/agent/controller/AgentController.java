@@ -118,7 +118,8 @@ public class AgentController {
         try {
             JsonNode root = store.parseBody();
             response.beginStream("text/event-stream; charset=utf-8");
-            loopService.run(root, evt -> write(response, evt, dropped));
+            // 把客户端断开状态传入循环：前端点"停止"后，本地推理会尽快中止、释放 CPU
+            loopService.run(root, evt -> write(response, evt, dropped), dropped::get);
             try { response.endStream(); } catch (Exception ignore) {}
         } catch (Exception e) {
             try {

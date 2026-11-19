@@ -2,6 +2,7 @@ package com.omni.business.assistance.agent.service.backend;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -57,5 +58,25 @@ public interface ChatBackend {
                             int contextWindow,
                             Consumer<String> onToken) throws Exception {
         chatStream(model, messages, temperature, customUrl, customKey, onToken);
+    }
+
+    /**
+     * 完整流式对话（Agent 循环专用）：在上下文窗口之上，额外支持：
+     * <ul>
+     *   <li>{@code onHeartbeat} — 推理模型的 thinking 片段，用于前端实时显示"正在思考"，避免看起来卡死；</li>
+     *   <li>{@code cancelled} — 每读到一段就检测一次，前端停止后能尽快中止 HTTP 流，释放 CPU。</li>
+     * </ul>
+     * 默认退回不带心跳/取消的版本，只有需要的后端（如 Ollama）覆写。
+     */
+    default void chatStream(String model,
+                            List<Map<String, String>> messages,
+                            double temperature,
+                            String customUrl,
+                            String customKey,
+                            int contextWindow,
+                            Consumer<String> onToken,
+                            Consumer<String> onHeartbeat,
+                            BooleanSupplier cancelled) throws Exception {
+        chatStream(model, messages, temperature, customUrl, customKey, contextWindow, onToken);
     }
 }

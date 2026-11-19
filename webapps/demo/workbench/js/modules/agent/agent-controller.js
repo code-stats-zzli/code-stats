@@ -273,6 +273,8 @@
                 '<span class="oc-loop-clock" hidden>已用 <b>0.0s</b> · 预计 <b>—</b></span>' +
                 '<span class="oc-loop-ctx" hidden title="上下文窗口用量">上下文 —</span>' +
             '</div>' +
+            '<details class="oc-loop-thinkbox" hidden><summary>查看模型思考过程</summary>' +
+                '<div class="oc-loop-thinktext"></div></details>' +
             '<div class="oc-loop-status">正在读取项目与能力…</div>' +
             '<div class="oc-loop-rounds"></div>' +
             '<div class="oc-loop-answer oc-md" hidden></div>' +
@@ -369,6 +371,26 @@
                 thinkEl.classList.add('is-thinking');
             }
             if (statusEl) statusEl.textContent = evt.text || '模型规划中…';
+            return;
+        }
+        if (evt.type === 'thinking_delta') {
+            // 推理模型的实时思考片段：界面显示"正在思考 N 字"，全文收进可折叠区
+            var box = card.querySelector('.oc-loop-thinkbox');
+            var txtEl = box ? box.querySelector('.oc-loop-thinktext') : null;
+            if (box && txtEl) {
+                box.hidden = false;
+                var prev = txtEl.textContent || '';
+                // 只保留末尾一段，避免长文本无限膨胀
+                var next = prev + (evt.text || '');
+                if (next.length > 6000) next = next.slice(-6000);
+                txtEl.textContent = next;
+                var thinkElD = card.querySelector('.oc-loop-think');
+                if (thinkElD) {
+                    thinkElD.textContent = '◌ 第 ' + (evt.round || 1) + ' 轮思考中 · 已推理 ' +
+                        next.length + ' 字（本地模型较慢，请稍候）';
+                    thinkElD.classList.add('is-thinking');
+                }
+            }
             return;
         }
         if (evt.type === 'thinking_done') {

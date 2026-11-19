@@ -10,6 +10,7 @@ import com.omni.framework.spring.config.ConfigLoader;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 @Service
@@ -118,13 +119,27 @@ public class AIChatService {
                               String backend, String model, double temperature,
                               String customUrlOverride, String customKeyOverride,
                               int contextWindow) {
+        return chatCollect(sessionId, question, messages, backend, model, temperature,
+                customUrlOverride, customKeyOverride, contextWindow, null, null);
+    }
+
+    /**
+     * 完整版：额外接收 thinking 心跳回调与取消检测。
+     * @param onHeartbeat 推理模型的思考片段（可为 null）
+     * @param cancelled   每读到一段就检测；返回 true 时尽快中止（可为 null）
+     */
+    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
+                              String backend, String model, double temperature,
+                              String customUrlOverride, String customKeyOverride,
+                              int contextWindow, Consumer<String> onHeartbeat,
+                              BooleanSupplier cancelled) {
         String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
         ChatBackend impl = backendRegistry.get(useBackend);
         if (impl == null) return "不支持的后端类型: " + useBackend;
         StringBuilder sb = new StringBuilder();
         try {
             impl.chatStream(model, messages, temperature, customUrlOverride, customKeyOverride,
-                    contextWindow, chunk -> sb.append(chunk));
+                    contextWindow, chunk -> sb.append(chunk), onHeartbeat, cancelled);
         } catch (Exception e) {
             log.error("流式收集 ChatBackend[{}] 失败", useBackend, e);
             if (sb.length() == 0) return "调用 AI 服务失败: " + e.getMessage();

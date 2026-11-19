@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -31,6 +32,8 @@ public class AgentLoopService {
     private static final Logger log = LoggerFactory.getLogger(AgentLoopService.class);
     private static final int MAX_ROUNDS = 6;
     private static final int MAX_HISTORY = 10;
+    /** 思考心跳节流阈值：累积到该字符数才推送一次，避免 SSE 事件刷屏 */
+    private static final int HEARTBEAT_CHARS = 80;
 
     @Autowired private AIChatService aiChatService;
     @Autowired private AgentContextService contextService;
@@ -42,7 +45,16 @@ public class AgentLoopService {
     private final ObjectMapper mapper = new ObjectMapper();
 
     public void run(JsonNode root, Consumer<Map<String, Object>> emit) {
+        run(root, emit, () -> false);
+    }
+
+    /**
+     * 带取消检测的入口。{@code cancelled} 每读到一段模型输出就检测一次，
+     * 前端断开（Controller 里的 dropped）时尽快中止本地推理，释放 CPU。
+     */
+    public void run(JsonNode root, Consumer<Map<String, Object>> emit, BooleanSupplier cancelled) {
         long started = System.currentTimeMillis();
+        long deadlineMs = readLong("agent.loop.deadline.seconds", 180) * 1000L;
         Map<String, Object> ctx = contextService.build();
         String question = root.path("question").asText("");
         String sessionId = root.path("sessionId").asText("agent-" + System.currentTimeMillis());
@@ -51,7 +63,10 @@ public class AgentLoopService {
         String model = root.has("model") && !root.path("model").asText("").isEmpty()
                 ? root.path("model").asText() : null;
         double temperature = root.has("temperature") ? root.path("temperature").asDouble(0.3) : 0.3;
-        int maxRounds = Math.max(1, Math.min(root.path("maxRounds").asInt(4), MAX_ROUNDS));
+        int defaultRounds = readInt("agent.loop.maxRounds", 2);
+        int reqRounds = root.has("maxRounds") && root.path("maxRounds").isInt()
+                ? root.path("maxRounds").asInt() : defaultRounds;
+        int maxRounds = Math.max(1, Math.min(reqRounds, MAX_ROUNDS));
         String useBackend = (backend != null && !backend.isEmpty()) ? backend : resolveDefaultBackend();
         int window = tokenBudget.windowOf(useBackend);
 
@@ -70,6 +85,17 @@ public class AgentLoopService {
         boolean modelFailed = false;
 
         for (int round = 1; round <= maxRounds; round++) {
+            // 全局时限：到点强制收尾，避免本地弱模型长时间挂起
+            if (System.currentTimeMillis() - started > deadlineMs) {
+                emit(emit, "status", "text", "已达到时间上限（" + (deadlineMs / 1000) +
+                        "s），正在基于已有结果整理答案…");
+                break;
+            }
+            // 前端已断开 → 立即停止，不再发起新一轮本地推理
+            if (cancelled.getAsBoolean()) {
+                emit(emit, "status", "text", "已收到停止指令。");
+                break;
+            }
             rounds = round;
             String prompt = round == 1
                     ? question
@@ -108,9 +134,39 @@ public class AgentLoopService {
                 userMsg.put("role", "user");
                 userMsg.put("content", prompt);
                 history.add(userMsg);
-                // 走流式收集通道（300s 预算），而非 chat() 的 60s 硬超时
+
+                // 思考心跳：推理模型的 thinking 片段节流后推送，前端实时显示"正在思考…"
+                final StringBuilder hb = new StringBuilder();
+                final int currentRound = round;
+                Consumer<String> onHeartbeat = piece -> {
+                    if (piece == null || piece.isEmpty()) return;
+                    hb.append(piece);
+                    if (hb.length() >= HEARTBEAT_CHARS) {
+                        Map<String, Object> hbEvt = new LinkedHashMap<>();
+                        hbEvt.put("type", "thinking_delta");
+                        hbEvt.put("round", currentRound);
+                        hbEvt.put("text", hb.toString());
+                        emit.accept(hbEvt);
+                        hb.setLength(0);
+                    }
+                };
+                // 取消检测：前端停止 或 超过总时限 → 底层流式读取尽快中止
+                BooleanSupplier stop = () -> cancelled.getAsBoolean()
+                        || System.currentTimeMillis() - started > deadlineMs;
+
+                // 走流式收集通道（单轮预算可配），而非 chat() 的 60s 硬超时
                 reply = aiChatService.chatCollect(sessionId, prompt, history,
-                        useBackend, model, temperature, null, null, window);
+                        useBackend, model, temperature, null, null, window, onHeartbeat, stop);
+
+                // Flush 不足阈值的心跳尾巴
+                if (hb.length() > 0) {
+                    Map<String, Object> hbEvt = new LinkedHashMap<>();
+                    hbEvt.put("type", "thinking_delta");
+                    hbEvt.put("round", round);
+                    hbEvt.put("text", hb.toString());
+                    emit.accept(hbEvt);
+                    hb.setLength(0);
+                }
             } catch (Exception e) {
                 log.warn("Agent 模型调用失败，转规则兜底: {}", e.getMessage());
                 modelFailed = true;
@@ -231,6 +287,22 @@ public class AgentLoopService {
         } catch (Exception e) {
             return AIChatService.BACKEND_OLLAMA;
         }
+    }
+
+    private static int readInt(String key, int def) {
+        try {
+            String v = com.omni.framework.spring.config.ConfigLoader.getProperty(key, "");
+            if (v != null && !v.trim().isEmpty()) return Integer.parseInt(v.trim());
+        } catch (Exception ignore) {}
+        return def;
+    }
+
+    private static long readLong(String key, long def) {
+        try {
+            String v = com.omni.framework.spring.config.ConfigLoader.getProperty(key, "");
+            if (v != null && !v.trim().isEmpty()) return Long.parseLong(v.trim());
+        } catch (Exception ignore) {}
+        return def;
     }
 
     /** 把模型回复压缩成简短历史：有 plan 时保留标题+步骤类型，否则截断答案 */

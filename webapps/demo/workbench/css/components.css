@@ -1127,3 +1127,23 @@
 }
 .oc-loop-clock b { font-weight: 600; }
 .oc-loop-ctx { white-space: nowrap; }
+
+/* ---- 推理模型思考过程（可折叠）---- */
+.oc-loop-thinkbox {
+    padding: 6px 12px; border-bottom: 1px solid var(--line);
+    font-size: 11px; color: var(--ink-500);
+}
+.oc-loop-thinkbox > summary {
+    cursor: pointer; user-select: none; color: var(--ink-400);
+    outline: none; list-style: none;
+}
+.oc-loop-thinkbox > summary::-webkit-details-marker { display: none; }
+.oc-loop-thinkbox > summary::before { content: '▸ '; }
+.oc-loop-thinkbox[open] > summary::before { content: '▾ '; }
+.oc-loop-thinkbox > summary:hover { color: var(--brand-700); }
+.oc-loop-thinktext {
+    margin-top: 6px; padding: 8px 10px; max-height: 180px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word; line-height: 1.6;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-md);
+    color: var(--ink-600);
+}

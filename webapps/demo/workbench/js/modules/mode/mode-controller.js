@@ -2,7 +2,7 @@
  * OmniCode · modules/mode/mode-controller.js
  * 模式协调控制器（功能单位）：chat / ide / connector 三模式切换。
  * 顶栏单个下拉（默认对话）。负责：中栏视图显隐、左栏内容切换
- * （工作区 / 连接树）、右栏显隐与折叠（连接器隐藏右栏，对话默认折叠）。
+ * （功能面板 / 目录树 / 连接树）、右栏 pane 切换与折叠。
  * 只广播 MODE_CHANGED，不侵入其他模块业务。
  * ============================================================ */
 (function (OC) {
@@ -10,10 +10,10 @@
     var store = OC.store, U = OC.util, E = OC.Events, bus = OC.bus;
 
     var VIEWS = { chat: 'ocViewChat', ide: 'ocViewIde', connector: 'ocViewConnector' };
-    // 右栏 pane：对话=上下文，开发=Maven 生命周期，连接器=无
-    var PANES = { chat: 'ocPaneChat', ide: 'ocPaneIde', connector: null };
-    // 左栏内容：对话/开发=工作区，连接器=连接树
-    var SIDE = { chat: 'workspace', ide: 'workspace', connector: 'connector' };
+    // 右栏 pane：对话=上下文，开发=项目与构建，连接器=命令操作
+    var PANES = { chat: 'ocPaneChat', ide: 'ocPaneIde', connector: 'ocPaneConnector' };
+    // 左栏内容：对话=功能面板/目录树（tab），开发=目录树，连接器=连接树
+    var SIDE = { chat: 'panel', ide: 'tree', connector: 'connector' };
 
     function ModeController() {}
 
@@ -47,33 +47,44 @@
             if (el) el.hidden = (k !== mode);
         });
 
-        // 2) 左栏内容：工作区 / 连接树 + 标题区按钮
+        // 2) 左栏：功能面板 / 目录树 / 连接树
         var side = SIDE[mode];
-        var ws = U.$('ocSideWorkspace'), conn = U.$('ocSideConnector');
-        if (ws) ws.hidden = (side !== 'workspace');
+        var panel = U.$('ocSidePanel'), tree = U.$('ocSideTree'), conn = U.$('ocSideConnector');
+        var tabs = U.$('ocSideTabs');
+        if (panel) panel.hidden = (side !== 'panel');
+        if (tree) tree.hidden = (side !== 'tree');
         if (conn) conn.hidden = (side !== 'connector');
-        if (U.$('ocSideLabel')) U.$('ocSideLabel').textContent = (side === 'connector') ? '连接' : '工作区';
+        if (tabs) tabs.hidden = (side === 'connector');
+        // 开发模式隐藏 tabs（仅目录树）；对话模式显示 tabs 并交给 sidebar 决定当前视图
+        if (tabs) {
+            U.qsa('.oc-side-tab', tabs).forEach(function (t) {
+                t.hidden = (side === 'tree');
+            });
+        }
+        if (side === 'panel' && OC.controllers.sidebar && OC.controllers.sidebar.setSideView) {
+            OC.controllers.sidebar.setSideView(store.get('chatSideView') || 'panel');
+        }
+        if (side === 'tree' && OC.controllers.sidebar && OC.controllers.sidebar.setSideView) {
+            OC.controllers.sidebar.setSideView('tree');
+        }
+        if (U.$('ocSideLabel')) {
+            U.$('ocSideLabel').textContent = (side === 'connector') ? '连接'
+                : (side === 'tree' ? '工作区' : '功能');
+        }
         if (U.$('ocNewSession')) U.$('ocNewSession').hidden = (side === 'connector');
 
-        // 3) 右栏：按模式选择 pane；连接器整体隐藏
-        var pane = PANES[mode];
+        // 3) 右栏：按模式选择 pane，三种模式都显示
         Object.keys(PANES).forEach(function (k) {
-            var el = PANES[k] ? U.$(PANES[k]) : null;
+            var el = U.$(PANES[k]);
             if (el) el.hidden = (k !== mode);
         });
         var inspector = U.$('ocInspector');
         var toggleBtn = U.$('ocToggleInspector');
-        if (mode === 'connector') {
-            // 连接器模式：隐藏右栏与切换按钮
-            if (inspector) { inspector.hidden = true; }
-            if (toggleBtn) toggleBtn.hidden = true;
-        } else {
-            if (inspector) inspector.hidden = false;
-            if (toggleBtn) toggleBtn.hidden = false;
-            // 未手动切换过时：对话默认折叠、开发默认展开（展示 Maven 生命周期）
-            if (!store.get('_inspectorTouched')) {
-                this.setInspector(mode !== 'chat');
-            }
+        if (inspector) inspector.hidden = false;
+        if (toggleBtn) toggleBtn.hidden = false;
+        // 未手动切换过时：对话默认折叠；开发/连接器默认展开（展示生命周期/命令）
+        if (!store.get('_inspectorTouched')) {
+            this.setInspector(mode !== 'chat');
         }
 
         // 4) 下拉选中态

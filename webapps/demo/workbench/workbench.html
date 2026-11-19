@@ -42,7 +42,7 @@
 
     <div class="oc-body">
 
-        <!-- ============ 左栏：随模式切换内容（工作区 / 连接树） ============ -->
+        <!-- ============ 左栏：随模式切换（功能面板 / 目录树 / 连接树） ============ -->
         <aside class="oc-sidebar" id="ocSidebar">
             <div class="oc-sidebar-head">
                 <button class="oc-icon-btn" id="ocNewSession" title="新建会话">＋</button>
@@ -50,8 +50,33 @@
                 <button class="oc-icon-btn" id="ocCollapseSidebar" title="折叠侧栏">‹</button>
             </div>
 
-            <!-- 视图 A：工作区（对话 / 开发）—— 项目目录树，无快捷功能 -->
-            <div class="oc-side-body" id="ocSideWorkspace">
+            <!-- 视图切换：功能面板 / 目录树（对话模式；开发模式仅目录树） -->
+            <div class="oc-side-tabs" id="ocSideTabs" role="tablist">
+                <button class="oc-side-tab is-active" data-side="panel" role="tab">功能面板</button>
+                <button class="oc-side-tab" data-side="tree" role="tab">目录树</button>
+            </div>
+
+            <!-- 视图 A：功能面板（WorkBuddy 风格：快捷功能 + 会话 + 上下文） -->
+            <div class="oc-side-scroll" id="ocSidePanel">
+                <section class="oc-group">
+                    <div class="oc-group-head"><span>快捷功能</span></div>
+                    <div class="oc-panel-actions" id="ocPanelActions"></div>
+                </section>
+                <section class="oc-group">
+                    <div class="oc-group-head">
+                        <span>会话</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshSessions" title="刷新">↻</button>
+                    </div>
+                    <div class="oc-session-list" id="ocSessionList"></div>
+                </section>
+                <section class="oc-group">
+                    <div class="oc-group-head"><span>上下文概览</span></div>
+                    <div class="oc-context-info oc-panel-context" id="ocPanelContextInfo">加载中…</div>
+                </section>
+            </div>
+
+            <!-- 视图 B：目录树（对话 / 开发）—— 后端服务器项目目录 + SSH 服务器 -->
+            <div class="oc-side-scroll" id="ocSideTree" hidden>
                 <div class="oc-tree-bar">
                     <select id="ocWsSource" class="oc-select oc-ws-source" title="服务器目录来源">
                         <option value="local">服务器项目目录</option>
@@ -59,22 +84,15 @@
                     <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
                 </div>
                 <div class="oc-tree-crumb" id="ocTreeCrumb">服务器项目目录</div>
-                <div class="oc-side-scroll">
-                    <div class="oc-file-tree" id="ocProjectList"></div>
-                </div>
-                <details class="oc-side-mini" id="ocSessionGroup">
-                    <summary>会话 <span class="oc-side-mini-count" id="ocSessionCount">0</span></summary>
-                    <div class="oc-session-list" id="ocSessionList"></div>
-                    <button class="oc-link oc-side-refresh" id="ocRefreshSessions">刷新会话</button>
-                </details>
-                <div class="oc-sidebar-foot"><span class="oc-foot-dot"></span> 本地工作流 · 数据存于本机</div>
+                <div class="oc-file-tree" id="ocProjectList"></div>
             </div>
 
-            <!-- 视图 B：连接树（连接器模式）—— 默认展开 -->
-            <div class="oc-side-body" id="ocSideConnector" hidden>
+            <!-- 视图 C：连接树（连接器模式）—— 默认展开 -->
+            <div class="oc-side-scroll" id="ocSideConnector" hidden>
                 <div class="oc-conn-tree" id="ocConnTree"></div>
-                <div class="oc-sidebar-foot"><span class="oc-foot-dot"></span> 点击连接作为命令上下文</div>
             </div>
+
+            <div class="oc-sidebar-foot"><span class="oc-foot-dot"></span> 本地工作流 · 数据存于本机</div>
         </aside>
         <div class="oc-sidebar-rail" id="ocSidebarRail" hidden>
             <button class="oc-icon-btn" id="ocExpandSidebar" title="展开侧栏">›</button>
@@ -133,14 +151,14 @@
                 <div class="oc-ide-actions">
                     <button class="oc-ide-btn" id="ocIdeFormat">格式化</button>
                     <button class="oc-ide-btn oc-ide-btn-primary" id="ocIdeSave">保存</button>
-                    <button class="oc-ide-btn oc-ide-btn-gear" id="ocMavenCfgBtn" title="运行与构建配置">⚙ 配置</button>
                 </div>
             </div>
-            <!-- 顶层运行条：运行按钮 + 运行主类 -->
+            <!-- 顶层运行条：运行按钮 + 运行主类 + 配置（同一行，不换行） -->
             <div class="oc-ide-runbar">
                 <button class="oc-run-btn" id="ocIdeRunApp">▶ 运行项目</button>
                 <span class="oc-run-main">运行主类：<b id="ocIdeMainClass" title="点击「配置」修改">com.omni.Bootstrap</b></span>
                 <span class="oc-console-status" id="ocBuildStatus">空闲</span>
+                <button class="oc-ide-btn oc-ide-btn-gear oc-run-config" id="ocMavenCfgBtn" title="运行与构建配置">⚙ 配置</button>
             </div>
             <div class="oc-ide-editor-wrap">
                 <div class="oc-ide-gutter" id="ocIdeGutter"></div>
@@ -155,30 +173,45 @@
             </div>
         </main>
 
-        <!-- 视图 C：连接器 —— 命令库 -->
+        <!-- 视图 C：连接器 —— 中间保留操作台（SQL / SSH） -->
         <main class="oc-view oc-view-connector" id="ocViewConnector" data-view="connector" hidden>
-            <div class="oc-cmdlib">
-                <div class="oc-cmdlib-head">
-                    <div>
-                        <h2>常用命令</h2>
-                        <p>点击命令写入对话输入框，由 OmniCode 结合所选连接编排执行</p>
+            <div class="oc-conn-workspace">
+                <div class="oc-conn-main">
+                    <div class="oc-conn-detail" id="ocConnDetail">
+                        <div class="oc-conn-placeholder" id="ocConnPlaceholder">
+                            <div class="oc-conn-placeholder-mark">⊞</div>
+                            <h3>选择或新建一个连接</h3>
+                            <p>左侧连接树中选择；数据库可执行 SQL 查询，SSH 可执行远程命令</p>
+                        </div>
+                        <div id="ocConnWorkspace" hidden>
+                            <div class="oc-conn-detail-head">
+                                <div><h3 id="ocConnDetailName">连接</h3>
+                                    <span class="oc-conn-detail-meta" id="ocConnDetailMeta"></span></div>
+                                <button class="oc-icon-btn" id="ocConnEdit" title="编辑连接配置">✎</button>
+                            </div>
+                            <div class="oc-op-pane" id="ocOpDatabase" hidden>
+                                <div class="oc-op-toolbar">
+                                    <select id="ocSqlDb" class="oc-select oc-select-sm" title="数据库"></select>
+                                    <button class="oc-ide-btn oc-ide-btn-primary" id="ocSqlRun">执行查询</button>
+                                </div>
+                                <textarea id="ocSqlEditor" class="oc-sql-editor" spellcheck="false" placeholder="SELECT * FROM table LIMIT 20;">SELECT DATABASE() AS current_db;</textarea>
+                                <div class="oc-result-wrap"><table class="oc-result-table" id="ocSqlResult"><thead></thead><tbody></tbody></table></div>
+                            </div>
+                            <div class="oc-op-pane" id="ocOpSsh" hidden>
+                                <div class="oc-ssh-terminal" id="ocSshTerminal"></div>
+                                <div class="oc-ssh-input-row">
+                                    <span class="oc-ssh-prompt">$</span>
+                                    <input id="ocSshCmd" class="oc-ssh-cmd" placeholder="输入远程命令，回车执行…" spellcheck="false">
+                                    <button class="oc-ide-btn oc-ide-btn-primary" id="ocSshRun">执行</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="oc-cmdlib-active" id="ocCmdActive">未选择连接 · 使用通用命令</div>
-                </div>
-                <div class="oc-cmdlib-scroll">
-                    <section class="oc-cmd-group">
-                        <div class="oc-cmd-group-head"><span class="oc-cmd-group-ico">▤</span> 常见数据库命令</div>
-                        <div class="oc-cmd-grid" id="ocDbCmdList"></div>
-                    </section>
-                    <section class="oc-cmd-group">
-                        <div class="oc-cmd-group-head"><span class="oc-cmd-group-ico">▣</span> SSH 常用命令</div>
-                        <div class="oc-cmd-grid" id="ocSshCmdList"></div>
-                    </section>
                 </div>
             </div>
         </main>
 
-        <!-- ============ 右栏：折叠面板（连接器模式隐藏） ============ -->
+        <!-- ============ 右栏：三模式上下文面板（对话默认折叠） ============ -->
         <aside class="oc-inspector is-collapsed" id="ocInspector">
             <div class="oc-inspector-scroll">
                 <!-- 对话上下文 -->
@@ -213,10 +246,18 @@
                     </div>
                 </section>
 
-                <!-- 开发：仅 Maven 生命周期 -->
+                <!-- 开发：pom 项目信息 + Maven 生命周期 -->
                 <section class="oc-ipane" id="ocPaneIde" data-pane="ide" hidden>
-                    <div class="oc-ipane-head"><span>Maven 生命周期</span></div>
+                    <div class="oc-ipane-head"><span>项目与构建</span></div>
                     <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">当前项目</span><span class="oc-panel-sub">pom.xml</span></div>
+                        <div class="oc-panel-body">
+                            <div class="oc-pom-project" id="ocPomProject" title="解析 pom.xml">读取中…</div>
+                            <div class="oc-pom-modules" id="ocPomModules" hidden></div>
+                        </div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">Maven 生命周期</span></div>
                         <div class="oc-panel-body">
                             <div class="oc-maven-grid" id="ocMavenList">
                                 <button class="oc-maven-item" data-cmd="clean compile"><b>compile</b><small>编译源码</small></button>
@@ -227,6 +268,20 @@
                                 <button class="oc-maven-item" data-cmd="verify -DskipTests"><b>verify</b><small>验证打包</small></button>
                             </div>
                         </div>
+                    </div>
+                </section>
+
+                <!-- 连接器：命令操作（数据库 SQL + SSH 命令），点击填入中间操作区 -->
+                <section class="oc-ipane" id="ocPaneConnector" data-pane="connector" hidden>
+                    <div class="oc-ipane-head"><span>命令操作</span></div>
+                    <div class="oc-cmdlib-active oc-cmdlib-active-sm" id="ocCmdActive">未选择连接 · 使用通用命令</div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">常见数据库命令</span></div>
+                        <div class="oc-panel-body"><div class="oc-cmd-grid oc-cmd-grid-side" id="ocDbCmdList"></div></div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">SSH 常用命令</span></div>
+                        <div class="oc-panel-body"><div class="oc-cmd-grid oc-cmd-grid-side" id="ocSshCmdList"></div></div>
                     </div>
                 </section>
             </div>
@@ -371,6 +426,7 @@
 <script src="js/modules/usage/usage-service.js"></script>
 <script src="js/modules/config/config-service.js"></script>
 <script src="js/modules/file/file-service.js"></script>
+<script src="js/modules/workflow/workflow-service.js"></script>
 <script src="js/modules/connector/connector-service.js"></script>
 <script src="js/modules/ide/ide-service.js"></script>
 

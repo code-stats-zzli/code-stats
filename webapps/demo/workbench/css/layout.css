@@ -70,6 +70,21 @@
 }
 .oc-sidebar-label { font-weight: 700; font-size: 13px; color: var(--ink-700); flex: 1; }
 
+/* 左栏视图切换：功能面板 / 目录树 */
+.oc-side-tabs {
+    display: flex; gap: 3px; flex-shrink: 0; margin: 10px 12px 2px; padding: 3px;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-sm);
+}
+.oc-side-tabs[hidden] { display: none; }
+.oc-side-tab {
+    flex: 1; border: none; background: transparent; color: var(--ink-500);
+    padding: 6px 4px; border-radius: var(--r-xs); font-size: 11.5px; font-weight: 600;
+    transition: .16s var(--ease);
+}
+.oc-side-tab:hover { color: var(--brand-600); }
+.oc-side-tab.is-active { background: var(--bg-panel); color: var(--brand-700); box-shadow: var(--sh-xs); }
+.oc-side-tab[hidden] { display: none; }
+
 /* 左栏内容体：工作区 / 连接树（随模式切换） */
 .oc-side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .oc-side-body[hidden] { display: none; }
@@ -123,16 +138,17 @@
 }
 .oc-ide-dirty { font-size: 10px; color: var(--warn); font-weight: 600; white-space: nowrap; }
 .oc-ide-actions { display: flex; gap: 8px; flex-shrink: 0; }
-/* 顶层运行条 */
+/* 顶层运行条：运行 + 运行主类 + 状态 + 配置，全部同一行不换行 */
 .oc-ide-runbar {
-    height: 54px; flex-shrink: 0; display: flex; align-items: center; gap: 16px;
+    height: 54px; flex-shrink: 0; display: flex; align-items: center; gap: 14px;
     padding: 0 20px; background: linear-gradient(90deg, var(--bg-panel), var(--brand-50));
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--line); white-space: nowrap; overflow-x: auto;
 }
-.oc-ide-runbar .oc-run-btn { width: auto; padding: 9px 20px; }
-.oc-run-main { font-size: 12px; color: var(--ink-500); }
+.oc-ide-runbar .oc-run-btn { width: auto; flex-shrink: 0; padding: 9px 20px; }
+.oc-run-main { font-size: 12px; color: var(--ink-500); flex-shrink: 0; }
 .oc-run-main b { font-family: var(--font-mono); color: var(--brand-700); font-weight: 700; }
-.oc-ide-runbar .oc-console-status { margin-left: auto; }
+.oc-ide-runbar .oc-console-status { margin-left: auto; flex-shrink: 0; }
+.oc-run-config { flex-shrink: 0; margin-left: 4px; }
 .oc-ide-editor-wrap {
     flex: 1; min-height: 0; display: flex; overflow: hidden;
     background: var(--bg-code); margin: 0; border-radius: 0;
@@ -171,46 +187,62 @@
     color: #cbd3e4; background: transparent; white-space: pre-wrap; word-break: break-word;
 }
 
-/* 连接器视图：命令库（左栏连接树由 oc-sidebar 承载） */
+/* 连接器视图：中栏操作台（左栏连接树由 oc-sidebar 承载，右栏命令操作由 oc-inspector 承载） */
 .oc-view-connector { background: var(--bg-app); }
-.oc-cmdlib { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 26px clamp(20px, 5vw, 64px); }
-.oc-cmdlib-head {
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
-    padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--line);
+.oc-conn-workspace { flex: 1; min-height: 0; display: flex; padding: 16px; }
+.oc-conn-main { flex: 1; min-width: 0; display: flex; background: var(--bg-panel);
+    border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh-sm); overflow: hidden; }
+.oc-conn-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.oc-conn-placeholder {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--ink-400); text-align: center; padding: 24px;
 }
-.oc-cmdlib-head h2 { margin: 0 0 5px; font-size: 20px; font-weight: 750; letter-spacing: -.4px; color: var(--ink-900); }
-.oc-cmdlib-head p { margin: 0; font-size: 12px; color: var(--ink-500); }
-.oc-cmdlib-active {
-    flex-shrink: 0; padding: 7px 14px; border-radius: var(--r-pill);
-    background: var(--bg-soft); border: 1px solid var(--line);
-    font-size: 11.5px; color: var(--ink-500); white-space: nowrap;
+.oc-conn-placeholder-mark {
+    width: 60px; height: 60px; display: grid; place-items: center; margin-bottom: 16px;
+    font-size: 28px; color: var(--brand-400); background: var(--brand-50); border-radius: var(--r-lg);
 }
-.oc-cmdlib-active.has-active { background: var(--brand-50); border-color: var(--brand-200); color: var(--brand-700); font-weight: 600; }
-.oc-cmdlib-scroll { flex: 1; min-height: 0; overflow-y: auto; }
-.oc-cmd-group { margin-bottom: 26px; }
-.oc-cmd-group-head {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
-    font-size: 12px; font-weight: 700; color: var(--ink-700);
+.oc-conn-placeholder h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink-700); }
+.oc-conn-placeholder p { margin: 0; font-size: 12px; }
+#ocConnWorkspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.oc-conn-detail-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
 }
-.oc-cmd-group-ico {
-    width: 24px; height: 24px; display: grid; place-items: center;
-    background: var(--brand-50); color: var(--brand-600); border-radius: var(--r-xs); font-size: 13px;
+.oc-conn-detail-head h3 { margin: 0 0 4px; font-size: 15px; color: var(--ink-900); }
+.oc-conn-detail-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-500); }
+.oc-op-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px; }
+.oc-op-pane[hidden] { display: none; }
+.oc-op-toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.oc-select-sm { max-width: 220px; }
+.oc-sql-editor {
+    width: 100%; min-height: 110px; resize: vertical; border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm); padding: 12px 14px; background: var(--bg-code); color: #dbe2f0;
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; outline: none;
 }
-.oc-cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.oc-cmd-item {
-    display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 15px;
-    background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-md);
-    box-shadow: var(--sh-xs); transition: .16s var(--ease);
+.oc-sql-editor:focus { border-color: var(--brand-400); }
+.oc-result-wrap { flex: 1; min-height: 0; overflow: auto; margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.oc-result-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11.5px; }
+.oc-result-table th, .oc-result-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--ink-700); white-space: nowrap; }
+.oc-result-table th { position: sticky; top: 0; background: var(--bg-soft); font-weight: 700; color: var(--ink-600); }
+.oc-result-err { color: var(--danger); }
+.oc-result-empty { color: var(--ink-400); }
+.oc-ssh-terminal {
+    flex: 1; min-height: 0; overflow-y: auto; background: var(--bg-code); border-radius: var(--r-sm);
+    padding: 16px; font-family: var(--font-mono); font-size: 12px; line-height: 1.7; color: #d7dfef;
 }
-.oc-cmd-item:hover { border-color: var(--brand-300); box-shadow: var(--sh-sm); transform: translateY(-2px); }
-.oc-cmd-item b { font-size: 12.5px; color: var(--ink-700); font-weight: 700; }
-.oc-cmd-item code {
-    font-family: var(--font-mono); font-size: 11px; color: var(--brand-600);
-    background: var(--brand-50); padding: 4px 7px; border-radius: var(--r-xs);
-    white-space: pre-wrap; word-break: break-all;
+.oc-ssh-line { white-space: pre-wrap; word-break: break-all; margin-bottom: 6px; }
+.oc-ssh-out { color: #a7e8bd; }
+.oc-ssh-err { color: #ff9b9b; }
+.oc-ssh-input-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.oc-ssh-prompt { color: var(--brand-500); font-family: var(--font-mono); font-weight: 700; }
+.oc-ssh-cmd {
+    flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+    padding: 9px 12px; outline: none; font-family: var(--font-mono); font-size: 12.5px;
 }
-.oc-cmd-item::after { content: '点击写入输入框 ›'; font-size: 10px; color: var(--ink-400); margin-top: 2px; }
-.oc-cmd-item:hover::after { color: var(--brand-600); }
+.oc-ssh-cmd:focus { border-color: var(--brand-400); box-shadow: var(--sh-focus); }
+
+/* 右栏命令操作（紧凑版，贴合侧栏宽度） */
+.oc-cmdlib-active-sm { margin: 10px 12px 0; padding: 6px 10px; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
 
 /* 右栏（默认折叠） */
 .oc-inspector {

@@ -60,8 +60,30 @@
         // 文件被点击 → 打开
         bus.on(E.FILE_OPENED, function (p) { if (p && p.path) self.openFile(p.path); });
 
-        // 引导后恢复配置 + 渲染主类
-        bus.on(E.BOOTSTRAP_OK, function () { self.restoreConfig(); });
+        // 引导后恢复配置 + 渲染主类 + 解析 pom 项目信息
+        bus.on(E.BOOTSTRAP_OK, function () { self.restoreConfig(); self.renderPom(); });
+    };
+
+    /** 解析 pom.xml 显示当前项目（右栏，单行不换行） */
+    IdeController.prototype.renderPom = function () {
+        var nameEl = U.$('ocPomProject'), modEl = U.$('ocPomModules');
+        S.ide.loadPom().then(function (p) {
+            if (!p) { if (nameEl) nameEl.textContent = '未读取到 pom.xml'; return; }
+            var label = p.name || p.artifactId || '未命名项目';
+            var coord = [p.groupId, p.artifactId, p.version].filter(Boolean).join(':');
+            if (nameEl) {
+                nameEl.textContent = label + (coord ? '  ·  ' + coord : '');
+                nameEl.title = coord || label;
+            }
+            if (modEl) {
+                var mods = p.modules || [];
+                if (mods.length) {
+                    modEl.hidden = false;
+                    modEl.innerHTML = '<span class="oc-pom-mod-label">模块</span>' +
+                        mods.map(function (m) { return '<span class="oc-pom-mod">' + U.escapeHtml(m) + '</span>'; }).join('');
+                } else { modEl.hidden = true; modEl.innerHTML = ''; }
+            }
+        });
     };
 
     IdeController.prototype.openFile = function (path) {

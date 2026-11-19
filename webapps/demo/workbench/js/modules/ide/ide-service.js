@@ -18,10 +18,15 @@
             return http.post('/project/api/file/save', { path: path, content: content });
         },
 
-        /** 执行 Maven 命令（异步任务，返回 taskId） */
-        maven: function (rootDir, command, javaHome) {
+        /** 执行 Maven 命令（异步任务，返回 taskId）
+         *  mavenDir 为 mvn 可执行文件所在的 bin 目录；留空则用 PATH 中的 mvn。 */
+        maven: function (rootDir, command, javaHome, mavenDir) {
+            var bin = (mavenDir || '').trim().replace(/[\\/]+$/, '');
+            var last = bin.split(/[\\/]/).pop().toLowerCase();
+            var mvnBin = bin ? ('"' + bin + (last === 'bin' ? '/mvn' : '/bin/mvn') + '"') : 'mvn';
+            var fullCmd = mvnBin + ' ' + (command || '');
             return http.post('/project/api/maven/run', {
-                rootDir: rootDir, command: command, javaHome: javaHome || ''
+                rootDir: rootDir, command: fullCmd, javaHome: javaHome || ''
             });
         },
 

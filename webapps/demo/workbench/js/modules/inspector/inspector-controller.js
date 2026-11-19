@@ -1,7 +1,7 @@
 /* ============================================================
  * OmniCode · modules/inspector/inspector-controller.js
- * 右栏"对话上下文"功能域：快捷动作折叠、动作写入输入框、
- * 模型后端/温度配置、顶栏状态同步。右栏模式显隐由 mode-controller 负责。
+ * 右栏功能域：模型后端/温度配置、上下文、顶栏状态同步。
+ * 快捷动作已移除（左栏改为项目目录树）；右栏模式显隐/折叠由 mode-controller 负责。
  * ============================================================ */
 (function (OC) {
     'use strict';
@@ -10,30 +10,6 @@
     function InspectorController() {}
 
     InspectorController.prototype.init = function () {
-        // 快捷动作折叠
-        U.$('ocWorkflowHead').addEventListener('click', function () {
-            var body = U.$('ocWorkflowBody');
-            var open = body.hidden;
-            body.hidden = !open;
-            this.setAttribute('aria-expanded', String(open));
-            this.classList.toggle('is-open', open);
-        });
-
-        // 快捷动作 → 切回对话并写入输入框
-        U.$('ocWorkflowGrid').addEventListener('click', function (e) {
-            var btn = e.target.closest('.oc-action');
-            if (!btn) return;
-            var action = btn.dataset.action;
-            var bLabel = (btn.querySelector('b') || {}).textContent || '动作';
-            S.workflow.promptFor(action).then(function (res) {
-                bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
-                setTimeout(function () {
-                    OC.controllers.composer.fillInput(res.text);
-                    U.setStatus('已填入「' + bLabel + '」动作', true);
-                }, 50);
-            });
-        });
-
         // 后端切换
         U.$('ocBackendSelect').addEventListener('change', function () {
             store.set('backend', this.value, true);

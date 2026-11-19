@@ -77,7 +77,7 @@
         if (welcome) welcome.remove();
         if (!msgs.length) {
             this.append('assistant',
-                '新会话已就绪。输入需求，或展开右侧「工作流」选择一个动作开始。', true);
+                '新会话已就绪。输入需求，或从左侧项目目录选择文件加入上下文开始。', true);
             return;
         }
         var self = this;

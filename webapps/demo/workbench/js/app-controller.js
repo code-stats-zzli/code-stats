@@ -28,9 +28,9 @@
             S.config.apply(store.get('config') || {});
             S.model.renderOptions();
             S.file.loadProjects();
-            // 连接器：默认读取数据库/SSH 配置，完成后立即渲染列表
+            // 连接器：默认读取数据库/SSH 配置，完成后立即渲染左栏连接树
             S.connector.loadAll().then(function () {
-                OC.controllers.connector.renderAllLists();
+                OC.controllers.connector.renderConnTree();
             });
             S.usage.refresh();
             U.setStatus('就绪', true);

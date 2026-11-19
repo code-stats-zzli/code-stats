@@ -26,7 +26,11 @@
             mode: 'chat',
             inspectorOpen: false,
             // IDE 编辑器状态
-            ide: { path: null, content: '', dirty: false, rootDir: 'D:/work/git/code-stats', jdk: '' },
+            ide: {
+                path: null, content: '', dirty: false,
+                rootDir: 'D:/work/git/code-stats',
+                mavenDir: '', jdkDir: '', mainClass: 'com.omni.Bootstrap'
+            },
             // 连接器操作台当前选中的连接
             activeConn: null
         }, initial || {});

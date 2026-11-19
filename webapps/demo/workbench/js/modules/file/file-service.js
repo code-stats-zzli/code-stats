@@ -7,6 +7,13 @@
     var http = OC.http, store = OC.store, U = OC.util, E = OC.Events;
 
     OC.services.file = {
+        /** 服务器项目根目录信息（absolutePath / name） */
+        rootInfo: function () {
+            return http.get('/files/api/root?rootType=local').then(function (d) {
+                return d && d.data ? d : (d && d.absolutePath ? { absolutePath: d.absolutePath, name: d.name } : {});
+            });
+        },
+
         /** 加载项目根目录文件列表 */
         loadProjects: function () {
             return http.get('/files/api/tree?rootType=local&path=').then(function (d) {

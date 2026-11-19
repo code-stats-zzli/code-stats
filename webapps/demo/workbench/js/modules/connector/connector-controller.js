@@ -1,9 +1,10 @@
 /* ============================================================
  * OmniCode · modules/connector/connector-controller.js
- * 连接器功能域视图逻辑，含两部分：
+ * 连接器功能域：
  *  1) 配置弹层：数据库 / SSH 的新建、编辑、测试、保存
- *  2) 操作台（连接器模式）：左侧连接列表 + 中间 SQL 查询 / SSH 终端
- * 由 CONNECTOR_OPEN / CONNECTOR_PICK / MODE_CHANGED 事件驱动。
+ *  2) 左栏连接树（默认展开，数据库 / SSH 两组）
+ *  3) 中栏常用命令库：数据库 SQL + SSH 命令，点击写入对话输入框
+ * 由 CONNECTOR_OPEN / MODE_CHANGED / BOOTSTRAP_OK 事件驱动。
  * ============================================================ */
 (function (OC) {
     'use strict';
@@ -12,7 +13,8 @@
     function ConnectorController() {
         this.current = 'database';       // 配置弹层当前 tab
         this.selected = { database: null, ssh: null }; // 编辑中的配置
-        this.active = null;              // 操作台当前连接 {type, conn}
+        this.active = null;              // 当前选中连接 {type, conn}
+        this._treeOpen = { database: true, ssh: true }; // 连接树分组默认展开
     }
 
     ConnectorController.prototype.init = function () {
@@ -34,33 +36,14 @@
         U.$('ocDbTest').addEventListener('click', function () { self.test('database'); });
         U.$('ocSshTest').addEventListener('click', function () { self.test('ssh'); });
 
-        // ---- 操作台事件 ----
-        U.$('ocConnAdd').addEventListener('click', function () { self.openConfig(self.current); });
-        U.$('ocConnEdit').addEventListener('click', function () {
-            if (self.active) self.openConfig(self.active.type, self.active.conn);
-        });
-        // 右栏快速添加
-        U.$('ocAddDbQuick').addEventListener('click', function () { self.openConfig('database'); });
-        U.$('ocAddSshQuick').addEventListener('click', function () { self.openConfig('ssh'); });
+        // ---- 命令库 ----
+        this._renderCommandLibrary();
 
-        // SQL 操作
-        U.$('ocSqlRun').addEventListener('click', function () { self.runSql(); });
-        U.$('ocSqlEditor').addEventListener('keydown', function (e) {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); self.runSql(); }
-        });
-        // SSH 操作
-        U.$('ocSshRun').addEventListener('click', function () { self.runSsh(); });
-        U.$('ocSshCmd').addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') self.runSsh();
-        });
-
-        // 数据加载后刷新列表；进入连接器模式时默认重新读取数据库/SSH 配置
-        bus.on(E.CONNECTOR_PICK, function (p) { if (p && p.conn) self.pick(p.type, p.conn); });
-        bus.on(E.BOOTSTRAP_OK, function () { self.renderAllLists(); });
+        // 数据加载后刷新连接树；进入连接器模式时重新读取配置
+        bus.on(E.BOOTSTRAP_OK, function () { self.renderConnTree(); });
         bus.on(E.MODE_CHANGED, function (p) {
             if (p && p.mode === 'connector') {
-                // 默认读取最新配置并显示（不打断当前已选连接）
-                S.connector.loadAll().then(function () { self.renderAllLists(); });
+                S.connector.loadAll().then(function () { self.renderConnTree(); });
             }
         });
     };
@@ -103,7 +86,7 @@
             if (d && d.success === false) { U.toast('保存失败：' + (d.error || '未知错误')); return; }
             self.selected[type] = null;
             (type === 'database' ? U.$('ocDbForm') : U.$('ocSshForm')).reset();
-            self.renderAllLists();
+            self.renderConnTree();
             U.$('ocConnectorOverlay').hidden = true;
             U.toast((type === 'database' ? '数据库' : 'SSH') + '配置已保存');
         }).catch(function (e) { U.toast('保存异常：' + (e.message || e)); });
@@ -123,159 +106,146 @@
         });
     };
 
-    // ================= 操作台 =================
+    // ================= 左栏：连接树（默认展开） =================
 
-    ConnectorController.prototype.renderAllLists = function () {
-        var db = (store.get('connectors') || {}).database || [];
-        var ssh = (store.get('connectors') || {}).ssh || [];
-
-        // 中栏左侧连接列表
-        U.$('ocConnSideList').innerHTML =
-            this._section('数据库', db, 'database') + this._section('SSH', ssh, 'ssh') ||
-            '<div class="oc-empty">暂无连接，点击 ＋ 新建</div>';
-
-        // 右栏快速列表
-        U.$('ocQuickDbList').innerHTML = db.length ? db.map(function (c) {
-            return '<div class="oc-quick-item" data-type="database" data-id="' + U.escapeHtml(String(c.id)) + '">' +
-                '<span class="oc-quick-dot"></span>' + U.escapeHtml(c.name || c.databaseName || '数据源') + '</div>';
-        }).join('') : '<div class="oc-empty">暂无数据库</div>';
-        U.$('ocQuickSshList').innerHTML = ssh.length ? ssh.map(function (c) {
-            return '<div class="oc-quick-item" data-type="ssh" data-id="' + U.escapeHtml(String(c.id)) + '">' +
-                '<span class="oc-quick-dot"></span>' + U.escapeHtml(c.name || 'SSH') + '</div>';
-        }).join('') : '<div class="oc-empty">暂无 SSH</div>';
-
-        this._bindPick();
-    };
-
-    ConnectorController.prototype._section = function (title, list, type) {
-        if (!list.length) return '';
-        var items = list.map(function (c) {
-            var sub = type === 'database'
-                ? ((c.dbType || 'db') + ' · ' + (c.databaseName || c.host || ''))
-                : ((c.username || '') + '@' + (c.host || ''));
-            return '<div class="oc-conn-nav-item" data-type="' + type + '" data-id="' + U.escapeHtml(String(c.id)) + '">' +
-                '<span class="oc-conn-nav-ico">' + (type === 'database' ? '▤' : '▣') + '</span>' +
-                '<span class="oc-conn-nav-text"><b>' + U.escapeHtml(c.name || (type === 'database' ? c.databaseName : 'SSH') || '连接') + '</b>' +
-                '<small>' + U.escapeHtml(sub) + '</small></span></div>';
-        }).join('');
-        return '<div class="oc-conn-nav-group"><div class="oc-conn-nav-title">' + title + '</div>' + items + '</div>';
-    };
-
-    ConnectorController.prototype._bindPick = function () {
+    ConnectorController.prototype.renderConnTree = function () {
+        var root = U.$('ocConnTree');
+        if (!root) return;
         var self = this;
-        U.qsa('.oc-conn-nav-item').forEach(function (el) {
-            el.addEventListener('click', function () {
-                var type = el.dataset.type, id = el.dataset.id;
+        var all = store.get('connectors') || {};
+        var db = all.database || [];
+        var ssh = all.ssh || [];
+        if (!db.length && !ssh.length) {
+            root.innerHTML = '<div class="oc-empty">暂无连接，点击左栏顶部 ＋ 新建</div>';
+            return;
+        }
+        root.innerHTML =
+            this._treeGroup('database', '数据库', db) +
+            this._treeGroup('ssh', 'SSH 服务器', ssh);
+
+        // 分组展开/折叠
+        U.qsa('.oc-ctree-group-head', root).forEach(function (head) {
+            head.addEventListener('click', function () {
+                var type = head.getAttribute('data-type');
+                self._treeOpen[type] = !self._treeOpen[type];
+                var body = head.nextElementSibling;
+                var open = self._treeOpen[type];
+                if (body) body.hidden = !open;
+                head.classList.toggle('is-open', open);
+            });
+            var type = head.getAttribute('data-type');
+            head.classList.toggle('is-open', !!this._treeOpen[type]);
+        });
+
+        // 节点点击 → 选中作为命令上下文
+        U.qsa('.oc-ctree-leaf', root).forEach(function (leaf) {
+            leaf.addEventListener('click', function () {
+                var type = leaf.getAttribute('data-type');
+                var id = leaf.getAttribute('data-id');
                 var list = (store.get('connectors') || {})[type] || [];
                 var conn = list.find(function (c) { return String(c.id) === String(id); });
                 if (conn) self.pick(type, conn);
             });
-        });
-        U.qsa('.oc-quick-item').forEach(function (el) {
-            el.addEventListener('click', function () {
-                var type = el.dataset.type, id = el.dataset.id;
-                var list = (store.get('connectors') || {})[type] || [];
-                var conn = list.find(function (c) { return String(c.id) === String(id); });
-                if (conn) { self.pick(type, conn); bus.emit(E.MODE_CHANGED, { mode: 'connector' }); }
+            if (leaf.getAttribute('data-id') === this._activeId()) leaf.classList.add('is-active');
+        }, this);
+
+        // 分组内 ＋ 新建连接
+        U.qsa('.oc-ctree-add', root).forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                self.openConfig(btn.getAttribute('data-add'));
             });
         });
+
+        self._renderActiveBanner();
     };
 
-    /** 选中连接 → 在操作台显示连接信息与对应操作界面 */
+    ConnectorController.prototype._treeGroup = function (type, title, list) {
+        var self = this;
+        var items = list.map(function (c) {
+            var sub = type === 'database'
+                ? ((c.dbType || 'db') + ' · ' + (c.databaseName || c.host || ''))
+                : ((c.username || '') + '@' + (c.host || ''));
+            return '<div class="oc-ctree-leaf" data-type="' + type + '" data-id="' + U.escapeHtml(String(c.id)) + '">' +
+                '<span class="oc-ctree-ico">' + (type === 'database' ? '▤' : '▣') + '</span>' +
+                '<span class="oc-ctree-text"><b>' + U.escapeHtml(c.name || (type === 'database' ? c.databaseName : 'SSH') || '连接') + '</b>' +
+                '<small>' + U.escapeHtml(sub) + '</small></span></div>';
+        }).join('');
+        return '<div class="oc-ctree-group">' +
+            '<div class="oc-ctree-group-head" data-type="' + type + '">' +
+                '<span class="oc-ctree-caret">▾</span>' + title +
+                '<span class="oc-ctree-count">' + list.length + '</span>' +
+                '<button class="oc-icon-btn oc-icon-btn-sm oc-ctree-add" data-add="' + type + '" title="新建">＋</button>' +
+            '</div>' +
+            '<div class="oc-ctree-body"' + (self._treeOpen[type] ? '' : ' hidden') + '>' + items + '</div>' +
+        '</div>';
+    };
+
+    ConnectorController.prototype._activeId = function () {
+        return this.active && this.active.conn ? String(this.active.conn.id) : '';
+    };
+
     ConnectorController.prototype.pick = function (type, conn) {
         this.active = { type: type, conn: conn };
         store.set('activeConn', this.active, true);
-
-        U.$('ocConnPlaceholder').hidden = true;
-        U.$('ocConnWorkspace').hidden = false;
-        U.$('ocConnDetailName').textContent = conn.name || conn.databaseName || (type === 'database' ? '数据库' : 'SSH');
-        U.$('ocConnDetailMeta').textContent = type === 'database'
-            ? (conn.dbType || '数据库') + ' · ' + (conn.host || '') + (conn.databaseName ? ' / ' + conn.databaseName : '')
-            : (conn.username || '') + '@' + (conn.host || '') + ':' + (conn.port || '22');
-
-        U.$('ocOpDatabase').hidden = type !== 'database';
-        U.$('ocOpSsh').hidden = type !== 'ssh';
-
-        // 高亮
-        var self = this;
-        U.qsa('.oc-conn-nav-item').forEach(function (el) {
-            el.classList.toggle('is-active', el.dataset.type === type && String(el.dataset.id) === String(conn.id));
+        this._renderActiveBanner();
+        U.qsa('.oc-ctree-leaf').forEach(function (leaf) {
+            leaf.classList.toggle('is-active',
+                leaf.getAttribute('data-type') === type && String(leaf.getAttribute('data-id')) === String(conn.id));
         });
-
-        if (type === 'database') this._loadDbNames(conn);
-        U.toast('已选择连接：' + U.$('ocConnDetailName').textContent);
+        U.toast('已选择连接：' + (conn.name || conn.databaseName || conn.host || '连接'));
     };
 
-    ConnectorController.prototype._loadDbNames = function (conn) {
+    ConnectorController.prototype._renderActiveBanner = function () {
+        var el = U.$('ocCmdActive');
+        if (!el) return;
+        if (!this.active || !this.active.conn) { el.textContent = '未选择连接 · 使用通用命令'; el.classList.remove('has-active'); return; }
+        var c = this.active.conn;
+        var name = c.name || c.databaseName || c.host || '连接';
+        el.textContent = (this.active.type === 'database' ? '数据库' : 'SSH') + '：' + name;
+        el.classList.add('has-active');
+    };
+
+    // ================= 中栏：常用命令库 =================
+
+    ConnectorController.prototype._renderCommandLibrary = function () {
         var self = this;
-        S.connector.listDatabases(conn.id).then(function (list) {
-            var sel = U.$('ocSqlDb');
-            if (Array.isArray(list)) {
-                sel.innerHTML = list.map(function (db) {
-                    return '<option value="' + U.escapeHtml(db) + '">' + U.escapeHtml(db) + '</option>';
-                }).join('');
-            } else {
-                sel.innerHTML = '';
-            }
-        }).catch(function () { U.$('ocSqlDb').innerHTML = ''; });
+        var db = U.$('ocDbCmdList'), ssh = U.$('ocSshCmdList');
+        if (db) {
+            db.innerHTML = S.connector.dbCommands().map(function (c, i) {
+                return '<button class="oc-cmd-item" data-type="database" data-i="' + i + '">' +
+                    '<b>' + U.escapeHtml(c.label) + '</b><code>' + U.escapeHtml(c.cmd) + '</code></button>';
+            }).join('');
+            db.addEventListener('click', function (e) {
+                var item = e.target.closest('.oc-cmd-item');
+                if (item) self._useCommand('database', parseInt(item.getAttribute('data-i'), 10));
+            });
+        }
+        if (ssh) {
+            ssh.innerHTML = S.connector.sshCommands().map(function (c, i) {
+                return '<button class="oc-cmd-item" data-type="ssh" data-i="' + i + '">' +
+                    '<b>' + U.escapeHtml(c.label) + '</b><code>' + U.escapeHtml(c.cmd) + '</code></button>';
+            }).join('');
+            ssh.addEventListener('click', function (e) {
+                var item = e.target.closest('.oc-cmd-item');
+                if (item) self._useCommand('ssh', parseInt(item.getAttribute('data-i'), 10));
+            });
+        }
     };
 
-    ConnectorController.prototype.runSql = function () {
-        if (!this.active || this.active.type !== 'database') { U.toast('请先选择数据库连接'); return; }
-        var sql = U.$('ocSqlEditor').value.trim();
-        if (!sql) { U.toast('请输入 SQL'); return; }
-        var db = U.$('ocSqlDb').value;
-        var dsId = this.active.conn.id;
-        U.setStatus('执行 SQL…', true);
-        var self = this;
-        S.connector.sqlQuery(dsId, db, sql).then(function (d) {
-            self._renderSqlResult(d);
-            U.setStatus('SQL 完成', true);
-            bus.emit(E.SQL_RESULT, d);
-        }).catch(function (e) {
-            U.toast('SQL 异常：' + (e.message || e));
-            U.setStatus('SQL 失败', false);
-        });
-    };
-
-    ConnectorController.prototype._renderSqlResult = function (d) {
-        var tbody = U.qs('#ocSqlResult tbody');
-        var rows = Array.isArray(d) ? d : (d && d.data) || [];
-        var err = d && d.error;
-        if (err) { tbody.innerHTML = '<tr><td class="oc-result-err">' + U.escapeHtml(err) + '</td></tr>'; return; }
-        if (!rows.length) { tbody.innerHTML = '<tr><td class="oc-result-empty">查询完成，无返回行</td></tr>'; return; }
-        var keys = Object.keys(rows[0]);
-        var thead = U.qs('#ocSqlResult thead') || document.createElement('thead');
-        thead.innerHTML = '<tr>' + keys.map(function (k) { return '<th>' + U.escapeHtml(k) + '</th>'; }).join('') + '</tr>';
-        var table = U.$('ocSqlResult');
-        if (!table.querySelector('thead')) table.insertBefore(thead, table.firstChild);
-        tbody.innerHTML = rows.map(function (r) {
-            return '<tr>' + keys.map(function (k) { return '<td>' + U.escapeHtml(String(r[k] == null ? '' : r[k])) + '</td>'; }).join('') + '</tr>';
-        }).join('');
-    };
-
-    ConnectorController.prototype.runSsh = function () {
-        if (!this.active || this.active.type !== 'ssh') { U.toast('请先选择 SSH 连接'); return; }
-        var cmd = U.$('ocSshCmd').value.trim();
+    /** 点击命令 → 写入对话输入框并切回对话模式 */
+    ConnectorController.prototype._useCommand = function (type, index) {
+        var cmd = type === 'database'
+            ? S.connector.dbCommands()[index]
+            : S.connector.sshCommands()[index];
         if (!cmd) return;
-        var id = this.active.conn.id;
-        var term = U.$('ocSshTerminal');
-        term.innerHTML += '<div class="oc-ssh-line"><span class="oc-ssh-prompt">$</span> ' + U.escapeHtml(cmd) + '</div>';
-        U.$('ocSshCmd').value = '';
-        U.setStatus('SSH 执行中…', true);
+        var text = S.connector.buildCommandPrompt(type, cmd.cmd, this.active);
+        bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
         var self = this;
-        S.connector.sshExec(id, cmd).then(function (d) {
-            var out = d && (d.output || (d.data && d.data.output) || d.result) || '';
-            var err = d && d.success === false ? (d.error || '') : '';
-            term.innerHTML += '<div class="oc-ssh-line oc-ssh-out">' + U.escapeHtml(String(out) + err) + '</div>';
-            term.scrollTop = term.scrollHeight;
-            U.setStatus('SSH 完成', d.success !== false);
-            bus.emit(E.SSH_OUTPUT, { output: out });
-        }).catch(function (e) {
-            term.innerHTML += '<div class="oc-ssh-line oc-ssh-err">' + U.escapeHtml('执行异常：' + (e.message || e)) + '</div>';
-            term.scrollTop = term.scrollHeight;
-            U.setStatus('SSH 失败', false);
-        });
+        setTimeout(function () {
+            OC.controllers.composer.fillInput(text);
+            U.setStatus('已写入「' + cmd.label + '」命令', true);
+        }, 40);
     };
 
     OC.controllers.connector = new ConnectorController();

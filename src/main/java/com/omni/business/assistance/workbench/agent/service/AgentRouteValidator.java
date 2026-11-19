@@ -121,6 +121,9 @@ public class AgentRouteValidator {
                 if (!sv.isEmpty()) args.put(k, sv);
             }
         }
+        // 3.5) 可推导的默认值：唯一数据源 / 唯一 SSH 连接自动补齐
+        //      小模型经常漏填 id，若在必填校验里直接拒绝，一次能成的事会变成"重试—升级—blocked"
+        fillDefaults(type, args, ctx);
         for (String req : def.required) {
             Object v = args.get(req);
             if (v == null || String.valueOf(v).trim().isEmpty()) {
@@ -150,6 +153,26 @@ public class AgentRouteValidator {
         ok.args = args;
         ok.fingerprint = fp;
         return ok;
+    }
+
+    /**
+     * 可推导的默认值：唯一数据源 / 唯一 SSH 连接自动补齐。
+     * 参数来源只能是服务端真实配置（ctx），不是模型瞎填。
+     */
+    private void fillDefaults(String type, Map<String, Object> args, Map<String, Object> ctx) {
+        if ("sql".equals(type) && str(args.get("dsId")).isEmpty()) {
+            Set<String> real = ids(ctx, "databases");
+            if (real.size() == 1) args.put("dsId", real.iterator().next());
+        }
+        if ("ssh".equals(type) && str(args.get("server")).isEmpty()) {
+            String t = str(args.get("target"));
+            if (t.startsWith("ssh:")) {
+                args.put("server", t.substring(4));
+            } else {
+                Set<String> real = ids(ctx, "ssh");
+                if (real.size() == 1) args.put("server", real.iterator().next());
+            }
+        }
     }
 
     /** 是否属于该模块（含唯一的前置只读例外） */
@@ -186,10 +209,20 @@ public class AgentRouteValidator {
                 return null;
             }
             case "sql": {
-                String dsId = str(args.get("dsId"));
                 Set<String> real = ids(ctx, "databases");
                 if (real.isEmpty()) {
-                    return reject("business_rule", "dsId", "当前没有已启用的数据源，无法执行 SQL", true);
+                    return reject("business_rule", "dsId",
+                            "当前没有已保存的数据库数据源，无法执行 SQL（SSH 连接不能用于数据库查询）", true);
+                }
+                String dsId = str(args.get("dsId"));
+                // 只有一个数据源时自动补齐：小模型经常忘填 dsId，没必要因此判死
+                if (dsId.isEmpty() && real.size() == 1) {
+                    dsId = real.iterator().next();
+                    args.put("dsId", dsId);
+                }
+                if (dsId.isEmpty()) {
+                    return reject("missing_field", "dsId",
+                            "必须指定 dsId，可用：" + String.join(",", real), false);
                 }
                 if (!real.contains(dsId)) {
                     return reject("business_rule", "dsId",
@@ -217,6 +250,14 @@ public class AgentRouteValidator {
                 Set<String> real = ids(ctx, "ssh");
                 if (real.isEmpty()) {
                     return reject("business_rule", "server", "当前没有已保存的 SSH 连接", true);
+                }
+                if (server.isEmpty() && real.size() == 1) {
+                    server = real.iterator().next();
+                    args.put("server", server);
+                }
+                if (server.isEmpty()) {
+                    return reject("missing_field", "server",
+                            "必须指定 server，可用：" + String.join(",", real), false);
                 }
                 if (!real.contains(server)) {
                     return reject("business_rule", "server",

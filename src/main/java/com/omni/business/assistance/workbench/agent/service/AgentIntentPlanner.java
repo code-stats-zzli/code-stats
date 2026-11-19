@@ -123,13 +123,9 @@ public class AgentIntentPlanner {
                     p.answer = "【连接检查结果】\n\n" + gathered.get("conntest");
                     break;
                 }
-                // 还没拿连接清单 → 先 conn（真实 id 只能从这里来，严禁臆造）
-                if (!gathered.containsKey("conn")) {
-                    p.steps.add(tool("conn", "先获取真实的连接 id"));
-                    break;
-                }
-                // 有清单了 → 对每一条真实 id 生成 conntest 步骤
-                List<String> targets = allTargets(gathered.get("conn"));
+                // 真实 id 直接来自服务端连接配置（ctx），不解析文本、更不猜
+                List<String> targets = targetsFromCtx(ctx);
+                if (targets.isEmpty()) targets = allTargets(gathered.get("conn"));
                 if (targets.isEmpty()) {
                     p.complete = true;
                     p.answer = "未发现已配置的数据库或 SSH 连接，请先在「连接」页添加。";
@@ -147,15 +143,13 @@ public class AgentIntentPlanner {
                     break;
                 }
                 String target = targetOf(question);
-                if (target.isEmpty() && gathered.containsKey("conn")) {
-                    target = firstId(gathered.get("conn"), question);
-                }
+                if (target.isEmpty()) target = soleTarget(question, ctx);
                 if (!target.isEmpty()) {
                     p.steps.add(tool("conntest", "测试 " + target, "target", target));
-                } else if (!gathered.containsKey("conn")) {
-                    p.steps.add(tool("conn", "先获取真实连接 id"));
                 } else {
-                    done(p, "conntest", "未在问题或连接清单中找到可测试的目标（格式 db:<id> 或 ssh:<id>）");
+                    p.complete = true;
+                    p.answer = "无法确定要测试哪一条连接，请指定目标（格式 db:<id> 或 ssh:<id>）。\n\n"
+                            + connectionBrief(ctx);
                 }
                 break;
             }
@@ -163,20 +157,20 @@ public class AgentIntentPlanner {
                 p.title = "查看数据库库表";
                 if (gathered.containsKey("sql")) {
                     done(p, "sql", gathered.get("sql"));
+                    p.answer = p.answer + multiDbHint(ctx);
                     break;
                 }
-                String dsId = dsIdOf(question);
+                String dsId = dbDsId(question, ctx);
                 String db = dbOf(question, ctx, dsId);
-                if (dsId.isEmpty() && gathered.containsKey("conn")) {
-                    dsId = firstId(gathered.get("conn"), "数据库");
-                }
                 if (!dsId.isEmpty()) {
                     String sql = sqlForTables(ctx, dsId);
-                    p.steps.add(tool("sql", "查询库表清单", "sql", sql, "dsId", dsId, "db", db));
-                } else if (!gathered.containsKey("conn")) {
-                    p.steps.add(tool("conn", "先获取真实数据源 id"));
+                    String label = dbLabel(ctx, dsId);
+                    p.steps.add(tool("sql", "查询库表清单" + (label.isEmpty() ? "" : "（" + label + "）"),
+                            "sql", sql, "dsId", dsId, "db", db));
                 } else {
-                    done(p, "sql", "未找到已配置的数据源 id，请先在「连接」页配置数据库");
+                    // 没有任何数据库数据源：直接说清楚 + 给出可执行下一步，绝不拿 SSH id 去试
+                    p.complete = true;
+                    p.answer = noDbAnswer(ctx, gathered.get("conn"), "数据库库表");
                 }
                 break;
             }
@@ -184,19 +178,20 @@ public class AgentIntentPlanner {
                 p.title = "执行数据库查询";
                 if (gathered.containsKey("sql")) {
                     done(p, "sql", gathered.get("sql"));
+                    p.answer = p.answer + multiDbHint(ctx);
                     break;
                 }
                 String sql = firstFence(question, FENCE_SQL);
                 if (sql.isEmpty()) sql = question.trim();
-                String dsId = dsIdOf(question);
+                String dsId = dbDsId(question, ctx);
                 String db = dbOf(question, ctx, dsId);
-                if (dsId.isEmpty() && gathered.containsKey("conn")) dsId = firstId(gathered.get("conn"), "数据库");
                 if (!dsId.isEmpty()) {
-                    p.steps.add(tool("sql", "执行 SQL 查询", "sql", sql, "dsId", dsId, "db", db));
-                } else if (!gathered.containsKey("conn")) {
-                    p.steps.add(tool("conn", "先获取真实数据源 id"));
+                    String label = dbLabel(ctx, dsId);
+                    p.steps.add(tool("sql", "执行 SQL 查询" + (label.isEmpty() ? "" : "（" + label + "）"),
+                            "sql", sql, "dsId", dsId, "db", db));
                 } else {
-                    done(p, "sql", "未找到已配置的数据源 id，请先在「连接」页配置数据库");
+                    p.complete = true;
+                    p.answer = noDbAnswer(ctx, gathered.get("conn"), "数据库查询");
                 }
                 break;
             }
@@ -208,15 +203,16 @@ public class AgentIntentPlanner {
                 }
                 String cmd = firstFence(question, FENCE_SH);
                 if (cmd.isEmpty()) cmd = afterKeyword(question, "执行", "运行", "ssh");
-                String server = serverOf(question);
-                if (server.isEmpty() && gathered.containsKey("conn")) server = firstId(gathered.get("conn"), "ssh");
                 if (cmd.isEmpty()) cmd = "uname -a";
+                // SSH 的 id 只从真实 SSH 配置里取，绝不挪用数据库 id
+                String server = serverOf(question);
+                if (!hasId(ctx.get("ssh"), server)) server = firstIdOf(ctx.get("ssh"));
                 if (!server.isEmpty()) {
                     p.steps.add(tool("ssh", "SSH 执行命令", "cmd", cmd, "server", server));
-                } else if (!gathered.containsKey("conn")) {
-                    p.steps.add(tool("conn", "先获取真实 SSH 连接 id"));
                 } else {
-                    done(p, "ssh", "未找到已配置的 SSH id，请先在「连接」页配置 SSH");
+                    p.complete = true;
+                    p.answer = "没有可用的 SSH 连接，无法远程执行。请先在「连接」页添加 SSH 连接。\n\n"
+                            + connectionBrief(ctx);
                 }
                 break;
             }
@@ -454,7 +450,7 @@ public class AgentIntentPlanner {
         return "";
     }
 
-    /** 从 conn 工具输出里提取全部 id，按段落生成 ssh:/db: 目标（用于逐条测试闭环） */
+    /** 从 conn 工具输出里提取全部 id，按段落生成 ssh:/db: 目标（ctx 不可用时的兜底） */
     private static List<String> allTargets(String connText) {
         List<String> out = new ArrayList<>();
         if (connText == null) return out;
@@ -462,7 +458,7 @@ public class AgentIntentPlanner {
         while (m.find()) {
             int pos = m.start();
             String id = m.group(1);
-            // 取最近的段落标题判断该 id 属于 SSH 还是数据库段（避免把数据库 id 当 ssh —— 本次 bug 的反面）
+            // 取最近的段落标题判断该 id 属于 SSH 还是数据库段
             int lastSsh = connText.lastIndexOf("SSH 连接", pos);
             int lastDb = connText.lastIndexOf("数据库连接", pos);
             boolean isDb = lastDb > lastSsh;
@@ -471,17 +467,163 @@ public class AgentIntentPlanner {
         return out;
     }
 
-    /** 从 conn 工具输出里挑第一个匹配意图的 id */
-    private static String firstId(String connText, String hint) {
-        Matcher m = DS_ID.matcher(connText == null ? "" : connText);
-        String first = "";
-        while (m.find()) {
-            String id = m.group(1);
-            if (first.isEmpty()) first = id;
-            String lower = hint.toLowerCase(Locale.ROOT);
-            if (id.toLowerCase(Locale.ROOT).contains(lower)) return id;
+    /**
+     * 数据源 id 的唯一可信来源：服务端连接配置（ctx.databases）。
+     *
+     * <p>问题里显式写了 dsId 时，也必须能在真实配置里找到才采用，避免把臆造 id 送给 sql 工具。
+     * 找不到就返回空，由调用方给出「未配置数据库」的明确回答，而不是拿 SSH 的 id 去撞。</p>
+     */
+    private static String dbDsId(String question, Map<String, Object> ctx) {
+        String asked = dsIdOf(question);
+        if (hasId(ctx.get("databases"), asked)) return asked;
+        return firstIdOf(ctx.get("databases"));
+    }
+
+    /** 真实连接清单（db 在前），用于「没有可用连接」时给用户看现状 */
+    @SuppressWarnings("unchecked")
+    private static String connectionBrief(Map<String, Object> ctx) {
+        StringBuilder sb = new StringBuilder("当前已保存的连接：\n");
+        Object dbs = ctx.get("databases");
+        int dbCount = 0;
+        if (dbs instanceof List) {
+            sb.append("【数据库连接】\n");
+            for (Object o : (List<?>) dbs) {
+                if (!(o instanceof Map)) continue;
+                Map<?, ?> m = (Map<?, ?>) o;
+                sb.append("- id=").append(str(m.get("id"))).append("  ").append(str(m.get("name")))
+                        .append("  ").append(str(m.get("dbType"))).append("  ")
+                        .append(str(m.get("host"))).append(":").append(str(m.get("port")))
+                        .append("/").append(str(m.get("databaseName"))).append('\n');
+                dbCount++;
+            }
+            if (dbCount == 0) sb.append("- 暂无\n");
         }
-        return first;
+        Object ssh = ctx.get("ssh");
+        int sshCount = 0;
+        if (ssh instanceof List) {
+            sb.append("【SSH 连接】\n");
+            for (Object o : (List<?>) ssh) {
+                if (!(o instanceof Map)) continue;
+                Map<?, ?> m = (Map<?, ?>) o;
+                sb.append("- id=").append(str(m.get("id"))).append("  ").append(str(m.get("name")))
+                        .append("  ").append(str(m.get("username"))).append("@")
+                        .append(str(m.get("host"))).append(":").append(str(m.get("port"))).append('\n');
+                sshCount++;
+            }
+            if (sshCount == 0) sb.append("- 暂无\n");
+        }
+        return sb.toString();
+    }
+
+    /** 没有数据库数据源时的明确回答：说明现状 + 可执行下一步（不再默默重试） */
+    private static String noDbAnswer(Map<String, Object> ctx, String connText, String what) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("无法执行「").append(what).append("」：当前没有已保存的数据库数据源。\n\n");
+        sb.append(connectionBrief(ctx));
+        if (connText != null && !connText.trim().isEmpty()) {
+            sb.append("\n连接工具读到的真实清单：\n").append(connText.trim()).append('\n');
+        }
+        sb.append("\n下一步：到「连接」页添加 MySQL/PostgreSQL 等数据源（含 host、端口、库名、账号密码），")
+                .append("保存后再问一次；SSH 连接不能用于数据库查询。");
+        return sb.toString();
+    }
+
+    /** 问题里指明了"数据库"或"ssh"且该类别只有一条连接时，直接用它 */
+    private static String soleTarget(String question, Map<String, Object> ctx) {
+        String q = question == null ? "" : question.toLowerCase(Locale.ROOT);
+        boolean askDb = has(q, "数据库", "db", "mysql", "postgres", "mysql", "库表");
+        boolean askSsh = has(q, "ssh", "远程");
+        Object dbs = ctx.get("databases");
+        Object ssh = ctx.get("ssh");
+        if (askDb || !askSsh) {
+            int n = size(dbs);
+            if (n == 1) return "db:" + firstIdOf(dbs);
+            if (n > 1) return "";
+        }
+        if (askSsh) {
+            int n = size(ssh);
+            if (n == 1) return "ssh:" + firstIdOf(ssh);
+            if (n > 1) return "";
+        }
+        // 两类各只有一条时优先数据库（"测试连接"多为库）
+        if (size(dbs) == 1) return "db:" + firstIdOf(dbs);
+        if (size(ssh) == 1) return "ssh:" + firstIdOf(ssh);
+        return "";
+    }
+
+    private static int size(Object list) {
+        return list instanceof List ? ((List<?>) list).size() : 0;
+    }
+
+    /** 取列表里的第一个 id（列表元素为 {id:...} 的 Map） */
+    private static String firstIdOf(Object list) {
+        if (!(list instanceof List)) return "";
+        for (Object o : (List<?>) list) {
+            if (!(o instanceof Map)) continue;
+            String id = str(((Map<?, ?>) o).get("id"));
+            if (!id.isEmpty()) return id;
+        }
+        return "";
+    }
+
+    private static boolean hasId(Object list, String id) {
+        if (id == null || id.isEmpty()) return false;
+        if (!(list instanceof List)) return false;
+        for (Object o : (List<?>) list) {
+            if (o instanceof Map && id.equals(str(((Map<?, ?>) o).get("id")))) return true;
+        }
+        return false;
+    }
+
+    /** ctx 里的真实连接 → conntest 目标（db: 全部数据库 + ssh: 全部 SSH） */
+    private static List<String> targetsFromCtx(Map<String, Object> ctx) {
+        List<String> out = new ArrayList<>();
+        for (String id : idsOf(ctx.get("databases"))) out.add("db:" + id);
+        for (String id : idsOf(ctx.get("ssh"))) out.add("ssh:" + id);
+        return out;
+    }
+
+    private static List<String> idsOf(Object list) {
+        List<String> out = new ArrayList<>();
+        if (!(list instanceof List)) return out;
+        for (Object o : (List<?>) list) {
+            if (!(o instanceof Map)) continue;
+            String id = str(((Map<?, ?>) o).get("id"));
+            if (!id.isEmpty()) out.add(id);
+        }
+        return out;
+    }
+
+    /** 数据源显示名：name@databaseName（用于步骤标题，让用户看清查的是哪一个） */
+    private static String dbLabel(Map<String, Object> ctx, String dsId) {
+        Object dbs = ctx.get("databases");
+        if (!(dbs instanceof List)) return "";
+        for (Object o : (List<?>) dbs) {
+            if (!(o instanceof Map)) continue;
+            Map<?, ?> m = (Map<?, ?>) o;
+            if (!dsId.equals(str(m.get("id")))) continue;
+            String name = str(m.get("name"));
+            String db = str(m.get("databaseName"));
+            if (!name.isEmpty() && !db.isEmpty()) return name + "@" + db;
+            return name.isEmpty() ? db : name;
+        }
+        return "";
+    }
+
+    /** 配了多个数据源时明确告知本次只查了第一个，避免"是不是漏了" */
+    private static String multiDbHint(Map<String, Object> ctx) {
+        Object dbs = ctx.get("databases");
+        if (!(dbs instanceof List) || ((List<?>) dbs).size() <= 1) return "";
+        List<String> names = new ArrayList<>();
+        for (Object o : (List<?>) dbs) {
+            if (!(o instanceof Map)) continue;
+            Map<?, ?> m = (Map<?, ?>) o;
+            String name = str(m.get("name"));
+            String db = str(m.get("databaseName"));
+            names.add((name + (db.isEmpty() ? "" : "@" + db)) + "=" + str(m.get("id")));
+        }
+        return "\n\n（当前共 " + names.size() + " 个数据库数据源，本次查的是第一个：" + names.get(0)
+                + "。需要其它数据源，请在提问里写明它的 dsId。）";
     }
 
     private static String str(Object o) {

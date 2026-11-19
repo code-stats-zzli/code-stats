@@ -12,6 +12,7 @@ import com.omni.framework.spring.annotation.Service;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -136,6 +137,11 @@ public class AgentLoopService {
         int rounds = 0;
         String finalText = "";
         long toolTotal = 0;
+        // 反"稀里糊涂重复"守卫：确定性编排的参数是固定的，同一组步骤重复执行不可能得到不同结果
+        String lastSig = "";
+        boolean lastFailed = false;
+        String lastFailText = "";
+        int repeats = 0;
 
         for (int round = 1; round <= maxRounds; round++) {
             if (System.currentTimeMillis() - started > deadlineMs) {
@@ -160,6 +166,22 @@ public class AgentLoopService {
                 break;
             }
 
+            // 与上一轮完全相同的步骤、且上一轮失败 → 不再重试（永久性错误一次就够，其余允许重试一次）
+            String sig = planSignature(plan);
+            boolean same = !lastSig.isEmpty() && sig.equals(lastSig);
+            if (same && lastFailed) {
+                repeats++;
+                if (permanentFailure(lastFailText) || repeats >= 2) {
+                    emitProgress(emit, round, intent, plan.title, "已停止重复", gathered.size());
+                    finalText = stuckAnswer(lastFailText);
+                    break;
+                }
+                emit(emit, "status", "text", "上一步失败，重试一次（同样的参数只再试一次）…");
+            } else if (!same) {
+                repeats = 0;
+            }
+            lastSig = sig;
+
             int estimated = 0;
             for (Map<String, Object> s : plan.steps) estimated += AgentToolRegistry.etaMs(str(s.get("type")));
 
@@ -179,6 +201,7 @@ public class AgentLoopService {
             for (Map<String, Object> s : steps) typeById.put(str(s.get("id")), str(s.get("type")));
 
             final StringBuilder outputs = new StringBuilder();
+            final StringBuilder failBuf = new StringBuilder();
             final int[] failed = {0};
             final int currentRound = round;
             Map<String, Object> runRoot = new LinkedHashMap<>();
@@ -196,6 +219,7 @@ public class AgentLoopService {
                             gathered.merge(type, out, (a, b) -> a + "\n" + b);
                         } else {
                             failed[0]++;
+                            failBuf.append("[").append(evt.get("title")).append("] ").append(truncate(out, 400)).append('\n');
                             if ("conntest".equals(type)) gathered.merge(type, out, (a, b) -> a + "\n" + b);
                         }
                         outputs.append("[").append(evt.get("title")).append("] ")
@@ -205,6 +229,7 @@ public class AgentLoopService {
                         failed[0]++;
                         String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
                         emitVerify(emit, str(evt.get("id")), str(evt.get("title")), false, out, currentRound);
+                        failBuf.append("[").append(evt.get("title")).append("] ").append(truncate(out, 400)).append('\n');
                         outputs.append("[失败] ").append(truncate(out, 1000)).append("\n");
                     }
                     emit.accept(evt);
@@ -212,10 +237,14 @@ public class AgentLoopService {
             } catch (Exception e) {
                 failed[0]++;
                 outputs.append("执行异常：").append(e.getMessage()).append("\n");
+                failBuf.append("执行异常：").append(e.getMessage()).append('\n');
                 emit(emit, "error", "message", "执行异常：" + e.getMessage());
             }
             long dur = System.currentTimeMillis() - t0;
             toolTotal += dur;
+
+            lastFailed = failed[0] > 0;
+            lastFailText = failBuf.toString();
 
             Map<String, Object> doneEvt = new LinkedHashMap<>();
             doneEvt.put("type", "round_done");
@@ -230,6 +259,12 @@ public class AgentLoopService {
             if (check.complete) {
                 finalText = check.answer;
                 emitProgress(emit, round, intent, plan.title, "已完成", gathered.size());
+                break;
+            }
+            // 本轮全部失败且属于参数/配置类永久错误 → 立即给出原因，不再重试（避免 12 轮空转）
+            if (lastFailed && failed[0] >= steps.size() && permanentFailure(lastFailText)) {
+                emitProgress(emit, round, intent, plan.title, "已终止（无法重试）", gathered.size());
+                finalText = stuckAnswer(lastFailText);
                 break;
             }
         }
@@ -520,7 +555,50 @@ public class AgentLoopService {
         String[] badPrefix = {"未找到", "未发现", "未配置", "缺少", "失败", "错误", "异常", "执行超时",
                 "扫描 API 失败", "路径包含", "无法识别", "不支持的", "未选择", "调用 AI 服务失败"};
         for (String bad : badPrefix) if (t.startsWith(bad)) return false;
+        // 形如「数据源不存在：xxx」的结果以前会被当成成功，导致失败被吞掉
+        String head = t.length() > 200 ? t.substring(0, 200) : t;
+        String[] badContains = {"数据源不存在", "连接不存在", "数据库不存在", "表不存在", "Unknown database",
+                "does not exist", "not found", "No such file", "Access denied", "Connection refused",
+                "UnknownHostException", "Authentication failed", "密码已失效", "认证失败", "拒绝访问"};
+        for (String bad : badContains) {
+            if (head.toLowerCase(Locale.ROOT).contains(bad.toLowerCase(Locale.ROOT))) return false;
+        }
         return true;
+    }
+
+    /** 步骤签名：类型 + 决定行为的参数。用于识别"同一步骤反复执行"。 */
+    private static String planSignature(AgentIntentPlanner.IntentPlan plan) {
+        StringBuilder sb = new StringBuilder();
+        for (Map<String, Object> s : plan.steps) {
+            sb.append(str(s.get("type")));
+            for (String k : new String[]{"dsId", "db", "server", "target", "path", "paths", "keyword",
+                    "sql", "cmd", "aspect", "depth"}) {
+                Object v = s.get(k);
+                if (v != null && !String.valueOf(v).isEmpty()) sb.append('|').append(k).append('=').append(v);
+            }
+            sb.append(';');
+        }
+        return sb.toString();
+    }
+
+    /** 参数/配置类错误：重试同样的输入不可能成功 */
+    private static boolean permanentFailure(String text) {
+        if (text == null || text.trim().isEmpty()) return true;
+        String t = text.toLowerCase(Locale.ROOT);
+        String[] marks = {"数据源不存在", "连接不存在", "数据库不存在", "不存在", "无效", "无法识别",
+                "缺少参数", "缺少必填", "未找到", "认证失败", "密码已失效", "拒绝访问",
+                "does not exist", "not found", "unknown database", "no such", "connection refused",
+                "access denied", "authentication failed", "unknownhost"};
+        for (String m : marks) if (t.contains(m)) return true;
+        return false;
+    }
+
+    /** 卡住时的收尾：说清卡在哪、为什么、该怎么改，而不是莫名结束 */
+    private static String stuckAnswer(String failText) {
+        return "已停止执行：该步骤失败，且属于参数/配置类错误，用相同参数重试也不会成功。\n\n"
+                + "【失败原因】\n" + (failText == null || failText.trim().isEmpty() ? "（无输出）" : failText.trim()) + "\n\n"
+                + "【建议】到「连接」页核对该数据源的 id、主机、端口、库名与账号密码；"
+                + "SSH 连接只能用于远程命令，不能用于数据库查询。修正后再问一次。";
     }
 
     private void emitVerify(Consumer<Map<String, Object>> emit, String id, String title,
@@ -567,9 +645,16 @@ public class AgentLoopService {
     }
 
     private void emitDone(Consumer<Map<String, Object>> emit, String text, int rounds, long started) {
+        boolean stopped = text != null
+                && (text.startsWith("已停止执行") || text.startsWith("无法执行") || text.startsWith("未能编排"));
+        emitDone(emit, text, rounds, started, stopped ? "failed" : "done");
+    }
+
+    private void emitDone(Consumer<Map<String, Object>> emit, String text, int rounds, long started, String result) {
         Map<String, Object> done = new LinkedHashMap<>();
         done.put("type", "done");
         done.put("text", text);
+        done.put("result", result);
         done.put("rounds", rounds);
         done.put("durationMs", System.currentTimeMillis() - started);
         emit.accept(done);

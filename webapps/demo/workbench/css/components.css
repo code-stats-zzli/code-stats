@@ -1024,6 +1024,27 @@
     border-radius: 8px; background: var(--brand-50); color: var(--brand-600); font-size: 13px;
 }
 .oc-welcome-card { cursor: pointer; }
+
+/* ---- 欢迎页预制提示词 ---- */
+.oc-welcome-prompts { margin-top: 30px; text-align: left; }
+.oc-welcome-prompts-title {
+    font-size: 11px; color: var(--ink-400); margin-bottom: 10px;
+    text-align: center; letter-spacing: .3px;
+}
+.oc-welcome-prompts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.oc-prompt-chip {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+    padding: 10px 12px; text-align: left; cursor: pointer;
+    background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--r-md);
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.oc-prompt-chip:hover { border-color: var(--brand-300); box-shadow: var(--sh-sm); transform: translateY(-1px); }
+.oc-prompt-ico {
+    display: inline-grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px;
+    border-radius: 7px; background: var(--brand-50); color: var(--brand-600); font-size: 12px;
+}
+.oc-prompt-chip > span:nth-child(2) { font-size: 12.5px; color: var(--ink-800); font-weight: 550; }
+.oc-prompt-chip small { flex-basis: 100%; padding-left: 32px; font-size: 10.5px; color: var(--ink-400); }
 .oc-welcome-hint {
     margin-top: 26px; font-size: 11px; color: var(--ink-400);
     padding: 8px 14px; border-radius: var(--r-pill);
@@ -1146,4 +1167,23 @@
     white-space: pre-wrap; word-break: break-word; line-height: 1.6;
     background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--r-md);
     color: var(--ink-600);
+}
+
+/* ---- 模型正文实时输出（边生成边显示）---- */
+.oc-loop-live {
+    margin: 8px 12px; padding: 8px 12px;
+    background: var(--bg-soft); border: 1px solid var(--brand-200); border-radius: var(--r-md);
+}
+.oc-loop-live-bar {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--brand-700); font-weight: 500; margin-bottom: 6px;
+}
+.oc-loop-live-caret {
+    width: 6px; height: 12px; background: var(--brand-500);
+    animation: oc-caret-blink 0.8s step-end infinite;
+}
+@keyframes oc-caret-blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+.oc-loop-live-text {
+    white-space: pre-wrap; word-break: break-word; line-height: 1.6;
+    font-size: 12px; color: var(--ink-700); max-height: 220px; overflow: auto;
 }

@@ -133,13 +133,32 @@ public class AIChatService {
                               String customUrlOverride, String customKeyOverride,
                               int contextWindow, Consumer<String> onHeartbeat,
                               BooleanSupplier cancelled) {
+        return chatCollect(sessionId, question, messages, backend, model, temperature,
+                customUrlOverride, customKeyOverride, contextWindow, onHeartbeat, cancelled, null);
+    }
+
+    /**
+     * 全量版：在收集完整回答的同时，把模型正文逐块通过 {@code onContent} 推给调用方，
+     * 实现"边生成边显示"，不再等到整段生成完才出结果。
+     * @param onHeartbeat 推理模型的思考片段（可为 null）
+     * @param cancelled   取消检测（可为 null）
+     * @param onContent   模型正文片段（可为 null），每收到一块立即回调
+     */
+    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
+                              String backend, String model, double temperature,
+                              String customUrlOverride, String customKeyOverride,
+                              int contextWindow, Consumer<String> onHeartbeat,
+                              BooleanSupplier cancelled, Consumer<String> onContent) {
         String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
         ChatBackend impl = backendRegistry.get(useBackend);
         if (impl == null) return "不支持的后端类型: " + useBackend;
         StringBuilder sb = new StringBuilder();
         try {
             impl.chatStream(model, messages, temperature, customUrlOverride, customKeyOverride,
-                    contextWindow, chunk -> sb.append(chunk), onHeartbeat, cancelled);
+                    contextWindow, chunk -> {
+                        sb.append(chunk);
+                        if (onContent != null) onContent.accept(chunk);
+                    }, onHeartbeat, cancelled);
         } catch (Exception e) {
             log.error("流式收集 ChatBackend[{}] 失败", useBackend, e);
             if (sb.length() == 0) return "调用 AI 服务失败: " + e.getMessage();

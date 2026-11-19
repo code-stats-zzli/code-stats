@@ -276,6 +276,8 @@
             '<details class="oc-loop-thinkbox" hidden><summary>查看模型思考过程</summary>' +
                 '<div class="oc-loop-thinktext"></div></details>' +
             '<div class="oc-loop-status">正在读取项目与能力…</div>' +
+            '<div class="oc-loop-live oc-md" hidden><div class="oc-loop-live-bar">模型正在输出<span class="oc-loop-live-caret"></span></div>' +
+                '<div class="oc-loop-live-text"></div></div>' +
             '<div class="oc-loop-rounds"></div>' +
             '<div class="oc-loop-answer oc-md" hidden></div>' +
             '<div class="oc-loop-actions"><span class="oc-loop-running">运行中…</span>' +
@@ -402,7 +404,26 @@
             }
             return;
         }
+        if (evt.type === 'answer_delta') {
+            // 模型正文逐块到达：实时显示正在写的内容（可能是 plan 围栏，也可能是最终答案）
+            var live = card.querySelector('.oc-loop-live');
+            var liveText = live ? live.querySelector('.oc-loop-live-text') : null;
+            if (live && liveText) {
+                live.hidden = false;
+                var cur = (liveText.textContent || '') + (evt.text || '');
+                if (cur.length > 20000) cur = cur.slice(-20000);
+                liveText.textContent = cur;
+                if (statusEl) statusEl.textContent = '模型正在生成第 ' + (evt.round || 1) + ' 轮输出…';
+                this._scrollLoop(card);
+                // 记录原文，供 answer 事件去重
+                card._liveRaw = cur;
+            }
+            return;
+        }
         if (evt.type === 'round') {
+            // 模型输出被解析为执行计划 → 收起实时输出区（plan JSON 不展示给用户），改用步骤卡片
+            var liveOnRound = card.querySelector('.oc-loop-live');
+            if (liveOnRound) liveOnRound.hidden = true;
             var steps = evt.steps || [];
             var totalEl = card.querySelector('.oc-loop-total');
             if (totalEl) {
@@ -456,6 +477,8 @@
             return;
         }
         if (evt.type === 'answer') {
+            var liveOnAnswer = card.querySelector('.oc-loop-live');
+            if (liveOnAnswer) liveOnAnswer.hidden = true;
             if (answerEl && evt.text) {
                 answerEl.hidden = false;
                 answerEl.innerHTML = U.renderMarkdown(evt.text);

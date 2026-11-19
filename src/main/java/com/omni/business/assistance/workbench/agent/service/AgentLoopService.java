@@ -154,9 +154,20 @@ public class AgentLoopService {
                 BooleanSupplier stop = () -> cancelled.getAsBoolean()
                         || System.currentTimeMillis() - started > deadlineMs;
 
+                // 正文实时推送：模型边写就把内容作为 answer_delta 推出，前端逐字显示，
+                // 不再等到整段生成完才出结果（解决"流式却卡到最后才出"）。
+                Consumer<String> onContent = chunk -> {
+                    if (chunk == null || chunk.isEmpty()) return;
+                    Map<String, Object> deltaEvt = new LinkedHashMap<>();
+                    deltaEvt.put("type", "answer_delta");
+                    deltaEvt.put("round", currentRound);
+                    deltaEvt.put("text", chunk);
+                    emit.accept(deltaEvt);
+                };
+
                 // 走流式收集通道（单轮预算可配），而非 chat() 的 60s 硬超时
                 reply = aiChatService.chatCollect(sessionId, prompt, history,
-                        useBackend, model, temperature, null, null, window, onHeartbeat, stop);
+                        useBackend, model, temperature, null, null, window, onHeartbeat, stop, onContent);
 
                 // Flush 不足阈值的心跳尾巴
                 if (hb.length() > 0) {

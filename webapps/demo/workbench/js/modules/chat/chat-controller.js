@@ -35,6 +35,17 @@
                 bus.emit(E.MODE_CHANGED, { mode: card.getAttribute('data-welcome-go'), fromBus: true });
             });
         });
+        // 预制提示词：点击填入输入框并立即发送
+        U.qsa('[data-prompt]', this.messagesEl).forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var text = chip.getAttribute('data-prompt') || '';
+                if (!text || store.get('sending')) return;
+                if (OC.controllers.composer && OC.controllers.composer.fillInput) {
+                    OC.controllers.composer.fillInput(text);
+                }
+                bus.emit(E.SEND_REQUEST, { text: text });
+            });
+        });
     };
 
     // ==================== 会话 ====================

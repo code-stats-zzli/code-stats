@@ -27,6 +27,31 @@
             });
         },
 
+        /** 列出 SSH 连接（用于工作区来源下拉） */
+        sshConnections: function () {
+            return http.get('/sys/api/ssh/connections').then(function (d) {
+                var list = (d && d.success && d.data) || (d && d.data) || (Array.isArray(d) ? d : []);
+                return Array.isArray(list) ? list : [];
+            });
+        },
+
+        /** 加载 SSH 服务器目录（POST /sys/api/ssh/list {id,path}）→ 统一节点结构 */
+        loadSshChildren: function (id, path) {
+            return http.post('/sys/api/ssh/list', { id: id, path: path || '' }).then(function (d) {
+                var list = (d && d.success && d.data) || (d && d.data) || (Array.isArray(d) ? d : []);
+                if (!Array.isArray(list)) return [];
+                return list.map(function (f) {
+                    return {
+                        name: f.name,
+                        path: f.path,
+                        type: f.directory ? 'directory' : 'file',
+                        hasChildren: !!f.directory,
+                        size: f.size
+                    };
+                });
+            });
+        },
+
         /** 常用入口文件 + 项目根文件，供选文件弹窗检索 */
         candidatePaths: function () {
             var roots = ['README.md', 'pom.xml', 'src/main/java/com/omni/Bootstrap.java',

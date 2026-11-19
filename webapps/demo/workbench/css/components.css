@@ -462,3 +462,39 @@
 .oc-pop-row b { color: var(--brand-600); }
 .oc-pop-muted { color: var(--ink-400); }
 .oc-pop-foot { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 10px; color: var(--brand-600); text-align: right; }
+
+/* ============================================================
+ * 第十轮优化：工作区来源 / Maven 网格 / 控制台 / 功能面板
+ * ============================================================ */
+
+/* 工作区来源下拉 + 面包屑 */
+.oc-ws-source { flex: 1; min-width: 0; max-width: none; font-size: 12px; padding: 7px 9px; }
+.oc-tree-bar { gap: 6px; }
+.oc-tree-crumb {
+    padding: 6px 10px; margin-bottom: 6px; font-size: 10.5px; color: var(--ink-500);
+    background: var(--bg-soft); border-radius: var(--r-xs); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 功能面板：单行紧凑（去掉小字提示） */
+.oc-panel-action { padding: 11px 10px; }
+.oc-panel-action-text b { font-size: 12px; }
+
+/* 对话输入框内模型下拉 */
+.oc-composer-model { max-width: 158px; padding: 7px 8px; font-size: 11px; }
+
+/* IDE 配置按钮（右栏标题右侧） */
+.oc-ipane-head { display: flex; align-items: center; justify-content: space-between; }
+.oc-maven-cfg-btn { font-size: 15px; }
+
+/* 运行按钮置顶区 */
+.oc-run-hero .oc-panel-body { padding-top: 14px; padding-bottom: 16px; }
+.oc-run-hero .oc-run-hint { text-align: center; }
+
+/* Maven 生命周期：网格排列 */
+.oc-maven-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.oc-maven-grid .oc-maven-item {
+    flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 11px;
+}
+.oc-maven-grid .oc-maven-item b { font-size: 12px; }
+.oc-maven-grid .oc-maven-item small { font-size: 9.5px; line-height: 1.3; }

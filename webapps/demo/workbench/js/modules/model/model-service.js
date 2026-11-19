@@ -38,7 +38,7 @@
                 U.$('ocModelTag').style.color = local ? 'var(--success)' : 'var(--brand-700)';
             }
             if (U.$('ocModelName')) U.$('ocModelName').textContent = m.label;
-            if (U.$('ocComposerModel')) U.$('ocComposerModel').textContent = m.label;
+            // 模型下拉现在位于输入框内（id=ocModelSelect），其选中项即显示 label，无需另设文本
             if (U.$('ocBackendSelect')) U.$('ocBackendSelect').value = m.backend;
             OC.bus.emit(E.MODEL_CHANGED, m);
         },

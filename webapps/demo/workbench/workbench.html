@@ -35,7 +35,6 @@
         </div>
 
         <div class="oc-topbar-right">
-            <select id="ocModelSelect" class="oc-model-select oc-top-model" title="模型选择"></select>
             <span class="oc-status" id="ocStatus"><i class="oc-status-dot"></i><span>就绪</span></span>
             <button class="oc-icon-btn oc-inspector-toggle" id="ocToggleInspector" title="展开/折叠侧面板" aria-label="切换侧面板">▤</button>
         </div>
@@ -76,12 +75,15 @@
                 </section>
             </div>
 
-            <!-- 视图 B：目录树（支持展开/折叠、懒加载） -->
+            <!-- 视图 B：目录树（支持展开/折叠、懒加载、本地/SSH 服务器切换） -->
             <div class="oc-side-scroll" id="ocSideTree" hidden>
                 <div class="oc-tree-bar">
-                    <span class="oc-tree-title">项目文件</span>
+                    <select id="ocWsSource" class="oc-select oc-ws-source" title="选择目录来源">
+                        <option value="local">💻 本地项目</option>
+                    </select>
                     <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
                 </div>
+                <div class="oc-tree-crumb" id="ocTreeCrumb">根目录</div>
                 <div class="oc-file-tree" id="ocProjectList"></div>
             </div>
 
@@ -124,7 +126,7 @@
                                 <span class="oc-token-meter-val" id="ocTokenMeterVal">0</span>
                                 <span class="oc-token-meter-unit">tok</span>
                             </div>
-                            <span class="oc-composer-model" id="ocComposerModel">DeepSeek R1 1.5B</span>
+                            <select id="ocModelSelect" class="oc-model-select oc-composer-model" title="模型选择"></select>
                             <button class="oc-send" id="ocSend" title="发送"><span>发送</span><span class="oc-send-arrow">➤</span></button>
                         </div>
                     </div>
@@ -255,29 +257,26 @@
                 </section>
 
                 <section class="oc-ipane" id="ocPaneIde" data-pane="ide" hidden>
-                    <div class="oc-ipane-head"><span>Maven 工作流</span></div>
-                    <div class="oc-panel"><div class="oc-panel-body">
-                        <label class="oc-field"><span>项目根目录</span>
-                            <input class="oc-input" id="ocIdeRootDir" value="D:/work/git/code-stats"></label>
-                        <label class="oc-field"><span>JDK</span>
-                            <select id="ocIdeJdk" class="oc-select"><option value="">使用环境默认</option></select></label>
-                    </div></div>
-                    <div class="oc-panel">
-                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">生命周期</span><span class="oc-panel-sub">点击执行</span></div>
-                        <div class="oc-panel-body"><div class="oc-maven-list" id="ocMavenList">
-                            <button class="oc-maven-item" data-cmd="clean compile"><b>compile</b><small>编译源码</small></button>
-                            <button class="oc-maven-item" data-cmd="clean package -DskipTests"><b>package</b><small>打包（跳过测试）</small></button>
-                            <button class="oc-maven-item" data-cmd="clean install -DskipTests"><b>install</b><small>安装到本地仓库</small></button>
-                            <button class="oc-maven-item" data-cmd="test"><b>test</b><small>运行测试</small></button>
-                            <button class="oc-maven-item" data-cmd="clean"><b>clean</b><small>清理产物</small></button>
-                        </div></div>
+                    <div class="oc-ipane-head">
+                        <span>Maven 工作流</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm oc-maven-cfg-btn" id="ocMavenCfgBtn" title="Maven 配置">⚙</button>
                     </div>
-                    <div class="oc-panel">
-                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">运行</span></div>
+                    <div class="oc-panel oc-run-hero">
                         <div class="oc-panel-body">
                             <button class="oc-run-btn" id="ocIdeRunApp">▶ 运行项目</button>
-                            <div class="oc-run-hint">内置 Tomcat · com.omni.Bootstrap · 端口 28080</div>
+                            <div class="oc-run-hint" id="ocMavenCfgSummary">内置 Tomcat · com.omni.Bootstrap</div>
                         </div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">生命周期</span><span class="oc-panel-sub">点击执行</span></div>
+                        <div class="oc-panel-body"><div class="oc-maven-grid" id="ocMavenList">
+                            <button class="oc-maven-item" data-cmd="clean compile"><b>compile</b><small>编译源码</small></button>
+                            <button class="oc-maven-item" data-cmd="clean package -DskipTests"><b>package</b><small>打包跳过测试</small></button>
+                            <button class="oc-maven-item" data-cmd="clean install -DskipTests"><b>install</b><small>安装到本地</small></button>
+                            <button class="oc-maven-item" data-cmd="test"><b>test</b><small>运行测试</small></button>
+                            <button class="oc-maven-item" data-cmd="clean"><b>clean</b><small>清理产物</small></button>
+                            <button class="oc-maven-item" data-cmd="verify -DskipTests"><b>verify</b><small>验证打包</small></button>
+                        </div></div>
                     </div>
                     <div class="oc-panel">
                         <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">自定义命令</span></div>
@@ -365,6 +364,28 @@
                         <button type="submit" class="oc-btn oc-btn-primary">保存配置</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：Maven 配置（工作目录 / JDK / 默认配置） ============ -->
+<div class="oc-overlay" id="ocMavenCfgOverlay" hidden>
+    <div class="oc-modal" role="dialog" aria-label="Maven 配置">
+        <div class="oc-modal-head"><span>⚙ Maven 配置</span>
+            <button class="oc-icon-btn" data-close="ocMavenCfgOverlay">✕</button></div>
+        <div class="oc-modal-body">
+            <label class="oc-field"><span>默认配置</span>
+                <select id="ocMavenCfgPreset" class="oc-select">
+                    <option value="default">默认 · 当前项目</option>
+                    <option value="custom">自定义</option>
+                </select></label>
+            <label class="oc-field"><span>项目根目录</span>
+                <input class="oc-input" id="ocMavenRootDir" value="D:/work/git/code-stats"></label>
+            <label class="oc-field"><span>JDK</span>
+                <select id="ocMavenJdk" class="oc-select"><option value="">使用环境默认</option></select></label>
+            <div class="oc-form-actions">
+                <button type="button" class="oc-btn oc-btn-primary" id="ocMavenCfgSave">保存配置</button>
             </div>
         </div>
     </div>

@@ -40,7 +40,13 @@
             OC.controllers.chat.newSession();
         });
         U.$('ocRefreshSessions').addEventListener('click', function () { S.session.list(); });
-        U.$('ocRefreshProjects').addEventListener('click', function () { S.file.loadProjects(); });
+
+        // 工作区来源：本地 / SSH 服务器
+        U.$('ocRefreshProjects').addEventListener('click', function () { self.refreshWorkspace(); });
+        U.$('ocWsSource').addEventListener('change', function () { self.onSourceChange(this.value); });
+
+        // 引导后加载 SSH 连接填充来源下拉（失败不影响本地使用）
+        bus.on(E.BOOTSTRAP_OK, function () { self.loadSources(); });
 
         U.$('ocCollapseSidebar').addEventListener('click', function () {
             U.$('ocSidebar').classList.add('is-collapsed');
@@ -73,9 +79,9 @@
         if (!el) return;
         var self = this;
         el.innerHTML = PANEL_ACTIONS.map(function (a) {
-            return '<button class="oc-panel-action" data-action="' + a.key + '">' +
+            return '<button class="oc-panel-action" data-action="' + a.key + '" title="' + a.label + '">' +
                 '<span class="oc-panel-action-ico">' + a.ico + '</span>' +
-                '<span class="oc-panel-action-text"><b>' + a.label + '</b><small>' + a.desc + '</small></span>' +
+                '<span class="oc-panel-action-text"><b>' + a.label + '</b></span>' +
                 '</button>';
         }).join('');
         el.addEventListener('click', function (e) {
@@ -131,8 +137,70 @@
         });
     };
 
+    /** 填充工作区来源下拉（本地 + 已配置 SSH 连接） */
+    SidebarController.prototype.loadSources = function () {
+        var sel = U.$('ocWsSource');
+        if (!sel) return;
+        var cur = sel.value || 'local';
+        S.file.sshConnections().then(function (list) {
+            var html = '<option value="local">💻 本地项目</option>';
+            (list || []).forEach(function (c) {
+                html += '<option value="ssh:' + U.escapeHtml(String(c.id)) + '">🖥 ' +
+                    U.escapeHtml(c.name || (c.username + '@' + c.host)) + '</option>';
+            });
+            sel.innerHTML = html;
+            // 保留当前选择（若仍存在）
+            sel.value = cur;
+            if (!sel.value) sel.value = 'local';
+        }).catch(function () { /* 保留默认本地 */ });
+    };
+
+    /** 来源切换：local 重新拉本地树；ssh:id 加载服务器根目录 */
+    SidebarController.prototype.onSourceChange = function (value) {
+        if (value === 'local') {
+            store.set('wsSource', { type: 'local' }, true);
+            S.file.loadProjects();
+            this._setCrumb('本地项目根');
+        } else if (value.indexOf('ssh:') === 0) {
+            var id = value.substring(4);
+            store.set('wsSource', { type: 'ssh', id: id }, true);
+            this._loadSshRoot(id);
+        }
+    };
+
+    /** 刷新当前工作区来源 */
+    SidebarController.prototype.refreshWorkspace = function () {
+        var src = store.get('wsSource') || { type: 'local' };
+        if (src.type === 'ssh' && src.id) this._loadSshRoot(src.id);
+        else S.file.loadProjects();
+    };
+
+    /** 加载 SSH 服务器根目录列表 */
+    SidebarController.prototype._loadSshRoot = function (id) {
+        var self = this;
+        var el = U.$('ocProjectList');
+        if (el) el.innerHTML = '<div class="oc-empty">读取服务器目录…</div>';
+        this._setCrumb('服务器 · 根目录 /');
+        S.file.loadSshChildren(id, '/').then(function (children) {
+            if (!el) return;
+            if (!children.length) { el.innerHTML = '<div class="oc-empty">服务器目录为空或无法访问</div>'; return; }
+            el.innerHTML = '';
+            children.forEach(function (node) { self._appendTreeNode(el, node, 0); });
+        }).catch(function (e) {
+            if (el) el.innerHTML = '<div class="oc-empty">连接失败：' + U.escapeHtml(e.message || '未知错误') + '</div>';
+        });
+    };
+
+    SidebarController.prototype._setCrumb = function (text) {
+        var el = U.$('ocTreeCrumb');
+        if (el) el.textContent = text;
+    };
+
     /** 目录树：根目录直接子节点 → 可递归展开 */
     SidebarController.prototype.renderProjects = function () {
+        // SSH 来源时不响应本地项目事件，避免覆盖服务器目录
+        var src = store.get('wsSource') || { type: 'local' };
+        if (src.type === 'ssh') return;
         var el = U.$('ocProjectList');
         if (!el) return;
         var list = store.get('projects') || [];
@@ -170,16 +238,7 @@
             row.addEventListener('click', function () {
                 if (kids.hidden) {
                     if (row.getAttribute('data-loaded') !== '1') {
-                        S.file.loadChildren(path).then(function (children) {
-                            row.setAttribute('data-loaded', '1');
-                            kids.innerHTML = '';
-                            children.forEach(function (c) { self._appendTreeNode(kids, c, depth + 1); });
-                            kids.hidden = false;
-                            row.classList.add('is-open');
-                            row.querySelector('.oc-tree-arrow').textContent = '▾';
-                        }).catch(function () {
-                            U.toast('目录加载失败：' + name);
-                        });
+                        self._loadNodeChildren(row, kids, path, name, depth);
                     } else {
                         kids.hidden = false;
                         row.classList.add('is-open');
@@ -204,6 +263,25 @@
                 bus.emit(E.MODE_CHANGED, { mode: 'ide', fromBus: true });
             });
         }
+    };
+
+    /** 懒加载节点子节点：按来源走本地或 SSH */
+    SidebarController.prototype._loadNodeChildren = function (row, kids, path, name, depth) {
+        var self = this;
+        var src = store.get('wsSource') || { type: 'local' };
+        var promise = (src.type === 'ssh' && src.id)
+            ? S.file.loadSshChildren(src.id, path)
+            : S.file.loadChildren(path);
+        promise.then(function (children) {
+            row.setAttribute('data-loaded', '1');
+            kids.innerHTML = '';
+            children.forEach(function (c) { self._appendTreeNode(kids, c, depth + 1); });
+            kids.hidden = false;
+            row.classList.add('is-open');
+            row.querySelector('.oc-tree-arrow').textContent = '▾';
+        }).catch(function () {
+            U.toast('目录加载失败：' + name);
+        });
     };
 
     OC.controllers.sidebar = new SidebarController();

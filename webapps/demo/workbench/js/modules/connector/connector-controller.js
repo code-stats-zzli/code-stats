@@ -54,9 +54,15 @@
             if (e.key === 'Enter') self.runSsh();
         });
 
-        // 数据加载后刷新列表；进入连接器模式刷新
+        // 数据加载后刷新列表；进入连接器模式时默认重新读取数据库/SSH 配置
         bus.on(E.CONNECTOR_PICK, function (p) { if (p && p.conn) self.pick(p.type, p.conn); });
         bus.on(E.BOOTSTRAP_OK, function () { self.renderAllLists(); });
+        bus.on(E.MODE_CHANGED, function (p) {
+            if (p && p.mode === 'connector') {
+                // 默认读取最新配置并显示（不打断当前已选连接）
+                S.connector.loadAll().then(function () { self.renderAllLists(); });
+            }
+        });
     };
 
     // ================= 配置弹层 =================

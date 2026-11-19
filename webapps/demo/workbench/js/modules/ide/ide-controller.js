@@ -57,24 +57,25 @@
         // 运行项目
         U.$('ocIdeRunApp').addEventListener('click', function () { self.runApp(); });
 
-        // 从右栏选择 JDK
-        U.$('ocIdeJdk').addEventListener('change', function () {
-            var ide = store.get('ide');
-            ide.jdk = this.value;
-            store.set('ide', ide, true);
+        // Maven 配置弹层：打开 / 关闭 / 预设 / 保存
+        U.$('ocMavenCfgBtn').addEventListener('click', function () { self.openConfig(); });
+        U.qsa('[data-close="ocMavenCfgOverlay"]').forEach(function (b) {
+            b.addEventListener('click', function () { U.$('ocMavenCfgOverlay').hidden = true; });
         });
-        // rootDir 变更
-        U.$('ocIdeRootDir').addEventListener('change', function () {
-            var ide = store.get('ide');
-            ide.rootDir = this.value.trim();
-            store.set('ide', ide, true);
+        U.$('ocMavenCfgOverlay').addEventListener('click', function (e) {
+            if (e.target === U.$('ocMavenCfgOverlay')) U.$('ocMavenCfgOverlay').hidden = true;
         });
+        U.$('ocMavenCfgPreset').addEventListener('change', function () { self.applyPreset(this.value); });
+        U.$('ocMavenCfgSave').addEventListener('click', function () { self.saveConfig(); });
 
         // 项目文件被点击 → 打开文件（在 sidebar 中触发 FILE_OPENED）
         bus.on(E.FILE_OPENED, function (p) { if (p && p.path) self.openFile(p.path); });
 
-        // 加载 JDK 列表（引导后）
-        bus.on(E.BOOTSTRAP_OK, function () { self._loadJdks(); });
+        // 加载 JDK 列表 + 恢复配置（引导后）
+        bus.on(E.BOOTSTRAP_OK, function () {
+            self._loadJdks();
+            self.restoreConfig();
+        });
     };
 
     /** 打开文件内容到编辑器 */
@@ -147,7 +148,7 @@
     /** 执行 Maven 命令（异步任务 + 日志轮询） */
     IdeController.prototype.maven = function (command, label) {
         var ide = store.get('ide');
-        var root = U.$('ocIdeRootDir').value.trim() || ide.rootDir;
+        var root = (ide.rootDir || '').trim();
         var jdk = ide.jdk || '';
         this._appendOutput('\n$ mvn ' + command + '  (于 ' + root + ')\n');
         U.setStatus('Maven ' + (label || '') + ' 执行中…', true);
@@ -173,7 +174,7 @@
     IdeController.prototype.customCommand = function () {
         var cmd = U.$('ocIdeCustomCmd').value.trim();
         if (!cmd) return;
-        var root = U.$('ocIdeRootDir').value.trim() || store.get('ide').rootDir;
+        var root = (store.get('ide').rootDir || '').trim();
         this._appendOutput('\n$ ' + cmd + '\n');
         U.$('ocBuildStatus').textContent = '执行中';
         U.$('ocBuildStatus').className = 'oc-console-status is-running';
@@ -191,7 +192,7 @@
     /** 运行项目：优先 java/run（主类），失败提示用 Maven spring-boot:run */
     IdeController.prototype.runApp = function () {
         var ide = store.get('ide');
-        var root = U.$('ocIdeRootDir').value.trim() || ide.rootDir;
+        var root = (ide.rootDir || '').trim();
         var jdk = ide.jdk || '';
         this._appendOutput('\n$ 运行项目（com.omni.Bootstrap）...\n');
         U.$('ocBuildStatus').textContent = '运行中';
@@ -264,12 +265,73 @@
         var self = this;
         S.ide.jdkList().then(function (list) {
             if (!Array.isArray(list)) return;
-            var sel = U.$('ocIdeJdk');
+            var sel = U.$('ocMavenJdk');
+            if (!sel) return;
+            var cur = sel.value;
             sel.innerHTML = '<option value="">使用环境默认</option>' + list.map(function (j) {
                 return '<option value="' + U.escapeHtml(j.path) + '">' +
                     U.escapeHtml((j.version || 'JDK') + ' · ' + (j.path || '')) + '</option>';
             }).join('');
+            sel.value = cur || '';
         }).catch(function () {});
+    };
+
+    // ==================== Maven 配置弹层 ====================
+
+    /** 打开配置弹层，回填当前配置 */
+    IdeController.prototype.openConfig = function () {
+        var ide = store.get('ide') || {};
+        var root = U.$('ocMavenRootDir');
+        var jdk = U.$('ocMavenJdk');
+        var preset = U.$('ocMavenCfgPreset');
+        if (root) root.value = ide.rootDir || 'D:/work/git/code-stats';
+        if (preset) preset.value = ide.mavenPreset || 'default';
+        // JDK 列表可能异步，稍后再回填选中值
+        if (jdk) jdk.value = ide.jdk || '';
+        this._applyPresetValue(ide.mavenPreset || 'default', false);
+        U.$('ocMavenCfgOverlay').hidden = false;
+    };
+
+    /** 预设切换：default 用项目根，custom 保留用户输入 */
+    IdeController.prototype.applyPreset = function (value) {
+        this._applyPresetValue(value, true);
+    };
+
+    IdeController.prototype._applyPresetValue = function (value, overwrite) {
+        var root = U.$('ocMavenRootDir');
+        if (!root) return;
+        if (value === 'default') {
+            // 默认配置：使用内置项目根
+            if (overwrite || !root.value.trim()) root.value = 'D:/work/git/code-stats';
+        }
+        // custom：保留用户当前输入，不做改动
+    };
+
+    /** 保存配置到 store（IDE 状态），并更新右栏摘要 */
+    IdeController.prototype.saveConfig = function () {
+        var ide = store.get('ide') || {};
+        ide.rootDir = (U.$('ocMavenRootDir').value || '').trim() || 'D:/work/git/code-stats';
+        ide.jdk = U.$('ocMavenJdk') ? U.$('ocMavenJdk').value : '';
+        ide.mavenPreset = U.$('ocMavenCfgPreset') ? U.$('ocMavenCfgPreset').value : 'default';
+        store.set('ide', ide, true);
+        this._renderCfgSummary();
+        U.$('ocMavenCfgOverlay').hidden = true;
+        U.toast('Maven 配置已保存');
+    };
+
+    /** 引导后恢复配置到 store（默认值已在 store 中，这里只渲染摘要） */
+    IdeController.prototype.restoreConfig = function () {
+        this._renderCfgSummary();
+    };
+
+    IdeController.prototype._renderCfgSummary = function () {
+        var el = U.$('ocMavenCfgSummary');
+        if (!el) return;
+        var ide = store.get('ide') || {};
+        var root = ide.rootDir || 'D:/work/git/code-stats';
+        var short = root.length > 28 ? '…' + root.substring(root.length - 27) : root;
+        el.textContent = short + (ide.jdk ? ' · 指定JDK' : ' · 默认JDK');
+        el.title = '项目根目录：' + root;
     };
 
     OC.controllers.ide = new IdeController();

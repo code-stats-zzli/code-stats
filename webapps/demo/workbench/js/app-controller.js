@@ -28,7 +28,10 @@
             S.config.apply(store.get('config') || {});
             S.model.renderOptions();
             S.file.loadProjects();
-            S.connector.loadAll();
+            // 连接器：默认读取数据库/SSH 配置，完成后立即渲染列表
+            S.connector.loadAll().then(function () {
+                OC.controllers.connector.renderAllLists();
+            });
             S.usage.refresh();
             U.setStatus('就绪', true);
         });

@@ -68,11 +68,21 @@ public class OllamaChatBackend implements ChatBackend {
     @Override
     public void chatStream(String model, List<Map<String, String>> messages, double temperature,
                            String customUrl, String customKey, Consumer<String> onToken) throws Exception {
+        chatStream(model, messages, temperature, customUrl, customKey, 0, onToken);
+    }
+
+    /** Agent 循环专用：注入 num_ctx，避免提示词超过模型默认窗口被静默截断 */
+    @Override
+    public void chatStream(String model, List<Map<String, String>> messages, double temperature,
+                           String customUrl, String customKey, int contextWindow, Consumer<String> onToken) throws Exception {
         Map<String, Object> request = new HashMap<>();
         request.put("model", model != null ? model : "deepseek-r1:7b");
         request.put("messages", messages);
         request.put("stream", true);
-        request.put("options", Map.of("temperature", temperature));
+        Map<String, Object> options = new HashMap<>();
+        options.put("temperature", temperature);
+        if (contextWindow > 0) options.put("num_ctx", contextWindow);
+        request.put("options", options);
 
         String json = objectMapper.writeValueAsString(request);
         HttpRequest httpReq = HttpRequest.newBuilder()

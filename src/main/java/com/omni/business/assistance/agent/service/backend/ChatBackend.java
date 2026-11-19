@@ -44,4 +44,18 @@ public interface ChatBackend {
         String full = chat(model, messages, temperature, customUrl, customKey);
         if (full != null && !full.isEmpty()) onToken.accept(full);
     }
+
+    /**
+     * 带上下文窗口的流式对话（Agent 循环专用）。
+     * 默认忽略 contextWindow 退回普通流式；Ollama 等本地后端覆写以注入 num_ctx。
+     */
+    default void chatStream(String model,
+                            List<Map<String, String>> messages,
+                            double temperature,
+                            String customUrl,
+                            String customKey,
+                            int contextWindow,
+                            Consumer<String> onToken) throws Exception {
+        chatStream(model, messages, temperature, customUrl, customKey, onToken);
+    }
 }

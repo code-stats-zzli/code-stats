@@ -23,6 +23,8 @@
 
     function AgentController() {
         this._active = null;   // {stream, card}
+        this._timer = null;    // 实时计时器
+        this._clock = null;    // {start, estimated, card}
     }
 
     AgentController.prototype.init = function () {
@@ -258,6 +260,7 @@
 
     /** 渲染多轮 Agent 循环容器（事件由 applyLoopEvent 逐步写入） */
     AgentController.prototype.renderLoop = function (container) {
+        var self = this;
         container.innerHTML = '';
         var card = document.createElement('div');
         card.className = 'oc-agent-loop';
@@ -265,15 +268,49 @@
             '<div class="oc-loop-head"><span class="oc-agent-badge">✦ Agent</span>' +
                 '<span class="oc-loop-head-title">多轮自主执行</span>' +
                 '<span class="oc-loop-total" hidden></span></div>' +
+            '<div class="oc-loop-meta">' +
+                '<span class="oc-loop-think">· 准备中…</span>' +
+                '<span class="oc-loop-clock" hidden>已用 <b>0.0s</b> · 预计 <b>—</b></span>' +
+                '<span class="oc-loop-ctx" hidden title="上下文窗口用量">上下文 —</span>' +
+            '</div>' +
             '<div class="oc-loop-status">正在读取项目与能力…</div>' +
             '<div class="oc-loop-rounds"></div>' +
             '<div class="oc-loop-answer oc-md" hidden></div>' +
             '<div class="oc-loop-actions"><span class="oc-loop-running">运行中…</span>' +
                 '<button class="oc-btn oc-loop-stop">停止</button></div>';
         container.appendChild(card);
+        this._startClock(card);
         var stopBtn = card.querySelector('.oc-loop-stop');
-        if (stopBtn) stopBtn.addEventListener('click', function () { bus.emit(E.STOP_REQUEST, {}); });
+        if (stopBtn) stopBtn.addEventListener('click', function () {
+            self._stopClock();
+            bus.emit(E.STOP_REQUEST, {});
+        });
         return card;
+    };
+
+    /** 每秒刷新已用时长与预计剩余 */
+    AgentController.prototype._startClock = function (card) {
+        var self = this;
+        this._stopClock();
+        this._clock = { start: Date.now(), estimated: 0, card: card };
+        var clockEl = card.querySelector('.oc-loop-clock');
+        if (clockEl) clockEl.hidden = false;
+        this._timer = setInterval(function () {
+            if (!self._clock) return;
+            var c = self._clock;
+            var elapsed = Date.now() - c.start;
+            var est = c.estimated || 0;
+            var left = est > elapsed ? est - elapsed : 0;
+            var b = c.card.querySelectorAll('.oc-loop-clock b');
+            if (b.length >= 2) {
+                b[0].textContent = fmtMs(elapsed);
+                b[1].textContent = est ? (left > 0 ? '剩 ' + fmtMs(left) : '即将完成') : '测算中…';
+            }
+        }, 1000);
+    };
+
+    AgentController.prototype._stopClock = function () {
+        if (this._timer) { clearInterval(this._timer); this._timer = null; }
     };
 
     /** 把一条循环事件写入卡片 */
@@ -290,12 +327,47 @@
             if (statusEl) statusEl.textContent = evt.text || '';
             return;
         }
+        if (evt.type === 'context') {
+            var ctxEl = card.querySelector('.oc-loop-ctx');
+            if (ctxEl) {
+                var ratio = Number(evt.ratio) || 0;
+                ctxEl.hidden = false;
+                ctxEl.textContent = '上下文 ' + (evt.used || 0) + ' / ' + (evt.window || 0) +
+                    ' (' + ratio + '%)' + (evt.compacted ? ' · 已压缩' : '') + (evt.nearLimit ? ' · 接近上限' : '');
+                ctxEl.classList.toggle('is-warn', !!evt.nearLimit);
+                ctxEl.classList.toggle('is-compact', !!evt.compacted);
+            }
+            return;
+        }
+        if (evt.type === 'thinking') {
+            var thinkEl = card.querySelector('.oc-loop-think');
+            if (thinkEl) {
+                thinkEl.textContent = '◌ 第 ' + (evt.round || 1) + ' 轮思考中：' + (evt.text || '编排工具…');
+                thinkEl.classList.add('is-thinking');
+            }
+            if (statusEl) statusEl.textContent = evt.text || '模型规划中…';
+            return;
+        }
+        if (evt.type === 'thinking_done') {
+            var thinkEl2 = card.querySelector('.oc-loop-think');
+            if (thinkEl2) {
+                thinkEl2.textContent = '✓ 第 ' + (evt.round || 1) + ' 轮思考完成 · ' + fmtMs(evt.durationMs) +
+                    (evt.tokens ? ' · ' + evt.tokens + ' token' : '');
+                thinkEl2.classList.remove('is-thinking');
+            }
+            return;
+        }
         if (evt.type === 'round') {
             var steps = evt.steps || [];
             var totalEl = card.querySelector('.oc-loop-total');
             if (totalEl) {
                 totalEl.hidden = false;
                 totalEl.textContent = '第 ' + evt.index + ' / ' + evt.total + ' 轮 · 预计 ' + fmtMs(evt.estimatedMs);
+            }
+            if (this._clock) {
+                // 预计总时长 = 当前已用 + 本轮预计 × 剩余轮数（含本轮）
+                var remainRounds = Math.max(1, (Number(evt.total) || 1) - (Number(evt.index) || 1) + 1);
+                this._clock.estimated = (Date.now() - this._clock.start) + (Number(evt.estimatedMs) || 8000) * remainRounds;
             }
             var round = document.createElement('div');
             round.className = 'oc-loop-round is-running';
@@ -351,7 +423,10 @@
             return;
         }
         if (evt.type === 'done') {
+            this._stopClock();
             card.classList.remove('is-running');
+            var clockElDone = card.querySelector('.oc-loop-clock');
+            if (clockElDone) clockElDone.innerHTML = '总用时 <b>' + fmtMs(evt.durationMs) + '</b> · 共 <b>' + (evt.rounds || 0) + ' 轮</b>';
             var steps = [];
             U.qsa('.oc-agent-step', card).forEach(function (row) {
                 steps.push({

@@ -37,6 +37,7 @@ public class AgentLoopService {
     @Autowired private AgentPlanParser parser;
     @Autowired private AgentPlanner rulePlanner;
     @Autowired private AgentRunner runner;
+    @Autowired private TokenBudgetService tokenBudget;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -51,6 +52,8 @@ public class AgentLoopService {
                 ? root.path("model").asText() : null;
         double temperature = root.has("temperature") ? root.path("temperature").asDouble(0.3) : 0.3;
         int maxRounds = Math.max(1, Math.min(root.path("maxRounds").asInt(4), MAX_ROUNDS));
+        String useBackend = (backend != null && !backend.isEmpty()) ? backend : resolveDefaultBackend();
+        int window = tokenBudget.windowOf(useBackend);
 
         emit(emit, "status", "text", "正在读取项目、SSH、数据库与环境能力…");
 
@@ -73,7 +76,31 @@ public class AgentLoopService {
                     : "上一步工具执行结果：\n" + truncate(toolResults, 6000)
                     + "\n\n根据结果继续。若已完成，直接输出最终答案；若还需执行工具，只输出 ```plan 围栏。";
 
-            emit(emit, "status", "text", "第 " + round + " / " + maxRounds + " 轮 · 模型规划中…");
+            // 上下文预算：规划前压缩历史，避免提示词越滚越长 → prefill 变慢 → 超时
+            TokenBudgetService.CompactResult compact = tokenBudget.compact(history, useBackend);
+            boolean wasCompacted = compact.changed;
+            history = compact.messages;
+            int usedTokens = compact.usedAfter;
+            boolean nearLimit = usedTokens >= window * 0.85;
+
+            Map<String, Object> ctxEvt = new LinkedHashMap<>();
+            ctxEvt.put("type", "context");
+            ctxEvt.put("window", window);
+            ctxEvt.put("used", usedTokens);
+            ctxEvt.put("ratio", window > 0 ? Math.round(usedTokens * 100.0 / window) : 0);
+            ctxEvt.put("backend", useBackend);
+            ctxEvt.put("compacted", wasCompacted);
+            ctxEvt.put("nearLimit", nearLimit);
+            emit.accept(ctxEvt);
+
+            long thinkStart = System.currentTimeMillis();
+            Map<String, Object> thinkStartEvt = new LinkedHashMap<>();
+            thinkStartEvt.put("type", "thinking");
+            thinkStartEvt.put("round", round);
+            thinkStartEvt.put("text", nearLimit
+                    ? "上下文接近上限，已自动压缩历史，模型规划中…"
+                    : "模型正在理解问题并编排工具…");
+            emit.accept(thinkStartEvt);
 
             String reply;
             try {
@@ -81,20 +108,29 @@ public class AgentLoopService {
                 userMsg.put("role", "user");
                 userMsg.put("content", prompt);
                 history.add(userMsg);
-                reply = aiChatService.chat(sessionId, prompt, history,
-                        backend, model, temperature, null, null);
+                // 走流式收集通道（300s 预算），而非 chat() 的 60s 硬超时
+                reply = aiChatService.chatCollect(sessionId, prompt, history,
+                        useBackend, model, temperature, null, null, window);
             } catch (Exception e) {
                 log.warn("Agent 模型调用失败，转规则兜底: {}", e.getMessage());
                 modelFailed = true;
                 reply = null;
             }
 
+            Map<String, Object> thinkDone = new LinkedHashMap<>();
+            thinkDone.put("type", "thinking_done");
+            thinkDone.put("round", round);
+            thinkDone.put("durationMs", System.currentTimeMillis() - thinkStart);
+            thinkDone.put("tokens", usedTokens);
+            emit.accept(thinkDone);
+
             if (reply == null || reply.trim().isEmpty()) break;
 
             Result parsed = parser.parse(reply, ctx);
+            // 历史里只回灌精简版助手消息（标题+步骤），完整代码块不再累积，防止上下文膨胀
             Map<String, String> assistantMsg = new LinkedHashMap<>();
             assistantMsg.put("role", "assistant");
-            assistantMsg.put("content", reply);
+            assistantMsg.put("content", briefAssistantReply(parsed, reply));
             history.add(assistantMsg);
 
             if (!parsed.hasPlan || parsed.steps.isEmpty()) {
@@ -187,6 +223,30 @@ public class AgentLoopService {
     }
 
     // ==================== 工具 ====================
+
+    private String resolveDefaultBackend() {
+        try {
+            return com.omni.framework.spring.config.ConfigLoader.getProperty(
+                    "ai.backend.default", AIChatService.BACKEND_OLLAMA);
+        } catch (Exception e) {
+            return AIChatService.BACKEND_OLLAMA;
+        }
+    }
+
+    /** 把模型回复压缩成简短历史：有 plan 时保留标题+步骤类型，否则截断答案 */
+    private String briefAssistantReply(Result parsed, String raw) {
+        if (parsed.hasPlan && !parsed.steps.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("已编排 ").append(parsed.steps.size()).append(" 步：");
+            for (int i = 0; i < parsed.steps.size(); i++) {
+                if (i > 0) sb.append(" → ");
+                Map<String, Object> s = parsed.steps.get(i);
+                sb.append(str(s.get("type"))).append("(").append(str(s.get("title"))).append(")");
+            }
+            return truncate(sb.toString(), 600);
+        }
+        return truncate(raw, 800);
+    }
 
     private void appendHistory(List<Map<String, String>> history, JsonNode root) {
         JsonNode messages = root.path("messages");

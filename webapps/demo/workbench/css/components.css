@@ -1091,3 +1091,30 @@
 .oc-loop-stop:hover { background: var(--bg-hover); color: var(--danger); }
 .oc-agent-step.is-running .oc-agent-step-status { color: var(--brand-600); }
 .oc-agent-ms { font-size: 11px; color: var(--ink-400); margin-left: auto; }
+
+/* ---- 第十六轮：思考计时与上下文预算 ---- */
+.oc-loop-meta {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 7px 12px; border-bottom: 1px solid var(--line);
+    font-size: 11px; color: var(--ink-500);
+}
+.oc-loop-think {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--ink-500);
+}
+.oc-loop-think.is-thinking { color: var(--brand-700); }
+.oc-loop-think.is-thinking::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+    border: 1.5px solid var(--brand-200); border-top-color: var(--brand-600);
+    animation: oc-spin 0.9s linear infinite;
+}
+@keyframes oc-spin { to { transform: rotate(360deg); } }
+.oc-loop-clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-400); }
+.oc-loop-clock b { color: var(--ink-700); font-weight: 500; }
+.oc-loop-ctx {
+    padding: 2px 8px; border-radius: var(--r-pill);
+    background: var(--bg-soft); border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; color: var(--ink-500);
+}
+.oc-loop-ctx.is-compact { border-color: var(--brand-200); color: var(--brand-700); }
+.oc-loop-ctx.is-warn { border-color: var(--danger); color: var(--danger); background: var(--danger-bg, var(--bg-soft)); }

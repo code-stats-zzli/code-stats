@@ -109,6 +109,29 @@ public class AIChatService {
         }
     }
 
+    /**
+     * Agent 循环专用：走流式通道收集完整回答。
+     * 相比 chat() 的非流式 60s 硬超时，流式路径有 300s 预算并支持注入上下文窗口，
+     * 且能读到逐块到达的首字节（避免长提示词 prefill 阶段被误判为超时）。
+     */
+    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
+                              String backend, String model, double temperature,
+                              String customUrlOverride, String customKeyOverride,
+                              int contextWindow) {
+        String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
+        ChatBackend impl = backendRegistry.get(useBackend);
+        if (impl == null) return "不支持的后端类型: " + useBackend;
+        StringBuilder sb = new StringBuilder();
+        try {
+            impl.chatStream(model, messages, temperature, customUrlOverride, customKeyOverride,
+                    contextWindow, chunk -> sb.append(chunk));
+        } catch (Exception e) {
+            log.error("流式收集 ChatBackend[{}] 失败", useBackend, e);
+            if (sb.length() == 0) return "调用 AI 服务失败: " + e.getMessage();
+        }
+        return sb.toString();
+    }
+
     /** 把一次性文本按小块吐出，模拟打字机效果 */
     private void emitPseudoStream(String text, Consumer<String> onToken) {
         if (text == null || text.isEmpty()) return;

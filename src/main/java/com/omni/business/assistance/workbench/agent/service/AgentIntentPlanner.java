@@ -28,12 +28,28 @@ public class AgentIntentPlanner {
         public List<Map<String, Object>> steps = new ArrayList<>();
         public boolean complete = false;
         public String answer = "";
+        /** 非空：需要用模型基于真实表清单生成 SQL（值是原始问题） */
+        public String sqlGen = "";
+        public String dsId = "";
+        public String db = "";
     }
 
     private static final Pattern FENCE_SQL = Pattern.compile("```(?:sql|mysql|postgres|pgsql|sqlite|oracle)[ \\t]*\\r?\\n([\\s\\S]*?)```", Pattern.CASE_INSENSITIVE);
     private static final Pattern FENCE_SH = Pattern.compile("```(?:bash|sh|shell|zsh|console|cmd|powershell|ps1)[ \\t]*\\r?\\n([\\s\\S]*?)```", Pattern.CASE_INSENSITIVE);
     private static final Pattern DS_ID = Pattern.compile("id\\s*=\\s*([A-Za-z0-9_\\-]+)");
     private static final Pattern QUOTED = Pattern.compile("[「\"'《]([^」\"'》]{1,120})[」\"'》]");
+    /** SQL 动词（必须跟空白+参数，避免把 "desc" 这类词误判） */
+    private static final Pattern SQL_VERB = Pattern.compile(
+            "(?i)\\b(select|insert|update|delete|show|describe|desc|explain|with)\\b\\s+\\S");
+    private static final Pattern SQL_START = Pattern.compile(
+            "(?i)^\\s*(select|insert|update|delete|show|describe|desc|explain|with)\\b\\s+\\S");
+    /**
+     * 数据名词 + 查询动词：用于识别"用自然语言问数据"（此时应让模型写 SQL）。
+     * 注意不能用单字"行/条"——"执行""条件"都含这些字，会把开发指令误判成查库。
+     */
+    private static final String[] DATA_NOUNS = {"数据库", "数据", "库", "表", "记录", "字段", "行数"};
+    private static final String[] QUERY_VERBS = {"查询", "查一下", "查查", "查看", "统计", "多少", "几条",
+            "列出", "列一下", "有哪些", "给我", "看看", "前10", "前 10"};
 
     /**
      * 识别问题所属的能力意图。返回 null 表示不是能力类问题，交给模型正常对话。
@@ -48,6 +64,9 @@ public class AgentIntentPlanner {
 
         if (has(q, "api", "接口", "endpoint", "controller", "对外提供", "有哪些接口", "所有接口")) return "api";
         if (has(q, "库表", "表结构", "有哪些表", "有什么表", "所有表", "show tables", "数据表", "数据库表")) return "db_tables";
+        // 数据库查询：必须是"真的有 SQL"或"用自然语言问数据"，
+        // 不能因为出现"查询/sql"就把整句中文当 SQL 发给数据库（会得到语法错误）
+        if (hasSqlStatement(q) || (hasAny(q, QUERY_VERBS) && hasAny(q, DATA_NOUNS))) return "db_query";
         if (has(q, "测试连接", "连接测试", "连接是否可用", "conn test")) return "conntest";
         if (has(q, "有哪些连接", "连接列表", "列出连接", "列出已配置", "数据源列表", "所有连接",
                 "列出数据源", "ssh连接", "ssh 连接", "数据库连接", "已配置的连接")) return "conn";
@@ -58,7 +77,6 @@ public class AgentIntentPlanner {
         if (has(q, "读取文件", "读文件", "查看文件", "打开文件", "文件内容", "读一下")) return "file_read";
         if (has(q, "搜索", "查找", "定位代码", "哪个类", "哪个文件", "在哪定义", "哪里有")) return "search";
         if (has(q, "编译", "构建", "打包", "mvn ", "maven", "clean package")) return "build";
-        if (has(q, "查询", "执行sql", "执行 sql", "select ", "数据库查询", "查数据")) return "db_query";
         // SSH 意图必须带明确的"执行/远程"动词，不能只靠裸 "ssh"（否则"列出 SSH 连接"会被误判）
         if (has(q, "远程执行", "远程命令", "ssh 执行", "ssh执行", "通过ssh执行", "在服务器上执行",
                 "ssh 上运行", "ssh运行")) return "ssh_cmd";
@@ -181,18 +199,30 @@ public class AgentIntentPlanner {
                     p.answer = p.answer + multiDbHint(ctx);
                     break;
                 }
-                String sql = firstFence(question, FENCE_SQL);
-                if (sql.isEmpty()) sql = question.trim();
                 String dsId = dbDsId(question, ctx);
-                String db = dbOf(question, ctx, dsId);
-                if (!dsId.isEmpty()) {
-                    String label = dbLabel(ctx, dsId);
-                    p.steps.add(tool("sql", "执行 SQL 查询" + (label.isEmpty() ? "" : "（" + label + "）"),
-                            "sql", sql, "dsId", dsId, "db", db));
-                } else {
+                if (dsId.isEmpty()) {
                     p.complete = true;
                     p.answer = noDbAnswer(ctx, gathered.get("conn"), "数据库查询");
+                    break;
                 }
+                String db = dbOf(question, ctx, dsId);
+                String label = dbLabel(ctx, dsId);
+                String tail = label.isEmpty() ? "" : "（" + label + "）";
+                String sql = extractSql(question);
+                if (sql.isEmpty()) {
+                    // 用户没写 SQL → 先拿真实表清单，再让模型写（"说人话查数据"的正常用法）
+                    if (!gathered.containsKey("sql_tables")) {
+                        p.steps.add(tool("sql", "读取表清单" + tail,
+                                "sql", sqlForTables(ctx, dsId), "dsId", dsId, "db", db,
+                                "gatherAs", "sql_tables"));
+                    } else {
+                        p.sqlGen = question;
+                        p.dsId = dsId;
+                        p.db = db;
+                    }
+                    break;
+                }
+                p.steps.add(tool("sql", "执行 SQL 查询" + tail, "sql", sql, "dsId", dsId, "db", db));
                 break;
             }
             case "ssh_cmd": {
@@ -345,6 +375,45 @@ public class AgentIntentPlanner {
     private static boolean has(String text, String... keys) {
         for (String k : keys) if (text.contains(k.toLowerCase(Locale.ROOT))) return true;
         return false;
+    }
+
+    private static boolean hasAny(String text, String[] keys) {
+        for (String k : keys) if (text.contains(k)) return true;
+        return false;
+    }
+
+    /** 问题里是否真的带了 SQL（有动词 + 参数，或代码围栏） */
+    private static boolean hasSqlStatement(String q) {
+        if (q == null || q.isEmpty()) return false;
+        if (FENCE_SQL.matcher(q).find()) return true;
+        return SQL_VERB.matcher(q).find();
+    }
+
+    /**
+     * 从问题里提取可直接执行的 SQL；提取不到就返回空（交由模型生成，绝不把整句中文当 SQL）。
+     */
+    private static String extractSql(String text) {
+        if (text == null) return "";
+        String fenced = firstFence(text, FENCE_SQL);
+        if (!fenced.isEmpty()) return fenced;
+        String t = text.trim();
+        // 整段就是一条 SQL
+        if (SQL_START.matcher(t).find()) return t;
+        // 句子里夹着 SQL：从动词处截断（"执行一下 select ..." → "select ..."）
+        String best = "";
+        for (String line : t.split("[\\r\\n]+")) {
+            String one = fromVerb(line);
+            if (!one.isEmpty() && one.length() > best.length()) best = one;
+        }
+        return best;
+    }
+
+    /** 从一行文本里从 SQL 动词处截取（找不到返回空） */
+    private static String fromVerb(String line) {
+        if (line == null) return "";
+        Matcher m = SQL_VERB.matcher(line);
+        if (!m.find()) return "";
+        return line.substring(m.start()).trim();
     }
 
     private static String aspectOf(String q) {

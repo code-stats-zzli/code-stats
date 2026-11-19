@@ -54,6 +54,26 @@ public class AgentLoopService {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
+    /** 请求级模型参数：确定性编排里偶发需要模型（例如按表结构生成 SQL），不必塞一长串入参 */
+    static final class ModelOpts {
+        final String sessionId;
+        final String backend;
+        final String model;
+        final String useBackend;
+        final double temperature;
+        final int window;
+
+        ModelOpts(String sessionId, String backend, String model, String useBackend,
+                  double temperature, int window) {
+            this.sessionId = sessionId;
+            this.backend = backend;
+            this.model = model;
+            this.useBackend = useBackend;
+            this.temperature = temperature;
+            this.window = window;
+        }
+    }
+
     public void run(JsonNode root, Consumer<Map<String, Object>> emit) {
         run(root, emit, () -> false);
     }
@@ -95,7 +115,8 @@ public class AgentLoopService {
         if (fastIntent != null) {
             emit(emit, "status", "text", "识别为能力查询，直接调用真实工具（无需等待模型）…");
             emitIntent(emit, "意图直出", "规则命中能力意图：" + fastIntent + "（确定性编排，毫秒级）", "rule");
-            runDeterministic(fastIntent, question, ctx, started, deadlineMs, cancelled, emit, maxRounds);
+            ModelOpts opts = new ModelOpts(sessionId, backend, model, useBackend, temperature, window);
+            runDeterministic(fastIntent, question, ctx, opts, started, deadlineMs, cancelled, emit, maxRounds);
             return;
         }
 
@@ -130,7 +151,7 @@ public class AgentLoopService {
 
     // ==================== 路径 1：确定性闭环 ====================
 
-    private void runDeterministic(String intent, String question, Map<String, Object> ctx,
+    private void runDeterministic(String intent, String question, Map<String, Object> ctx, ModelOpts opts,
                                   long started, long deadlineMs, BooleanSupplier cancelled,
                                   Consumer<Map<String, Object>> emit, int maxRounds) {
         Map<String, String> gathered = new LinkedHashMap<>();
@@ -142,6 +163,7 @@ public class AgentLoopService {
         boolean lastFailed = false;
         String lastFailText = "";
         int repeats = 0;
+        int sqlGenCount = 0;
 
         for (int round = 1; round <= maxRounds; round++) {
             if (System.currentTimeMillis() - started > deadlineMs) {
@@ -160,6 +182,38 @@ public class AgentLoopService {
             if (plan.complete) {
                 finalText = plan.answer;
                 break;
+            }
+            // 需要模型写 SQL：用真实表清单当上下文，生成 → 只读校验 → 作为下一步执行
+            if (!plan.sqlGen.isEmpty()) {
+                String tables = gathered.containsKey("sql_tables") ? gathered.get("sql_tables") : "";
+                sqlGenCount++;
+                if (sqlGenCount > 2) {
+                    emitProgress(emit, round, intent, plan.title, "已停止（生成的 SQL 无法执行）", gathered.size());
+                    finalText = "已连续 " + (sqlGenCount - 1) + " 次生成的 SQL 都无法执行，停止重试。\n\n"
+                            + "【最后一次失败】\n" + (lastFailText.trim().isEmpty() ? "（无输出）" : lastFailText.trim())
+                            + "\n\n【真实表清单】\n" + truncate(tables, 1200)
+                            + "\n\n请直接给出 SQL（例如：select * from 表名 limit 20），或换个问法。";
+                    break;
+                }
+                emitIntent(emit, "L2 模型生成", "根据真实表清单让模型写 SQL（第 " + sqlGenCount + " 次）", "model");
+                String sql = modelGenerateSql(plan.sqlGen, tables, lastFailText, opts, cancelled, emit);
+                if (sql.isEmpty() || !isReadOnlySql(sql)) {
+                    emitProgress(emit, round, intent, plan.title, "无法生成安全的只读 SQL", gathered.size());
+                    finalText = "没能把这个需求转换成安全的只读 SQL。\n\n【真实表清单】\n" + truncate(tables, 1200)
+                            + "\n\n请直接给出 SQL（例如：select * from 表名 limit 20），或换个问法。";
+                    break;
+                }
+                Map<String, Object> gen = new LinkedHashMap<>();
+                String finalSql = ensureLimit(sql);
+                gen.put("type", "sql");
+                gen.put("title", "执行模型生成的 SQL");
+                gen.put("detail", finalSql);
+                gen.put("sql", finalSql);
+                gen.put("dsId", plan.dsId);
+                if (plan.db != null && !plan.db.isEmpty()) gen.put("db", plan.db);
+                gen.put("status", "pending");
+                plan.steps.add(gen);
+                emit(emit, "status", "text", "已按表结构生成 SQL：" + oneLine(finalSql));
             }
             if (plan.steps.isEmpty()) {
                 finalText = "未能编排有效步骤，请换一种问法或先在「连接」页完成配置。";
@@ -198,7 +252,14 @@ public class AgentLoopService {
 
             long t0 = System.currentTimeMillis();
             Map<String, String> typeById = new LinkedHashMap<>();
-            for (Map<String, Object> s : steps) typeById.put(str(s.get("id")), str(s.get("type")));
+            Map<String, String> gatherKeyById = new LinkedHashMap<>();
+            for (Map<String, Object> s : steps) {
+                String id = str(s.get("id"));
+                typeById.put(id, str(s.get("type")));
+                // 步骤可声明 gatherAs：例如"读取表清单"记到 sql_tables，避免和真正的查询结果混在 sql 里
+                Object g = s.get("gatherAs");
+                gatherKeyById.put(id, g == null || String.valueOf(g).isEmpty() ? str(s.get("type")) : String.valueOf(g));
+            }
 
             final StringBuilder outputs = new StringBuilder();
             final StringBuilder failBuf = new StringBuilder();
@@ -212,15 +273,16 @@ public class AgentLoopService {
                         String id = str(evt.get("id"));
                         String out = evt.get("output") == null ? "" : String.valueOf(evt.get("output"));
                         String type = typeById.get(id);
+                        String gk = gatherKeyById.getOrDefault(id, type);
                         boolean ok = verifyOutput(type, out);
                         emitVerify(emit, id, str(evt.get("title")), ok, out, currentRound);
                         // conntest 的"失败/密码失效"本身就是有效结论，必须累积保留，不能被覆盖或过滤
                         if (ok) {
-                            gathered.merge(type, out, (a, b) -> a + "\n" + b);
+                            gathered.merge(gk, out, (a, b) -> a + "\n" + b);
                         } else {
                             failed[0]++;
                             failBuf.append("[").append(evt.get("title")).append("] ").append(truncate(out, 400)).append('\n');
-                            if ("conntest".equals(type)) gathered.merge(type, out, (a, b) -> a + "\n" + b);
+                            if ("conntest".equals(type)) gathered.merge(gk, out, (a, b) -> a + "\n" + b);
                         }
                         outputs.append("[").append(evt.get("title")).append("] ")
                                 .append(ok ? "" : "[测试未通过] ")
@@ -591,6 +653,106 @@ public class AgentLoopService {
                 "access denied", "authentication failed", "unknownhost"};
         for (String m : marks) if (t.contains(m)) return true;
         return false;
+    }
+
+    /**
+     * 用真实表清单当上下文，让模型把自然语言需求翻成一条 SQL。
+     * 只做这一步：不让它选工具、不让它解释，最大概率拿到可执行的语句。
+     */
+    private String modelGenerateSql(String question, String tables, String lastError, ModelOpts opts,
+                                    BooleanSupplier cancelled, Consumer<Map<String, Object>> emit) {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是 SQL 生成器，只输出一条可直接执行的 SQL。\n");
+        prompt.append("数据库：MySQL\n");
+        prompt.append("真实表清单（只能使用这里出现过的表名）：\n")
+                .append(tables == null || tables.trim().isEmpty() ? "（未能读取，请只写不依赖表名的查询）" : truncate(tables, 2500))
+                .append("\n\n用户需求：").append(question).append("\n\n");
+        if (lastError != null && !lastError.trim().isEmpty()) {
+            prompt.append("上一次执行的 SQL 报错，请修正：\n").append(truncate(lastError, 600)).append("\n");
+        }
+        prompt.append("要求：\n")
+                .append("- 只输出 SQL 本身：不要解释、不要 markdown 围栏、不要分号\n")
+                .append("- 只能是只读语句：SELECT / SHOW / DESC / EXPLAIN\n")
+                .append("- 不要编造表名或字段名\n")
+                .append("- 未指定条数时加 LIMIT 100\n");
+
+        String reply;
+        try {
+            reply = aiChatService.chatCollect(opts.sessionId, prompt.toString(), new ArrayList<>(),
+                    opts.useBackend, opts.model, 0.0, null, null, opts.window,
+                    null, () -> cancelled.getAsBoolean(), null);
+        } catch (Exception e) {
+            log.warn("生成 SQL 失败: {}", e.getMessage());
+            return "";
+        }
+        String sql = parseSqlReply(reply);
+        if (!sql.isEmpty()) {
+            emit(emit, "status", "text", "模型给出 SQL：" + oneLine(sql));
+        }
+        return sql;
+    }
+
+    /** 从模型回复里取出 SQL：去围栏、取第一条语句、拒绝非只读 */
+    static String parseSqlReply(String reply) {
+        if (reply == null || reply.trim().isEmpty()) return "";
+        String text = reply.trim();
+        // 优先取 ```sql 围栏
+        java.util.regex.Matcher f = java.util.regex.Pattern
+                .compile("```(?:sql|mysql)?[ \\t]*\\r?\\n([\\s\\S]*?)```", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        if (f.find()) text = f.group(1).trim();
+        // 逐行找第一条以 SQL 动词开头的语句
+        String best = "";
+        for (String line : text.split("[\\r\\n]+")) {
+            String l = line.trim();
+            if (l.isEmpty()) continue;
+            String low = l.toLowerCase(Locale.ROOT);
+            if (low.startsWith("select ") || low.startsWith("select\n") || low.startsWith("show ")
+                    || low.startsWith("desc ") || low.startsWith("describe ") || low.startsWith("explain ")
+                    || low.startsWith("with ")) {
+                best = l;
+                break;
+            }
+        }
+        if (best.isEmpty()) return "";
+        best = best.replaceAll(";+\\s*$", "").trim();
+        // 只允许单条语句
+        if (best.contains(";")) best = best.substring(0, best.indexOf(';')).trim();
+        return best;
+    }
+
+    /** 只读校验 + 自动补 LIMIT，防止模型写出破坏性语句 */
+    static boolean isReadOnlySql(String sql) {
+        if (sql == null) return false;
+        String s = sql.trim().toLowerCase(Locale.ROOT);
+        if (s.isEmpty()) return false;
+        if (!(s.startsWith("select") || s.startsWith("show") || s.startsWith("desc")
+                || s.startsWith("describe") || s.startsWith("explain") || s.startsWith("with"))) return false;
+        // 用词边界匹配，任意位置出现写操作都拒绝（含子查询、括号内、for update）
+        String[] forbidWords = {"insert", "update", "delete", "drop", "alter", "truncate",
+                "create", "grant", "revoke", "replace"};
+        for (String w : forbidWords) {
+            if (java.util.regex.Pattern.compile("(?i)\\b" + w + "\\b").matcher(s).find()) return false;
+        }
+        String[] forbidPhrase = {"into outfile", "into dumpfile", "load_file", "sleep(", "benchmark("};
+        for (String f : forbidPhrase) if (s.contains(f)) return false;
+        return true;
+    }
+
+    /** 未带 LIMIT 的 SELECT 自动补上，避免一次拉爆大表 */
+    static String ensureLimit(String sql) {
+        if (sql == null) return "";
+        String s = sql.trim().replaceAll(";+\\s*$", "").trim();
+        String low = s.toLowerCase(Locale.ROOT);
+        if (!low.startsWith("select")) return s;
+        if (low.contains(" limit ")) return s;
+        return s + " LIMIT 100";
+    }
+
+    private static String oneLine(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("\\s+", " ").trim();
+        return t.length() > 160 ? t.substring(0, 160) + "…" : t;
     }
 
     /** 卡住时的收尾：说清卡在哪、为什么、该怎么改，而不是莫名结束 */

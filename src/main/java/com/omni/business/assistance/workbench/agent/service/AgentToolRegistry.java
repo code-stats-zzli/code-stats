@@ -126,8 +126,8 @@ public class AgentToolRegistry {
                 new String[]{"paths", "cwd"}, new String[]{"paths"}));
         // 项目接口（swag 真实清单）
         t.add(new Tool("api", "项目 API 清单", "列出项目已有 API 接口（swag 运行时真实清单）",
-                "keyword(可选,模块名或关键字过滤)", G_PROJECT, M_API, 8000, true,
-                new String[]{"keyword", "cwd"}, new String[]{}));
+                "keyword(可选,模块名或关键字过滤), module(可选,真实模块名), mode(可选 list|modules)", G_PROJECT, M_API, 8000, true,
+                new String[]{"keyword", "module", "mode", "cwd"}, new String[]{}));
         // 系统
         t.add(new Tool("exec", "服务器命令", "在项目根目录执行本地服务器命令",
                 "cmd(必填), cwd(可选), timeout(可选)", G_SYSTEM, M_SYSTEM, 10000, false,

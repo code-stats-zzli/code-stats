@@ -402,6 +402,41 @@
             this._scrollLoop(card);
             return;
         }
+        if (evt.type === 'function') {
+            // 原生函数调用：显示模型选了哪个函数、填了什么参数
+            var fBox = card.querySelector('.oc-loop-intents');
+            if (fBox) {
+                fBox.hidden = false;
+                var fKey = 'fn|' + (evt.round || '') + '|' + (evt.name || '');
+                var fRow = fBox.querySelector('[data-key="' + fKey.replace(/["\\]/g, '') + '"]');
+                if (!fRow) {
+                    fRow = document.createElement('div');
+                    fRow.className = 'oc-intent-row is-function';
+                    fRow.setAttribute('data-key', fKey);
+                    fRow.innerHTML = '<span class="oc-intent-step"></span>' +
+                        '<span class="oc-intent-phase"></span>' +
+                        '<span class="oc-intent-text"></span>' +
+                        '<span class="oc-intent-state"></span>';
+                    fBox.appendChild(fRow);
+                }
+                var fs = fRow.querySelector('.oc-intent-step');
+                var fp = fRow.querySelector('.oc-intent-phase');
+                var ft = fRow.querySelector('.oc-intent-text');
+                var fst = fRow.querySelector('.oc-intent-state');
+                if (fs) fs.textContent = evt.round ? 'F' + evt.round : '';
+                if (fp) fp.textContent = '函数调用';
+                if (ft) {
+                    var arg = evt.arguments ? JSON.stringify(evt.arguments) : '';
+                    ft.textContent = evt.name + (arg && arg !== '{}' ? '(' + arg + ')' : '') +
+                        (evt.native ? '' : ' · 文本兜底');
+                }
+                if (fst) fst.textContent = '→';
+                if (fBox.querySelectorAll('.oc-intent-row').length > 40) fBox.removeChild(fBox.firstChild);
+            }
+            if (statusEl) statusEl.textContent = '[函数调用] ' + (evt.name || '');
+            this._scrollLoop(card);
+            return;
+        }
         if (evt.type === 'route') {
             // 顶层路由结果：模型能力 / 系统能力 + 选中的模块家族
             var rEl = card.querySelector('.oc-loop-route');

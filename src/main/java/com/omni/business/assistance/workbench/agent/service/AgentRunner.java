@@ -240,8 +240,15 @@ public class AgentRunner {
                     projectRoot(step)));
             case "conn":      return truncate(capability.listConnections());
             case "conntest":  return truncate(capability.testConnection(step.path("target").asText("")));
-            case "api":       return truncate(capability.apiList(projectRoot(step),
-                    step.path("keyword").asText("")));
+            case "api": {
+                String mode = step.path("mode").asText("");
+                if ("modules".equals(mode)) {
+                    return truncate(capability.apiModules(projectRoot(step)));
+                }
+                String kw = step.path("keyword").asText("");
+                if (kw.isEmpty()) kw = step.path("module").asText("");
+                return truncate(capability.apiList(projectRoot(step), kw));
+            }
             case "skip":      return step.path("note").asText("已跳过");
             default:          return "未知步骤类型：" + type;
         }

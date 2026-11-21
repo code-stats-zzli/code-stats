@@ -20,15 +20,16 @@ import java.util.function.Consumer;
 /**
  * Agent 闭环执行引擎（入口）。
  *
- * <p>三条路径，按"确定性优先、模型兜底"排序：</p>
+ * <p>四条路径，按"确定性优先、真实函数调用为主、模型兜底"排序：</p>
  * <ol>
  *   <li><b>路径 0 · 确定性快路</b>：信号唯一的能力问题（系统信息 / 连接 / 库表 / SSH / 命令 / 读写文件）
  *       由 {@link AgentIntentPlanner} 直接编排真实工具，毫秒级完成，不调用模型。
- *       API 类问题刻意排除在外——它必须先定范围再按模块查，交给分层路由下钻。</li>
- *   <li><b>路径 1 · 分层路由</b>：{@link AgentRouteLoop} 先做顶层分类
- *       （模型能力 / 系统能力），系统能力再按模块家族（含 swag 真实模块）下钻到工具，
- *       每步经确定性校验后执行；闲聊类走精简 prompt 直接回答。</li>
- *   <li><b>路径 2 · 旧模型闭环</b>：分层路由被关闭时的兼容路径。</li>
+ *       API 类问题刻意排除在外——它必须先定范围再按模块查。</li>
+ *   <li><b>路径 1 · 函数调用闭环（主路径）</b>：{@link AgentFunctionLoop} 把真实能力清单
+ *       作为 JSON Schema 交给本地模型做 function_call，校验 → 执行 → observation 回灌 → 循环。</li>
+ *   <li><b>路径 2 · 分层路由</b>：{@link AgentRouteLoop} 的顶层/模块/工具三跳，作为函数调用不可用时的兜底；
+ *       闲聊类走精简 prompt 直接回答。</li>
+ *   <li><b>路径 3 · 旧模型闭环</b>：以上都未处理时的兼容路径。</li>
  * </ol>
  *
  * <p>每一步执行后都会做结果验证并发 {@code verify} 事件；闭环进度发 {@code progress} 事件。</p>
@@ -51,6 +52,7 @@ public class AgentLoopService {
     @Autowired private TokenBudgetService tokenBudget;
     @Autowired private AgentIntentPlanner intentPlanner;
     @Autowired private AgentRouteLoop routeLoop;
+    @Autowired private AgentFunctionLoop functionLoop;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -120,13 +122,19 @@ public class AgentLoopService {
             return;
         }
 
-        // ===== 路径 1：分层路由（顶层 chat/system → 模块家族 → 工具+参数 → 校验 → 执行）=====
+        // ===== 路径 1：函数调用闭环（真实 Agent：模型只输出 function_call，系统校验/执行/回灌）=====
+        if (functionLoop.handles(question)) {
+            emit(emit, "status", "text", "进入函数调用闭环：模型将通过真实能力清单逐步选择函数…");
+            if (functionLoop.run(root, emit, cancelled) == AgentFunctionLoop.HANDLED) return;
+        }
+
+        // ===== 路径 2：分层路由（顶层 chat/system → 模块家族 → 工具+参数 → 校验 → 执行）=====
         if (routeEnabled()) {
             int handled = routeLoop.run(root, emit, cancelled);
             if (handled == AgentRouteLoop.HANDLED) return;
         }
 
-        // ===== 路径 2：模型闭环（分层路由关闭时的兼容路径）=====
+        // ===== 路径 3：模型闭环（以上都未处理时的兼容路径）=====
         runWithModel(root, question, sessionId, backend, model, temperature, useBackend, window,
                 ctx, started, deadlineMs, cancelled, emit, maxRounds);
     }

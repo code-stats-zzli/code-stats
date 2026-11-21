@@ -60,6 +60,33 @@
             return http.postStream('/workbench/api/agent/loop', opt, handlers || {});
         },
 
+        /** 真实函数调用清单（内置能力 + swag 真实模块，带 JSON Schema） */
+        functions: function () {
+            return http.post('/workbench/api/agent/functions', {});
+        },
+
+        /** 直接调用清单里的一个函数（不经过模型，用于验证） */
+        invokeFunction: function (name, args) {
+            return http.post('/workbench/api/agent/functions/invoke', {
+                name: name || '', arguments: args || {}
+            });
+        },
+
+        /** 显式走函数调用闭环（/agent/loop 在启用时会自动走它） */
+        functionLoop: function (question, handlers) {
+            var opt = {
+                question: question || '',
+                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
+            };
+            var sel = OC.util.$('ocModelSelect');
+            var chosen = sel && sel.options[sel.selectedIndex];
+            if (chosen) {
+                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
+                opt.model = chosen.value;
+            }
+            return http.postStream('/workbench/api/agent/function-loop', opt, handlers || {});
+        },
+
         /** 分层路由结构：顶层类别 / chat 子类 / 模块家族（内置能力 + swag 真实模块）/ 每跳 JSON 契约 */
         routeSchema: function () {
             return http.post('/workbench/api/agent/route/schema', {});

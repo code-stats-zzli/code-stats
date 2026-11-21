@@ -2,6 +2,8 @@ package com.omni.business.assistance.workbench.agent.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.workbench.agent.service.AgentFunctionLoop;
+import com.omni.business.assistance.workbench.agent.service.AgentFunctionManifest;
 import com.omni.business.assistance.workbench.agent.service.AgentContextService;
 import com.omni.business.assistance.workbench.agent.service.AgentLoopService;
 import com.omni.business.assistance.workbench.agent.service.AgentPlanner;
@@ -40,6 +42,8 @@ public class AgentController {
     @Autowired private AgentToolRegistry toolRegistry;
     @Autowired private AgentRouteSchema schema;
     @Autowired private AgentRouteLoop routeLoop;
+    @Autowired private AgentFunctionLoop functionLoop;
+    @Autowired private AgentFunctionManifest functionManifest;
     @Autowired private WbStore store;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -138,6 +142,64 @@ public class AgentController {
                 write(response, err, dropped);
                 response.endStream();
             } catch (Exception ignore) {}
+        }
+    }
+
+    /**
+     * 真正的函数调用 Agent 闭环：模型输出 function_call → 校验 → 执行真实 API → 回灌 → 循环。
+     * SSE 事件额外包含 function（函数名+参数）、report（结构化终止报告）。
+     */
+    @RequestMapping("/agent/function-loop")
+    public void functionLoop() {
+        HttpServletResponse response = ResponseContextHolder.getResponse();
+        if (response == null) return;
+        AtomicBoolean dropped = new AtomicBoolean(false);
+        try {
+            JsonNode root = store.parseBody();
+            response.beginStream("text/event-stream; charset=utf-8");
+            functionLoop.run(root, evt -> write(response, evt, dropped), dropped::get);
+            try { response.endStream(); } catch (Exception ignore) {}
+        } catch (Exception e) {
+            try {
+                if (!response.isCommitted()) response.beginStream("text/event-stream; charset=utf-8");
+                Map<String, Object> err = new LinkedHashMap<>();
+                err.put("type", "error");
+                err.put("message", e.getMessage() == null ? "未知错误" : e.getMessage());
+                write(response, err, dropped);
+                response.endStream();
+            } catch (Exception ignore) {}
+        }
+    }
+
+    /** 函数调用清单：内置能力 + swag 真实 API 模块，带 JSON Schema（供前端展示 / 模型消费） */
+    @RequestMapping("/agent/functions")
+    @ResponseBody
+    public String functions() {
+        try {
+            Map<String, Object> ctx = contextService.build();
+            String root = ctx.get("root") == null ? "" : String.valueOf(ctx.get("root"));
+            return store.ok(functionManifest.contract(root));
+        } catch (Exception e) {
+            return store.error(e.getMessage());
+        }
+    }
+
+    /** 直接调用一个函数（不经过模型）：用于验证清单里的每个函数确实能跑通 */
+    @RequestMapping("/agent/functions/invoke")
+    @ResponseBody
+    public String invokeFunction() {
+        try {
+            JsonNode root = store.parseBody();
+            String name = root.path("name").asText("").trim();
+            Map<String, Object> args = new LinkedHashMap<>();
+            JsonNode a = root.path("arguments");
+            if (a.isObject()) a.fields().forEachRemaining(e -> args.put(e.getKey(), e.getValue().asText()));
+            Map<String, Object> ctx = contextService.build();
+            String dir = root.path("cwd").asText("");
+            if (dir.isEmpty()) dir = ctx.get("root") == null ? "" : String.valueOf(ctx.get("root"));
+            return store.ok(functionManifest.invoke(name, args, dir));
+        } catch (Exception e) {
+            return store.error(e.getMessage());
         }
     }
 

@@ -1219,6 +1219,9 @@
 .oc-intent-layer.is-model { color: var(--brand-700, var(--brand-500)); background: var(--brand-50, rgba(64,120,255,.08)); border-color: var(--brand-200, rgba(64,120,255,.2)); }
 .oc-intent-row.is-escalate .oc-intent-text { color: #9a6700; }
 .oc-intent-row.is-guard .oc-intent-text { color: #b42318; font-weight: 500; }
+/* 原生函数调用：模型选中的函数名与实参 */
+.oc-intent-row.is-function .oc-intent-phase { color: var(--brand-700, var(--brand-500)); }
+.oc-intent-row.is-function .oc-intent-text { font-family: var(--font-mono, monospace); font-size: 11px; }
 
 /* 顶层路由结果条：模型能力 / 系统能力 → 模块 */
 .oc-loop-route {

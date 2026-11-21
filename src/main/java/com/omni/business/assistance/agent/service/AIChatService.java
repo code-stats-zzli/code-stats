@@ -2,6 +2,7 @@ package com.omni.business.assistance.agent.service;
 
 import com.omni.business.assistance.agent.service.backend.ChatBackend;
 import com.omni.business.assistance.agent.service.backend.ChatBackendRegistry;
+import com.omni.business.assistance.agent.service.backend.ToolCallResult;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Autowired;
@@ -167,6 +168,26 @@ public class AIChatService {
     }
 
     /** 把一次性文本按小块吐出，模拟打字机效果 */
+    /**
+     * 原生函数调用：把 tools 清单交给后端，拿到结构化的 function_call 列表。
+     * 与 chatCollect 的区别是模型输出受 JSON Schema 约束，不再靠"猜 JSON"。
+     */
+    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
+                                        List<Map<String, Object>> tools, String backend,
+                                        double temperature, int contextWindow,
+                                        Consumer<String> onToken, BooleanSupplier cancelled) {
+        String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
+        ChatBackend impl = backendRegistry.get(useBackend);
+        if (impl == null) return new ToolCallResult("不支持的后端类型: " + useBackend, null, false);
+        try {
+            return impl.chatWithTools(model, messages, tools, temperature, null, null,
+                    contextWindow, onToken, cancelled);
+        } catch (Exception e) {
+            log.error("函数调用 ChatBackend[{}] 失败", useBackend, e);
+            return new ToolCallResult("调用 AI 服务失败: " + e.getMessage(), null, false);
+        }
+    }
+
     private void emitPseudoStream(String text, Consumer<String> onToken) {
         if (text == null || text.isEmpty()) return;
         int len = text.length();

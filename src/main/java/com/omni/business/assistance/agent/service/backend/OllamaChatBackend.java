@@ -16,7 +16,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -71,6 +73,136 @@ public class OllamaChatBackend implements ChatBackend {
         // Ollama 0.4.x：think=false 可关闭推理模型的 thinking 阶段，CPU 上提速数倍
         request.put("think", thinkEnabled);
         return request;
+    }
+
+    /**
+     * 原生函数调用：把 function list 以 JSON Schema 交给 Ollama，解析 message.tool_calls。
+     *
+     * <p>1.5B 模型的结构化输出瓶颈在"找"不在"选"——用原生 tools 约束后，
+     * 输出合法率接近 100%，且不需要模型自己记 JSON 格式。流式读取仍然保留，
+     * content 片段实时回调；tool_calls 的 arguments 按 index 累加后一次性解析。</p>
+     */
+    @Override
+    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
+                                        List<Map<String, Object>> tools, double temperature,
+                                        String customUrl, String customKey, int contextWindow,
+                                        Consumer<String> onToken, BooleanSupplier cancelled) throws Exception {
+        Map<String, Object> request = buildRequest(model, castMessages(messages), temperature, true, contextWindow);
+        if (tools != null && !tools.isEmpty()) request.put("tools", tools);
+        String json = objectMapper.writeValueAsString(request);
+        HttpRequest httpReq = HttpRequest.newBuilder()
+                .uri(URI.create(ollamaUrl))
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(requestTimeoutSec))
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        HttpResponse<InputStream> response = httpClient.send(httpReq, HttpResponse.BodyHandlers.ofInputStream());
+        if (response.statusCode() != 200) {
+            String body = new String(response.body().readAllBytes(), StandardCharsets.UTF_8);
+            // 模型/版本不支持 tools 时 Ollama 返回 400，交给上层退回分层路由，不要在这里伪装成功
+            throw new IllegalStateException("Ollama tools 调用失败 " + response.statusCode()
+                    + "：" + (body.length() > 300 ? body.substring(0, 300) : body));
+        }
+
+        StringBuilder content = new StringBuilder();
+        List<String> names = new ArrayList<>();
+        List<StringBuilder> argBuffers = new ArrayList<>();
+        List<Map<String, Object>> directArgs = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (cancelled != null && cancelled.getAsBoolean()) break;
+                if (line.trim().isEmpty()) continue;
+                JsonNode node;
+                try {
+                    node = objectMapper.readTree(line);
+                } catch (Exception ignore) {
+                    continue;
+                }
+                JsonNode msg = node.path("message");
+                String piece = msg.path("content").asText("");
+                if (!piece.isEmpty()) {
+                    content.append(piece);
+                    if (onToken != null) onToken.accept(piece);
+                }
+                JsonNode calls = msg.path("tool_calls");
+                if (calls.isArray()) {
+                    for (JsonNode call : calls) {
+                        int idx = Math.max(0, call.path("index").asInt(0));
+                        while (names.size() <= idx) {
+                            names.add("");
+                            argBuffers.add(new StringBuilder());
+                            directArgs.add(null);
+                        }
+                        JsonNode fn = call.path("function");
+                        String nm = fn.path("name").asText("");
+                        if (!nm.isEmpty()) names.set(idx, nm);
+                        JsonNode args = fn.path("arguments");
+                        if (args.isObject()) {
+                            Map<String, Object> parsed = new LinkedHashMap<>();
+                            args.fields().forEachRemaining(e -> parsed.put(e.getKey(), asScalar(e.getValue())));
+                            directArgs.set(idx, parsed);
+                        } else {
+                            String a = args.asText("");
+                            if (!a.isEmpty()) argBuffers.get(idx).append(a);
+                        }
+                    }
+                }
+                if (node.path("done").asBoolean(false)) break;
+            }
+        }
+
+        List<ToolCallResult.ToolCall> out = new ArrayList<>();
+        for (int i = 0; i < names.size(); i++) {
+            String name = names.get(i);
+            if (name == null || name.trim().isEmpty()) continue;
+            Map<String, Object> args = directArgs.get(i);
+            if (args == null) args = parseArgs(argBuffers.get(i).toString());
+            out.add(new ToolCallResult.ToolCall(name.trim(), args));
+        }
+        return new ToolCallResult(content.toString(), out, true);
+    }
+
+    private static Object asScalar(JsonNode n) {
+        if (n == null || n.isNull()) return "";
+        if (n.isNumber()) return n.numberValue();
+        if (n.isBoolean()) return n.booleanValue();
+        if (n.isTextual()) return n.asText();
+        return n.toString();
+    }
+
+    private static Map<String, Object> parseArgs(String raw) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (raw == null || raw.trim().isEmpty()) return out;
+        try {
+            JsonNode n = new ObjectMapper().readTree(raw.trim());
+            if (n.isObject()) n.fields().forEachRemaining(e -> out.put(e.getKey(), asScalar(e.getValue())));
+        } catch (Exception ignore) {
+            // 参数不是合法 JSON：留空，交给确定性校验层给出字段级拒绝，不在这里猜
+        }
+        return out;
+    }
+
+    /** Agent 的消息里带 tool 角色；转成 Ollama 能接受的 Map，内容保持不变 */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, String>> castMessages(List<Map<String, Object>> messages) {
+        List<Map<String, String>> out = new ArrayList<>();
+        if (messages == null) return out;
+        for (Map<String, Object> m : messages) {
+            Map<String, String> x = new LinkedHashMap<>();
+            Object role = m.get("role");
+            Object content = m.get("content");
+            // Ollama 支持 role=tool，额外带 tool_name 标明函数名
+            x.put("role", role == null ? "user" : String.valueOf(role));
+            x.put("content", content == null ? "" : String.valueOf(content));
+            Object toolName = m.get("tool_name");
+            if (toolName != null && !String.valueOf(toolName).isEmpty()) {
+                x.put("tool_name", String.valueOf(toolName));
+            }
+            out.add(x);
+        }
+        return out;
     }
 
     @Override

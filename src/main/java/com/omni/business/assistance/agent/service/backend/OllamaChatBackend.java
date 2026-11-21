@@ -23,12 +23,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Component
 public class OllamaChatBackend implements ChatBackend {
     private static final Logger log = LoggerFactory.getLogger(OllamaChatBackend.class);
 
-    private final String ollamaUrl;
+    private String ollamaUrl;
     private final boolean thinkEnabled;
     private final int requestTimeoutSec;
     private final HttpClient httpClient;
@@ -44,6 +49,11 @@ public class OllamaChatBackend implements ChatBackend {
                 .build();
         log.info("OllamaChatBackend 初始化: url={}, think={}, timeout={}s",
                 ollamaUrl, thinkEnabled, requestTimeoutSec);
+    }
+
+    /** 测试/本地桩可覆盖 Ollama 地址；生产走 application.properties */
+    public void setOllamaUrl(String url) {
+        if (url != null && !url.trim().isEmpty()) this.ollamaUrl = url.trim();
     }
 
     private static int readInt(String key, int def) {
@@ -87,9 +97,38 @@ public class OllamaChatBackend implements ChatBackend {
                                         List<Map<String, Object>> tools, double temperature,
                                         String customUrl, String customKey, int contextWindow,
                                         Consumer<String> onToken, BooleanSupplier cancelled) throws Exception {
+        return chatWithTools(model, messages, tools, temperature, customUrl, customKey,
+                contextWindow, onToken, null, cancelled);
+    }
+
+    @Override
+    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
+                                        List<Map<String, Object>> tools, double temperature,
+                                        String customUrl, String customKey, int contextWindow,
+                                        Consumer<String> onToken, Consumer<String> onProgress,
+                                        BooleanSupplier cancelled) throws Exception {
         Map<String, Object> request = buildRequest(model, castMessages(messages), temperature, true, contextWindow);
         if (tools != null && !tools.isEmpty()) request.put("tools", tools);
         String json = objectMapper.writeValueAsString(request);
+        StringBuilder content = new StringBuilder();
+        List<String> names = new ArrayList<>();
+        List<StringBuilder> argBuffers = new ArrayList<>();
+        List<Map<String, Object>> directArgs = new ArrayList<>();
+        long[] lastToolProgress = {0};
+        String[] shownName = {""};
+
+        // 心跳必须在 HTTP 请求之前启动：Ollama 可能到第一个 token 才发响应头，
+        // 若等响应头到了再启动，等待阶段依然没有任何 SSE 事件。
+        AtomicBoolean reading = new AtomicBoolean(true);
+        ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "ollama-agent-heartbeat");
+            t.setDaemon(true);
+            return t;
+        });
+        ScheduledFuture<?> hbTask = heartbeat.scheduleAtFixedRate(() -> {
+            if (reading.get() && onProgress != null) onProgress.accept("[工具] 模型仍在生成，请稍候…");
+        }, 3, 3, TimeUnit.SECONDS);
+        try {
         HttpRequest httpReq = HttpRequest.newBuilder()
                 .uri(URI.create(ollamaUrl))
                 .header("Content-Type", "application/json")
@@ -103,11 +142,6 @@ public class OllamaChatBackend implements ChatBackend {
             throw new IllegalStateException("Ollama tools 调用失败 " + response.statusCode()
                     + "：" + (body.length() > 300 ? body.substring(0, 300) : body));
         }
-
-        StringBuilder content = new StringBuilder();
-        List<String> names = new ArrayList<>();
-        List<StringBuilder> argBuffers = new ArrayList<>();
-        List<Map<String, Object>> directArgs = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
             String line;
@@ -121,6 +155,9 @@ public class OllamaChatBackend implements ChatBackend {
                     continue;
                 }
                 JsonNode msg = node.path("message");
+                // thinking 片段实时推给前端（不进入最终答案）
+                String thinking = msg.path("thinking").asText("");
+                if (!thinking.isEmpty() && onProgress != null) onProgress.accept(thinking);
                 String piece = msg.path("content").asText("");
                 if (!piece.isEmpty()) {
                     content.append(piece);
@@ -137,20 +174,44 @@ public class OllamaChatBackend implements ChatBackend {
                         }
                         JsonNode fn = call.path("function");
                         String nm = fn.path("name").asText("");
-                        if (!nm.isEmpty()) names.set(idx, nm);
+                        if (!nm.isEmpty()) {
+                            names.set(idx, nm);
+                            if (onProgress != null && !nm.equals(shownName[0])) {
+                                onProgress.accept("[工具] 正在选择函数 " + nm);
+                                shownName[0] = nm;
+                                lastToolProgress[0] = System.currentTimeMillis();
+                            }
+                        }
                         JsonNode args = fn.path("arguments");
                         if (args.isObject()) {
                             Map<String, Object> parsed = new LinkedHashMap<>();
                             args.fields().forEachRemaining(e -> parsed.put(e.getKey(), asScalar(e.getValue())));
                             directArgs.set(idx, parsed);
+                            if (onProgress != null && System.currentTimeMillis() - lastToolProgress[0] > 150) {
+                                onProgress.accept("[工具] 正在填写参数 " + String.join(",", parsed.keySet()));
+                                lastToolProgress[0] = System.currentTimeMillis();
+                            }
                         } else {
                             String a = args.asText("");
-                            if (!a.isEmpty()) argBuffers.get(idx).append(a);
+                            if (!a.isEmpty()) {
+                                argBuffers.get(idx).append(a);
+                                if (onProgress != null && System.currentTimeMillis() - lastToolProgress[0] > 150) {
+                                    String preview = argBuffers.get(idx).toString().replaceAll("\\s+", "");
+                                    if (preview.length() > 160) preview = preview.substring(preview.length() - 160);
+                                    onProgress.accept("[工具] 正在填写参数 " + preview);
+                                    lastToolProgress[0] = System.currentTimeMillis();
+                                }
+                            }
                         }
                     }
                 }
                 if (node.path("done").asBoolean(false)) break;
             }
+        }
+        } finally {
+            reading.set(false);
+            hbTask.cancel(false);
+            heartbeat.shutdownNow();
         }
 
         List<ToolCallResult.ToolCall> out = new ArrayList<>();

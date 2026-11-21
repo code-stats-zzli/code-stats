@@ -104,6 +104,25 @@ public interface ChatBackend {
                                          int contextWindow,
                                          Consumer<String> onToken,
                                          BooleanSupplier cancelled) throws Exception {
+        return chatWithTools(model, messages, tools, temperature, customUrl, customKey,
+                contextWindow, onToken, null, cancelled);
+    }
+
+    /**
+     * 带推理进度回调的版本。onProgress 用于把 thinking / 工具选择过程实时推给前端：
+     * 支持原生 tools 的后端逐块回调，文本兜底后端至少在等待前后各给一条明确提示。
+     */
+    default ToolCallResult chatWithTools(String model,
+                                         List<Map<String, Object>> messages,
+                                         List<Map<String, Object>> tools,
+                                         double temperature,
+                                         String customUrl,
+                                         String customKey,
+                                         int contextWindow,
+                                         Consumer<String> onToken,
+                                         Consumer<String> onProgress,
+                                         BooleanSupplier cancelled) throws Exception {
+        if (onProgress != null) onProgress.accept("[工具] 当前后端不支持原生函数调用，正在等待一次性文本回复…");
         StringBuilder guide = new StringBuilder();
         guide.append("你可以调用下面这些函数（只能使用列出的名字，不要编造）：\n");
         for (Map<String, Object> t : tools) {
@@ -152,6 +171,7 @@ public interface ChatBackend {
                 // 解析不出就当普通回答，交给上层收尾
             }
         }
+        if (onProgress != null) onProgress.accept("[工具] 文本回复已到达，正在解析函数调用…");
         return new ToolCallResult(reply, calls, false);
     }
 

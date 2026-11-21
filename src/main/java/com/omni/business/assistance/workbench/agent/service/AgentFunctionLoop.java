@@ -181,6 +181,10 @@ public class AgentFunctionLoop {
 
             final int currentTurn = turn;
             final StringBuilder delta = new StringBuilder();
+            final long[] lastProgressAt = {0};
+            final String[] lastProgressText = {""};
+            emitProgress(emit, turn, "模型正在思考并选择函数", "thinking", 0);
+            long modelStarted = System.currentTimeMillis();
             ToolCallResult res = aiChatService.chatWithTools(model, messages, visible, backend,
                     temperature, window, chunk -> {
                         delta.append(chunk);
@@ -189,8 +193,31 @@ public class AgentFunctionLoop {
                         d.put("round", currentTurn);
                         d.put("text", chunk);
                         emit.accept(d);
+                    }, progress -> {
+                        if (progress == null) return;
+                        String txt = progress.trim();
+                        if (txt.isEmpty()) return;
+                        long now = System.currentTimeMillis();
+                        boolean repeat = txt.equals(lastProgressText[0]);
+                        if (now - lastProgressAt[0] < 220 || (repeat && now - lastProgressAt[0] < 3000)) return;
+                        lastProgressAt[0] = now;
+                        lastProgressText[0] = txt;
+                        if (txt.startsWith("[工具]")) {
+                            emitProgress(emit, currentTurn, txt.substring(4).trim(), "thinking", 0);
+                        } else {
+                            Map<String, Object> td = new LinkedHashMap<>();
+                            td.put("type", "thinking_delta");
+                            td.put("round", currentTurn);
+                            td.put("text", clip(txt, 200));
+                            emit.accept(td);
+                        }
                     }, () -> cancelled.getAsBoolean()
                             || System.currentTimeMillis() - started > deadlineMs);
+            Map<String, Object> thinkingDone = new LinkedHashMap<>();
+            thinkingDone.put("type", "thinking_done");
+            thinkingDone.put("round", currentTurn);
+            thinkingDone.put("durationMs", System.currentTimeMillis() - modelStarted);
+            emit.accept(thinkingDone);
             if (res == null) break;
             nativeTools = nativeTools || res.nativeTools;
 

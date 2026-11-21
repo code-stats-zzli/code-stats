@@ -15,6 +15,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -738,6 +743,7 @@ public class AgentRouteLoop {
         msgs.add(msg("user", prompt));
         emitThinking(emit, thinkingHint);
         BooleanSupplier stop = () -> cancelled.getAsBoolean() || System.currentTimeMillis() - started > deadlineMs;
+        Runnable stopHeartbeat = startHeartbeat(emit, "模型正在决策，请稍候…");
         try {
             return aiChatService.chatCollect(sid, prompt, msgs, backend, model, temperature,
                     null, null, window, null, stop, null);
@@ -745,7 +751,32 @@ public class AgentRouteLoop {
             log.warn("路由模型调用失败: {}", e.getMessage());
             emit(emit, "status", "text", "模型决策失败：" + e.getMessage());
             return "";
+        } finally {
+            stopHeartbeat.run();
         }
+    }
+
+    /** 模型同步等待期间每 3 秒发一条 progress，避免界面看起来卡死 */
+    private Runnable startHeartbeat(Consumer<Map<String, Object>> emit, String phase) {
+        AtomicBoolean done = new AtomicBoolean(false);
+        ScheduledExecutorService pool = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "route-model-heartbeat");
+            t.setDaemon(true);
+            return t;
+        });
+        ScheduledFuture<?> task = pool.scheduleAtFixedRate(() -> {
+            if (done.get()) return;
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("type", "progress");
+            e.put("phase", phase);
+            e.put("state", "thinking");
+            emit.accept(e);
+        }, 3, 3, TimeUnit.SECONDS);
+        return () -> {
+            done.set(true);
+            task.cancel(false);
+            pool.shutdownNow();
+        };
     }
 
     private String askModelStream(String prompt, String system, String sid, String backend, String model,
@@ -764,6 +795,7 @@ public class AgentRouteLoop {
             emit.accept(e);
         };
         BooleanSupplier stop = () -> cancelled.getAsBoolean() || System.currentTimeMillis() - started > deadlineMs;
+        Runnable stopHeartbeat = startHeartbeat(emit, "模型正在整理答案，请稍候…");
         try {
             String reply = aiChatService.chatCollect(sid, prompt, msgs, backend, model, temperature,
                     null, null, window, null, stop, onContent);
@@ -771,6 +803,8 @@ public class AgentRouteLoop {
         } catch (Exception e) {
             log.warn("整理答案失败: {}", e.getMessage());
             return acc.toString();
+        } finally {
+            stopHeartbeat.run();
         }
     }
 

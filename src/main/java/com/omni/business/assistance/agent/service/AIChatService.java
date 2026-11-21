@@ -176,12 +176,22 @@ public class AIChatService {
                                         List<Map<String, Object>> tools, String backend,
                                         double temperature, int contextWindow,
                                         Consumer<String> onToken, BooleanSupplier cancelled) {
+        return chatWithTools(model, messages, tools, backend, temperature, contextWindow,
+                onToken, null, cancelled);
+    }
+
+    /** 带推理/工具选择进度回调：让 Agent 循环期间也能持续发出 SSE 事件 */
+    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
+                                        List<Map<String, Object>> tools, String backend,
+                                        double temperature, int contextWindow,
+                                        Consumer<String> onToken, Consumer<String> onProgress,
+                                        BooleanSupplier cancelled) {
         String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
         ChatBackend impl = backendRegistry.get(useBackend);
         if (impl == null) return new ToolCallResult("不支持的后端类型: " + useBackend, null, false);
         try {
             return impl.chatWithTools(model, messages, tools, temperature, null, null,
-                    contextWindow, onToken, cancelled);
+                    contextWindow, onToken, onProgress, cancelled);
         } catch (Exception e) {
             log.error("函数调用 ChatBackend[{}] 失败", useBackend, e);
             return new ToolCallResult("调用 AI 服务失败: " + e.getMessage(), null, false);

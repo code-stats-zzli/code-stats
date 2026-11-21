@@ -705,6 +705,12 @@
                 pg.classList.toggle('is-done', !!done);
             }
             if (statusEl && evt.phase) statusEl.textContent = '闭环：' + evt.phase + (evt.state ? '（' + evt.state + '）' : '');
+            var thinkElP = card.querySelector('.oc-loop-think');
+            if (thinkElP && evt.phase) {
+                thinkElP.textContent = '◌ 第 ' + (evt.round || 1) + ' 轮 · ' + evt.phase;
+                thinkElP.classList.add('is-thinking');
+            }
+            this._scrollLoop(card);
             return;
         }
         if (evt.type === 'verify') {

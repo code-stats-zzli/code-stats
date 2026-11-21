@@ -313,7 +313,7 @@ public class AgentController {
         }
     }
 
-    private void write(HttpServletResponse response, Map<String, Object> evt, AtomicBoolean dropped) {
+    private synchronized void write(HttpServletResponse response, Map<String, Object> evt, AtomicBoolean dropped) {
         if (dropped.get()) return;
         try {
             response.writeStream("data: " + mapper.writeValueAsString(evt) + "\n\n");

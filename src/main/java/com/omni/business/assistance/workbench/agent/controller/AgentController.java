@@ -2,6 +2,7 @@ package com.omni.business.assistance.workbench.agent.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.workbench.agent.service.AgentApiCatalog;
 import com.omni.business.assistance.workbench.agent.service.AgentFunctionLoop;
 import com.omni.business.assistance.workbench.agent.service.AgentFunctionManifest;
 import com.omni.business.assistance.workbench.agent.service.AgentContextService;
@@ -44,6 +45,7 @@ public class AgentController {
     @Autowired private AgentRouteLoop routeLoop;
     @Autowired private AgentFunctionLoop functionLoop;
     @Autowired private AgentFunctionManifest functionManifest;
+    @Autowired private AgentApiCatalog apiCatalog;
     @Autowired private WbStore store;
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -179,6 +181,38 @@ public class AgentController {
             Map<String, Object> ctx = contextService.build();
             String root = ctx.get("root") == null ? "" : String.valueOf(ctx.get("root"));
             return store.ok(functionManifest.contract(root));
+        } catch (Exception e) {
+            return store.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 能力方向列表：依据 swag 真实 API 自动生成，按模块分组，每个函数带真实 method/path/参数。
+     * 这是 Agent 能调用的「系统方法清单」——调用时经系统内部接口回到真实 Controller。
+     */
+    @RequestMapping("/agent/catalog")
+    @ResponseBody
+    public String catalog() {
+        try {
+            return store.ok(apiCatalog.contract());
+        } catch (Exception e) {
+            return store.error(e.getMessage());
+        }
+    }
+
+    /** 生成某个模块的系统 API 函数 tools 定义（给模型做 function call 的子集） */
+    @RequestMapping("/agent/catalog/tools")
+    @ResponseBody
+    public String catalogTools() {
+        try {
+            JsonNode root = store.parseBody();
+            String module = root.path("module").asText("").trim();
+            List<Map<String, Object>> defs = apiCatalog.definitionsOf(module);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("module", module);
+            data.put("tools", defs);
+            data.put("count", defs.size());
+            return store.ok(data);
         } catch (Exception e) {
             return store.error(e.getMessage());
         }

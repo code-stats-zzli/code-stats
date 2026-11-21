@@ -67,6 +67,7 @@ public class AgentFunctionManifest {
     @Autowired private AgentCapabilityService capability;
     @Autowired private AgentRunner runner;
     @Autowired private AgentRouteSchema schema;
+    @Autowired private AgentApiCatalog apiCatalog;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -168,6 +169,8 @@ public class AgentFunctionManifest {
         m.put("count", defs.size());
         m.put("modules", moduleContracts(root));
         m.put("sources", sourceContracts());
+        // 依 swag 真实 API 自动生成的「能力方向列表」：按模块分组，每项含真实 method/path/参数
+        m.put("apiCatalog", apiCatalog.contract());
 
         Map<String, Object> protocol = new LinkedHashMap<>();
         protocol.put("request", "POST /workbench/api/agent/function-loop，SSE 流式事件");
@@ -189,7 +192,8 @@ public class AgentFunctionManifest {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("capability", registry.all().size());
         m.put("swagModules", realModules().size());
-        m.put("note", "swag 模块仅作为 api 函数的 module 枚举；api 函数执行时读取运行时真实接口清单");
+        m.put("systemApiFunctions", apiCatalog.all().size());
+        m.put("note", "swag 真实 API 自动生成可调用函数（api_*），调用经系统内部接口回到真实 Controller 方法；api 工具亦可列出模块清单");
         return m;
     }
 
@@ -217,6 +221,10 @@ public class AgentFunctionManifest {
      */
     public Map<String, Object> invoke(String name, Map<String, Object> args, String root) {
         Map<String, Object> out = new LinkedHashMap<>();
+        // 系统真实 API 函数（swag 自动生成）：直接经系统内部接口回调真实 Controller 方法
+        if (apiCatalog.has(name)) {
+            return apiCatalog.invoke(name, args);
+        }
         if (!hasFunction(name, root)) {
             out.put("success", false);
             out.put("error", "函数 " + name + " 不在真实能力清单中");

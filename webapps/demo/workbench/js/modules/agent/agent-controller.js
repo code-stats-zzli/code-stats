@@ -30,12 +30,84 @@
     AgentController.prototype.init = function () {
         var self = this;
         this.renderToolList();
+        this.renderCatalog();
+        this.renderCatalogSelection();
+        var refreshBtn = U.$('ocCatalogRefresh');
+        if (refreshBtn) refreshBtn.addEventListener('click', function () { self.renderCatalog(true); });
+        var clearBtn = U.$('ocCatalogClear');
+        if (clearBtn) clearBtn.addEventListener('click', function () {
+            store.set('agentApiModule', '', true);
+            self.renderCatalogSelection();
+            U.toast('已清除模块限制，恢复全部能力');
+        });
         bus.on(E.BOOTSTRAP_OK, function () {
             self.renderTargetSelect();
             self.renderTargetInfo();
         });
         bus.on(E.CONTEXT_CHANGED, function () { self.renderTargetInfo(); });
         bus.on(E.WORKSPACE_CHANGED, function () { self.renderTargetInfo(); });
+    };
+
+    // ==================== 能力方向列表（swag 真实 API 自动生成） ====================
+
+    AgentController.prototype.renderCatalog = function (force) {
+        var el = U.$('ocCatalog');
+        if (!el || !S.agent.catalog) return;
+        var self = this;
+        if (!force && this._catalogLoaded) return;
+        el.innerHTML = '<div class="oc-catalog-empty">扫描系统接口中…</div>';
+        S.agent.catalog().then(function (res) {
+            var data = res && (res.data || res) || {};
+            var dirs = data.apiCatalog ? data.apiCatalog.directions : data.directions;
+            if (!dirs || !dirs.length) {
+                el.innerHTML = '<div class="oc-catalog-empty">未扫描到系统接口（swag 可能未启动）</div>';
+                return;
+            }
+            self._catalogLoaded = true;
+            self._catalog = dirs;
+            el.innerHTML = dirs.map(function (mod, i) {
+                var funcs = mod.functions || [];
+                var fIds = funcs.map(function (f) { return f.name; });
+                return '<details class="oc-catalog-mod" data-module="' + U.escapeHtml(mod.module) + '">' +
+                    '<summary><span class="oc-cat-mod-name">' + U.escapeHtml(mod.module) + '</span>' +
+                        '<span class="oc-cat-mod-count">' + (mod.count || funcs.length) + '</span></summary>' +
+                    '<div class="oc-cat-mod-body">' +
+                        '<button class="oc-cat-run" data-module="' + U.escapeHtml(mod.module) +
+                            '" data-names="' + U.escapeHtml(fIds.join(',')) + '">用这个模块执行任务</button>' +
+                        funcs.slice(0, 30).map(function (f) {
+                            return '<div class="oc-cat-fn" title="' + U.escapeHtml(f.summary || '') + '">' +
+                                '<span class="oc-cat-fn-method m-' + U.escapeHtml((f.method || 'GET').toLowerCase()) + '">' +
+                                    U.escapeHtml(f.method || 'GET') + '</span>' +
+                                '<code>' + U.escapeHtml(f.path) + '</code></div>';
+                        }).join('') +
+                    '</div></details>';
+            }).join('');
+            U.qsa('.oc-cat-run', el).forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var module = btn.getAttribute('data-module');
+                    store.set('agentApiModule', module, true);
+                    self.renderCatalogSelection();
+                    U.toast('已选模块「' + module + '」，接下来的任务只在该模块的真实接口里选函数');
+                    var input = U.$('ocInput');
+                    if (input) { input.focus(); }
+                });
+            });
+            self.renderCatalogSelection();
+        }).catch(function () {
+            el.innerHTML = '<div class="oc-catalog-empty">扫描失败，点 ↻ 重试</div>';
+        });
+    };
+
+    AgentController.prototype.renderCatalogSelection = function () {
+        var box = U.$('ocCatalogSel');
+        var nameEl = U.$('ocCatalogSelName');
+        var cur = store.get('agentApiModule') || '';
+        if (!box) return;
+        box.hidden = !cur;
+        if (nameEl) nameEl.textContent = cur;
+        U.qsa('.oc-catalog-mod', U.$('ocCatalog') || document).forEach(function (d) {
+            d.classList.toggle('is-selected', d.getAttribute('data-module') === cur);
+        });
     };
 
     // ==================== 目标与外显信息 ====================

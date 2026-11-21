@@ -44,10 +44,15 @@
          * round_done/report/answer/done/error。
          */
         loop: function (question, handlers) {
+            var mod = store.get('agentApiModule') || '';
             var opt = {
                 question: question || '',
                 sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
             };
+            if (mod) {
+                opt.systemApiMode = true;
+                opt.apiModule = mod;
+            }
             var sel = OC.util.$('ocModelSelect');
             var chosen = sel && sel.options[sel.selectedIndex];
             if (chosen) {
@@ -76,6 +81,28 @@
         functionLoop: function (question, handlers) {
             var opt = {
                 question: question || '',
+                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
+            };
+            var sel = OC.util.$('ocModelSelect');
+            var chosen = sel && sel.options[sel.selectedIndex];
+            if (chosen) {
+                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
+                opt.model = chosen.value;
+            }
+            return http.postStream('/workbench/api/agent/function-loop', opt, handlers || {});
+        },
+
+        /** 能力方向列表：依 swag 真实 API 自动生成，按模块分组，每个函数带真实 method/path/参数 */
+        catalog: function () {
+            return http.post('/workbench/api/agent/catalog', {});
+        },
+
+        /** 系统 API 模式函数调用闭环：模型只从 swag 真实函数清单里选，调用回到系统自己的方法 */
+        systemApiLoop: function (question, module, handlers) {
+            var opt = {
+                question: question || '',
+                systemApiMode: true,
+                apiModule: module || '',
                 sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
             };
             var sel = OC.util.$('ocModelSelect');

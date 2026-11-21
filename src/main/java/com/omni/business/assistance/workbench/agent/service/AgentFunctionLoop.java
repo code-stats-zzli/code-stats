@@ -53,6 +53,7 @@ public class AgentFunctionLoop {
     @Autowired private AgentRunner runner;
     @Autowired private AgentRouteSchema schema;
     @Autowired private AgentToolRegistry registry;
+    @Autowired private AgentApiCatalog apiCatalog;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -87,6 +88,9 @@ public class AgentFunctionLoop {
         String sessionId = root.path("sessionId").asText("fn-" + System.currentTimeMillis());
         String backend = root.path("backend").asText("");
         String model = root.path("model").asText("");
+        // 可选：限定只暴露某个 swag 模块的系统 API 函数（小模型一次只看一个模块的函数清单）
+        String apiModule = root.path("apiModule").asText("").trim();
+        boolean systemApiMode = root.path("systemApiMode").asBoolean(false);
         double temperature = root.has("temperature") ? root.path("temperature").asDouble(0.1) : 0.1;
         int window = Math.min(tokenBudget.windowOf(backend), cfgInt("agent.function.windowCap", 6144));
 
@@ -97,11 +101,19 @@ public class AgentFunctionLoop {
         }
 
         List<Map<String, Object>> tools = manifest.definitions(rootDir);
+        // 系统 API 模式：函数清单完全来自 swag 真实接口（按模块自动生成，最终调用系统自己的方法）
+        if (systemApiMode && apiCatalog != null) {
+            tools = apiModule.isEmpty() ? apiCatalog.definitions() : apiCatalog.definitionsOf(apiModule);
+            emitIntent(emit, "L1 方向列表", "已加载 swag 真实 API 函数：" + tools.size() + " 个" +
+                    (apiModule.isEmpty() ? "" : "（模块 " + apiModule + "）"), "done", 1, "rule");
+        }
         boolean nativeTools = false;
 
         // ---------- 初始意图与上下文 ----------
-        emitIntent(emit, "L1 函数调用", "已加载真实能力清单：" + tools.size() + " 个函数（内置能力 + swag 接口模块）",
-                "done", 1, "rule");
+        if (!systemApiMode) {
+            emitIntent(emit, "L1 函数调用", "已加载真实能力清单：" + tools.size() + " 个函数（内置能力 + swag 接口模块）",
+                    "done", 1, "rule");
+        }
         String familyHint = guessFamily(question, rootDir);
         if (!familyHint.isEmpty()) {
             emitIntent(emit, "L1 范围", "优先在本模块内选函数：" + familyHint, "done", 1, "rule");
@@ -117,7 +129,7 @@ public class AgentFunctionLoop {
 
         // ---------- 对话历史：system + user，之后每轮追加 assistant/tool ----------
         List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(msg("system", systemPrompt(ctx, rootDir)));
+        messages.add(msg("system", systemPrompt(ctx, rootDir, systemApiMode, apiModule)));
         messages.add(msg("user", question));
 
         AgentLoopGuard guard = new AgentLoopGuard(maxTurns,
@@ -151,8 +163,13 @@ public class AgentFunctionLoop {
             }
 
             // 小模型每轮只看一个模块的函数定义（范围明确时），否则看全量
-            List<Map<String, Object>> visible = familyHint.isEmpty()
-                    ? tools : manifest.definitionsFor(familyHint, rootDir);
+            List<Map<String, Object>> visible;
+            if (systemApiMode && apiCatalog != null) {
+                // 系统 API 模式始终用 catalog 清单，不被内置家族裁剪
+                visible = apiModule.isEmpty() ? apiCatalog.definitions() : apiCatalog.definitionsOf(apiModule);
+            } else {
+                visible = familyHint.isEmpty() ? tools : manifest.definitionsFor(familyHint, rootDir);
+            }
             if (visible.isEmpty()) visible = tools;
 
             emitProgress(emit, turn, "模型选择函数", "thinking", 0);
@@ -195,6 +212,27 @@ public class AgentFunctionLoop {
             fcEvt.put("native", res.nativeTools);
             emit.accept(fcEvt);
             emitIntent(emit, "L2 函数调用", fn + "(" + shortArgs(args) + ")", "done", 2, "model");
+
+            // ---------- 系统真实 API 函数：swag 自动生成，经系统内部接口回调真实方法 ----------
+            if (apiCatalog != null && apiCatalog.has(fn)) {
+                int r = runSystemApi(emit, turn, fn, args, messages, guard, completed, observations,
+                        recentFingerprints, currentTurn);
+                if (r < 0) { // 硬违规
+                    status = "blocked";
+                    blockedAt = "第 " + turn + " 步";
+                    blockedReason = "系统 API 函数校验失败";
+                    break;
+                }
+                String trip = guard.tripped();
+                if (trip != null) {
+                    status = "blocked";
+                    blockedAt = "第 " + turn + " 步";
+                    blockedReason = trip;
+                    emitIntent(emit, "L3 循环守卫", trip, "done", 3, "rule");
+                    break;
+                }
+                continue;
+            }
 
             // ---------- 确定性校验：拒绝要带字段级原因 ----------
             String fam = registry.moduleOf(fn);
@@ -342,11 +380,103 @@ public class AgentFunctionLoop {
         return HANDLED;
     }
 
+    // ==================== 系统 API 函数执行 ====================
+
+    /**
+     * 执行一个 swag 自动生成的系统 API 函数：字段级校验 → 经系统内部接口回调真实 Controller →
+     * observation 回灌。返回 0=正常继续，-1=硬违规终止。
+     */
+    private int runSystemApi(Consumer<Map<String, Object>> emit, int turn, String fn,
+                             Map<String, Object> args, List<Map<String, Object>> messages,
+                             AgentLoopGuard guard, List<String> completed,
+                             List<String> observations, List<String> recent, int currentTurn) {
+        AgentApiCatalog.Func def = apiCatalog.find(fn);
+        String bad = apiCatalog.validate(fn, args);
+        if (bad != null) {
+            emitIntent(emit, "L2 校验拒绝", bad, "done", 2, "rule");
+            Map<String, Object> ve = new LinkedHashMap<>();
+            ve.put("type", "verify");
+            ve.put("round", turn);
+            ve.put("ok", false);
+            ve.put("title", fn);
+            ve.put("note", bad);
+            emit.accept(ve);
+            String rejection = "系统 API 函数 " + fn + " 校验未通过：" + bad
+                    + "。请修正参数或改用其它函数，不要原样重复。";
+            messages.add(msg("assistant", "调用函数 " + fn + shortArgs(args)));
+            messages.add(toolMsg(fn, rejection));
+            guard.record("", fn, clip(rejection, 400));
+            return 0;
+        }
+
+        Map<String, Object> step = new LinkedHashMap<>();
+        step.put("id", "api" + turn);
+        step.put("index", 1);
+        step.put("round", turn);
+        step.put("type", "api");
+        step.put("title", def.method + " " + def.path + "（" + def.module + "）");
+        step.put("status", "pending");
+        step.put("detail", def.method + " " + def.path);
+        Map<String, Object> rd = new LinkedHashMap<>();
+        rd.put("type", "round");
+        rd.put("index", turn);
+        rd.put("total", cfgInt("agent.function.maxTurns", 10));
+        rd.put("title", "系统接口 · " + def.summary);
+        rd.put("steps", java.util.Collections.singletonList(step));
+        rd.put("estimatedMs", 8000);
+        rd.put("source", "system-api");
+        emit.accept(rd);
+
+        Map<String, Object> inv = apiCatalog.invoke(fn, args);
+        boolean ok = Boolean.TRUE.equals(inv.get("success"));
+        String output = str(inv.get("output"));
+        emitVerify(emit, currentTurn, def.method + " " + def.path, ok, output);
+
+        Map<String, Object> de = new LinkedHashMap<>();
+        de.put("type", "step");
+        de.put("id", "api" + turn);
+        de.put("status", ok ? "done" : "error");
+        de.put("title", def.method + " " + def.path);
+        de.put("detail", def.path);
+        de.put("output", clip(output, 2000));
+        emit.accept(de);
+
+        Map<String, Object> dd = new LinkedHashMap<>();
+        dd.put("type", "round_done");
+        dd.put("index", turn);
+        dd.put("failed", ok ? 0 : 1);
+        dd.put("durationMs", 0);
+        emit.accept(dd);
+
+        String obs = clip(output, OBS_CHARS);
+        observations.add("- [" + turn + "] " + def.method + " " + def.path + " →\n" + clip(obs, 1500));
+        if (ok) {
+            completed.add(def.summary.isEmpty() ? def.method + " " + def.path : def.summary);
+            recent.add(validator.fingerprint(fn, args));
+            if (recent.size() > 6) recent.remove(0);
+        }
+        guard.record("", fn, clip(obs, 400));
+
+        messages.add(msg("assistant", "调用函数 " + fn + shortArgs(args)));
+        messages.add(toolMsg(fn, obs + (!ok ? "\n【调用失败】请修正参数或换函数。" : "")));
+        return 0;
+    }
+
     // ==================== 辅助 ====================
 
     /** system prompt 保持极短：真实 id 白名单直接给，避免模型为了拿 id 跨模块乱跳 */
-    private String systemPrompt(Map<String, Object> ctx, String rootDir) {
+    private String systemPrompt(Map<String, Object> ctx, String rootDir, boolean systemApiMode, String apiModule) {
         StringBuilder sb = new StringBuilder();
+        if (systemApiMode) {
+            sb.append("你是系统接口助手。tools 里的函数全部来自本系统真实 API（swag 自动生成），函数名带 method/path。\n");
+            if (!apiModule.isEmpty()) sb.append("本次只允许调用模块【").append(apiModule).append("】的函数。\n");
+            sb.append("规则：\n");
+            sb.append("- 一次只调用一个函数，按任务需要把参数填全（path 变量/query/body）。\n");
+            sb.append("- 拿到返回结果后判断：任务已完成就直接给最终答案；没完成就继续调用下一个函数。\n");
+            sb.append("- 只用函数返回的真实结果回答，不要编造接口名、参数或数据。\n");
+            sb.append("- 不需要调用接口时直接给最终答案，不要解释规划过程。\n");
+            return sb.toString();
+        }
         sb.append("你是系统操作助手。可用函数已由 tools 参数提供，只能调用清单里的函数。\n");
         sb.append("规则：\n");
         sb.append("- 一次只调用一个函数；拿到真实结果后决定继续调用还是直接回答。\n");

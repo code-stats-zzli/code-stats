@@ -53,7 +53,7 @@ public class TestCaseService {
             testCaseMapper.insert(testCase);
         } else {
             // 更新
-            testCaseMapper.update(testCase);
+            //testCaseMapper.update(testCase);
         }
         return testCase.getId();
     }
@@ -79,7 +79,7 @@ public class TestCaseService {
             step.setId(UUID.randomUUID().toString());
             stepMapper.insert(step);
         } else {
-            stepMapper.update(step);
+            //stepMapper.update(step);
         }
     }
 
@@ -102,7 +102,7 @@ public class TestCaseService {
             assertion.setId(UUID.randomUUID().toString());
             assertionMapper.insert(assertion);
         } else {
-            assertionMapper.update(assertion);
+            //assertionMapper.update(assertion);
         }
     }
 

@@ -26,7 +26,7 @@ public class UserService {
     }
 
     public String getUserNameById(Integer id) {
-        User user = userMapper.selectUserById(id);
+        User user = null;//userMapper.selectUserById(id);
         return user != null ? user.getName() : null;
     }
 
@@ -37,7 +37,7 @@ public class UserService {
     // ========== 新增 CRUD 方法 ==========
 
     public UserResponse getUserById(Integer id) {
-        User user = userMapper.selectUserById(id);
+        User user = null;//userMapper.selectUserById(id);
         if (user == null) {
             return null;
         }
@@ -46,7 +46,7 @@ public class UserService {
 
     public List<UserResponse> listAllUsers() {
         // ★ 修正：正确接收 List<User>，而不是单个 User
-        List<User> users = userMapper.getAllUsers();
+        List<User> users = null;//userMapper.getAllUsers();
         List<UserResponse> responses = new ArrayList<>();
         for (User user : users) {
             responses.add(new UserResponse(user.getId(), user.getName(), user.getAge()));
@@ -58,7 +58,7 @@ public class UserService {
         User user = new User();
         user.setName(request.getName());
         user.setAge(request.getAge());
-        int rows = userMapper.insertUser(user);
+        int rows = 0;//userMapper.insertUser(user);
         return rows > 0;
     }
 
@@ -67,12 +67,12 @@ public class UserService {
         user.setId(request.getId());
         user.setName(request.getName());
         user.setAge(request.getAge());
-        int rows = userMapper.updateUser(user);
+        int rows = 0;//userMapper.updateUser(user);
         return rows > 0;
     }
 
     public boolean deleteUser(Integer id) {
-        int rows = userMapper.deleteUser(id);
+        int rows = 0;//userMapper.deleteUser(id);
         return rows > 0;
     }
 }

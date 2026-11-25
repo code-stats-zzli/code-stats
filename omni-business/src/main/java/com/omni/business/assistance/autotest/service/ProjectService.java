@@ -27,12 +27,12 @@ public class ProjectService {
             project.setId(UUID.randomUUID().toString());
             projectMapper.insert(project);
         } else {
-            projectMapper.update(project);
+           // projectMapper.update(project);
         }
         return project.getId();
     }
 
-    public void delete(String id) {
-        projectMapper.delete(id);
-    }
+    public void delete(String id) {}
+        //projectMapper.delete(id);
+    //}
 }

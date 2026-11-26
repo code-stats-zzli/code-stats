@@ -117,33 +117,27 @@ public class MultipartResolver implements AutoCloseable {
 
     /**
      * 用 ISO-8859-1 读行：保证原始字节 1:1 映射到 char，避免中文被替换为 ?
+     *
+     * <p>★ 修复：直接在 BoundaryFinder 的主 buffer 上逐字节读，不再经过 8192 字节
+     * 中间 buffer + unread()。旧实现在行跨中间 buffer 边界时，unread() 会把读出的
+     * 剩余字节写回主 buffer 开头并把 limit 重置为 remain，从而丢失主 buffer 中
+     * pos 之后尚未消费的整段数据（实测约 8KB），导致上传的二进制文件被截断，
+     * 表现为 PDFBox "unexpected EOF - expected len X - actual len Y"。</p>
+     *
+     * <p>part 头通常只有几百字节，逐字节读的性能开销可忽略。</p>
      */
     private String readLine(BoundaryFinder finder) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream(256);
-        byte[] buf = new byte[CONTENT_BUFFER];
-        int consecutiveZeroReads = 0;
         while (true) {
-            int r = finder.readBuffer(buf);
-            if (r == -1) {
+            int b = finder.readByte();
+            if (b == -1) {
                 return baos.size() == 0 ? null : baos.toString(StandardCharsets.ISO_8859_1);
             }
-            if (r == 0) {
-                consecutiveZeroReads++;
-                if (consecutiveZeroReads > 10) return null;
-                Thread.yield();
-                continue;
+            if (b == '\n') {
+                String line = baos.toString(StandardCharsets.ISO_8859_1);
+                return line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
             }
-            consecutiveZeroReads = 0;
-            for (int i = 0; i < r; i++) {
-                if (buf[i] == '\n') {
-                    baos.write(buf, 0, i);
-                    int remain = r - i - 1;
-                    if (remain > 0) finder.unread(buf, i + 1, remain);
-                    String line = baos.toString(StandardCharsets.ISO_8859_1);
-                    return line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
-                }
-            }
-            baos.write(buf, 0, r);
+            baos.write(b);
         }
     }
 
@@ -397,6 +391,17 @@ public class MultipartResolver implements AutoCloseable {
         }
 
         public boolean isClosingBoundary() { return lastBoundaryFound; }
+
+        /** 从主 buffer 读单字节，耗尽时补充。readLine 专用，避免中间 buffer + unread 造成数据丢失。 */
+        public int readByte() throws IOException {
+            if (pos >= limit) {
+                int read = input.read(buffer);
+                if (read <= 0) return -1;
+                pos = 0;
+                limit = read;
+            }
+            return buffer[pos++] & 0xFF;
+        }
 
         public int readBuffer(byte[] dest) throws IOException {
             if (pos >= limit) {

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepoArch · 架构依赖图</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:#f6f8fb;color:#1f2733;padding:28px}
+h1{font-size:22px;margin-bottom:4px} .sub{color:#7a869a;font-size:12px;margin-bottom:20px}
+.stats{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.stat{background:#fff;border:1px solid #e3e8f0;border-radius:10px;padding:12px 18px;min-width:110px}
+.stat b{display:block;font-size:22px;color:#2f6df0} .stat span{font-size:11px;color:#7a869a}
+.wrap{display:flex;gap:18px;flex-wrap:wrap}
+.panel{background:#fff;border:1px solid #e3e8f0;border-radius:12px;box-shadow:0 2px 10px rgba(30,50,90,.04)}
+.graph-panel{flex:1;min-width:560px;height:600px;position:relative;overflow:hidden}
+.side-panel{width:300px;padding:16px;max-height:600px;overflow:auto}
+.side-panel h3{font-size:13px;margin:0 0 12px;color:#364152}
+.node-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12px;cursor:default}
+.node-row:hover{background:#f3f6fc} .node-row .rank{width:20px;color:#9aa5b5;font-variant-numeric:tabular-nums}
+.node-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node-row .sc{font-weight:700;color:#2f6df0}
+.node-row.top .nm{color:#c0392b;font-weight:700}
+svg{width:100%;height:100%;display:block}
+.edge{stroke:#c4cede;stroke-width:1.4;fill:none;marker-end:url(#arrow)}
+.node-box{fill:#fff;stroke:#b9c6da;stroke-width:1.4;rx:8}
+.node-box.top{fill:#fff0f0;stroke:#d94a4a;stroke-width:2}
+.node-label{font-size:11px;fill:#263243;font-weight:600}
+.node-sub{font-size:9px;fill:#8a95a8}
+.legend{font-size:11px;color:#7a869a;margin-top:10px}
+.empty{padding:30px;color:#9aa5b5;text-align:center}
+</style></head><body>
+<h1>◈ RepoArch · 架构依赖图</h1>
+<div class="sub" id="meta"></div>
+<div class="stats" id="stats"></div>
+<div class="wrap">
+  <div class="panel graph-panel"><svg id="svg"></svg></div>
+  <div class="panel side-panel"><h3>核心组件（按中心性）</h3><div id="ranking"></div>
+    <div class="legend">评分 = 入度×2 + 出度 + 体量微调</div></div>
+</div>
+<script>
+const GRAPH = {"rootDir":"D:\\work\\git\\code-stats\\src\\main\\java","generatedAt":"2026-11-26 09:45:31","fileCount":688,"totalImports":3696,"skippedFiles":0,"components":[{"name":"business","files":290,"imports":2212,"in":1,"out":1,"score":6,"rank":1,"languages":["java"]},{"name":"framework","files":368,"imports":1338,"in":1,"out":1,"score":6,"rank":2,"languages":["java"]},{"name":"common","files":29,"imports":143,"in":1,"out":1,"score":5,"rank":3,"languages":["java"]},{"name":"com","files":1,"imports":3,"in":1,"out":1,"score":3,"rank":4,"languages":["java"]}],"edges":[{"from":"business","to":"framework","weight":756},{"from":"business","to":"com","weight":67},{"from":"business","to":"common","weight":49},{"from":"common","to":"framework","weight":18},{"from":"framework","to":"com","weight":12},{"from":"framework","to":"common","weight":3},{"from":"common","to":"com","weight":2},{"from":"com","to":"business","weight":1},{"from":"com","to":"common","weight":1},{"from":"com","to":"framework","weight":1}],"languageStats":{"java":4}};
+(function(){
+  var G = GRAPH, svg = document.getElementById('svg');
+  document.getElementById('meta').textContent = '根目录：' + (G.rootDir||'-') + ' · 生成于 ' + (G.generatedAt||'-');
+  var st = [['组件',G.components.length],['文件',G.fileCount],['依赖边',G.edges.length],['导入语句',G.totalImports]];
+  document.getElementById('stats').innerHTML = st.map(function(x){return '<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join('');
+  var ns='http://www.w3.org/2000/svg', W=800, H=600;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  var defs=document.createElementNS(ns,'defs');
+  defs.innerHTML='<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4cede"/></marker>';
+  svg.appendChild(defs);
+  var comps=G.components||[], edges=G.edges||[];
+  if(!comps.length){document.getElementById('ranking').innerHTML='<div class="empty">无组件数据</div>';return;}
+  // 环形布局
+  var n=comps.length, cx=W/2, cy=H/2, R=Math.min(W,H)*0.36;
+  var pos={};
+  comps.forEach(function(c,i){var a=2*Math.PI*i/n - Math.PI/2;pos[c.name]={x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)};});
+  // 边
+  var eg=document.createElementNS(ns,'g');svg.appendChild(eg);
+  edges.forEach(function(e){
+    var a=pos[e.from],b=pos[e.to];if(!a||!b)return;
+    var dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/len,uy=dy/len;
+    var ln=document.createElementNS(ns,'line');
+    ln.setAttribute('x1',a.x+ux*54);ln.setAttribute('y1',a.y+uy*20);
+    ln.setAttribute('x2',b.x-ux*54);ln.setAttribute('y2',b.y-uy*20);
+    ln.setAttribute('class','edge');eg.appendChild(ln);
+  });
+  // 节点
+  var ng=document.createElementNS(ns,'g');svg.appendChild(ng);
+  comps.forEach(function(c){
+    var p=pos[c.name],top=(c.rank||99)<=3;
+    var g=document.createElementNS(ns,'g');
+    var r=document.createElementNS(ns,'rect');
+    r.setAttribute('x',p.x-52);r.setAttribute('y',p.y-18);r.setAttribute('width',104);r.setAttribute('height',36);
+    r.setAttribute('class','node-box'+(top?' top':''));ng.appendChild(r);
+    var t1=document.createElementNS(ns,'text');t1.setAttribute('x',p.x);t1.setAttribute('y',p.y-1);
+    t1.setAttribute('text-anchor','middle');t1.setAttribute('class','node-label');
+    var nm=c.name; t1.textContent=nm.length>14?nm.slice(0,13)+'…':nm; ng.appendChild(t1);
+    var t2=document.createElementNS(ns,'text');t2.setAttribute('x',p.x);t2.setAttribute('y',p.y+12);
+    t2.setAttribute('text-anchor','middle');t2.setAttribute('class','node-sub');
+    t2.textContent=(c.files||0)+' files · '+c.score+'分';ng.appendChild(t2);
+  });
+  // 排行
+  var ranked=comps.slice().sort(function(a,b){return (a.rank||99)-(b.rank||99);});
+  document.getElementById('ranking').innerHTML=ranked.map(function(c){
+    return '<div class="node-row'+((c.rank||99)<=3?' top':'')+'"><span class="rank">'+c.rank+'</span>'+
+      '<span class="nm" title="'+c.name+'">'+c.name+'</span><span class="sc">'+c.score+'</span></div>';
+  }).join('');
+})();
+</script></body></html>

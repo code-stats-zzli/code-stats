@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepoArch · 轻量架构分析</title>
+    <link rel="stylesheet" href="css/repoarch.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="ra-app" id="raApp">
+
+    <!-- 顶栏 -->
+    <header class="ra-topbar">
+        <div class="ra-brand">
+            <span class="ra-brand-mark">◈</span>
+            <div>
+                <div class="ra-brand-name">RepoArch</div>
+                <div class="ra-brand-sub">轻量架构分析 · 无服务器 · 无 AI</div>
+            </div>
+        </div>
+        <div class="ra-topbar-right">
+            <span class="ra-status" id="raStatus"><i></i><span>就绪</span></span>
+        </div>
+    </header>
+
+    <div class="ra-body">
+
+        <!-- 左栏：扫描配置 -->
+        <aside class="ra-sidebar" id="raSidebar">
+            <div class="ra-side-head">扫描配置</div>
+            <div class="ra-side-scroll">
+                <label class="ra-field">
+                    <span>项目根目录</span>
+                    <input class="ra-input" id="raRootDir" value="." placeholder="例如 D:/work/git/code-stats">
+                    <small>扫描的目标文件夹</small>
+                </label>
+                <div class="ra-field-row">
+                    <label class="ra-field">
+                        <span>最大深度</span>
+                        <input class="ra-input" id="raMaxDepth" type="number" value="12" min="1" max="40">
+                    </label>
+                    <label class="ra-field">
+                        <span>文件上限</span>
+                        <input class="ra-input" id="raMaxFiles" type="number" value="4000" min="100" step="100">
+                    </label>
+                </div>
+                <label class="ra-field">
+                    <span>分组深度 <em>模块层级的路径段数</em></span>
+                    <input class="ra-input" id="raGroupDepth" type="number" value="1" min="1" max="4">
+                </label>
+                <label class="ra-field">
+                    <span>排除目录 <em>逗号分隔</em></span>
+                    <textarea class="ra-input ra-textarea" id="raExcludeDirs" rows="3" placeholder=".git,node_modules,venv,target..."></textarea>
+                </label>
+                <label class="ra-field">
+                    <span>语言过滤 <em>留空=全部；如 .java,.js,.py</em></span>
+                    <input class="ra-input" id="raIncludeExts" placeholder="留空使用默认语言集">
+                </label>
+                <button class="ra-btn ra-btn-primary ra-scan-btn" id="raScanBtn">▶ 开始扫描</button>
+                <div class="ra-tip">
+                    <b>实现流程</b><br>
+                    ① Scan 遍历目录（跳过无关目录）<br>
+                    ② Extract 正则提取 import/require/using<br>
+                    ③ Group 文件映射为顶层组件<br>
+                    ④ Score 按入度/出度识别核心组件<br>
+                    ⑤ 输出图 + 多格式导出
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中栏：依赖图 -->
+        <main class="ra-main">
+            <div class="ra-stats" id="raStats">
+                <div class="ra-stat"><b id="raStatComponents">—</b><span>组件</span></div>
+                <div class="ra-stat"><b id="raStatFiles">—</b><span>文件</span></div>
+                <div class="ra-stat"><b id="raStatEdges">—</b><span>依赖边</span></div>
+                <div class="ra-stat"><b id="raStatImports">—</b><span>导入语句</span></div>
+                <div class="ra-stat"><b id="raStatTime">—</b><span>耗时</span></div>
+            </div>
+
+            <div class="ra-graph-wrap" id="raGraphWrap">
+                <div class="ra-graph-empty" id="raGraphEmpty">
+                    <div class="ra-empty-mark">◈</div>
+                    <h3>尚未分析</h3>
+                    <p>配置左侧目录后点击「开始扫描」生成架构依赖图</p>
+                </div>
+                <svg class="ra-svg" id="raSvg" hidden></svg>
+            </div>
+
+            <div class="ra-graph-foot">
+                <div class="ra-legend">
+                    <span class="ra-legend-item"><i class="ra-lg-core"></i>核心组件（rank ≤ 3）</span>
+                    <span class="ra-legend-item"><i class="ra-lg-node"></i>普通组件</span>
+                    <span class="ra-legend-item"><i class="ra-lg-edge"></i>依赖方向（权重=导入次数）</span>
+                </div>
+                <div class="ra-zoom">
+                    <button class="ra-icon-btn" id="raZoomOut" title="缩小">−</button>
+                    <span id="raZoomLabel">100%</span>
+                    <button class="ra-icon-btn" id="raZoomIn" title="放大">＋</button>
+                    <button class="ra-icon-btn" id="raZoomReset" title="重置">⟲</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 右栏：组件排行 / 详情 -->
+        <aside class="ra-inspector" id="raInspector">
+            <div class="ra-tabs" id="raInspectorTabs">
+                <button class="ra-tab is-active" data-view="rank">核心组件</button>
+                <button class="ra-tab" data-view="detail">节点详情</button>
+                <button class="ra-tab" data-view="export">导出</button>
+            </div>
+
+            <div class="ra-ipane" id="raPaneRank">
+                <div class="ra-pane-hint">按中心性评分排名 · 入度×2 + 出度 + 体量</div>
+                <div class="ra-rank-list" id="raRankList"><div class="ra-empty">暂无数据</div></div>
+            </div>
+
+            <div class="ra-ipane" id="raPaneDetail" hidden>
+                <div id="raDetailEmpty" class="ra-empty">点击图中节点或排行项查看详情</div>
+                <div id="raDetailBody" hidden>
+                    <h3 class="ra-detail-name" id="raDetailName">—</h3>
+                    <div class="ra-detail-grid" id="raDetailGrid"></div>
+                    <div class="ra-detail-section">
+                        <h4>依赖的组件（出边）</h4>
+                        <div id="raDetailOut" class="ra-chip-list"></div>
+                    </div>
+                    <div class="ra-detail-section">
+                        <h4>依赖它的组件（入边）</h4>
+                        <div id="raDetailIn" class="ra-chip-list"></div>
+                    </div>
+                    <div class="ra-detail-section">
+                        <h4>语言分布</h4>
+                        <div id="raDetailLangs" class="ra-chip-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ra-ipane" id="raPaneExport" hidden>
+                <div class="ra-pane-hint">选择格式导出，HTML 为单文件自包含，可直接打开</div>
+                <div class="ra-export-list" id="raFormatList"></div>
+                <div class="ra-export-actions">
+                    <button class="ra-btn ra-btn-primary" id="raExportBtn">⬇ 导出并下载</button>
+                    <button class="ra-btn" id="raPreviewBtn">预览内容</button>
+                </div>
+                <pre class="ra-preview" id="raPreview" hidden></pre>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- 提示 -->
+<div class="ra-toast" id="raToast"></div>
+
+<!-- 分层脚本：core → modules/<功能>/service+controller → app -->
+<script src="js/core/namespace.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/http.js"></script>
+
+<script src="js/modules/config/config-service.js"></script>
+<script src="js/modules/scan/scan-service.js"></script>
+<script src="js/modules/graph/graph-service.js"></script>
+<script src="js/modules/export/export-service.js"></script>
+
+<script src="js/modules/config/config-controller.js"></script>
+<script src="js/modules/scan/scan-controller.js"></script>
+<script src="js/modules/graph/graph-controller.js"></script>
+<script src="js/modules/export/export-controller.js"></script>
+
+<script src="js/app.js"></script>
+</body>
+</html>

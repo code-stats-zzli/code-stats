@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档预览 · OmniCode OfficeSuite</title>
+    <link rel="stylesheet" href="css/officesuite.css">
+    <link rel="stylesheet" href="css/preview.css">
+</head>
+<body>
+<div class="pv-app">
+    <header class="os-header">
+        <div class="os-brand">
+            <span class="os-brand-mark">PV</span>
+            <div>
+                <h1>文档预览</h1>
+                <p>按目录浏览 · SuiteDoc 统一转 HTML · 无第三方依赖</p>
+            </div>
+        </div>
+        <div class="os-cap" id="pvCapSummary">支持格式加载中…</div>
+    </header>
+
+    <main class="pv-main">
+        <!-- 左侧：目录树 -->
+        <aside class="pv-side">
+            <div class="pv-side-head">
+                <h2>文件目录</h2>
+                <select id="pvRootType" class="pv-select" title="目录根">
+                    <option value="local">本地目录</option>
+                    <option value="resources">资源目录</option>
+                </select>
+            </div>
+            <div class="pv-tree-toolbar">
+                <button class="os-btn os-btn-ghost os-btn-sm" id="pvRefreshBtn">刷新</button>
+                <span class="pv-hint" id="pvPathHint">根目录</span>
+            </div>
+            <div class="pv-tree" id="pvTree"><div class="pv-tree-empty">加载中…</div></div>
+            <div class="pv-side-foot" id="pvTreeStatus">—</div>
+        </aside>
+
+        <!-- 右侧：预览区 -->
+        <section class="pv-work">
+            <div class="pv-work-head">
+                <div>
+                    <h2 id="pvDocTitle">预览</h2>
+                    <p id="pvDocMeta">从左侧目录选择一个文档开始预览</p>
+                </div>
+                <div class="pv-work-actions">
+                    <span class="pv-badge" id="pvFormatBadge" hidden></span>
+                    <button class="os-btn os-btn-ghost os-btn-sm" id="pvOpenBtn" hidden>新窗口打开</button>
+                </div>
+            </div>
+            <div class="pv-stage" id="pvStage">
+                <div class="pv-placeholder" id="pvPlaceholder">
+                    <div class="pv-placeholder-icon">PV</div>
+                    <p>选择左侧目录中的文档</p>
+                    <span>支持 Word / Excel / PPT / PDF / HTML / Markdown / TXT</span>
+                </div>
+                <iframe class="pv-frame" id="pvFrame" title="文档预览" sandbox="allow-same-origin"></iframe>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="os-toast" id="pvToast" hidden></div>
+
+<script src="../../demo/global.js"></script>
+<script src="js/core/namespace.js"></script>
+<script src="js/core/http.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/modules/preview/preview-service.js"></script>
+<script src="js/modules/preview/preview-tree.js"></script>
+<script src="js/modules/preview/preview-controller.js"></script>
+<script src="js/preview-app.js"></script>
+</body>
+</html>

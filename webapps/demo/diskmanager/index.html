@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>磁盘管理 · CodeStats</title>
+    <link rel="stylesheet" href="css/diskmanager.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="dm-app">
+    <header class="dm-header">
+        <div class="dm-brand">
+            <div class="dm-brand-mark">DM</div>
+            <div>
+                <h1>磁盘管理</h1>
+                <p>全盘检索 · 大文件/垃圾文件分析 · 分类统计 · 批量下载与隔离删除</p>
+            </div>
+        </div>
+        <div class="dm-header-actions">
+            <span class="dm-status" id="dmStatus">就绪</span>
+            <button class="dm-btn dm-btn-ghost" id="dmRefreshDisks">刷新磁盘</button>
+        </div>
+    </header>
+
+    <div class="dm-tabs" id="dmTabs">
+        <button class="dm-tab active" data-view="search"><span>⌕</span> 文件检索</button>
+        <button class="dm-tab" data-view="scan"><span>◫</span> 扫描分析</button>
+        <button class="dm-tab" data-view="trash"><span>♲</span> 隔离区</button>
+    </div>
+
+    <main class="dm-main">
+        <!-- ============ 检索视图 ============ -->
+        <section class="dm-view active" id="dmViewSearch">
+            <aside class="dm-sidebar">
+                <div class="dm-side-title">系统磁盘 <span class="dm-hint" id="dmDiskCount"></span></div>
+                <div class="dm-disk-list" id="dmDiskList"></div>
+                <div class="dm-side-foot">
+                    <div>选中磁盘后可在右侧检索该盘全部文件</div>
+                    <div class="dm-safe-note">系统目录与项目目录受保护，不可删除</div>
+                </div>
+            </aside>
+
+            <div class="dm-content">
+                <div class="dm-toolbar">
+                    <input type="text" id="dmKeyword" class="dm-input dm-search" placeholder="文件名关键字，支持 * 和 ? 通配符，如 *.log、报告*" autocomplete="off">
+                    <input type="text" id="dmExt" class="dm-input dm-ext" placeholder="扩展名过滤" autocomplete="off" title="多个用逗号分隔，如 pdf,docx">
+                    <select id="dmSortSize" class="dm-select" title="最小体积">
+                        <option value="">不限大小</option>
+                        <option value="1048576">&gt; 1 MB</option>
+                        <option value="10485760">&gt; 10 MB</option>
+                        <option value="104857600">&gt; 100 MB</option>
+                        <option value="1073741824">&gt; 1 GB</option>
+                    </select>
+                    <label class="dm-check"><input type="checkbox" id="dmNameOnly" checked> 仅文件名</label>
+                    <button class="dm-btn dm-btn-primary" id="dmSearchBtn">检索</button>
+                </div>
+
+                <div class="dm-result-bar">
+                    <span id="dmResultInfo">输入关键字并点击检索</span>
+                    <label class="dm-check"><input type="checkbox" id="dmSelectAll"> 全选</label>
+                </div>
+
+                <div class="dm-table-wrap">
+                    <table class="dm-table" id="dmFileTable">
+                        <thead>
+                        <tr>
+                            <th class="col-check"></th>
+                            <th class="col-name">名称</th>
+                            <th class="col-cat">分类</th>
+                            <th class="col-size">大小</th>
+                            <th class="col-time">修改时间</th>
+                            <th class="col-path">路径</th>
+                        </tr>
+                        </thead>
+                        <tbody id="dmFileBody">
+                        <tr class="dm-empty"><td colspan="6">尚无检索结果</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="dm-batch-bar">
+                    <span id="dmSelectionInfo">已选 0 项</span>
+                    <div class="dm-batch-actions">
+                        <button class="dm-btn dm-btn-ghost" id="dmDownloadBtn" disabled>⬇ 下载选中</button>
+                        <button class="dm-btn dm-btn-danger" id="dmDeleteBtn" disabled>🗑 移入隔离区</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 扫描分析视图 ============ -->
+        <section class="dm-view" id="dmViewScan">
+            <aside class="dm-sidebar">
+                <div class="dm-side-title">扫描范围</div>
+                <div class="dm-disk-list" id="dmScanDiskList"></div>
+                <div class="dm-side-foot">
+                    <label class="dm-field-label">大文件阈值 (MB)</label>
+                    <input type="number" id="dmLargeThreshold" class="dm-input" value="100" min="1">
+                    <div class="dm-check"><input type="checkbox" id="dmScanLarge" checked> 大文件 Top50</div>
+                    <div class="dm-check"><input type="checkbox" id="dmScanGarbage" checked> 疑似垃圾文件</div>
+                    <div class="dm-check"><input type="checkbox" id="dmScanCategory" checked> 分类统计</div>
+                </div>
+            </aside>
+
+            <div class="dm-content dm-scan-content">
+                <div class="dm-toolbar">
+                    <button class="dm-btn dm-btn-primary" id="dmScanBtn">开始扫描（只读）</button>
+                    <span class="dm-scan-note">扫描仅生成报告，不改动任何文件</span>
+                </div>
+                <div id="dmScanSummary" class="dm-scan-summary hidden"></div>
+                <div class="dm-scan-grid">
+                    <div class="dm-scan-panel">
+                        <h3>分类统计</h3>
+                        <div id="dmCategoryList" class="dm-category-list"></div>
+                    </div>
+                    <div class="dm-scan-panel">
+                        <h3>大文件 Top50</h3>
+                        <div id="dmLargeList" class="dm-scan-filelist"></div>
+                    </div>
+                    <div class="dm-scan-panel">
+                        <h3>疑似垃圾文件</h3>
+                        <div id="dmGarbageList" class="dm-scan-filelist"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 隔离区视图 ============ -->
+        <section class="dm-view" id="dmViewTrash">
+            <div class="dm-content dm-trash-content">
+                <div class="dm-toolbar">
+                    <button class="dm-btn dm-btn-ghost" id="dmTrashRefresh">刷新隔离区</button>
+                    <button class="dm-btn dm-btn-primary" id="dmRestoreAllBtn">恢复全部</button>
+                    <span class="dm-scan-note">删除的文件移动到此隔离区，可随时恢复</span>
+                </div>
+                <div id="dmTrashList" class="dm-trash-list"></div>
+            </div>
+        </section>
+    </main>
+
+    <div class="dm-toast" id="dmToast" hidden></div>
+
+    <!-- 删除确认弹窗：列出将要移动的完整路径 -->
+    <div class="dm-modal" id="dmConfirmModal" hidden>
+        <div class="dm-modal-box">
+            <h3>⚠ 确认移入隔离区</h3>
+            <p>以下 <b id="dmConfirmCount">0</b> 项将被移动到隔离区（不是物理删除，可恢复）。请确认路径无误：</p>
+            <ul class="dm-confirm-list" id="dmConfirmList"></ul>
+            <div class="dm-modal-actions">
+                <button class="dm-btn dm-btn-ghost" id="dmConfirmCancel">取消</button>
+                <button class="dm-btn dm-btn-danger" id="dmConfirmOk">确认移动</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="js/core/namespace.js"></script>
+<script src="js/core/http.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/modules/disk/disk-service.js"></script>
+<script src="js/modules/disk/disk-controller.js"></script>
+<script src="js/modules/search/search-service.js"></script>
+<script src="js/modules/search/search-controller.js"></script>
+<script src="js/modules/scan/scan-service.js"></script>
+<script src="js/modules/scan/scan-controller.js"></script>
+<script src="js/modules/operate/operate-service.js"></script>
+<script src="js/modules/operate/operate-controller.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

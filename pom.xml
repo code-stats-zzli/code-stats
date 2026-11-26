@@ -111,6 +111,8 @@
                 <configuration>
                     <release>17</release>
                     <encoding>UTF-8</encoding>
+                    <!-- 保留方法参数名：框架靠 parameter.getName() 绑定简单类型请求参数 -->
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
 

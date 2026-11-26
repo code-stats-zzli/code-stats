@@ -114,10 +114,12 @@ public class FormatConverterController {
         }
     }
 
-    /** 异步任务状态 */
+    /** 异步任务状态（参数从请求读取，避免依赖编译期参数名） */
     @RequestMapping("/status")
     @ResponseBody
-    public String status(String taskId) {
+    public String status() {
+        String taskId = RequestContextHolder.getRequest() == null ? null
+                : RequestContextHolder.getRequest().getParameter("taskId");
         if (taskId == null || taskId.isEmpty()) return err("缺少 taskId");
         Map<String, Object> s = ConvertTaskManager.getStatus(taskId);
         if (s == null) return err("任务不存在或已过期");
@@ -125,11 +127,13 @@ public class FormatConverterController {
         return JsonUtil.toJson(s);
     }
 
-    /** 同步下载 */
+    /** 同步下载（参数从请求读取，避免依赖编译期参数名） */
     @RequestMapping("/download")
-    public void download(String name) throws Exception {
+    public void download() throws Exception {
         HttpServletResponse resp = ResponseContextHolder.getResponse();
         if (resp == null) return;
+        String name = RequestContextHolder.getRequest() == null ? null
+                : RequestContextHolder.getRequest().getParameter("name");
         Path path = TempFileManager.resolve(name);
         if (path == null || !Files.exists(path)) {
             resp.setStatus(404, "Not Found");

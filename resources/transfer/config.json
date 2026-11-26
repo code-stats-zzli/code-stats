@@ -1,7 +1,7 @@
 {
   "workDirs" : [ "resources\\download" ],
   "download" : {
-    "url" : "http://localhost:28080/omni/code/api/download?filePath=RDpcc3BhY2VcY29kZVxtZXJnZS50eHQ%3D&addTimestamp=false",
+    "url" : "http://localhost:28080/omni/files/api/resources/download?path=CodeStats.jar&type=deploy",
     "method" : "GET",
     "params" : [ ],
     "paramPlacement" : "body",
@@ -21,12 +21,12 @@
   },
   "upload" : {
     "mode" : "HTTP",
-    "url" : "http://localhost:28080/omni/files/api/resources/upload?type=attach",
+    "url" : "http://localhost:28080/omni/files/api/resources/upload?type=attachments",
     "method" : "POST",
     "params" : [ {
       "enabled" : true,
       "name" : "type",
-      "value" : "attach"
+      "value" : "attachments"
     } ],
     "paramPlacement" : "body",
     "fileField" : "file",

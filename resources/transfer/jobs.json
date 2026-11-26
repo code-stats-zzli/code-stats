@@ -212,4 +212,210 @@
     "message" : "已上传：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
     "path" : ""
   } ]
+}, {
+  "id" : "3a23d865acb9",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795706451462,
+  "startedAt" : 1795706451462,
+  "finishedAt" : 1795706458658,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "CodeStats.jar",
+    "size" : 232931748,
+    "status" : "SUCCESS",
+    "message" : "已保存 CodeStats.jar (222.1 MB)",
+    "path" : ""
+  } ]
+}, {
+  "id" : "026c310c24ab",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795706468022,
+  "startedAt" : 1795706468022,
+  "finishedAt" : 1795706489300,
+  "message" : "成功 1，失败 0，跳过 4",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.001",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (1/5)：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.002",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (2/5)：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.003",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (3/5)：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.004",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (4/5)：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.005",
+    "size" : 17789816,
+    "status" : "SUCCESS",
+    "message" : "已上传 (5/5)：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  } ]
+}, {
+  "id" : "753ad258287d",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795706600515,
+  "startedAt" : 1795706600515,
+  "finishedAt" : 1795706600532,
+  "message" : "成功 0，失败 0，跳过 5",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar",
+    "size" : 232931748,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  } ]
+}, {
+  "id" : "0121141e7e24",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795706615100,
+  "startedAt" : 1795706615100,
+  "finishedAt" : 1795706621489,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "CodeStats.jar",
+    "size" : 232931748,
+    "status" : "SUCCESS",
+    "message" : "已保存 CodeStats.jar (222.1 MB)",
+    "path" : ""
+  } ]
+}, {
+  "id" : "cb0056d51592",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795706630799,
+  "startedAt" : 1795706630799,
+  "finishedAt" : 1795706648852,
+  "message" : "成功 1，失败 0，跳过 5",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar",
+    "size" : 232931748,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.001",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (1/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_3f655a5341c649c28d4ad0cdb95e8636.001\",\"displayName\":\"CodeStats.jar.zip.001\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_3f655a5341c649c28d4ad0cdb95e8636.001\",\"size\":52428800},\"success\":true}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.002",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (2/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_f0adde449ae84640a2e9be978bf80022.002\",\"displayName\":\"CodeStats.jar.zip.002\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_f0adde449ae84640a2e9be978bf80022.002\",\"size\":52428800},\"success\":true}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.003",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (3/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_52857a84d13d4b10a25d4956ac157637.003\",\"displayName\":\"CodeStats.jar.zip.003\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_52857a84d13d4b10a25d4956ac157637.003\",\"size\":52428800},\"success\":true}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.004",
+    "size" : 52428800,
+    "status" : "SUCCESS",
+    "message" : "已上传 (4/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_f59f388598204772bce4857544df8825.004\",\"displayName\":\"CodeStats.jar.zip.004\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_f59f388598204772bce4857544df8825.004\",\"size\":52428800},\"success\":true}",
+    "path" : ""
+  }, {
+    "name" : "CodeStats.jar.zip.005",
+    "size" : 17789816,
+    "status" : "SUCCESS",
+    "message" : "已上传 (5/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_c3fdc8ad1dbf437dafb560c0e92f9a78.005\",\"displayName\":\"CodeStats.jar.zip.005\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_c3fdc8ad1dbf437dafb560c0e92f9a78.005\",\"size\":17789816},\"success\":true}",
+    "path" : ""
+  } ]
 } ]

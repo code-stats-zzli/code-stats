@@ -20,6 +20,7 @@
         <jsoup.version>1.17.2</jsoup.version>
         <playwright.version>1.44.0</playwright.version>
         <poi.version>5.2.5</poi.version>
+        <pdfbox.version>3.0.1</pdfbox.version>
         <tess4j.version>5.11.0</tess4j.version>
         <slf4j.version>2.0.13</slf4j.version>
     </properties>
@@ -60,6 +61,17 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+        <!-- PDFBox：OfficeSuite 的 PDF 解析/生成能力 -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox-io</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
         <dependency>
             <groupId>net.sourceforge.tess4j</groupId>

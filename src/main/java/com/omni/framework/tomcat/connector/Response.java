@@ -157,23 +157,54 @@ public class Response implements HttpServletResponse {
 
     @Override
     public void sendStatic(InputStream inputStream, String contentType, long contentLength) throws IOException {
-        if (committed) return;
-        this.contentType = contentType;
-        this.statusCode = 200;
-        this.statusMessage = "OK";
-
-        PrintWriter pw = new PrintWriter(output, true);
-        pw.print("HTTP/1.1 200 OK\r\n");
-        pw.print("Content-Type: " + contentType + "\r\n");
-        pw.print("Content-Length: " + contentLength + "\r\n");
-        for (Map.Entry<String, String> entry : headers.entrySet()) {
-            pw.print(entry.getKey() + ": " + entry.getValue() + "\r\n");
+        writeHeaders(200, "OK", contentType, contentLength);
+        try (InputStream in = inputStream) {
+            in.transferTo(output);
         }
-        pw.print("\r\n");
-        pw.flush();
-
-        inputStream.transferTo(output);
         output.flush();
+    }
+
+    /**
+     * 发送二进制响应（byte[]）：先输出完整 HTTP 响应头，再写 body 并置 committed。
+     * 下载端点必须用这个方法，不能只 setHeader + getRawOutputStream().write()——
+     * 那样不会输出状态行/Content-Type/Content-Length，客户端按 HTTP 解析会直接断开连接。
+     */
+    public void sendBytes(byte[] data) throws IOException {
+        if (committed) return;
+        byte[] body = data == null ? new byte[0] : data;
+        writeHeaders(200, "OK", contentType, body.length);
+        output.write(body);
+        output.flush();
+    }
+
+    /**
+     * 发送流式二进制响应：输出完整响应头后按流写入（大文件不占内存）。
+     */
+    public void sendStream(InputStream inputStream, long contentLength) throws IOException {
+        if (committed) return;
+        writeHeaders(200, "OK", contentType, contentLength);
+        try (InputStream in = inputStream) {
+            in.transferTo(output);
+        }
+        output.flush();
+    }
+
+    /** 输出响应头（状态行 + Content-Type + Content-Length + 自定义头），并标记 committed */
+    private void writeHeaders(int status, String message, String type, long contentLength) throws IOException {
+        if (committed) return;
+        this.statusCode = status;
+        this.statusMessage = message;
+        if (type != null && !type.isEmpty()) this.contentType = type;
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("HTTP/1.1 ").append(status).append(' ').append(message).append("\r\n");
+        sb.append("Content-Type: ").append(this.contentType).append("\r\n");
+        if (contentLength >= 0) sb.append("Content-Length: ").append(contentLength).append("\r\n");
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            sb.append(entry.getKey()).append(": ").append(entry.getValue()).append("\r\n");
+        }
+        sb.append("\r\n");
+        output.write(sb.toString().getBytes(StandardCharsets.UTF_8));
         committed = true;
     }
 

@@ -16,6 +16,7 @@ import com.omni.framework.tomcat.servlet.HttpServletResponse;
 import com.omni.framework.util.JsonUtil;
 import com.omni.framework.util.ParamUtils;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -181,8 +182,7 @@ public class FilesController {
             String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8.name()).replaceAll("\\+", "%20");
             response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
             response.setContentType("application/octet-stream");
-            response.getRawOutputStream().write(data);
-            response.getRawOutputStream().flush();
+            response.sendBytes(data);
         } catch (Exception e) {
             response.setStatus(500, "Internal Server Error");
             response.write("下载失败: " + e.getMessage());
@@ -207,15 +207,26 @@ public class FilesController {
         if (zipName.isEmpty()) zipName = "root";
         zipName += ".zip";
         String encoded = URLEncoder.encode(zipName, StandardCharsets.UTF_8.name()).replaceAll("\\+", "%20");
-        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
         response.setContentType("application/zip");
-        response.setStatus(200, "OK");
         try {
-            directoryService.zipDirectory(rootType, path, response.getRawOutputStream());
-            response.getRawOutputStream().flush();
+            // 先写到临时文件以拿到准确 Content-Length，再流式发送（大目录不占内存）
+            Path tmp = Files.createTempFile("dir-zip-", ".zip");
+            try {
+                try (java.io.OutputStream zipOut = Files.newOutputStream(tmp)) {
+                    directoryService.zipDirectory(rootType, path, zipOut);
+                }
+                response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+                response.sendStream(new ByteArrayInputStream(Files.readAllBytes(tmp)), Files.size(tmp));
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
         } catch (Exception e) {
-            e.printStackTrace();
-            try { response.getRawOutputStream().close(); } catch (IOException ignored) {}
+            log.error("打包下载失败: {}", e.getMessage());
+            if (!response.isCommitted()) {
+                response.setStatus(500, "Internal Server Error");
+                response.write("打包失败: " + e.getMessage());
+                response.send();
+            }
         }
     }
 
@@ -379,12 +390,13 @@ public class FilesController {
             response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
             response.setContentType("application/octet-stream");
             byte[] data = Files.readAllBytes(filePath);
-            response.getRawOutputStream().write(data);
-            response.getRawOutputStream().flush();
+            response.sendBytes(data);
         } catch (Exception e) {
-            response.setStatus(500, "Internal Server Error");
-            response.write("下载失败: " + e.getMessage());
-            response.send();
+            if (!response.isCommitted()) {
+                response.setStatus(500, "Internal Server Error");
+                response.write("下载失败: " + e.getMessage());
+                response.send();
+            }
         }
     }
 
@@ -410,11 +422,12 @@ public class FilesController {
             response.setContentType(detectContentType(filePath.getFileName().toString()));
             response.setHeader("Content-Disposition", "inline");
             byte[] data = Files.readAllBytes(filePath);
-            response.getRawOutputStream().write(data);
-            response.getRawOutputStream().flush();
+            response.sendBytes(data);
         } catch (Exception e) {
-            response.setStatus(500, "Internal Server Error");
-            response.send();
+            if (!response.isCommitted()) {
+                response.setStatus(500, "Internal Server Error");
+                response.send();
+            }
         }
     }
 

@@ -233,8 +233,7 @@ public class DriverController {
             var resp = com.omni.framework.spring.mvc.ResponseContextHolder.getResponse();
             resp.setHeader("Content-Disposition", "attachment; filename=\"" + driver.getFileName() + "\"");
             resp.setContentType("application/java-archive");
-            resp.getRawOutputStream().write(driver.getJarData());
-            resp.send();
+            resp.sendBytes(driver.getJarData());
         } catch (Exception e) {
             log.error("下载驱动失败, id={}", id, e);
         }

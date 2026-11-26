@@ -16,6 +16,12 @@ public interface HttpServletResponse extends ServletResponse {
 
     void sendStatic(InputStream fis, String contentType, long length) throws IOException;
 
+    /** 发送二进制响应：输出完整 HTTP 头(含 Content-Length)+body，并标记已提交。下载端点必须用此方法。 */
+    void sendBytes(byte[] data) throws IOException;
+
+    /** 发送流式二进制响应：输出完整 HTTP 头后按流写入（大文件不占内存）。 */
+    void sendStream(InputStream input, long contentLength) throws IOException;
+
     OutputStream getRawOutputStream();
 
     boolean isCommitted();

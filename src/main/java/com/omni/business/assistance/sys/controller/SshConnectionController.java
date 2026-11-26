@@ -256,12 +256,13 @@ public class SshConnectionController {
             resp.setHeader("Content-Disposition",
                     "attachment; filename=\"" + name + "\"; filename*=UTF-8''" + encoded);
             resp.setContentType("application/octet-stream");
-            resp.getRawOutputStream().write(data);
-            resp.getRawOutputStream().flush();
+            resp.sendBytes(data);
         } catch (Exception e) {
-            resp.setStatus(500, "Internal Server Error");
-            resp.write("下载失败: " + e.getMessage());
-            resp.send();
+            if (!resp.isCommitted()) {
+                resp.setStatus(500, "Internal Server Error");
+                resp.write("下载失败: " + e.getMessage());
+                resp.send();
+            }
         }
     }
 

@@ -185,8 +185,7 @@ public class SystemCheckController {
                 .replaceAll("\\+", "%20");
         resp.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + fileName);
         resp.setContentType("text/html; charset=utf-8");
-        resp.getRawOutputStream().write(data);
-        resp.getRawOutputStream().flush();
+        resp.sendBytes(data);
     }
 
     @RequestMapping("/export/csv")
@@ -215,8 +214,7 @@ public class SystemCheckController {
                 .replaceAll("\\+", "%20");
         resp.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + fileName);
         resp.setContentType("text/csv; charset=utf-8");
-        resp.getRawOutputStream().write(data);
-        resp.getRawOutputStream().flush();
+        resp.sendBytes(data);
     }
 
     @RequestMapping("/export/json")
@@ -232,8 +230,7 @@ public class SystemCheckController {
                 .replaceAll("\\+", "%20");
         resp.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + fileName);
         resp.setContentType("application/json; charset=utf-8");
-        resp.getRawOutputStream().write(data);
-        resp.getRawOutputStream().flush();
+        resp.sendBytes(data);
     }
 
     private Map<String, Object> runSync(CheckConfig cfg) throws Exception {

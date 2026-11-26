@@ -11,6 +11,7 @@
     };
 
     ScanController.prototype.scan = function () {
+        var self = this;
         var btn = document.getElementById('raScanBtn');
         var options = RA.controllers.config.collect();
         btn.disabled = true;

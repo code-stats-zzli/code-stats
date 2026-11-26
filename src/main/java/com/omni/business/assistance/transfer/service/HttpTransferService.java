@@ -1,0 +1,306 @@
+package com.omni.business.assistance.transfer.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.transfer.model.TransferConfig;
+import com.omni.framework.spring.annotation.Service;
+
+import java.io.*;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * HTTP 传输：带 token 下载、401/失败自动登录换 token 重试、multipart 上传。
+ */
+@Service
+public class HttpTransferService {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(15))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+
+    /** 下载结果 */
+    public static class Downloaded {
+        public Path file;
+        public String fileName;
+        public long size;
+        public int status;
+        public boolean relogined;
+        public String message;
+    }
+
+    /** 下载到指定目录 */
+    public Downloaded download(TransferConfig.Download cfg, Path targetDir) throws IOException {
+        if (cfg.url == null || cfg.url.trim().isEmpty()) throw new IOException("未配置下载地址");
+        Files.createDirectories(targetDir);
+        String url = fillDate(cfg.url.trim(), cfg.timeFormat);
+        Downloaded result = new Downloaded();
+
+        HttpResponse<InputStream> resp = sendDownload(url, cfg);
+        if (needLogin(resp.statusCode()) && hasLogin(cfg.loginUrl)) {
+            String token = login(cfg.loginUrl, cfg.loginUsername, cfg.loginPassword, cfg.loginTokenField);
+            if (token != null && !token.isEmpty()) {
+                cfg.token = token;
+                result.relogined = true;
+                resp = sendDownload(url, cfg);
+            }
+        }
+        result.status = resp.statusCode();
+        if (resp.statusCode() / 100 != 2) {
+            String body = readSnippet(resp.body());
+            throw new IOException("下载失败 HTTP " + resp.statusCode() + (body.isEmpty() ? "" : "：" + body));
+        }
+
+        String fileName = cfg.filename != null && !cfg.filename.trim().isEmpty()
+                ? cfg.filename.trim()
+                : fileNameFrom(resp, url);
+        fileName = sanitize(fileName);
+        Path target = unique(targetDir.resolve(fileName));
+        try (InputStream in = resp.body(); OutputStream out = new BufferedOutputStream(Files.newOutputStream(target), 128 * 1024)) {
+            byte[] buf = new byte[128 * 1024];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                total += n;
+            }
+            result.size = total;
+        }
+        result.file = target;
+        result.fileName = target.getFileName().toString();
+        result.message = "已保存 " + result.fileName + " (" + human(result.size) + ")";
+        return result;
+    }
+
+    /** HTTP multipart 上传；401 自动登录重试一次 */
+    public String upload(Path file, TransferConfig.Upload cfg) throws IOException {
+        if (cfg.url == null || cfg.url.trim().isEmpty()) throw new IOException("未配置上传地址");
+        MultipartBody body = buildMultipart(file, cfg.fileField == null ? "file" : cfg.fileField);
+        try {
+            HttpResponse<String> resp = sendUpload(cfg.url.trim(), body, cfg);
+            if (needLogin(resp.statusCode()) && hasLogin(cfg.loginUrl)) {
+                String token = login(cfg.loginUrl, cfg.loginUsername, cfg.loginPassword, cfg.loginTokenField);
+                if (token != null && !token.isEmpty()) {
+                    cfg.token = token;
+                    resp = sendUpload(cfg.url.trim(), body, cfg);
+                }
+            }
+            if (resp.statusCode() / 100 != 2) {
+                throw new IOException("上传失败 HTTP " + resp.statusCode() + "：" + snippet(resp.body()));
+            }
+            return snippet(resp.body());
+        } finally {
+            Files.deleteIfExists(body.file);
+        }
+    }
+
+    /** 登录换取 token；支持 token / data.token 字段路径 */
+    public String login(String loginUrl, String username, String password, String tokenField) throws IOException {
+        if (loginUrl == null || loginUrl.trim().isEmpty()) throw new IOException("未配置登录地址");
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("username", username == null ? "" : username);
+        payload.put("password", password == null ? "" : password);
+        String json = MAPPER.writeValueAsString(payload);
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(loginUrl.trim()))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "application/json; charset=utf-8")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> resp;
+        try {
+            resp = CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("登录请求被中断");
+        }
+        if (resp.statusCode() / 100 != 2) {
+            throw new IOException("登录失败 HTTP " + resp.statusCode() + "：" + snippet(resp.body()));
+        }
+        String token = extractToken(resp.body(), tokenField);
+        if (token == null || token.isEmpty()) throw new IOException("登录成功但未解析到 token，请检查 token 字段名");
+        return token;
+    }
+
+    private HttpResponse<InputStream> sendDownload(String url, TransferConfig.Download cfg) throws IOException {
+        HttpRequest.Builder b = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofMinutes(10))
+                .header("User-Agent", "CodeStats-Transfer/1.0")
+                .GET();
+        applyAuth(b, cfg.tokenPlacement, cfg.tokenName, cfg.tokenPrefix, cfg.token);
+        try {
+            return CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofInputStream());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("下载请求被中断");
+        }
+    }
+
+    private HttpResponse<String> sendUpload(String url, MultipartBody body, TransferConfig.Upload cfg) throws IOException {
+        HttpRequest.Builder b = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .timeout(Duration.ofMinutes(10))
+                .header("Content-Type", "multipart/form-data; boundary=" + body.boundary)
+                .POST(HttpRequest.BodyPublishers.ofFile(body.file));
+        applyAuth(b, cfg.tokenPlacement, cfg.tokenName, cfg.tokenPrefix, cfg.token);
+        try {
+            return CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("上传请求被中断");
+        }
+    }
+
+    private static class MultipartBody {
+        Path file;
+        String boundary;
+        MultipartBody(Path file, String boundary) { this.file = file; this.boundary = boundary; }
+    }
+
+    /** 构造 multipart 请求体到临时文件（大文件不占内存） */
+    private MultipartBody buildMultipart(Path file, String field) throws IOException {
+        String boundary = "----CodeStats" + Long.toHexString(System.nanoTime());
+        String fileName = file.getFileName().toString();
+        String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8.name()).replace("+", "%20");
+        Path tmp = Files.createTempFile("dm-upload-", ".multipart");
+        try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(tmp), 128 * 1024)) {
+            String head = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"" + field + "\"; filename=\"" + fileName.replace("\"", "_") + "\"; filename*=UTF-8''" + encoded + "\r\n"
+                    + "Content-Type: application/octet-stream\r\n\r\n";
+            out.write(head.getBytes(StandardCharsets.UTF_8));
+            Files.copy(file, out);
+            out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        }
+        return new MultipartBody(tmp, boundary);
+    }
+
+    private void applyAuth(HttpRequest.Builder b, String placement, String name, String prefix, String token) {
+        if (token == null || token.trim().isEmpty()) return;
+        String n = (name == null || name.trim().isEmpty()) ? "Authorization" : name.trim();
+        if ("cookie".equalsIgnoreCase(placement)) {
+            b.header("Cookie", n + "=" + token.trim());
+        } else {
+            String p = prefix == null ? "" : prefix;
+            b.header(n, p + token.trim());
+        }
+    }
+
+    private boolean needLogin(int status) {
+        return status == 401 || status == 403;
+    }
+
+    private boolean hasLogin(String url) {
+        return url != null && !url.trim().isEmpty();
+    }
+
+    /** 从登录响应中提取 token：先按字段路径，再正则兜底 */
+    private String extractToken(String body, String field) {
+        try {
+            JsonNode root = MAPPER.readTree(body);
+            String path = (field == null || field.trim().isEmpty()) ? "token" : field.trim();
+            JsonNode node = root;
+            for (String seg : path.split("\\.")) {
+                if (node == null) break;
+                node = node.get(seg);
+            }
+            if (node != null && !node.isNull()) {
+                String v = node.asText();
+                if (v != null && !v.isEmpty()) return v;
+            }
+        } catch (Exception ignored) {
+        }
+        Matcher m = Pattern.compile("\"(?:token|access_token|accessToken|jwt)\"\\s*:\\s*\"([^\"]+)\"").matcher(body);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** 从 Content-Disposition / URL 推断文件名 */
+    private String fileNameFrom(HttpResponse<?> resp, String url) {
+        String cd = resp.headers().firstValue("Content-Disposition").orElse("");
+        if (!cd.isEmpty()) {
+            Matcher star = Pattern.compile("filename\\*=UTF-8''([^;]+)", Pattern.CASE_INSENSITIVE).matcher(cd);
+            if (star.find()) {
+                try {
+                    return java.net.URLDecoder.decode(star.group(1), StandardCharsets.UTF_8.name());
+                } catch (Exception ignored) {
+                }
+            }
+            Matcher plain = Pattern.compile("filename=\"?([^\";]+)\"?", Pattern.CASE_INSENSITIVE).matcher(cd);
+            if (plain.find()) return plain.group(1);
+        }
+        String path = URI.create(url).getPath();
+        if (path != null && path.lastIndexOf('/') >= 0 && path.lastIndexOf('/') < path.length() - 1) {
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            if (!name.isEmpty()) return name;
+        }
+        return "download-" + System.currentTimeMillis() + ".bin";
+    }
+
+    private String fillDate(String url, String timeFormat) {
+        if (!url.contains("{date}")) return url;
+        String fmt = (timeFormat == null || timeFormat.trim().isEmpty()) ? "yyyyMMdd-HHmmss" : timeFormat.trim();
+        String value;
+        try {
+            value = new java.text.SimpleDateFormat(fmt).format(new java.util.Date());
+        } catch (Exception e) {
+            value = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date());
+        }
+        return url.replace("{date}", value);
+    }
+
+    private String sanitize(String name) {
+        String n = name.replaceAll("[\\\\/:*?\"<>|\\r\\n]", "_").trim();
+        if (n.isEmpty() || ".".equals(n) || "..".equals(n)) n = "download-" + System.currentTimeMillis() + ".bin";
+        return n.length() > 180 ? n.substring(n.length() - 180) : n;
+    }
+
+    private Path unique(Path p) {
+        if (!Files.exists(p)) return p;
+        String name = p.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String ext = dot > 0 ? name.substring(dot) : "";
+        int i = 1;
+        Path c;
+        do { c = p.resolveSibling(base + "-" + i + ext); i++; } while (Files.exists(c));
+        return c;
+    }
+
+    private String readSnippet(InputStream in) {
+        try (InputStream i = in) {
+            byte[] buf = new byte[512];
+            int n = i.read(buf);
+            return n > 0 ? new String(buf, 0, n, StandardCharsets.UTF_8) : "";
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private String snippet(String s) {
+        if (s == null) return "";
+        String t = s.replaceAll("\\s+", " ").trim();
+        return t.length() > 300 ? t.substring(0, 300) : t;
+    }
+
+    private String human(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format("%.1f KB", bytes / 1024.0);
+        if (bytes < 1024L * 1024 * 1024) return String.format("%.1f MB", bytes / 1048576.0);
+        return String.format("%.2f GB", bytes / 1073741824.0);
+    }
+}

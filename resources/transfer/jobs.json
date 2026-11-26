@@ -14,4 +14,36 @@
     "message" : "未配置下载地址",
     "path" : ""
   } ]
+}, {
+  "id" : "d6b604c8c902",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795700619124,
+  "startedAt" : 1795700619124,
+  "finishedAt" : 1795700619439,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SUCCESS",
+    "message" : "已保存 merge.txt (4.8 MB)",
+    "path" : ""
+  } ]
+}, {
+  "id" : "168d8e6ce5b0",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795700659410,
+  "startedAt" : 1795700659410,
+  "finishedAt" : 1795700659503,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SUCCESS",
+    "message" : "已保存 merge.txt (4.8 MB)",
+    "path" : ""
+  } ]
 } ]

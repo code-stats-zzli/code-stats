@@ -1,7 +1,7 @@
 {
   "workDirs" : [ "resources\\download" ],
   "download" : {
-    "url" : "",
+    "url" : "http://localhost:28080/omni/code/api/download?filePath=RDpcc3BhY2VcY29kZVxtZXJnZS50eHQ%3D&addTimestamp=false",
     "filename" : "",
     "tokenPlacement" : "header",
     "tokenName" : "Authorization",

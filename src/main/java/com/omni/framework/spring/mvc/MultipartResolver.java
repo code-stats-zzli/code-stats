@@ -156,40 +156,23 @@ public class MultipartResolver implements AutoCloseable {
      * <p>本修复在找到 boundary 后，回退 2 字节（兼容 {@code \r\n} 和
      * 部分实现的 {@code \n}），与 {@link #readTextContent} 的截断逻辑保持一致。</p>
      */
+    /**
+     * ★ 读取文件二进制内容（跨 buffer 边界安全版）。
+     *
+     * <p>核心算法：逐块读，每块只在"已缓冲数据 + 尾部保留的 boundary 前缀"中查找 boundary。
+     * 找到 boundary 后：
+     * ① 写出 boundary 之前的内容，并去掉紧跟其前的 {@code \r\n}（multipart 分隔符，不属于文件）；
+     * ② 把从 boundary 起点开始的剩余字节回灌给 finder，由 parse() 后续的 findBoundary() 正常消费。</p>
+     *
+     * <p>旧实现用 findBoundaryInBuffer() 只在同一 buffer 内匹配，boundary 恰好跨越 16KB
+     * buffer 边界时匹配不到，会把 boundary 前缀字节误写进文件（实测多出 45 字节），
+     * 造成二进制损坏。本实现保留尾部 boundary.length-1 字节到下一段，彻底解决跨块问题，
+     * 对任意文件大小、任意 boundary 长度都字节安全。</p>
+     */
     private Path readFileContent(BoundaryFinder finder) throws IOException {
         Path tmp = Files.createTempFile("upload_", ".tmp");
         try (BufferedOutputStream out = new BufferedOutputStream(Files.newOutputStream(tmp))) {
-            while (true) {
-                int offset = finder.findBoundaryInBuffer();
-                if (offset >= 0) {
-                    int posStart = finder.getPosition();
-                    // ★ 排除 boundary 前的 \r\n（multipart 分隔符不属于文件内容）
-                    int writeLen = offset;
-                    if (writeLen >= 2
-                            && finder.buffer[posStart + writeLen - 2] == '\r'
-                            && finder.buffer[posStart + writeLen - 1] == '\n') {
-                        writeLen -= 2;
-                    } else if (writeLen >= 1 && finder.buffer[posStart + writeLen - 1] == '\n') {
-                        writeLen -= 1;
-                    }
-                    if (writeLen > 0) {
-                        out.write(finder.buffer, posStart, writeLen);
-                    }
-                    finder.setPosition(posStart + offset);
-                    break;
-                }
-                int available = finder.limit - finder.pos;
-                if (available > 0) {
-                    out.write(finder.buffer, finder.pos, available);
-                    finder.setPosition(finder.limit);
-                }
-                if (finder.pos >= finder.limit) {
-                    int read = finder.input.read(finder.buffer);
-                    if (read <= 0) break;
-                    finder.pos = 0;
-                    finder.limit = read;
-                }
-            }
+            writeUntilBoundary(finder, out);
             return tmp;
         } catch (Exception e) {
             Files.deleteIfExists(tmp);
@@ -199,29 +182,67 @@ public class MultipartResolver implements AutoCloseable {
 
     private String readTextContent(BoundaryFinder finder) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        while (true) {
-            int offset = finder.findBoundaryInBuffer();
-            if (offset >= 0) {
-                if (offset > 0) baos.write(finder.buffer, finder.getPosition(), offset);
-                finder.setPosition(finder.getPosition() + offset);
-                break;
-            }
-            int available = finder.limit - finder.pos;
-            if (available > 0) {
-                baos.write(finder.buffer, finder.pos, available);
-                finder.setPosition(finder.limit);
-            }
-            if (finder.pos >= finder.limit) {
-                int read = finder.input.read(finder.buffer);
-                if (read <= 0) break;
-                finder.pos = 0;
-                finder.limit = read;
-            }
-        }
+        writeUntilBoundary(finder, baos);
         String text = baos.toString(StandardCharsets.UTF_8);
         if (text.endsWith("\r\n")) text = text.substring(0, text.length() - 2);
         else if (text.endsWith("\n")) text = text.substring(0, text.length() - 1);
         return text;
+    }
+
+    /**
+     * 从 finder 持续读出字节写入 out，直到遇到 boundary 的起始位置。
+     * 遇到 boundary 时回灌剩余字节，退出；文件结束（无 boundary）时正常收尾。
+     */
+    private void writeUntilBoundary(BoundaryFinder finder, OutputStream out) throws IOException {
+        byte[] carry = new byte[0];
+        int blen = boundary.length;
+        while (true) {
+            byte[] chunk = finder.readChunk();
+            if (chunk == null || chunk.length == 0) {
+                // 流结束：把残留尾部原样写出（正常 multipart 会以 boundary 结束，此处仅兜底）
+                if (carry.length > 0) out.write(carry);
+                break;
+            }
+            byte[] data = carry.length == 0 ? chunk : concat(carry, chunk);
+            int idx = findBoundaryAt(data, 0);
+            if (idx >= 0) {
+                // 写出 boundary 之前的内容，排除分隔符 \r\n / \n
+                int writeLen = idx;
+                if (writeLen >= 2 && data[writeLen - 2] == '\r' && data[writeLen - 1] == '\n') {
+                    writeLen -= 2;
+                } else if (writeLen >= 1 && data[writeLen - 1] == '\n') {
+                    writeLen -= 1;
+                }
+                if (writeLen > 0) out.write(data, 0, writeLen);
+                // 回灌从 boundary 起点开始的字节，交给 parse() 的 findBoundary() 消费
+                finder.pushback(data, idx, data.length - idx);
+                break;
+            }
+            // 未找到：写出安全部分，保留尾部 blen-1 字节作为下一轮的 boundary 前缀候选
+            int keep = Math.min(blen - 1, data.length);
+            int flush = data.length - keep;
+            if (flush > 0) out.write(data, 0, flush);
+            carry = Arrays.copyOfRange(data, flush, data.length);
+        }
+    }
+
+    /** 在 data[from..] 中查找完整 boundary，返回相对 data 的下标，找不到返回 -1 */
+    private int findBoundaryAt(byte[] data, int from) {
+        outer:
+        for (int i = from; i <= data.length - boundary.length; i++) {
+            for (int j = 0; j < boundary.length; j++) {
+                if (data[i + j] != boundary[j]) continue outer;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    private static byte[] concat(byte[] a, byte[] b) {
+        byte[] r = new byte[a.length + b.length];
+        System.arraycopy(a, 0, r, 0, a.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
     }
 
     /**
@@ -338,6 +359,9 @@ public class MultipartResolver implements AutoCloseable {
         private int pos = 0;
         private int limit = 0;
         private boolean lastBoundaryFound = false;
+        /** 回灌缓冲：读取文件 part 时遇到 boundary，把对齐后的剩余字节放回，供 findBoundary 重新匹配。可大于 buffer，refill 会分批装载。 */
+        private byte[] pushback = null;
+        private int pushbackPos = 0;
 
         public BoundaryFinder(InputStream input, byte[] boundary) {
             this.input = input;
@@ -345,15 +369,56 @@ public class MultipartResolver implements AutoCloseable {
             this.boundaryLen = boundary.length;
         }
 
+        /**
+         * 统一补充 buffer：优先消费 pushback，其次读底层流。
+         * 所有原来直接 input.read(buffer) 的地方都改走这里，保证回灌的数据能被 findBoundary/readByte 正确读取。
+         */
+        private int refill() throws IOException {
+            if (pushback != null && pushbackPos < pushback.length) {
+                int n = Math.min(buffer.length, pushback.length - pushbackPos);
+                System.arraycopy(pushback, pushbackPos, buffer, 0, n);
+                pushbackPos += n;
+                if (pushbackPos >= pushback.length) { pushback = null; pushbackPos = 0; }
+                pos = 0;
+                limit = n;
+                return n;
+            }
+            int read = input.read(buffer);
+            if (read <= 0) return -1;
+            pos = 0;
+            limit = read;
+            return read;
+        }
+
+        /** 把 data[off..off+len) 回灌到读取流最前面 */
+        public void pushback(byte[] data, int off, int len) {
+            if (len > 0) {
+                pushback = Arrays.copyOfRange(data, off, off + len);
+                pushbackPos = 0;
+            }
+        }
+
+        /** 返回一段可处理的数据：优先当前 buffer 剩余，否则补充一块；返回 null 表示 EOF */
+        public byte[] readChunk() throws IOException {
+            int avail = limit - pos;
+            if (avail > 0) {
+                byte[] c = Arrays.copyOfRange(buffer, pos, limit);
+                pos = limit;
+                return c;
+            }
+            int n = refill();
+            if (n <= 0) return null;
+            byte[] c = Arrays.copyOf(buffer, n);
+            pos = limit;
+            return c;
+        }
+
         public boolean findBoundary() throws IOException {
             if (boundaryLen == 0) return false;
             int match = 0;
             while (true) {
                 if (pos >= limit) {
-                    int read = input.read(buffer);
-                    if (read <= 0) return false;
-                    pos = 0;
-                    limit = read;
+                    if (refill() <= 0) return false;
                 }
                 byte b = buffer[pos++];
                 if (b == boundary[match]) {
@@ -395,20 +460,14 @@ public class MultipartResolver implements AutoCloseable {
         /** 从主 buffer 读单字节，耗尽时补充。readLine 专用，避免中间 buffer + unread 造成数据丢失。 */
         public int readByte() throws IOException {
             if (pos >= limit) {
-                int read = input.read(buffer);
-                if (read <= 0) return -1;
-                pos = 0;
-                limit = read;
+                if (refill() <= 0) return -1;
             }
             return buffer[pos++] & 0xFF;
         }
 
         public int readBuffer(byte[] dest) throws IOException {
             if (pos >= limit) {
-                int read = input.read(buffer);
-                if (read <= 0) return -1;
-                pos = 0;
-                limit = read;
+                if (refill() <= 0) return -1;
             }
             int cp = Math.min(dest.length, limit - pos);
             System.arraycopy(buffer, pos, dest, 0, cp);

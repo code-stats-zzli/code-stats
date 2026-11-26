@@ -16,6 +16,8 @@
     function fill(cfg) {
         var d = cfg.download || {}, up = cfg.upload || {}, em = up.email || {}, sc = cfg.schedule || {};
         setVal('dlUrl', d.url);
+        setVal('dlMethod', (d.method || 'GET').toUpperCase());
+        setVal('dlParamPlacement', d.paramPlacement || 'body');
         setVal('dlFilename', d.filename);
         setVal('dlTokenPlacement', d.tokenPlacement || 'header');
         setVal('dlTokenName', d.tokenName || 'Authorization');
@@ -29,9 +31,12 @@
         setVal('dlTimeFormat', d.timeFormat || 'yyyyMMdd-HHmmss');
         setCheck('dlClean', d.cleanOldEnabled);
         setVal('dlKeepDays', d.keepDays || 7);
+        renderParams('dlParams', d.params || []);
 
         setMode(up.mode || 'HTTP');
         setVal('upUrl', up.url);
+        setVal('upMethod', (up.method || 'POST').toUpperCase());
+        setVal('upParamPlacement', up.paramPlacement || 'body');
         setVal('upFileField', up.fileField || 'file');
         setVal('upTokenPlacement', up.tokenPlacement || 'header');
         setVal('upTokenName', up.tokenName || 'Authorization');
@@ -64,6 +69,7 @@
         setVal('schAction', sc.action || 'BOTH');
         setCheck('schConfirm', sc.requireConfirm);
 
+        renderParams('upParams', up.params || []);
         renderRules(up.rules || []);
     }
 
@@ -80,6 +86,45 @@
     function currentMode() {
         var checked = U.qsa('input[name="upMode"]').filter(function (r) { return r.checked; })[0];
         return checked ? checked.value : 'HTTP';
+    }
+
+    // ---------- 请求参数（默认写入请求体）----------
+    function addParamRow(host, p) {
+        var row = document.createElement('div');
+        row.className = 'tr-param';
+        row.innerHTML =
+            '<label class="tr-check" title="启用"><input type="checkbox" class="param-enabled"></label>' +
+            '<input type="text" class="tr-input param-name" placeholder="参数名">' +
+            '<input type="text" class="tr-input param-value" placeholder="参数值">' +
+            '<button type="button" class="tr-btn tr-btn-ghost tr-btn-sm param-del">删除</button>';
+        row.querySelector('.param-enabled').checked = p.enabled !== false;
+        row.querySelector('.param-name').value = p.name || '';
+        row.querySelector('.param-value').value = (p.value === null || p.value === undefined) ? '' : p.value;
+        row.querySelector('.param-del').addEventListener('click', function () { row.remove(); });
+        host.appendChild(row);
+    }
+
+    function renderParams(hostId, params) {
+        var host = U.$(hostId);
+        if (!host) return;
+        host.innerHTML = '';
+        (params || []).forEach(function (p) { addParamRow(host, p); });
+    }
+
+    function collectParams(hostId) {
+        var out = [];
+        U.qsa('#' + hostId + ' .tr-param').forEach(function (row) {
+            var nameEl = row.querySelector('.param-name');
+            var name = nameEl ? nameEl.value.trim() : '';
+            if (!name) return;
+            var valEl = row.querySelector('.param-value');
+            out.push({
+                enabled: !!row.querySelector('.param-enabled').checked,
+                name: name,
+                value: valEl ? valEl.value : ''
+            });
+        });
+        return out;
     }
 
     function collectRules() {
@@ -104,6 +149,9 @@
         cfg.workDirs = cfg.workDirs || [];
         cfg.download = {
             url: U.val('dlUrl'),
+            method: (U.val('dlMethod') || 'GET').toUpperCase(),
+            paramPlacement: U.val('dlParamPlacement') || 'body',
+            params: collectParams('dlParams'),
             filename: U.val('dlFilename'),
             tokenPlacement: U.val('dlTokenPlacement') || 'header',
             tokenName: U.val('dlTokenName') || 'Authorization',
@@ -121,6 +169,9 @@
         cfg.upload = {
             mode: currentMode(),
             url: U.val('upUrl'),
+            method: (U.val('upMethod') || 'POST').toUpperCase(),
+            paramPlacement: U.val('upParamPlacement') || 'body',
+            params: collectParams('upParams'),
             fileField: U.val('upFileField') || 'file',
             tokenPlacement: U.val('upTokenPlacement') || 'header',
             tokenName: U.val('upTokenName') || 'Authorization',
@@ -210,6 +261,12 @@
             U.qsa('input[name="upMode"]').forEach(function (r) {
                 r.addEventListener('change', function () { setMode(currentMode()); });
             });
+            U.qsa('.tr-param-add').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var host = U.$(btn.getAttribute('data-host'));
+                    if (host) addParamRow(host, { enabled: true, name: '', value: '' });
+                });
+            });
         },
 
         load: function () {
@@ -260,6 +317,8 @@
         },
 
         collect: collect,
-        setMode: setMode
+        setMode: setMode,
+        renderParams: renderParams,
+        collectParams: collectParams
     };
 })(window);

@@ -67,6 +67,7 @@ public class TransferConfigService {
         if (cfg.upload.rules == null) cfg.upload.rules = new ArrayList<>();
         if (cfg.schedule == null) cfg.schedule = new TransferConfig.Schedule();
         if (cfg.schedule.intervalMinutes <= 0) cfg.schedule.intervalMinutes = 30;
+        normalize(cfg);
 
         // 创建工作目录
         for (String d : cfg.workDirs) {
@@ -144,8 +145,35 @@ public class TransferConfigService {
             } catch (Exception e) {
                 log.warn("写入默认传输配置失败: {}", e.getMessage());
             }
+        } else {
+            // 旧版 config.json 没 method/params 字段，规范化后内存里生效，不必等用户重新保存
+            normalize(cfg);
         }
         return cfg;
+    }
+
+    /** 规范化请求方式与参数（兼容老配置；非法值回退默认） */
+    private static void normalize(TransferConfig cfg) {
+        if (cfg.download != null) {
+            cfg.download.method = normMethod(cfg.download.method, "GET");
+            cfg.download.paramPlacement = normPlacement(cfg.download.paramPlacement);
+            if (cfg.download.params == null) cfg.download.params = new ArrayList<>();
+        }
+        if (cfg.upload != null) {
+            cfg.upload.method = normMethod(cfg.upload.method, "POST");
+            cfg.upload.paramPlacement = normPlacement(cfg.upload.paramPlacement);
+            if (cfg.upload.params == null) cfg.upload.params = new ArrayList<>();
+        }
+    }
+
+    private static String normMethod(String raw, String def) {
+        if (raw == null || raw.trim().isEmpty()) return def;
+        String m = raw.trim().toUpperCase();
+        return ("GET".equals(m) || "POST".equals(m)) ? m : def;
+    }
+
+    private static String normPlacement(String raw) {
+        return (raw != null && "query".equalsIgnoreCase(raw.trim())) ? "query" : "body";
     }
 
     /** 清理暂存目录 */

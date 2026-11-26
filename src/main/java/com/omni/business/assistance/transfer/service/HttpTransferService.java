@@ -2,6 +2,7 @@ package com.omni.business.assistance.transfer.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.omni.business.assistance.transfer.model.TransferConfig;
 import com.omni.framework.spring.annotation.Service;
 
@@ -15,8 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -89,7 +92,9 @@ public class HttpTransferService {
     /** HTTP multipart 上传；401 自动登录重试一次 */
     public String upload(Path file, TransferConfig.Upload cfg) throws IOException {
         if (cfg.url == null || cfg.url.trim().isEmpty()) throw new IOException("未配置上传地址");
-        MultipartBody body = buildMultipart(file, cfg.fileField == null ? "file" : cfg.fileField);
+        boolean inBody = bodyPlacement(cfg.paramPlacement);
+        List<TransferConfig.Param> params = inBody ? activeParams(cfg.params) : new ArrayList<>();
+        MultipartBody body = buildMultipart(file, cfg.fileField == null ? "file" : cfg.fileField, params);
         try {
             HttpResponse<String> resp = sendUpload(cfg.url.trim(), body, cfg);
             if (needLogin(resp.statusCode()) && hasLogin(cfg.loginUrl)) {
@@ -138,11 +143,24 @@ public class HttpTransferService {
     }
 
     private HttpResponse<InputStream> sendDownload(String url, TransferConfig.Download cfg) throws IOException {
+        String method = normMethod(cfg.method, "GET");
+        List<TransferConfig.Param> params = activeParams(cfg.params);
+        boolean inBody = bodyPlacement(cfg.paramPlacement);
+        String finalUrl = inBody ? url : appendQuery(url, params);
+        String bodyJson = inBody ? paramsToJson(params) : null;
+
         HttpRequest.Builder b = HttpRequest.newBuilder()
-                .uri(URI.create(url))
+                .uri(URI.create(finalUrl))
                 .timeout(Duration.ofMinutes(10))
                 .header("User-Agent", "CodeStats-Transfer/1.0")
-                .GET();
+                .header("Accept", "*/*");
+        if (bodyJson != null) {
+            b.header("Content-Type", "application/json; charset=utf-8");
+            b.method(method, HttpRequest.BodyPublishers.ofString(bodyJson, StandardCharsets.UTF_8));
+        } else {
+            // 没有参数体时保持空 body；method() 同时支持 GET / POST
+            b.method(method, HttpRequest.BodyPublishers.noBody());
+        }
         applyAuth(b, cfg.tokenPlacement, cfg.tokenName, cfg.tokenPrefix, cfg.token);
         try {
             return CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofInputStream());
@@ -153,11 +171,15 @@ public class HttpTransferService {
     }
 
     private HttpResponse<String> sendUpload(String url, MultipartBody body, TransferConfig.Upload cfg) throws IOException {
+        String method = normMethod(cfg.method, "POST");
+        String finalUrl = bodyPlacement(cfg.paramPlacement)
+                ? url : appendQuery(url, activeParams(cfg.params));
         HttpRequest.Builder b = HttpRequest.newBuilder()
-                .uri(URI.create(url))
+                .uri(URI.create(finalUrl))
                 .timeout(Duration.ofMinutes(10))
                 .header("Content-Type", "multipart/form-data; boundary=" + body.boundary)
-                .POST(HttpRequest.BodyPublishers.ofFile(body.file));
+                .header("Accept", "*/*")
+                .method(method, HttpRequest.BodyPublishers.ofFile(body.file));
         applyAuth(b, cfg.tokenPlacement, cfg.tokenName, cfg.tokenPrefix, cfg.token);
         try {
             return CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -173,13 +195,22 @@ public class HttpTransferService {
         MultipartBody(Path file, String boundary) { this.file = file; this.boundary = boundary; }
     }
 
-    /** 构造 multipart 请求体到临时文件（大文件不占内存） */
-    private MultipartBody buildMultipart(Path file, String field) throws IOException {
+    /** 构造 multipart 请求体到临时文件（大文件不占内存）；请求参数作为普通表单字段一并写入 */
+    private MultipartBody buildMultipart(Path file, String field, List<TransferConfig.Param> params) throws IOException {
         String boundary = "----CodeStats" + Long.toHexString(System.nanoTime());
         String fileName = file.getFileName().toString();
         String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8.name()).replace("+", "%20");
         Path tmp = Files.createTempFile("dm-upload-", ".multipart");
         try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(tmp), 128 * 1024)) {
+            // 请求参数默认写入请求体：multipart 的每个文本 field 就是一个参数
+            for (TransferConfig.Param p : params) {
+                String name = p.name.replace("\"", "_");
+                String part = "--" + boundary + "\r\n"
+                        + "Content-Disposition: form-data; name=\"" + name + "\"\r\n"
+                        + "Content-Type: text/plain; charset=utf-8\r\n\r\n"
+                        + (p.value == null ? "" : p.value) + "\r\n";
+                out.write(part.getBytes(StandardCharsets.UTF_8));
+            }
             String head = "--" + boundary + "\r\n"
                     + "Content-Disposition: form-data; name=\"" + field + "\"; filename=\"" + fileName.replace("\"", "_") + "\"; filename*=UTF-8''" + encoded + "\r\n"
                     + "Content-Type: application/octet-stream\r\n\r\n";
@@ -188,6 +219,68 @@ public class HttpTransferService {
             out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
         }
         return new MultipartBody(tmp, boundary);
+    }
+
+    // ==================== 请求方式与参数 ====================
+
+    /** GET / POST 归一化，非法值回退默认 */
+    private static String normMethod(String raw, String def) {
+        if (raw == null || raw.trim().isEmpty()) return def;
+        String m = raw.trim().toUpperCase();
+        return ("GET".equals(m) || "POST".equals(m)) ? m : def;
+    }
+
+    /** 参数位置：默认 body；仅显式 query 时拼到 URL */
+    private static boolean bodyPlacement(String raw) {
+        return raw == null || !"query".equalsIgnoreCase(raw.trim());
+    }
+
+    /** 取启用且参数名非空的参数 */
+    private static List<TransferConfig.Param> activeParams(List<TransferConfig.Param> params) {
+        List<TransferConfig.Param> out = new ArrayList<>();
+        if (params == null) return out;
+        for (TransferConfig.Param p : params) {
+            if (p == null || !p.enabled || p.name == null || p.name.trim().isEmpty()) continue;
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** 参数写入请求体：JSON object；无有效参数返回 null（表示不带 body） */
+    private static String paramsToJson(List<TransferConfig.Param> params) {
+        if (params == null || params.isEmpty()) return null;
+        ObjectNode node = MAPPER.createObjectNode();
+        for (TransferConfig.Param p : params) {
+            node.put(p.name.trim(), p.value == null ? "" : p.value);
+        }
+        try {
+            return MAPPER.writeValueAsString(node);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 参数拼到 URL 查询串（保留已有 query 与 fragment） */
+    private static String appendQuery(String url, List<TransferConfig.Param> params) {
+        if (params == null || params.isEmpty()) return url;
+        StringBuilder sb = new StringBuilder(url == null ? "" : url);
+        String fragment = "";
+        int hash = sb.indexOf("#");
+        if (hash >= 0) {
+            fragment = sb.substring(hash);
+            sb.setLength(hash);
+        }
+        char sep = sb.indexOf("?") >= 0 ? '&' : '?';
+        for (TransferConfig.Param p : params) {
+            sb.append(sep).append(enc(p.name.trim())).append('=')
+                    .append(enc(p.value == null ? "" : p.value));
+            sep = '&';
+        }
+        return sb.append(fragment).toString();
+    }
+
+    private static String enc(String s) {
+        return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private void applyAuth(HttpRequest.Builder b, String placement, String name, String prefix, String token) {

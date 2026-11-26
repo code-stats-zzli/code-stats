@@ -17,8 +17,8 @@
     "keepDays" : 7
   },
   "upload" : {
-    "mode" : "EMAIL",
-    "url" : "",
+    "mode" : "HTTP",
+    "url" : "http://localhost:28080/omni/files/api/resources/upload?type=attach",
     "fileField" : "file",
     "tokenPlacement" : "header",
     "tokenName" : "Authorization",
@@ -30,11 +30,11 @@
     "loginTokenField" : "token",
     "zipEnabled" : true,
     "zipPassword" : "",
-    "splitSizeMb" : 0,
+    "splitSizeMb" : 50,
     "skipUploaded" : true,
     "rules" : [ {
       "enabled" : true,
-      "dir" : "",
+      "dir" : ".\\resources\\download",
       "patterns" : "*",
       "recursive" : true
     } ],

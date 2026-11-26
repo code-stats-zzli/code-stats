@@ -46,4 +46,92 @@
     "message" : "已保存 merge.txt (4.8 MB)",
     "path" : ""
   } ]
+}, {
+  "id" : "f7c4aedb3cea",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795702954049,
+  "startedAt" : 1795702954049,
+  "finishedAt" : 1795702954897,
+  "message" : "成功 2，失败 0，跳过 0",
+  "items" : [ {
+    "name" : "merge.txt.zip",
+    "size" : 1051079,
+    "status" : "SUCCESS",
+    "message" : "已上传：{\"success\":false,\"error\":\"缺少 type 字段\"}",
+    "path" : ""
+  }, {
+    "name" : "merge.txt-1.zip",
+    "size" : 1051079,
+    "status" : "SUCCESS",
+    "message" : "已上传：{\"success\":false,\"error\":\"缺少 type 字段\"}",
+    "path" : ""
+  } ]
+}, {
+  "id" : "2297ea7c0f27",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795703132443,
+  "startedAt" : 1795703132443,
+  "finishedAt" : 1795703132450,
+  "message" : "成功 0，失败 0，跳过 2",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  } ]
+}, {
+  "id" : "f381b2708b56",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795703172481,
+  "startedAt" : 1795703172481,
+  "finishedAt" : 1795703172612,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SUCCESS",
+    "message" : "已保存 merge.txt (4.8 MB)",
+    "path" : ""
+  } ]
+}, {
+  "id" : "3f9833768dbb",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795703179244,
+  "startedAt" : 1795703179244,
+  "finishedAt" : 1795703179662,
+  "message" : "成功 1，失败 0，跳过 2",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt.zip",
+    "size" : 1051079,
+    "status" : "SUCCESS",
+    "message" : "已上传：{\"success\":false,\"error\":\"缺少 type 字段\"}",
+    "path" : ""
+  } ]
 } ]

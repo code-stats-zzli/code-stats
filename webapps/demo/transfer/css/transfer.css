@@ -116,3 +116,10 @@ body { margin: 0; background: var(--tr-bg); color: var(--tr-ink); font-family: -
     .tr-field.span2 { grid-column: span 1; }
     .tr-sidebar { width: 240px; }
 }
+
+/* ---- 请求参数编辑 ---- */
+.tr-params { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 6px; }
+.tr-param { display: grid; grid-template-columns: 28px 1fr 1fr 56px; gap: 8px; align-items: center; }
+.tr-param .tr-input { width: 100%; }
+.tr-param-add { align-self: flex-start; }
+@media (max-width: 720px) { .tr-param { grid-template-columns: 1fr; } }

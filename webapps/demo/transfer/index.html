@@ -84,6 +84,20 @@
                             <input type="text" id="dlFilename" class="tr-input" placeholder="report.xlsx">
                         </label>
                         <label class="tr-field">
+                            <span>请求方式</span>
+                            <select id="dlMethod" class="tr-input">
+                                <option value="GET">GET（默认）</option>
+                                <option value="POST">POST</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>参数位置</span>
+                            <select id="dlParamPlacement" class="tr-input">
+                                <option value="body">请求体（默认）</option>
+                                <option value="query">URL 查询串</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
                             <span>token 位置</span>
                             <select id="dlTokenPlacement" class="tr-input">
                                 <option value="header">Header</option>
@@ -102,6 +116,11 @@
                             <span>token</span>
                             <input type="text" id="dlToken" class="tr-input" placeholder="粘贴 token，401 时会尝试重新登录">
                         </label>
+                        <div class="tr-field span2">
+                            <span>请求参数（默认写入请求体；GET 需放 URL 时选「URL 查询串」）</span>
+                            <div class="tr-params" id="dlParams"></div>
+                            <button type="button" class="tr-btn tr-btn-ghost tr-btn-sm tr-param-add" data-host="dlParams">+ 添加参数</button>
+                        </div>
                     </div>
                 </div>
 
@@ -170,6 +189,20 @@
                             <input type="text" id="upFileField" class="tr-input" placeholder="file">
                         </label>
                         <label class="tr-field">
+                            <span>请求方式</span>
+                            <select id="upMethod" class="tr-input">
+                                <option value="POST">POST（默认）</option>
+                                <option value="GET">GET</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>参数位置</span>
+                            <select id="upParamPlacement" class="tr-input">
+                                <option value="body">请求体（默认）</option>
+                                <option value="query">URL 查询串</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
                             <span>token 位置</span>
                             <select id="upTokenPlacement" class="tr-input">
                                 <option value="header">Header</option>
@@ -204,6 +237,11 @@
                             <span>token 字段路径</span>
                             <input type="text" id="upTokenField" class="tr-input" placeholder="token 或 data.token">
                         </label>
+                        <div class="tr-field span2">
+                            <span>请求参数（默认随文件一起写入请求体表单字段）</span>
+                            <div class="tr-params" id="upParams"></div>
+                            <button type="button" class="tr-btn tr-btn-ghost tr-btn-sm tr-param-add" data-host="upParams">+ 添加参数</button>
+                        </div>
                     </div>
                 </div>
 

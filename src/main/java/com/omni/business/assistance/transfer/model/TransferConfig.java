@@ -17,10 +17,25 @@ public class TransferConfig {
     public Upload upload = new Upload();
     public Schedule schedule = new Schedule();
 
+    /** 请求参数：名/值 + 是否启用 */
+    public static class Param {
+        public boolean enabled = true;
+        public String name = "";
+        public String value = "";
+        public Param() {}
+        public Param(String name, String value) { this.name = name; this.value = value; }
+    }
+
     /** 下载配置 */
     public static class Download {
         /** 下载地址（支持 {date} 占位符，按 timeFormat 替换） */
         public String url = "";
+        /** 请求方式：GET / POST，默认 GET */
+        public String method = "GET";
+        /** 请求参数，默认写入请求体 */
+        public List<Param> params = new ArrayList<>();
+        /** 参数位置：body（默认，写入请求体） / query（拼到 URL 查询串） */
+        public String paramPlacement = "body";
         /** 下载后保存的文件名；留空则用响应头/URL 推断 */
         public String filename = "";
         /** token 放在 header 还是 cookie */
@@ -49,6 +64,12 @@ public class TransferConfig {
         /** HTTP / EMAIL */
         public String mode = "HTTP";
         public String url = "";
+        /** 请求方式：GET / POST，默认 POST */
+        public String method = "POST";
+        /** 请求参数，默认写入请求体（multipart 表单字段） */
+        public List<Param> params = new ArrayList<>();
+        /** 参数位置：body（默认，写入请求体） / query（拼到 URL 查询串） */
+        public String paramPlacement = "body";
         /** multipart 文件字段名 */
         public String fileField = "file";
         public String tokenPlacement = "header";

@@ -17,7 +17,7 @@
     "keepDays" : 7
   },
   "upload" : {
-    "mode" : "HTTP",
+    "mode" : "EMAIL",
     "url" : "",
     "fileField" : "file",
     "tokenPlacement" : "header",

@@ -1,0 +1,17 @@
+[ {
+  "id" : "5047c469913d",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795685214532,
+  "startedAt" : 1795685214532,
+  "finishedAt" : 1795685214556,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+} ]

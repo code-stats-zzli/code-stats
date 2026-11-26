@@ -172,15 +172,29 @@ public final class PathSafety {
         return String.format(Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024 * 1024));
     }
 
-    /** 收集待删除路径（去重、校验数量） */
+    /** 收集待删除路径（去重、校验数量、拦截受保护路径） */
     public static List<Path> collectPaths(List<String> rawPaths) {
+        return collect(rawPaths, true);
+    }
+
+    /**
+     * 收集只读路径（下载用）：只校验磁盘范围与批量上限，不做“禁止删除”拦截。
+     * <p>下载是只读操作，允许读取系统目录/项目目录中的文件。</p>
+     */
+    public static List<Path> collectReadablePaths(List<String> rawPaths) {
+        return collect(rawPaths, false);
+    }
+
+    private static List<Path> collect(List<String> rawPaths, boolean forDelete) {
         if (rawPaths == null) throw new IllegalArgumentException("缺少 paths");
         checkBatch(rawPaths.size());
         List<Path> out = new ArrayList<>();
         for (String raw : rawPaths) {
             Path p = safeAbsolute(raw);
-            String reason = protectedReason(p);
-            if (reason != null) throw new SecurityException("禁止删除 " + raw + "：" + reason);
+            if (forDelete) {
+                String reason = protectedReason(p);
+                if (reason != null) throw new SecurityException("禁止删除 " + raw + "：" + reason);
+            }
             if (!out.contains(p)) out.add(p);
         }
         return out;

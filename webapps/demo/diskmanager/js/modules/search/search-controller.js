@@ -20,6 +20,14 @@
                 '<td class="col-size">' + U.size(f.size) + '</td>' +
                 '<td class="col-time">' + U.time(f.modified) + '</td>' +
                 '<td class="col-path" title="' + U.esc(f.path) + '">' + U.esc(f.path) + '</td>';
+            // 整行点击也能勾选，避免只能点小复选框
+            tr.addEventListener('click', function (ev) {
+                if (ev.target && ev.target.tagName === 'INPUT') return;
+                var cb = tr.querySelector('.dm-row-check');
+                if (!cb) return;
+                cb.checked = !cb.checked;
+                DM.store.toggleSelection(cb.getAttribute('data-path'));
+            });
             body.appendChild(tr);
         });
 
@@ -56,19 +64,36 @@
             var rootType = DM.store.get('selectedDisk');
             if (!rootType) { U.toast('请先选择一个磁盘'); return; }
             var keyword = U.$('dmKeyword').value.trim();
-            if (!keyword) { U.toast('请输入文件名关键字'); return; }
+            var ext = U.$('dmExt').value.trim();
+            var minSize = U.$('dmSortSize').value;
+            // 关键字可留空：只要给了扩展名或体积条件，就按条件浏览
+            if (!keyword && !ext && !minSize) {
+                U.toast('请输入关键字，或指定扩展名 / 体积条件');
+                return;
+            }
             var params = {
                 rootType: rootType,
                 keyword: keyword,
-                ext: U.$('dmExt').value.trim(),
-                minSize: U.$('dmSortSize').value,
+                ext: ext,
+                minSize: minSize,
                 nameOnly: U.$('dmNameOnly').checked ? 'true' : 'false',
-                limit: 500
+                limit: 500,
+                timeLimit: 10000
             };
+            var btn = U.$('dmSearchBtn');
+            btn.disabled = true;
+            btn.textContent = '检索中…';
             U.$('dmResultInfo').textContent = '检索中，请稍候…';
             U.$('dmStatus').textContent = '检索中';
             DM.services.search.query(params).then(function (resp) {
-                if (!resp || !resp.success) { U.toast('检索失败: ' + (resp && resp.error)); return; }
+                btn.disabled = false;
+                btn.textContent = '检索';
+                U.$('dmStatus').textContent = '就绪';
+                if (!resp || !resp.success) {
+                    U.$('dmResultInfo').textContent = '检索失败';
+                    U.toast('检索失败: ' + ((resp && resp.error) || '未知错误'));
+                    return;
+                }
                 var files = resp.files || [];
                 DM.store.set('files', files);
                 DM.store.clearSelection();
@@ -76,9 +101,10 @@
                 renderTable(files);
                 U.$('dmResultInfo').textContent =
                     '找到 ' + resp.count + ' 项 · 扫描 ' + resp.scanned + ' 项 · 跳过 ' + resp.skipped +
-                    ' · 耗时 ' + resp.elapsedMs + 'ms' + (resp.truncated ? '（已截断）' : '');
-                U.$('dmStatus').textContent = '就绪';
+                    ' · 耗时 ' + resp.elapsedMs + 'ms' + (resp.truncated ? '（达到时间/数量上限，结果可能不完整）' : '');
             }).catch(function (e) {
+                btn.disabled = false;
+                btn.textContent = '检索';
                 U.$('dmResultInfo').textContent = '检索异常';
                 U.$('dmStatus').textContent = '就绪';
                 U.toast('检索异常: ' + e.message);

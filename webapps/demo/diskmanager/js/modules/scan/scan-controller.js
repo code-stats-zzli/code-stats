@@ -51,8 +51,18 @@
             U.$('dmScanSummary').textContent = '扫描中（只读，不改动文件）…';
             U.$('dmScanSummary').classList.remove('hidden');
             U.$('dmStatus').textContent = '扫描中';
+            var btn = U.$('dmScanBtn');
+            btn.disabled = true;
+            btn.textContent = '扫描中…';
             DM.services.scan.run(body).then(function (resp) {
-                if (!resp || !resp.success) { U.toast('扫描失败: ' + (resp && resp.error)); return; }
+                btn.disabled = false;
+                btn.textContent = '开始扫描（只读）';
+                U.$('dmStatus').textContent = '就绪';
+                if (!resp || !resp.success) {
+                    U.$('dmScanSummary').textContent = '扫描失败: ' + ((resp && resp.error) || '未知错误');
+                    U.toast('扫描失败: ' + ((resp && resp.error) || '未知错误'));
+                    return;
+                }
                 var r = resp.report;
                 DM.store.set('report', r);
                 U.$('dmScanSummary').innerHTML =
@@ -68,6 +78,8 @@
                 U.$('dmStatus').textContent = '就绪';
                 U.toast('扫描完成：' + r.scannedFiles + ' 个文件');
             }).catch(function (e) {
+                btn.disabled = false;
+                btn.textContent = '开始扫描（只读）';
                 U.$('dmScanSummary').textContent = '扫描异常: ' + e.message;
                 U.$('dmStatus').textContent = '就绪';
             });

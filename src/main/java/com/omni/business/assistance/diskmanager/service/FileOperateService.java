@@ -126,6 +126,8 @@ public class FileOperateService {
                     }
                 }
                 if (fail == 0 || ok > 0) Files.deleteIfExists(mf);
+                // 恢复后批次目录若已空，一并清理，避免隔离区残留“0 项”批次
+                deleteIfEmpty(batch);
             } catch (Exception e) {
                 fail++;
                 errors.add("读取批次失败 " + batch.getFileName() + ": " + brief(e));
@@ -147,21 +149,24 @@ public class FileOperateService {
             return resp;
         }
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(trashRoot)) {
+            SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             for (Path b : ds) {
                 if (!Files.isDirectory(b)) continue;
                 Path mf = b.resolve("manifest.json");
                 Map<String, Object> info = new LinkedHashMap<>();
                 info.put("batchId", b.getFileName().toString());
-                info.put("time", Files.getLastModifiedTime(b).toString());
+                info.put("time", fmt.format(new Date(Files.getLastModifiedTime(b).toMillis())));
+                int count = 0;
                 if (Files.exists(mf)) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> m = JsonUtil.parseJson(new String(Files.readAllBytes(mf), StandardCharsets.UTF_8));
                     @SuppressWarnings("unchecked")
                     List<Map<String, Object>> items = (List<Map<String, Object>>) m.get("items");
-                    info.put("count", items == null ? 0 : items.size());
-                } else {
-                    info.put("count", 0);
+                    count = items == null ? 0 : items.size();
                 }
+                // 已恢复/空批次不再展示
+                if (count == 0) { deleteIfEmpty(b); continue; }
+                info.put("count", count);
                 batches.add(info);
             }
         } catch (IOException e) {
@@ -176,7 +181,7 @@ public class FileOperateService {
 
     /** 批量下载：打包为 zip 返回字节（由控制器用 sendStatic 发送，保证 HTTP 头正确） */
     public byte[] downloadZip(List<String> rawPaths) throws IOException {
-        List<Path> paths = PathSafety.collectPaths(rawPaths);
+        List<Path> paths = PathSafety.collectReadablePaths(rawPaths);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(out)) {
             Set<String> usedNames = new HashSet<>();
@@ -220,6 +225,14 @@ public class FileOperateService {
 
     private String sanitize(String name) {
         return name.replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    /** 目录为空时删除（恢复完成后清理批次目录，失败忽略） */
+    private void deleteIfEmpty(Path dir) {
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
+            if (!ds.iterator().hasNext()) Files.deleteIfExists(dir);
+        } catch (Exception ignored) {
+        }
     }
 
     private String brief(Exception e) {

@@ -43,21 +43,39 @@
         }).catch(function (e) { U.toast('恢复失败: ' + e.message); });
     }
 
+    var confirmState = { onOk: null };
+
+    function closeConfirm() {
+        var modal = U.$('dmConfirmModal');
+        modal.hidden = true;
+        confirmState.onOk = null;
+    }
+
     function showConfirm(paths, onOk) {
         var modal = U.$('dmConfirmModal');
         U.$('dmConfirmCount').textContent = paths.length;
         var list = U.$('dmConfirmList');
         list.innerHTML = paths.map(function (p) { return '<li>' + U.esc(p) + '</li>'; }).join('');
-        U.$('dmConfirmCancel').onclick = function () { modal.hidden = true; };
-        U.$('dmConfirmOk').onclick = function () {
-            modal.hidden = true;
-            onOk();
-        };
+        confirmState.onOk = onOk;
         modal.hidden = false;
     }
 
     DM.controllers.operate = {
         init: function () {
+            // 弹窗关闭：取消按钮 / 点击遮罩 / Esc 三种方式都能关掉
+            U.$('dmConfirmCancel').addEventListener('click', closeConfirm);
+            U.$('dmConfirmModal').addEventListener('click', function (e) {
+                if (e.target === U.$('dmConfirmModal')) closeConfirm();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !U.$('dmConfirmModal').hidden) closeConfirm();
+            });
+            U.$('dmConfirmOk').addEventListener('click', function () {
+                var fn = confirmState.onOk;
+                closeConfirm();
+                if (fn) fn();
+            });
+
             U.$('dmDownloadBtn').addEventListener('click', function () {
                 var paths = DM.store.selectedPaths();
                 if (!paths.length) { U.toast('请先选择文件'); return; }

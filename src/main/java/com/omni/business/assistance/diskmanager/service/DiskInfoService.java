@@ -25,6 +25,8 @@ public class DiskInfoService {
             DiskVolume v = new DiskVolume();
             v.setName(name);
             v.setDisplayName(name);
+            // 前端检索/扫描统一用 disk:<根路径> 作为 rootType
+            v.setRootType("disk:" + name);
             v.setTotalSpace(total);
             v.setUsableSpace(usable);
             v.setUsedSpace(used);

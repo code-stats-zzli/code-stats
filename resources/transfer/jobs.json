@@ -134,4 +134,82 @@
     "message" : "已上传：{\"success\":false,\"error\":\"缺少 type 字段\"}",
     "path" : ""
   } ]
+}, {
+  "id" : "9242e73aee5a",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795704510180,
+  "startedAt" : 1795704510180,
+  "finishedAt" : 1795704510217,
+  "message" : "成功 0，失败 0，跳过 3",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  } ]
+}, {
+  "id" : "23189ba79279",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795704522919,
+  "startedAt" : 1795704522919,
+  "finishedAt" : 1795704523279,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SUCCESS",
+    "message" : "已保存 merge.txt (4.8 MB)",
+    "path" : ""
+  } ]
+}, {
+  "id" : "937c0ee2f43f",
+  "type" : "UPLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795704525735,
+  "startedAt" : 1795704525735,
+  "finishedAt" : 1795704526246,
+  "message" : "成功 1，失败 0，跳过 3",
+  "items" : [ {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt",
+    "size" : 5074037,
+    "status" : "SKIPPED",
+    "message" : "已上传过，跳过",
+    "path" : ""
+  }, {
+    "name" : "merge.txt.zip",
+    "size" : 1051079,
+    "status" : "SUCCESS",
+    "message" : "已上传：{\"success\":false,\"error\":\"未知资源类型: attach\"}",
+    "path" : ""
+  } ]
 } ]

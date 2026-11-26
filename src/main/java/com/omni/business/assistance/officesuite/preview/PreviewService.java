@@ -28,6 +28,9 @@ public class PreviewService {
     @Autowired
     private DirectoryService directoryService;
 
+    @Autowired
+    private DiskBrowseService diskBrowseService;
+
     /** 支持预览的格式清单（能被归一为 SuiteDoc 的格式） */
     public List<Map<String, Object>> capabilities() {
         List<Map<String, Object>> list = new ArrayList<>();
@@ -45,8 +48,8 @@ public class PreviewService {
 
     /**
      * 按目录路径读取文件并生成预览 HTML。
-     * @param rootType 目录根类型（local/resources）
-     * @param path     相对路径
+     * @param rootType 目录根类型：local/resources（项目内），或 disk:&lt;盘符&gt;（全磁盘）
+     * @param path     相对 root 的路径（disk 模式下为相对磁盘根的路径）
      * @return 含 success / html / title / format / mode / blocks 的响应 Map
      */
     public Map<String, Object> preview(String rootType, String path) {
@@ -58,7 +61,9 @@ public class PreviewService {
         if (fmt == null) return error("不支持预览的格式: " + ext);
 
         try {
-            byte[] bytes = directoryService.readFileBytes(rt, path);
+            byte[] bytes = rt.startsWith("disk:")
+                    ? diskBrowseService.readBytes(rt, path)
+                    : directoryService.readFileBytes(rt, path);
             SuiteDoc doc;
             String mode;
             if (ParserRegistry.supports(fmt)) {

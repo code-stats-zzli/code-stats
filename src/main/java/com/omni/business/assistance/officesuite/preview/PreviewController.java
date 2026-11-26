@@ -20,6 +20,9 @@ public class PreviewController {
     @Autowired
     private PreviewService service;
 
+    @Autowired
+    private DiskBrowseService diskBrowseService;
+
     /** 支持预览的格式清单 */
     @RequestMapping("/preview-capabilities")
     @ResponseBody
@@ -27,6 +30,39 @@ public class PreviewController {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("success", true);
         resp.put("formats", service.capabilities());
+        return JsonUtil.toJson(resp);
+    }
+
+    /** 列出本机所有磁盘根：GET /disk-roots */
+    @RequestMapping("/disk-roots")
+    @ResponseBody
+    public String diskRoots() {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        try {
+            resp.put("success", true);
+            resp.put("roots", diskBrowseService.listRoots());
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("error", "读取磁盘列表失败: " + e.getMessage());
+        }
+        return JsonUtil.toJson(resp);
+    }
+
+    /** 磁盘目录树：GET /disk-tree?rootType=disk:C:\&path=xxx */
+    @RequestMapping("/disk-tree")
+    @ResponseBody
+    public String diskTree() {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        try {
+            Map<String, String> params = ParamUtils.parseQueryParams();
+            String rootType = params.get("rootType");
+            String path = params.getOrDefault("path", "");
+            resp.put("success", true);
+            resp.put("data", diskBrowseService.tree(rootType, path, true));
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("error", "读取磁盘目录失败: " + e.getMessage());
+        }
         return JsonUtil.toJson(resp);
     }
 

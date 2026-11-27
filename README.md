@@ -117,6 +117,7 @@ Swagger 风格 API	扫描 Controller 生成 API 元数据	SwagHandler、ApiDefin
 代码分析引擎	统计行数、注释、语言分布、复杂度	CollectStage→ParallelAnalyzeStage→AggregateStage→OutputStage	Pipeline、线程池、GitIgnore、正则
 依赖分析引擎	类依赖图、循环依赖检测、方法调用链	JavaDependencyExtractor、MethodExtractor、CallTreeBuilder	词法分析、图算法、PlantUML 导出
 JVM 监控	GC、线程、堆、类加载、JVM 参数	JvmMonitor、CommandExecutor、各 Parser	JMX、外部命令调用、解析
+通用爬虫引擎	广度优先遍历、HTTP/浏览器双抓取、接口与参数提取、分类分组	CrawlEngine、HttpPageFetcher、BrowserPageFetcher、LinkExtractor、UrlClassifier	BFS、Jsoup、Playwright 网络捕获、正则、并发队列
 5.2 业务功能层
 模块	功能	核心组件
 项目介绍	平台导航、架构说明、模块详情	IndexController、IntroProjectController
@@ -131,6 +132,7 @@ API 调试	Swagger 风格接口文档、在线调试、自定义请求	ApiExplor
 系统监控	CPU、内存、磁盘、GPU、进程、线程、文件系统、Java 运行时	SystemMonitorController、SystemMonitorEngine、各 Component
 题库分析	Excel 合并、数据预览、搜索、导出、OCR 识别	QuestionBankController、OcrController、QuestionBankService
 网页爬虫	CSDN 博客爬取、合并、失败链接追加	SpiderController、SpiderTaskService
+网页分析	通用站点遍历、接口/参数提取、分类分组、Web 连接器登录、多格式导出	WebAnalysisController、WebAnalysisService、CrawlEngine
 截图助手	全屏/区域截图、OCR 识别、搜索题库	ScreenshotAssistantBootstrap、ScreenshotService、OcrService
 数据源管理	多数据源配置、驱动管理	DataSourceController、DriverController
 5.3 前端层

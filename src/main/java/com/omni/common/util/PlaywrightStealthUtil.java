@@ -24,10 +24,7 @@ public class PlaywrightStealthUtil {
 
     private static final String[] LAUNCH_ARGS = {
             "--disable-blink-features=AutomationControlled",
-            "--disable-features=IsolateOrigins,site-per-process",
-            "--disable-site-isolation-trials",
             "--no-sandbox",
-            "--disable-web-security",
             "--disable-dev-shm-usage",
             "--disable-gpu",
             "--disable-software-rasterizer",

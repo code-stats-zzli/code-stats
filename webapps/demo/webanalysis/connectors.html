@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web 连接器 · 网页分析</title>
+    <link rel="stylesheet" href="../global-tech.css">
+    <link rel="stylesheet" href="css/connectors.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="wc-app">
+    <header class="wc-head">
+        <div>
+            <h1>🔌 Web 连接器</h1>
+            <p>为网站分析提供登录地址与凭据；与下载管理共用同一套连接器数据</p>
+        </div>
+        <div class="wc-head-actions">
+            <button class="wc-btn" id="wcNewBtn">＋ 新增连接器</button>
+            <button class="wc-btn" id="wcRefreshBtn">↻ 刷新</button>
+            <a class="wc-btn" href="../transfer/index.html" target="_blank">↗ 打开下载管理</a>
+        </div>
+    </header>
+
+    <div class="wc-body">
+        <section class="wc-list-panel">
+            <div class="wc-panel-title">连接器列表 <span id="wcCount" class="wc-badge">0</span></div>
+            <div id="wcList" class="wc-list">
+                <div class="wc-empty">加载中…</div>
+            </div>
+        </section>
+
+        <section class="wc-form-panel" id="wcFormPanel">
+            <div class="wc-panel-title">
+                <span id="wcFormTitle">新增连接器</span>
+                <span id="wcFormHint" class="wc-hint">填写后保存，测试连接会实际访问登录地址</span>
+            </div>
+            <div class="wc-form">
+                <input type="hidden" id="wcId">
+                <label>名称<input type="text" id="wcName" placeholder="例如：测试环境"></label>
+                <label>IP / 域名<input type="text" id="wcIp" placeholder="http://127.0.0.1"></label>
+                <label>端口<input type="number" id="wcPort" placeholder="8080"></label>
+                <label>根路径<input type="text" id="wcAddress" placeholder="/omni"></label>
+                <label class="full">登录地址<input type="text" id="wcLoginUrl" placeholder="/auth/login 或完整 URL"></label>
+                <label>登录账号<input type="text" id="wcUsername"></label>
+                <label>登录密码<input type="password" id="wcPassword" placeholder="不回显，留空表示不修改"></label>
+                <label>Token 字段路径<input type="text" id="wcTokenField" value="token" placeholder="data.token"></label>
+                <label>Token 名称<input type="text" id="wcKeyName" value="Authorization"></label>
+                <label>Token 位置
+                    <select id="wcKeyPlacement">
+                        <option value="header">Header</option>
+                        <option value="cookie">Cookie</option>
+                    </select>
+                </label>
+                <label>Token 前缀<input type="text" id="wcKeyPrefix" value="Bearer "></label>
+                <label class="full">附加请求头（每行 Name: Value）<textarea id="wcHeaders" rows="3" placeholder="X-Client: web"></textarea></label>
+            </div>
+            <div class="wc-form-actions">
+                <button class="wc-btn wc-btn-primary" id="wcSaveBtn">保存</button>
+                <button class="wc-btn" id="wcTestBtn">测试连接</button>
+                <button class="wc-btn wc-btn-danger" id="wcDeleteBtn" disabled>删除</button>
+                <span id="wcStatus" class="wc-status"></span>
+            </div>
+        </section>
+    </div>
+</div>
+<script src="js/connectors.js"></script>
+</body>
+</html>

@@ -1,0 +1,637 @@
+package com.omni.business.assistance.webanalysis.service;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.transfer.model.TransferConfig;
+import com.omni.business.assistance.transfer.model.WebConnector;
+import com.omni.business.assistance.transfer.service.WebConnectorService;
+import com.omni.framework.crawler.CrawlEngine;
+import com.omni.framework.crawler.CrawlOptions;
+import com.omni.framework.crawler.CrawlResult;
+import com.omni.framework.crawler.DiscoveredUrl;
+import com.omni.framework.crawler.LoginHelper;
+import com.omni.framework.crawler.LoginSpec;
+import com.omni.framework.crawler.SessionState;
+import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.log.LoggerFactory;
+import com.omni.framework.log.core.Logger;
+import com.omni.framework.spring.annotation.Autowired;
+import com.omni.framework.spring.annotation.Service;
+import com.omni.framework.spring.config.ConfigLoader;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * 网站分析服务：调度通用爬虫、聚合分类分组结果、持久化历史任务。
+ *
+ * <p>结果落盘到统一资源表 {@code resources/database/web_analysis_task.json}。</p>
+ */
+@Service
+public class WebAnalysisService {
+
+    private static final Logger log = LoggerFactory.getLogger(WebAnalysisService.class);
+    private static final String TABLE = "web_analysis_task";
+    private static final ObjectMapper MAPPER = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    private final Map<String, Task> tasks = new ConcurrentHashMap<>();
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final AtomicInteger running = new AtomicInteger();
+
+    @Autowired
+    private WebConnectorService connectorService;
+
+    // ==================== 任务模型 ====================
+
+    public static class Task {
+        public final String id;
+        public final CrawlOptions options;
+        public volatile String state = "PENDING";
+        public volatile String currentUrl = "";
+        public volatile int fetched;
+        public volatile int failed;
+        public volatile int discovered;
+        public volatile int apiCount;
+        public volatile int paramCount;
+        public volatile long startedAt = System.currentTimeMillis();
+        public volatile long finishedAt;
+        public volatile String error = "";
+        public volatile String loginMessage = "";
+        public volatile CrawlResult result;
+        public volatile CrawlEngine engine;
+        public final List<String> logs = Collections.synchronizedList(new ArrayList<>());
+
+        Task(String id, CrawlOptions options) {
+            this.id = id;
+            this.options = options;
+        }
+
+        void log(String msg) {
+            if (msg == null) return;
+            synchronized (logs) {
+                logs.add(msg);
+                if (logs.size() > 200) logs.remove(0);
+            }
+        }
+    }
+
+    // ==================== 启动 / 停止 ====================
+
+    public String start(CrawlOptions options) {
+        if (options == null) throw new IllegalArgumentException("参数为空");
+        String startUrl = options.resolvedStartUrl();
+        if (startUrl.isEmpty()) throw new IllegalArgumentException("请填写起始网页地址");
+        options.startUrl = startUrl;
+
+        int maxRunning = intProp("webanalysis.maxRunningTasks", 3);
+        if (running.get() >= maxRunning) {
+            throw new IllegalStateException("当前已有 " + running.get() + " 个分析任务在运行，请等待完成或先停止");
+        }
+        applyDefaults(options);
+
+        String taskId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        Task task = new Task(taskId, options);
+        task.state = "RUNNING";
+        task.log("任务创建：" + startUrl);
+        tasks.put(taskId, task);
+        trimMemory();
+
+        running.incrementAndGet();
+        executor.submit(() -> {
+            try {
+                SessionState session = prepareSession(task);
+                task.loginMessage = session.message;
+                task.log(session.message);
+                CrawlEngine engine = new CrawlEngine(options, session, new CrawlEngine.Listener() {
+                    @Override
+                    public void onProgress(int fetched, int queued, int discovered, String currentUrl) {
+                        task.fetched = fetched;
+                        task.discovered = discovered;
+                        task.currentUrl = currentUrl;
+                    }
+
+                    @Override
+                    public void onDiscovered(DiscoveredUrl url) {
+                        if (url != null) {
+                            task.discovered = Math.max(task.discovered, task.result == null ? 0 : 0);
+                        }
+                    }
+
+                    @Override
+                    public void onLog(String message) {
+                        task.log(message);
+                    }
+                });
+                task.engine = engine;
+                CrawlResult result = engine.crawl();
+                task.result = result;
+                task.fetched = result.crawledPages;
+                task.failed = result.failedCount;
+                task.discovered = result.urls == null ? 0 : result.urls.size();
+                countStats(task);
+                if (result.error != null && !result.error.isEmpty()) {
+                    task.state = "ERROR";
+                    task.error = result.error;
+                } else if (result.stopped) {
+                    task.state = "STOPPED";
+                } else {
+                    task.state = "COMPLETED";
+                }
+                task.finishedAt = System.currentTimeMillis();
+                task.log("任务" + ("COMPLETED".equals(task.state) ? "完成" : task.state)
+                        + "：页面 " + task.fetched + "，地址 " + task.discovered + "，接口 " + task.apiCount);
+                persist(task);
+            } catch (Exception e) {
+                log.error("网站分析任务失败: " + taskId, e);
+                task.state = "ERROR";
+                task.error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                task.finishedAt = System.currentTimeMillis();
+                task.log("任务失败：" + task.error);
+                persist(task);
+            } finally {
+                running.decrementAndGet();
+            }
+        });
+        return taskId;
+    }
+
+    public boolean stop(String taskId) {
+        Task task = tasks.get(taskId);
+        if (task == null) return false;
+        if (task.engine != null) task.engine.stop();
+        task.log("收到停止指令，正在结束当前请求…");
+        if ("PENDING".equals(task.state) || "RUNNING".equals(task.state)) task.state = "STOPPING";
+        return true;
+    }
+
+    // ==================== 查询 ====================
+
+    public Map<String, Object> status(String taskId) {
+        Task task = tasks.get(taskId);
+        if (task == null) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("taskId", task.id);
+        m.put("state", task.state);
+        m.put("startUrl", task.options.startUrl);
+        m.put("name", task.options.name);
+        m.put("useBrowser", task.options.useBrowser);
+        m.put("fetched", task.fetched);
+        m.put("failed", task.failed);
+        m.put("discovered", task.discovered);
+        m.put("apiCount", task.apiCount);
+        m.put("paramCount", task.paramCount);
+        m.put("currentUrl", task.currentUrl);
+        m.put("startedAt", task.startedAt);
+        m.put("finishedAt", task.finishedAt);
+        m.put("elapsedMs", (task.finishedAt > 0 ? task.finishedAt : System.currentTimeMillis()) - task.startedAt);
+        m.put("loginMessage", task.loginMessage);
+        m.put("error", task.error);
+        m.put("running", "RUNNING".equals(task.state) || "STOPPING".equals(task.state));
+        synchronized (task.logs) {
+            List<String> tail = new ArrayList<>(task.logs);
+            m.put("logs", tail.size() > 60 ? tail.subList(tail.size() - 60, tail.size()) : tail);
+        }
+        return m;
+    }
+
+    /** 结果视图：摘要 + 分类分组 + 明细（运行中也能返回实时快照） */
+    public Map<String, Object> result(String taskId) {
+        Task task = tasks.get(taskId);
+        if (task != null) {
+            CrawlResult r = task.result;
+            if (r == null) {
+                r = new CrawlResult();
+                r.startUrl = task.options.startUrl;
+                r.finalUrl = task.options.startUrl;
+                r.startedAt = task.startedAt;
+                r.finishedAt = System.currentTimeMillis();
+                r.crawledPages = task.fetched;
+                r.failedCount = task.failed;
+                r.usedBrowser = task.options.useBrowser;
+                r.urls = task.engine == null ? new ArrayList<>() : task.engine.snapshot();
+            }
+            return buildResultView(task.id, task.options, r, task.state, task.loginMessage);
+        }
+
+        Map<String, Object> row = findRow(taskId);
+        if (row == null) return null;
+        try {
+            String json = str(row.get("result"));
+            CrawlResult result = json == null || json.isEmpty() ? null : MAPPER.readValue(json, CrawlResult.class);
+            if (result == null) result = new CrawlResult();
+            CrawlOptions options = new CrawlOptions();
+            options.startUrl = str(row.get("startUrl"));
+            options.name = str(row.get("name"));
+            options.connectorId = str(row.get("connectorId"));
+            return buildResultView(taskId, options, result, str(row.get("state")), str(row.get("loginMessage")));
+        } catch (Exception e) {
+            log.warn("读取历史分析结果失败: " + taskId, e);
+            return null;
+        }
+    }
+
+    private Map<String, Object> buildResultView(String taskId, CrawlOptions options, CrawlResult result,
+                                                String state, String loginMessage) {
+        List<DiscoveredUrl> items = result.urls == null ? new ArrayList<>() : result.urls;
+        Map<String, Object> stats = new LinkedHashMap<>();
+        int params = 0;
+        int api = 0;
+        int page = 0;
+        for (DiscoveredUrl d : items) {
+            params += d.params == null ? 0 : d.params.size();
+            if ("API".equals(d.kind)) api++;
+            if ("PAGE".equals(d.kind)) page++;
+        }
+        stats.put("urls", items.size());
+        stats.put("pages", page);
+        stats.put("apis", api);
+        stats.put("params", params);
+        stats.put("codes", result.counters == null ? new LinkedHashMap<>() : result.counters);
+        stats.put("fetched", result.crawledPages);
+        stats.put("failed", result.failedCount);
+        stats.put("elapsedMs", Math.max(0, result.finishedAt - result.startedAt));
+        stats.put("stopped", result.stopped);
+        stats.put("usedBrowser", result.usedBrowser);
+
+        List<Map<String, Object>> groups = buildGroups(items);
+
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("taskId", taskId);
+        view.put("state", state == null ? "COMPLETED" : state);
+        view.put("startUrl", options == null ? result.startUrl : options.startUrl);
+        view.put("name", options == null ? "" : options.name);
+        view.put("connectorId", options == null ? "" : options.connectorId);
+        view.put("loginMessage", loginMessage == null ? result.loginMessage : loginMessage);
+        view.put("error", result.error);
+        view.put("startedAt", result.startedAt);
+        view.put("finishedAt", result.finishedAt);
+        view.put("summary", stats);
+        view.put("groups", groups);
+        view.put("items", items);
+        view.put("logs", result.logs == null ? new ArrayList<>() : result.logs);
+        return view;
+    }
+
+    private List<Map<String, Object>> buildGroups(List<DiscoveredUrl> items) {
+        Map<String, Map<String, Object>> grouped = new LinkedHashMap<>();
+        for (DiscoveredUrl d : items) {
+            String category = d.category == null ? "其他" : d.category;
+            String group = d.group == null ? "未分组" : d.group;
+            String key = category + "||" + group;
+            Map<String, Object> g = grouped.computeIfAbsent(key, k -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("category", category);
+                m.put("group", group);
+                m.put("kind", d.kind);
+                m.put("total", 0);
+                m.put("apiCount", 0);
+                m.put("pageCount", 0);
+                m.put("paramCount", 0);
+                m.put("samples", new ArrayList<String>());
+                return m;
+            });
+            g.put("total", (Integer) g.get("total") + 1);
+            if ("API".equals(d.kind)) g.put("apiCount", (Integer) g.get("apiCount") + 1);
+            if ("PAGE".equals(d.kind)) g.put("pageCount", (Integer) g.get("pageCount") + 1);
+            g.put("paramCount", (Integer) g.get("paramCount") + (d.params == null ? 0 : d.params.size()));
+            @SuppressWarnings("unchecked")
+            List<String> samples = (List<String>) g.get("samples");
+            if (samples.size() < 3 && d.url != null) samples.add(d.url);
+        }
+        List<Map<String, Object>> list = new ArrayList<>(grouped.values());
+        list.sort(Comparator
+                .comparingInt((Map<String, Object> g) -> categoryOrder(String.valueOf(g.get("category"))))
+                .thenComparing(g -> -1 * (Integer) g.get("total"))
+                .thenComparing(g -> String.valueOf(g.get("group"))));
+        return list;
+    }
+
+    private static int categoryOrder(String category) {
+        return switch (category) {
+            case "页面" -> 1;
+            case "接口" -> 2;
+            case "表单" -> 3;
+            case "实时通信" -> 4;
+            case "脚本" -> 5;
+            case "样式" -> 6;
+            case "静态资源" -> 7;
+            case "文件下载" -> 8;
+            case "外部链接" -> 9;
+            default -> 20;
+        };
+    }
+
+    // ==================== 历史任务 ====================
+
+    public List<Map<String, Object>> listTasks() {
+        Map<String, Map<String, Object>> merged = new LinkedHashMap<>();
+        for (Map<String, Object> row : JsonTableStore.rows(TABLE)) {
+            String id = str(row.get("id"));
+            if (id == null) continue;
+            merged.put(id, row);
+        }
+        for (Task t : tasks.values()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", t.id);
+            row.put("name", t.options.name);
+            row.put("startUrl", t.options.startUrl);
+            row.put("state", "STOPPING".equals(t.state) ? "RUNNING" : t.state);
+            row.put("connectorId", t.options.connectorId);
+            row.put("useBrowser", t.options.useBrowser);
+            row.put("createdAt", t.startedAt);
+            row.put("finishedAt", t.finishedAt);
+            row.put("urlCount", t.discovered);
+            row.put("apiCount", t.apiCount);
+            row.put("paramCount", t.paramCount);
+            row.put("fetched", t.fetched);
+            merged.put(t.id, row);
+        }
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Map<String, Object> row : merged.values()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", str(row.get("id")));
+            item.put("name", str(row.get("name")));
+            item.put("startUrl", str(row.get("startUrl")));
+            item.put("state", str(row.get("state")));
+            item.put("connectorId", str(row.get("connectorId")));
+            item.put("useBrowser", Boolean.TRUE.equals(row.get("useBrowser")) || "true".equals(String.valueOf(row.get("useBrowser"))));
+            item.put("createdAt", num(row.get("createdAt")));
+            item.put("finishedAt", num(row.get("finishedAt")));
+            item.put("urlCount", num(row.get("urlCount")));
+            item.put("apiCount", num(row.get("apiCount")));
+            item.put("paramCount", num(row.get("paramCount")));
+            item.put("fetched", num(row.get("fetched")));
+            list.add(item);
+        }
+        list.sort((a, b) -> Long.compare(num(b.get("createdAt")), num(a.get("createdAt"))));
+        return list;
+    }
+
+    public boolean delete(String taskId) {
+        Task t = tasks.remove(taskId);
+        if (t != null && t.engine != null) t.engine.stop();
+        return JsonTableStore.delete(TABLE, "id", taskId);
+    }
+
+    // ==================== 导出 ====================
+
+    public String export(String taskId, String format) {
+        Map<String, Object> view = result(taskId);
+        if (view == null) return null;
+        String fmt = format == null ? "json" : format.toLowerCase(Locale.ROOT);
+        if (fmt.equals("csv")) return toCsv(view);
+        if (fmt.equals("md") || fmt.equals("markdown")) return toMarkdown(view);
+        return com.omni.framework.util.JsonUtil.toJson(view);
+    }
+
+    @SuppressWarnings("unchecked")
+    private String toCsv(Map<String, Object> view) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("分类,分组,类型,方法,URL,参数,来源,状态码\n");
+        List<DiscoveredUrl> items = (List<DiscoveredUrl>) view.get("items");
+        if (items != null) {
+            for (DiscoveredUrl d : items) {
+                sb.append(csv(d.category)).append(',')
+                        .append(csv(d.group)).append(',')
+                        .append(csv(d.kind)).append(',')
+                        .append(csv(d.method)).append(',')
+                        .append(csv(d.url)).append(',')
+                        .append(csv(paramSummary(d))).append(',')
+                        .append(csv(d.source)).append(',')
+                        .append(d.status).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private String toMarkdown(Map<String, Object> view) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("# 网站分析报告\n\n");
+        sb.append("- 起始地址：").append(view.get("startUrl")).append('\n');
+        Map<String, Object> summary = (Map<String, Object>) view.get("summary");
+        if (summary != null) {
+            sb.append("- 地址总数：").append(summary.get("urls"))
+                    .append("，页面：").append(summary.get("pages"))
+                    .append("，接口：").append(summary.get("apis"))
+                    .append("，参数：").append(summary.get("params")).append('\n');
+        }
+        if (view.get("loginMessage") != null && !String.valueOf(view.get("loginMessage")).isEmpty()) {
+            sb.append("- 会话：").append(view.get("loginMessage")).append('\n');
+        }
+        sb.append('\n');
+        List<DiscoveredUrl> items = (List<DiscoveredUrl>) view.get("items");
+        if (items == null) return sb.toString();
+        String currentGroup = null;
+        for (DiscoveredUrl d : items) {
+            String group = d.group == null ? "未分组" : d.group;
+            if (!group.equals(currentGroup)) {
+                currentGroup = group;
+                sb.append("\n## ").append(group).append("\n\n");
+                sb.append("| 方法 | URL | 参数 | 来源 |\n|---|---|---|---|\n");
+            }
+            sb.append("| ").append(d.method).append(" | ").append(escapeMd(d.url)).append(" | ")
+                    .append(escapeMd(paramSummary(d))).append(" | ").append(d.source).append(" |\n");
+        }
+        return sb.toString();
+    }
+
+    private static String escapeMd(String s) {
+        return s == null ? "" : s.replace("|", "\\|");
+    }
+
+    private static String paramSummary(DiscoveredUrl d) {
+        if (d.params == null || d.params.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < d.params.size() && i < 12; i++) {
+            if (i > 0) sb.append(" & ");
+            sb.append(d.params.get(i).name);
+        }
+        if (d.params.size() > 12) sb.append(" …");
+        return sb.toString();
+    }
+
+    private static String csv(String s) {
+        if (s == null) return "";
+        String v = s.replace("\"", "\"\"");
+        return v.contains(",") || v.contains("\"") || v.contains("\n") ? "\"" + v + "\"" : v;
+    }
+
+    // ==================== 持久化 ====================
+
+    private void persist(Task task) {
+        try {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", task.id);
+            row.put("name", task.options.name == null || task.options.name.isEmpty()
+                    ? task.options.startUrl : task.options.name);
+            row.put("startUrl", task.options.startUrl);
+            row.put("state", task.state);
+            row.put("connectorId", task.options.connectorId);
+            row.put("useBrowser", task.options.useBrowser);
+            row.put("createdAt", task.startedAt);
+            row.put("finishedAt", task.finishedAt);
+            row.put("fetched", task.fetched);
+            row.put("failed", task.failed);
+            row.put("urlCount", task.discovered);
+            row.put("apiCount", task.apiCount);
+            row.put("paramCount", task.paramCount);
+            row.put("loginMessage", task.loginMessage);
+            row.put("options", MAPPER.writeValueAsString(task.options));
+            if (task.result != null) {
+                row.put("result", MAPPER.writeValueAsString(task.result));
+            }
+            JsonTableStore.upsert(TABLE, "id", row);
+        } catch (Exception e) {
+            log.warn("保存网站分析任务失败: " + task.id + " -> " + e.getMessage());
+        }
+    }
+
+    private Map<String, Object> findRow(String taskId) {
+        if (taskId == null) return null;
+        for (Map<String, Object> row : JsonTableStore.rows(TABLE)) {
+            if (taskId.equals(str(row.get("id")))) return row;
+        }
+        return null;
+    }
+
+    private void countStats(Task task) {
+        int api = 0;
+        int params = 0;
+        if (task.result != null && task.result.urls != null) {
+            for (DiscoveredUrl d : task.result.urls) {
+                if ("API".equals(d.kind)) api++;
+                params += d.params == null ? 0 : d.params.size();
+            }
+        }
+        task.apiCount = api;
+        task.paramCount = params;
+    }
+
+    /** 只保留最近 30 个内存任务，历史结果从表里按需加载 */
+    private void trimMemory() {
+        if (tasks.size() <= 30) return;
+        List<Task> finished = new ArrayList<>();
+        for (Task t : tasks.values()) {
+            if (!"RUNNING".equals(t.state) && !"STOPPING".equals(t.state) && !"PENDING".equals(t.state)) {
+                finished.add(t);
+            }
+        }
+        finished.sort(Comparator.comparingLong((Task t) -> t.startedAt));
+        int remove = tasks.size() - 30;
+        for (int i = 0; i < finished.size() && i < remove; i++) tasks.remove(finished.get(i).id);
+    }
+
+    // ==================== 会话准备 ====================
+
+    private SessionState prepareSession(Task task) {
+        CrawlOptions o = task.options;
+        WebConnector connector = null;
+        if (o.connectorId != null && !o.connectorId.trim().isEmpty()) {
+            connector = connectorService.get(o.connectorId.trim());
+            if (connector == null) {
+                task.log("未找到连接器 " + o.connectorId + "，按匿名会话抓取");
+            } else {
+                task.log("使用 Web 连接器：" + (connector.name == null ? connector.id : connector.name));
+            }
+        }
+        boolean needLogin = o.loginFirst || (o.loginUrl != null && !o.loginUrl.trim().isEmpty())
+                || (connector != null && connector.loginUrl != null && !connector.loginUrl.trim().isEmpty()
+                && (o.username != null && !o.username.isEmpty() || connector.loginUsername != null
+                && !connector.loginUsername.isEmpty()));
+        if (!needLogin && connector == null) {
+            SessionState empty = new SessionState();
+            empty.message = "未使用连接器，按匿名会话抓取";
+            return empty;
+        }
+
+        LoginSpec spec = new LoginSpec();
+        if (connector != null) {
+            String loginUrl = o.loginUrl == null || o.loginUrl.trim().isEmpty() ? connector.loginUrl : o.loginUrl;
+            if (loginUrl != null && !loginUrl.trim().isEmpty()) spec.url = connector.fullUrl(loginUrl);
+            else if (connector.loginUrl == null || connector.loginUrl.trim().isEmpty()) spec.url = connector.baseUrl();
+            spec.username = o.username != null && !o.username.isEmpty() ? o.username : connector.loginUsername;
+            spec.password = o.password != null && !o.password.isEmpty() ? o.password : connector.loginPassword;
+            spec.tokenField = connector.tokenField;
+            spec.tokenName = connector.keyName;
+            spec.tokenPlacement = connector.keyPlacement;
+            spec.tokenPrefix = connector.keyPrefix;
+            spec.presetToken = connector.key;
+            spec.headers = mergeHeaders(connector.headers, o.headers);
+        } else {
+            spec.url = o.loginUrl;
+            spec.username = o.username;
+            spec.password = o.password;
+            spec.headers = new ArrayList<>(o.headers);
+        }
+        spec.type = "form".equalsIgnoreCase(o.loginType) ? "form" : "json";
+        spec.timeoutSeconds = o.timeoutSeconds;
+        if (spec.url == null || spec.url.trim().isEmpty()) {
+            SessionState state = new SessionState();
+            state.message = "连接器未配置登录地址，按匿名会话抓取";
+            return state;
+        }
+        return LoginHelper.login(spec);
+    }
+
+    private static List<CrawlOptions.Header> mergeHeaders(List<TransferConfig.Param> connectorHeaders,
+                                                          List<CrawlOptions.Header> optionHeaders) {
+        List<CrawlOptions.Header> list = new ArrayList<>();
+        if (connectorHeaders != null) {
+            for (TransferConfig.Param p : connectorHeaders) {
+                if (p == null || !p.enabled || p.name == null || p.name.trim().isEmpty()) continue;
+                list.add(new CrawlOptions.Header(p.name.trim(), p.value));
+            }
+        }
+        if (optionHeaders != null) list.addAll(optionHeaders);
+        return list;
+    }
+
+    // ==================== 参数辅助 ====================
+
+    private void applyDefaults(CrawlOptions o) {
+        if (o.maxDepth < 0) o.maxDepth = 2;
+        if (o.maxDepth > 6) o.maxDepth = 6;
+        if (o.maxPages <= 0) o.maxPages = intProp("webanalysis.maxPages", 80);
+        if (o.maxPages > 2000) o.maxPages = 2000;
+        if (o.maxApis <= 0) o.maxApis = intProp("webanalysis.maxApis", 500);
+        if (o.concurrency <= 0) o.concurrency = intProp("webanalysis.concurrency", 4);
+        if (o.concurrency > 8) o.concurrency = 8;
+        if (o.delayMs < 0) o.delayMs = 0;
+        if (o.delayMs == 0) o.delayMs = 150;
+        if (o.timeoutSeconds <= 0) o.timeoutSeconds = intProp("webanalysis.timeoutSeconds", 25);
+        if (o.name == null || o.name.trim().isEmpty()) o.name = o.startUrl;
+    }
+
+    private static int intProp(String key, int def) {
+        try {
+            return Integer.parseInt(ConfigLoader.getProperty(key, String.valueOf(def)).trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : String.valueOf(o);
+    }
+
+    private static long num(Object o) {
+        if (o instanceof Number) return ((Number) o).longValue();
+        try {
+            return Long.parseLong(String.valueOf(o));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页分析 · CodeStats</title>
+    <link rel="stylesheet" href="css/hub.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="wa-hub">
+    <aside class="wa-rail">
+        <div class="wa-rail-brand">
+            <span class="wa-rail-mark">WA</span>
+            <span class="wa-rail-brand-text">网页分析</span>
+        </div>
+        <nav class="wa-rail-tabs" id="waTabs">
+            <button class="wa-rail-tab active" data-view="analyze" title="网站分析">
+                <span class="wa-rail-icon">🕸</span>
+                <span class="wa-rail-label">网站分析</span>
+            </button>
+            <button class="wa-rail-tab" data-view="crawler" title="网页爬虫（CSDN 兼容）">
+                <span class="wa-rail-icon">🕷</span>
+                <span class="wa-rail-label">网页爬虫</span>
+            </button>
+            <button class="wa-rail-tab" data-view="connector" title="Web 连接器配置">
+                <span class="wa-rail-icon">🔌</span>
+                <span class="wa-rail-label">连接器</span>
+            </button>
+        </nav>
+        <div class="wa-rail-foot">
+            <div id="waRailConnector" class="wa-rail-connector">未选连接器</div>
+            <div>切换保留状态</div>
+        </div>
+    </aside>
+
+    <section class="wa-stage">
+        <header class="wa-stage-head">
+            <div class="wa-stage-title">
+                <h1 id="waTitle">网站分析</h1>
+                <p id="waDesc">输入一个网页地址，自动遍历站点，汇总全部页面地址、接口地址与参数并分类分组</p>
+            </div>
+            <div class="wa-stage-actions">
+                <label class="wa-connector-pick">
+                    <span>Web 连接器</span>
+                    <select id="waConnectorSelect">
+                        <option value="">（不使用 / 匿名抓取）</option>
+                    </select>
+                </label>
+                <button class="wa-btn" id="waRefreshConnectors" title="刷新连接器列表">↻</button>
+                <button class="wa-btn" id="waOpenBtn" title="在新窗口打开当前视图">↗ 新窗口</button>
+            </div>
+        </header>
+
+        <div class="wa-views" id="waViews">
+            <iframe class="wa-frame active" data-view="analyze" id="waFrameAnalyze"
+                    title="网站分析" src="analyze/index.html"></iframe>
+            <iframe class="wa-frame" data-view="crawler" id="waFrameCrawler"
+                    title="网页爬虫" data-src="../spider/spider.html"></iframe>
+            <iframe class="wa-frame" data-view="connector" id="waFrameConnector"
+                    title="Web 连接器" data-src="connectors.html"></iframe>
+        </div>
+    </section>
+</div>
+<script src="js/hub.js"></script>
+</body>
+</html>

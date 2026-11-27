@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网站分析 · 网页分析</title>
+    <link rel="stylesheet" href="../../global-tech.css">
+    <link rel="stylesheet" href="css/analyze.css">
+    <script src="../../global.js"></script>
+</head>
+<body>
+<div class="an-app">
+    <header class="an-head">
+        <div class="an-brand">
+            <span class="an-mark">WA</span>
+            <div>
+                <h1>网站分析</h1>
+                <p>给一个网页地址，自动遍历站点，汇总全部地址、接口与参数</p>
+            </div>
+        </div>
+        <div class="an-head-actions">
+            <label class="an-history">
+                <span>历史任务</span>
+                <select id="anHistory">
+                    <option value="">（当前会话）</option>
+                </select>
+            </label>
+            <div class="an-export">
+                <button class="an-btn" id="anExportBtn">⤓ 导出</button>
+                <div class="an-export-menu" id="anExportMenu" hidden>
+                    <button data-format="json">JSON（完整结构）</button>
+                    <button data-format="md">Markdown（分组报告）</button>
+                    <button data-format="csv">CSV（表格）</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="an-body">
+        <aside class="an-side">
+            <section class="an-card">
+                <header class="an-card-head" id="anConfigToggle">
+                    <span>⚙ 抓取配置</span>
+                    <span class="an-chevron" id="anConfigChevron">▾</span>
+                </header>
+                <div class="an-card-body" id="anConfigBody">
+                    <label class="an-field">
+                        <span>起始网页地址 <b>*</b></span>
+                        <input type="text" id="anStartUrl" placeholder="https://example.com/">
+                    </label>
+                    <label class="an-field">
+                        <span>任务名称</span>
+                        <input type="text" id="anName" placeholder="留空使用地址">
+                    </label>
+                    <label class="an-field">
+                        <span>Web 连接器</span>
+                        <select id="anConnector">
+                            <option value="">（不使用 / 匿名抓取）</option>
+                        </select>
+                    </label>
+                    <div class="an-connector-hint" id="anConnectorHint">未选择连接器，按匿名会话抓取</div>
+
+                    <label class="an-check">
+                        <input type="checkbox" id="anLoginFirst">
+                        <span>先从登录页登录（使用连接器凭据）</span>
+                    </label>
+                    <div class="an-login-fields" id="anLoginFields" hidden>
+                        <label class="an-field">
+                            <span>登录地址</span>
+                            <input type="text" id="anLoginUrl" placeholder="/auth/login 或完整地址">
+                        </label>
+                        <div class="an-grid2">
+                            <label class="an-field"><span>账号</span><input type="text" id="anUsername"></label>
+                            <label class="an-field"><span>密码</span><input type="password" id="anPassword"></label>
+                        </div>
+                        <label class="an-field">
+                            <span>登录请求格式</span>
+                            <select id="anLoginType">
+                                <option value="json">JSON</option>
+                                <option value="form">Form 表单</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="an-grid2">
+                        <label class="an-field"><span>抓取深度</span><input type="number" id="anMaxDepth" min="0" max="6" value="2"></label>
+                        <label class="an-field"><span>页面上限</span><input type="number" id="anMaxPages" min="1" value="80"></label>
+                        <label class="an-field"><span>并发数</span><input type="number" id="anConcurrency" min="1" max="8" value="4"></label>
+                        <label class="an-field"><span>请求间隔(ms)</span><input type="number" id="anDelayMs" min="0" value="250"></label>
+                        <label class="an-field"><span>接口上限</span><input type="number" id="anMaxApis" min="1" value="500"></label>
+                        <label class="an-field"><span>超时(秒)</span><input type="number" id="anTimeout" min="5" value="25"></label>
+                    </div>
+
+                    <div class="an-checks">
+                        <label class="an-check"><input type="checkbox" id="anSameDomain" checked><span>仅同域</span></label>
+                        <label class="an-check"><input type="checkbox" id="anBrowser"><span>浏览器渲染</span></label>
+                        <label class="an-check"><input type="checkbox" id="anCapture" checked><span>捕获 XHR</span></label>
+                        <label class="an-check"><input type="checkbox" id="anParseJs" checked><span>解析 JS</span></label>
+                        <label class="an-check"><input type="checkbox" id="anFetchScripts" checked><span>抓取外链脚本</span></label>
+                        <label class="an-check"><input type="checkbox" id="anKeepAssets" checked><span>保留静态资源</span></label>
+                    </div>
+
+                    <div class="an-grid2">
+                        <label class="an-field"><span>只抓匹配正则</span><input type="text" id="anInclude" placeholder="留空不限制"></label>
+                        <label class="an-field"><span>排除正则</span><input type="text" id="anExclude" placeholder="如 logout|delete"></label>
+                    </div>
+                    <label class="an-field">
+                        <span>自定义请求头（每行 Name: Value）</span>
+                        <textarea id="anHeaders" rows="2" placeholder="X-Client: web"></textarea>
+                    </label>
+
+                    <div class="an-actions">
+                        <button class="an-btn an-btn-primary" id="anStartBtn">▶ 开始分析</button>
+                        <button class="an-btn an-btn-danger" id="anStopBtn" disabled>■ 停止</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="an-card an-groups-card">
+                <header class="an-card-head">
+                    <span>🗂 分类分组</span>
+                    <span class="an-groups-total" id="anGroupsTotal"></span>
+                </header>
+                <div class="an-groups" id="anGroups">
+                    <div class="an-groups-empty">分析完成后按分类聚合展示</div>
+                </div>
+            </section>
+        </aside>
+
+        <main class="an-main">
+            <section class="an-progress">
+                <div class="an-progress-top">
+                    <span class="an-state" id="anState">空闲</span>
+                    <span class="an-counters" id="anCounters">页面 0 · 地址 0 · 接口 0 · 参数 0</span>
+                    <span class="an-elapsed" id="anElapsed"></span>
+                </div>
+                <div class="an-bar"><div class="an-bar-fill" id="anBarFill"></div></div>
+                <div class="an-current" id="anCurrent">等待开始…</div>
+                <div class="an-log" id="anLog"></div>
+            </section>
+
+            <div class="an-toolbar">
+                <input type="search" id="anSearch" placeholder="搜索地址 / 参数 / 分组">
+                <div class="an-chips" id="anKindFilter">
+                    <button class="active" data-kind="all">全部</button>
+                    <button data-kind="API">接口</button>
+                    <button data-kind="PAGE">页面</button>
+                    <button data-kind="FORM">表单</button>
+                    <button data-kind="SCRIPT">脚本</button>
+                    <button data-kind="ASSET">资源</button>
+                    <button data-kind="EXTERNAL">外部</button>
+                </div>
+                <button class="an-btn an-btn-ghost" id="anClearFilter">清除筛选</button>
+                <span class="an-result-count" id="anResultCount"></span>
+            </div>
+
+            <div class="an-content">
+                <div class="an-table-wrap">
+                    <table class="an-table">
+                        <thead>
+                        <tr>
+                            <th style="width:64px">方法</th>
+                            <th>地址</th>
+                            <th style="width:180px">参数</th>
+                            <th style="width:82px">来源</th>
+                            <th style="width:62px">状态</th>
+                        </tr>
+                        </thead>
+                        <tbody id="anRows"></tbody>
+                    </table>
+                    <div class="an-empty" id="anEmpty">填写左侧起始地址，点击「开始分析」</div>
+                </div>
+                <aside class="an-detail" id="anDetail">
+                    <div class="an-detail-empty">点击左侧任意一行，查看接口参数详情</div>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

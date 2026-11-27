@@ -20,7 +20,7 @@ import java.util.Map;
  * POST /sys/api/params/update          → 保存一个可修改参数 {key, value}
  * GET  /sys/api/params/export?format=  → 导出（omni-pack / file-block / merge-file / plain-json）
  * POST /sys/api/params/import          → 导入 {json, format}（format=auto 自动识别）
- * POST /sys/api/params/reload          → 从 system-params.json 重新加载到 ConfigLoader
+ * POST /sys/api/params/reload          → 从 application.properties 重新加载到 ConfigLoader
  * </pre>
  */
 @Controller
@@ -67,7 +67,7 @@ public class SystemParamController {
         com.omni.framework.spring.config.ConfigLoader.reload();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
-        out.put("message", "已从 system-params.json 重新加载");
+        out.put("message", "已从 application.properties 重新加载");
         return JsonUtil.toJson(out);
     }
 

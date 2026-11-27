@@ -19,13 +19,13 @@ import java.util.regex.Pattern;
 /**
  * 系统参数服务。
  *
- * <p>存储：{@code user.dir/resources/others/system-params.json}（JSON，实时读写，最高优先级）。</p>
- * <p>读取优先级：JSON 文件 &gt; classpath application.properties。</p>
+ * <p>存储：{@code user.dir/src/main/resources/application.properties}（属性配置，唯一配置源，实时读写）。</p>
+ * <p>读取优先级：属性配置 &gt; classpath application.properties 默认值。</p>
  *
  * <p>导出格式（对齐「代码分析 → 代码导入」）：</p>
  * <ul>
  *   <li>{@code omni-pack}：完整项目包，推荐；可直接被「代码导入」还原为
- *       {@code resources/others/system-params.json}</li>
+ *       {@code src/main/resources/application.properties}</li>
  *   <li>{@code file-block}：file 围栏 + path 块</li>
  *   <li>{@code merge-file}：// ======== path ======== 分隔头</li>
  *   <li>{@code plain-json}：纯 JSON（兼容旧方式，仅供人工编辑）</li>
@@ -38,10 +38,10 @@ public class SystemParamService {
     private static final Logger log = LoggerFactory.getLogger(SystemParamService.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** 参数文件名（不含路径） */
-    private static final String PARAMS_FILE_NAME = "system-params.json";
-    /** 参数文件相对项目根目录的路径（omni-pack 导出使用） */
-    private static final String PARAMS_REL_PATH = "resources/others/" + PARAMS_FILE_NAME;
+    /** 属性配置文件名（不含路径） */
+    private static final String PARAMS_FILE_NAME = "application.properties";
+    /** 属性配置文件相对项目根目录的路径（omni-pack 导出使用） */
+    private static final String PARAMS_REL_PATH = "src/main/resources/" + PARAMS_FILE_NAME;
 
     /**
      * 三反引号常量。目的：避免本源码中出现连续三个反引号，
@@ -257,8 +257,8 @@ public class SystemParamService {
     public Map<String, Object> list() {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("success", true);
-        out.put("jsonFile", ConfigLoader.getJsonFilePath().toString());
-        out.put("jsonFileExists", Files.isRegularFile(ConfigLoader.getJsonFilePath()));
+        out.put("jsonFile", ConfigLoader.getConfigFilePath().toString());
+        out.put("jsonFileExists", Files.isRegularFile(ConfigLoader.getConfigFilePath()));
         out.put("paramsRelPath", PARAMS_REL_PATH);
         out.put("modifiable", buildItems(MODIFIABLE, true));
         out.put("immutable", buildItems(IMMUTABLE, false));
@@ -288,14 +288,14 @@ public class SystemParamService {
 
         try {
             ConfigLoader.setProperty(key, value);
-            log.info("系统参数已保存到 JSON: {}={}", key, meta.sensitive ? "******" : value);
+            log.info("系统参数已保存到 application.properties: {}={}", key, meta.sensitive ? "******" : value);
             out.put("success", true);
             out.put("key", key);
             out.put("value", meta.sensitive ? "" : value);
             out.put("needRestart", meta.needRestart);
             out.put("message", meta.needRestart
-                    ? "已保存到 system-params.json，重启后生效"
-                    : "已保存到 system-params.json，立即生效");
+                    ? "已保存到 application.properties，重启后生效"
+                    : "已保存到 application.properties，立即生效");
             return out;
         } catch (Exception e) {
             log.error("保存系统参数失败: " + key, e);
@@ -339,13 +339,13 @@ public class SystemParamService {
 
         // 默认 omni-pack：完整项目包，可直接被「代码分析 → 代码导入」还原
         Map<String, Object> pack = new LinkedHashMap<>();
-        pack.put("name", "system-params");
+        pack.put("name", "application-properties");
         pack.put("version", "1.0");
         pack.put("description",
                 "CodeStats 系统参数配置。"
                 + "导入到「代码分析 → 代码导入」时："
                 + "targetRoot 设为项目根目录（user.dir），"
-                + "文件将完整还原到 resources/others/system-params.json。"
+                + "文件将完整还原到 src/main/resources/application.properties。"
                 + "敏感参数值已留空，如需完整备份请手动补充。");
         pack.put("targetRoot", "");
         pack.put("conflict", "OVERWRITE");
@@ -444,14 +444,15 @@ public class SystemParamService {
     }
 
     /**
-     * 从解析后的文件列表中找到 system-params.json。
-     * 兼容：system-params.json / resources/others/system-params.json / 任意前缀
+     * 从解析后的文件列表中找到属性配置文件。
+     * 兼容：application.properties / src/main/resources/application.properties / 任意前缀；
+     * 也兼容历史导出的 system-params.json（仅作为导入格式识别，不再作为持久化存储）。
      */
     private String findParamsFile(Map<String, String> files) {
         if (files == null || files.isEmpty()) return null;
         for (Map.Entry<String, String> e : files.entrySet()) {
             String path = e.getKey().replace('\\', '/');
-            if (path.endsWith(PARAMS_FILE_NAME)) {
+            if (path.endsWith(PARAMS_FILE_NAME) || path.endsWith("system-params.json")) {
                 return e.getValue();
             }
         }
@@ -547,7 +548,7 @@ public class SystemParamService {
         out.put("success", true);
         out.put("applied", applied);
         out.put("skipped", skipped);
-        out.put("message", "已写入 system-params.json；重启后生效的参数请重启服务");
+        out.put("message", "已写入 application.properties；重启后生效的参数请重启服务");
         return out;
     }
 

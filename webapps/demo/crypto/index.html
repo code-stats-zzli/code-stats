@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加解密工具 · CodeStats</title>
+    <link rel="stylesheet" href="css/crypto.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="cy-app">
+    <header class="cy-header">
+        <div class="cy-brand">
+            <div class="cy-brand-mark">🔐</div>
+            <div>
+                <h1>加解密工具</h1>
+                <p>摘要 · HMAC · 对称 · 非对称 · 国密 SM2/SM3/SM4 · 密钥管理 · 数据库密码</p>
+            </div>
+        </div>
+        <div class="cy-header-actions">
+            <span class="cy-status" id="cyStatus">就绪</span>
+            <button class="cy-btn cy-btn-ghost" id="cyRefreshBtn">刷新状态</button>
+        </div>
+    </header>
+
+    <div class="cy-body">
+        <aside class="cy-sidebar">
+            <div class="cy-side-title">算法 / 工具</div>
+            <div class="cy-nav" id="cyNav">
+                <button class="cy-nav-item active" data-view="overview"><span>▦</span> 概览与示例</button>
+                <button class="cy-nav-item" data-view="hash"><span>#</span> 摘要 / HMAC</button>
+                <button class="cy-nav-item" data-view="symmetric"><span>🔒</span> 对称加密</button>
+                <button class="cy-nav-item" data-view="asymmetric"><span>🔑</span> 非对称加密</button>
+                <button class="cy-nav-item" data-view="encode"><span>⇄</span> 编码转换</button>
+                <button class="cy-nav-item" data-view="sm4"><span>国</span> SM4 快捷</button>
+                <button class="cy-nav-item" data-view="db"><span>DB</span> 数据库密码工具</button>
+                <button class="cy-nav-item" data-view="keys"><span>⚙</span> 密钥管理</button>
+            </div>
+            <div class="cy-side-foot">
+                <div>默认口令：<code>CodeStats</code></div>
+                <div>密钥文件：<span id="cySideKeyPath">-</span></div>
+                <div class="cy-side-note">明文口令/密钥仅存本机，请勿用于生产环境。</div>
+            </div>
+        </aside>
+
+        <main class="cy-main">
+            <!-- ============ 概览 ============ -->
+            <section class="cy-view active" id="cyViewOverview">
+                <div class="cy-alert">
+                    <b>使用说明</b>：左侧选算法；默认口令 <code>CodeStats</code> 可直接体验；「生成密钥」产生随机密钥并支持复制；
+                    「密钥管理」可切换系统当前密钥；数据库密码工具读取 <code>application.properties</code> 的密钥与用户名密码。
+                </div>
+                <div id="cyOverviewGroups" class="cy-group-grid"></div>
+            </section>
+
+            <!-- ============ 摘要 / HMAC ============ -->
+            <section class="cy-view" id="cyViewHash">
+                <div class="cy-card">
+                    <h3>摘要与 HMAC</h3>
+                    <p class="cy-desc">摘要不可逆；HMAC 需提供密钥。输出可选 HEX 或 Base64。</p>
+                    <div class="cy-form">
+                        <label class="cy-field cy-span2">
+                            <span>待处理文本</span>
+                            <textarea id="cyHashText" class="cy-input" rows="3" placeholder="Hello 加解密">Hello 加解密</textarea>
+                        </label>
+                        <label class="cy-field">
+                            <span>模式</span>
+                            <select id="cyHashMode" class="cy-input">
+                                <option value="hash">摘要 Hash</option>
+                                <option value="hmac">HMAC（带密钥）</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>算法</span>
+                            <select id="cyHashAlgo" class="cy-input"></select>
+                        </label>
+                        <label class="cy-field" id="cyHashKeyField">
+                            <span>HMAC 密钥</span>
+                            <input type="text" id="cyHashKey" class="cy-input" value="my-secret">
+                        </label>
+                        <label class="cy-field">
+                            <span>密钥格式</span>
+                            <select id="cyHashKeyFormat" class="cy-input">
+                                <option value="RAW">UTF-8 文本</option>
+                                <option value="HEX">HEX</option>
+                                <option value="BASE64">Base64</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>输出格式</span>
+                            <select id="cyHashOutFormat" class="cy-input">
+                                <option value="HEX">HEX</option>
+                                <option value="BASE64">Base64</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cyHashRun">计算</button>
+                        <button class="cy-btn cy-btn-ghost" id="cyHashFill">填入默认口令</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">结果 <button class="cy-copy" data-copy="cyHashResult">复制</button></div>
+                        <pre id="cyHashResult" class="cy-output">-</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 对称加密 ============ -->
+            <section class="cy-view" id="cyViewSymmetric">
+                <div class="cy-card">
+                    <h3>对称加密（AES / DES / 3DES / SM4）</h3>
+                    <div class="cy-form">
+                        <label class="cy-field">
+                            <span>操作</span>
+                            <select id="cySymOp" class="cy-input">
+                                <option value="ENCRYPT">加密</option>
+                                <option value="DECRYPT">解密</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>算法</span>
+                            <select id="cySymAlgo" class="cy-input">
+                                <option value="AES">AES</option>
+                                <option value="SM4">SM4（国密）</option>
+                                <option value="3DES">3DES</option>
+                                <option value="DES">DES</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>模式</span>
+                            <select id="cySymMode" class="cy-input">
+                                <option value="CBC">CBC</option>
+                                <option value="ECB">ECB</option>
+                                <option value="GCM">GCM</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>填充</span>
+                            <select id="cySymPadding" class="cy-input">
+                                <option value="PKCS5Padding">PKCS5Padding</option>
+                                <option value="PKCS7Padding">PKCS7Padding</option>
+                                <option value="NoPadding">NoPadding</option>
+                            </select>
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span id="cySymTextLabel">明文</span>
+                            <textarea id="cySymText" class="cy-input" rows="3" placeholder="Hello 加解密">Hello 加解密</textarea>
+                        </label>
+                        <label class="cy-field">
+                            <span>密钥（HEX）</span>
+                            <input type="text" id="cySymKey" class="cy-input mono">
+                        </label>
+                        <label class="cy-field">
+                            <span>IV（HEX，ECB 留空）</span>
+                            <input type="text" id="cySymIv" class="cy-input mono">
+                        </label>
+                        <label class="cy-field">
+                            <span>密钥长度（bit）</span>
+                            <select id="cySymBits" class="cy-input">
+                                <option value="256">256</option>
+                                <option value="192">192</option>
+                                <option value="128">128</option>
+                                <option value="64">64（DES）</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>输出/输入格式</span>
+                            <select id="cySymFormat" class="cy-input">
+                                <option value="BASE64">Base64</option>
+                                <option value="HEX">HEX</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cySymRun">执行</button>
+                        <button class="cy-btn cy-btn-ghost" id="cySymGenKey">生成密钥+IV</button>
+                        <button class="cy-btn cy-btn-ghost" id="cySymDefault">填入默认密钥</button>
+                        <button class="cy-btn cy-btn-ghost" id="cySymSwap">明密文互换</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">结果 <button class="cy-copy" data-copy="cySymResult">复制</button></div>
+                        <pre id="cySymResult" class="cy-output">-</pre>
+                        <div class="cy-result-head" id="cySymIvHead" style="margin-top:8px">本次 IV <button class="cy-copy" data-copy="cySymIvOut">复制</button></div>
+                        <pre id="cySymIvOut" class="cy-output">-</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 非对称 ============ -->
+            <section class="cy-view" id="cyViewAsymmetric">
+                <div class="cy-card">
+                    <h3>非对称加密（RSA / SM2）</h3>
+                    <div class="cy-form">
+                        <label class="cy-field">
+                            <span>算法</span>
+                            <select id="cyAsymAlgo" class="cy-input">
+                                <option value="RSA">RSA</option>
+                                <option value="SM2">SM2（国密）</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>操作</span>
+                            <select id="cyAsymOp" class="cy-input">
+                                <option value="ENCRYPT">公钥加密</option>
+                                <option value="DECRYPT">私钥解密</option>
+                                <option value="SIGN">私钥签名</option>
+                                <option value="VERIFY">公钥验签</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>RSA 位数</span>
+                            <select id="cyAsymBits" class="cy-input">
+                                <option value="2048">2048</option>
+                                <option value="1024">1024</option>
+                                <option value="3072">3072</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>输入格式（密文/签名）</span>
+                            <select id="cyAsymInFormat" class="cy-input">
+                                <option value="BASE64">Base64</option>
+                                <option value="HEX">HEX</option>
+                            </select>
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span>待处理文本 / 待解密密文</span>
+                            <textarea id="cyAsymText" class="cy-input" rows="3">Hello 加解密</textarea>
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span>公钥（PEM / Base64）</span>
+                            <textarea id="cyAsymPub" class="cy-input mono" rows="4" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span>私钥（PEM / Base64）</span>
+                            <textarea id="cyAsymPri" class="cy-input mono" rows="4" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+                        </label>
+                        <label class="cy-field cy-span2" id="cyAsymSigField">
+                            <span>签名（验签时填写，Base64）</span>
+                            <textarea id="cyAsymSig" class="cy-input mono" rows="2"></textarea>
+                        </label>
+                    </div>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cyAsymRun">执行</button>
+                        <button class="cy-btn cy-btn-ghost" id="cyAsymGen">生成密钥对</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">结果 <button class="cy-copy" data-copy="cyAsymResult">复制</button></div>
+                        <pre id="cyAsymResult" class="cy-output">-</pre>
+                    </div>
+                    <div id="cyAsymKp" class="cy-kp" hidden>
+                        <div class="cy-result-head">公钥 <button class="cy-copy" data-copy="cyAsymPubOut">复制</button></div>
+                        <pre id="cyAsymPubOut" class="cy-output"></pre>
+                        <div class="cy-result-head" style="margin-top:8px">私钥 <button class="cy-copy" data-copy="cyAsymPriOut">复制</button></div>
+                        <pre id="cyAsymPriOut" class="cy-output"></pre>
+                        <button class="cy-btn cy-btn-ghost" id="cyAsymUseKp">使用这对密钥</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 编码 ============ -->
+            <section class="cy-view" id="cyViewEncode">
+                <div class="cy-card">
+                    <h3>编码转换（Base64 / HEX / URL）</h3>
+                    <div class="cy-form">
+                        <label class="cy-field">
+                            <span>编码方式</span>
+                            <select id="cyEncCodec" class="cy-input">
+                                <option value="BASE64">Base64</option>
+                                <option value="HEX">HEX</option>
+                                <option value="URL">URL Encode</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>操作</span>
+                            <select id="cyEncOp" class="cy-input">
+                                <option value="ENCODE">编码</option>
+                                <option value="DECODE">解码</option>
+                            </select>
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span>文本</span>
+                            <textarea id="cyEncText" class="cy-input" rows="4">Hello 加解密</textarea>
+                        </label>
+                    </div>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cyEncRun">转换</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">结果 <button class="cy-copy" data-copy="cyEncResult">复制</button></div>
+                        <pre id="cyEncResult" class="cy-output">-</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ SM4 快捷 ============ -->
+            <section class="cy-view" id="cyViewSm4">
+                <div class="cy-card">
+                    <h3>SM4 快捷工具（使用系统密钥）</h3>
+                    <p class="cy-desc">调用「密钥管理」中的当前密钥；加密结果带 <code>{SM4}&lt;id&gt;</code> 前缀，可直接粘贴回解密框。</p>
+                    <div class="cy-form">
+                        <label class="cy-field">
+                            <span>操作</span>
+                            <select id="cySm4Op" class="cy-input">
+                                <option value="ENCRYPT">加密</option>
+                                <option value="DECRYPT">解密</option>
+                            </select>
+                        </label>
+                        <label class="cy-field">
+                            <span>密钥 id（留空=当前密钥）</span>
+                            <input type="text" id="cySm4KeyId" class="cy-input" placeholder="留空使用 active 密钥">
+                        </label>
+                        <label class="cy-field cy-span2">
+                            <span>文本 / 密文</span>
+                            <textarea id="cySm4Text" class="cy-input" rows="3"></textarea>
+                        </label>
+                    </div>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cySm4Run">执行</button>
+                        <button class="cy-btn cy-btn-ghost" id="cySm4ShowKey">查看当前密钥</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">结果 <button class="cy-copy" data-copy="cySm4Result">复制</button></div>
+                        <pre id="cySm4Result" class="cy-output">-</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 数据库密码工具 ============ -->
+            <section class="cy-view" id="cyViewDb">
+                <div class="cy-card">
+                    <h3>数据库密码 SM4 工具</h3>
+                    <p class="cy-desc">读取 <code>src/main/resources/application.properties</code> 的密钥与 db.username / db.password；已加密则解密打印；生成新密钥则加密用户名密码并写回该属性配置。</p>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-ghost" id="cyDbInspect">查看配置状态</button>
+                        <button class="cy-btn cy-btn-primary" id="cyDbDecrypt">解密并打印</button>
+                        <button class="cy-btn cy-btn-ghost" id="cyDbEncrypt">用当前密钥加密密码</button>
+                        <label class="cy-inline"><input type="checkbox" id="cyDbEncUser"> 同时加密用户名</label>
+                        <button class="cy-btn cy-btn-warn" id="cyDbNewKey">生成新密钥并加密写回</button>
+                    </div>
+                    <div class="cy-result">
+                        <div class="cy-result-head">控制台输出 <button class="cy-copy" data-copy="cyDbConsole">复制</button></div>
+                        <pre id="cyDbConsole" class="cy-output cy-console">点击上方按钮执行…</pre>
+                    </div>
+                    <div id="cyDbInspectInfo" class="cy-kv" hidden></div>
+                </div>
+            </section>
+
+            <!-- ============ 密钥管理 ============ -->
+            <section class="cy-view" id="cyViewKeys">
+                <div class="cy-card">
+                    <h3>密钥管理</h3>
+                    <p class="cy-desc">默认密钥首次启动自动生成并持久化；新增密钥后需「设为当前」才生效。历史密钥不删除，保证旧密文仍可解。</p>
+                    <div class="cy-actions">
+                        <button class="cy-btn cy-btn-primary" id="cyKeyGen">生成新 SM4 密钥</button>
+                        <span class="cy-note" id="cyKeyPath"></span>
+                    </div>
+                    <div class="cy-table-wrap">
+                        <table class="cy-table">
+                            <thead><tr>
+                                <th>密钥 id</th><th>算法</th><th>密钥（掩码）</th><th>来源</th><th>创建时间</th><th>状态</th><th>操作</th>
+                            </tr></thead>
+                            <tbody id="cyKeyBody"><tr><td colspan="7" class="cy-empty">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="js/core/namespace.js"></script>
+<script src="js/core/http.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/modules/overview/overview-service.js"></script>
+<script src="js/modules/overview/overview-controller.js"></script>
+<script src="js/modules/hash/hash-service.js"></script>
+<script src="js/modules/hash/hash-controller.js"></script>
+<script src="js/modules/symmetric/symmetric-service.js"></script>
+<script src="js/modules/symmetric/symmetric-controller.js"></script>
+<script src="js/modules/asymmetric/asymmetric-service.js"></script>
+<script src="js/modules/asymmetric/asymmetric-controller.js"></script>
+<script src="js/modules/encode/encode-service.js"></script>
+<script src="js/modules/encode/encode-controller.js"></script>
+<script src="js/modules/sm4/sm4-service.js"></script>
+<script src="js/modules/sm4/sm4-controller.js"></script>
+<script src="js/modules/db/db-service.js"></script>
+<script src="js/modules/db/db-controller.js"></script>
+<script src="js/modules/keys/keys-service.js"></script>
+<script src="js/modules/keys/keys-controller.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

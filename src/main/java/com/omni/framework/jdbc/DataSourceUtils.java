@@ -1,5 +1,6 @@
 package com.omni.framework.jdbc;
 
+import com.omni.framework.crypto.CryptoKeyStore;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.pool.SimpleDataSource;
@@ -37,7 +38,14 @@ public class DataSourceUtils {
                 throw new IllegalStateException("db.url 未配置（application.properties 缺少 db.url）");
             }
             String username = ConfigLoader.getProperty("db.username");
-            String password = ConfigLoader.getProperty("db.password");
+            String rawPassword = ConfigLoader.getProperty("db.password");
+            // db.password 支持 SM4 密文：{SM4}<Base64> 或 {SM4:<keyId>}<Base64>；明文原样兼容
+            String password;
+            try {
+                password = CryptoKeyStore.sm4Decrypt(rawPassword);
+            } catch (Exception e) {
+                throw new IllegalStateException("db.password SM4 解密失败，请检查 crypto-keys.json 密钥: " + e.getMessage(), e);
+            }
             int maxActive = parseInt(ConfigLoader.getProperty("db.maxActive", "10"), 10);
             int maxIdle = parseInt(ConfigLoader.getProperty("db.maxIdle", "5"), 5);
             int minIdle = parseInt(ConfigLoader.getProperty("db.minIdle", "2"), 2);

@@ -1,8 +1,8 @@
 /**
  * 系统管理 · 系统参数模块。
  *
- * 存储：<user.dir>/resources/others/system-params.json
- * 读取优先级：JSON > classpath application.properties
+ * 存储：<user.dir>/src/main/resources/application.properties
+ * 读取优先级：属性配置 > classpath application.properties 默认值
  *
  * 导出：omni-pack（默认，可被「代码分析 → 代码导入」还原）/ file-block / merge-file / plain-json
  * 导入：自动识别上述 4 种格式，只应用可修改列表中的 Key
@@ -14,7 +14,7 @@
         id: 'params',
         name: '系统参数',
         icon: '⚙️',
-        desc: '查看 / 修改 resources/others/system-params.json；可修改 Key 只读、值可编辑；支持 omni-pack / file-block / merge-file / 纯 JSON 导出与导入',
+        desc: '查看 / 修改 src/main/resources/application.properties（属性配置）；可修改 Key 只读、值可编辑；支持 omni-pack / file-block / merge-file / 纯 JSON 导出与导入',
         mount: mountParams
     });
 
@@ -32,7 +32,7 @@
                     </div>
                     <input id="paramsSearch" class="params-search" placeholder="搜索 Key / 描述 / 涉及文件...">
                     <button id="paramsRefreshBtn" class="btn-secondary params-btn-sm">🔄 刷新</button>
-                    <button id="paramsReloadBtn" class="btn-secondary params-btn-sm" title="从 JSON 文件重新加载到内存">♻ 重新加载</button>
+                    <button id="paramsReloadBtn" class="btn-secondary params-btn-sm" title="从 application.properties 重新加载到内存">♻ 重新加载</button>
                     <select id="paramsExportFormat" class="params-format-select" title="导出格式">
                         <option value="omni-pack">omni-pack（可导入项目）</option>
                         <option value="file-block">file-block</option>
@@ -65,14 +65,14 @@
                             <div class="params-import-file-drop" id="paramsImportFileDrop">
                                 <div style="font-size:36px;">📄</div>
                                 <div class="params-import-file-name" id="paramsImportFileName">点击选择文件（支持 .json / .md / .txt / .log）</div>
-                                <div style="font-size:11px;color:#94a3b8;margin-top:4px;">文件内容将按所选格式解析，自动识别 system-params.json</div>
+                                <div style="font-size:11px;color:#94a3b8;margin-top:4px;">文件内容将按所选格式解析，自动识别 application.properties（兼容历史 system-params.json）</div>
                             </div>
                             <input type="file" id="paramsImportFile" accept=".json,.md,.txt,.log" style="display:none;">
                         </div>
 
                         <div class="params-import-pane" id="paramsImportPanePaste">
                             <textarea id="paramsImportText" class="params-import-textarea"
-                                placeholder="粘贴系统参数内容，支持四种格式：&#10;  1) omni-pack 围栏 + file 围栏（resources/others/system-params.json）&#10;  2) file 围栏（resources/others/system-params.json）&#10;  3) // ======== resources/others/system-params.json ========&#10;  4) 纯 JSON {&quot;server.port&quot;:&quot;28080&quot;}"></textarea>
+                                placeholder="粘贴系统参数内容，支持四种格式：&#10;  1) omni-pack 围栏 + file 围栏（src/main/resources/application.properties）&#10;  2) file 围栏（src/main/resources/application.properties）&#10;  3) // ======== src/main/resources/application.properties ========&#10;  4) 纯 JSON {&quot;server.port&quot;:&quot;28080&quot;}"></textarea>
                         </div>
 
                         <div class="params-import-options">
@@ -173,7 +173,7 @@
                     immutable: json.immutable || [],
                     jsonFile: json.jsonFile || '',
                     jsonFileExists: !!json.jsonFileExists,
-                    paramsRelPath: json.paramsRelPath || 'resources/others/system-params.json'
+                    paramsRelPath: json.paramsRelPath || 'src/main/resources/application.properties'
                 };
                 metaEl.innerHTML =
                     '📄 存储文件：<b>' + escapeHtml(data.jsonFile) + '</b>'
@@ -327,7 +327,7 @@
 
                 const ext = format === 'plain-json' ? 'json' : 'md';
                 const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-                const fileName = 'system-params-' + format + '-' + ts + '.' + ext;
+                const fileName = 'application-properties-' + format + '-' + ts + '.' + ext;
 
                 const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
                 const url2 = URL.createObjectURL(blob);
@@ -338,7 +338,7 @@
                 setTimeout(() => URL.revokeObjectURL(url2), 1000);
 
                 if (format === 'omni-pack') {
-                    toast('✅ 已导出 omni-pack，可粘贴到「代码分析 → 代码导入」还原到 resources/others/system-params.json');
+                    toast('✅ 已导出 omni-pack，可粘贴到「代码分析 → 代码导入」还原到 src/main/resources/application.properties');
                 } else {
                     toast('✅ 已导出 ' + format + ' 格式：' + fileName);
                 }
@@ -443,7 +443,7 @@
 
             if (applied.length) {
                 html += '<div class="params-preview-note">' +
-                    '✅ 将应用 ' + applied.length + ' 个参数（已解析到 system-params.json）' +
+                    '✅ 将应用 ' + applied.length + ' 个参数（已解析到 application.properties）' +
                     '</div>';
                 applied.forEach(k => {
                     html += `<div class="preview-item">

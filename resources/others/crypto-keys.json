@@ -1,0 +1,11 @@
+{
+  "activeId" : "default-sm4",
+  "keys" : [ {
+    "id" : "default-sm4",
+    "algorithm" : "SM4",
+    "keyHex" : "8617b5379d3916eb7ed2514e47d7a65d",
+    "source" : "DEFAULT",
+    "note" : "系统默认密钥（首次启动生成）",
+    "createdAt" : "Fri Nov 27 09:56:50 CST 2026"
+  } ]
+}

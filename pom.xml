@@ -95,6 +95,12 @@
             <artifactId>jsch</artifactId>
             <version>0.2.20</version>
         </dependency>
+        <!-- BouncyCastle：国密 SM2/SM3/SM4 及 AES/RSA 等加解密算法 -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.77</version>
+        </dependency>
     </dependencies>
 
     <build>

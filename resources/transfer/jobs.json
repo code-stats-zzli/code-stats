@@ -418,4 +418,20 @@
     "message" : "已上传 (5/5)：{\"data\":{\"storedName\":\"CodeStats.jar.zip_c3fdc8ad1dbf437dafb560c0e92f9a78.005\",\"displayName\":\"CodeStats.jar.zip.005\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_c3fdc8ad1dbf437dafb560c0e92f9a78.005\",\"size\":17789816},\"success\":true}",
     "path" : ""
   } ]
+}, {
+  "id" : "818016fef618",
+  "type" : "DOWNLOAD",
+  "status" : "SUCCESS",
+  "trigger" : "MANUAL",
+  "createdAt" : 1795741697311,
+  "startedAt" : 1795741697311,
+  "finishedAt" : 1795741699156,
+  "message" : "下载成功",
+  "items" : [ {
+    "name" : "CodeStats.jar",
+    "size" : 226922424,
+    "status" : "SUCCESS",
+    "message" : "已保存 CodeStats.jar (216.4 MB)",
+    "path" : ""
+  } ]
 } ]

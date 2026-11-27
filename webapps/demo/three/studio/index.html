@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3D 统一工作台 · OmniCode</title>
+<link rel="stylesheet" href="./css/studio.css" />
+<script src="../../global.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three.module.js",
+    "three/addons/": "../vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="studio">
+    <aside class="side">
+        <div class="brand">🌐 3D 统一工作台<small>真实数据 · 建模 · 统一渲染引擎</small></div>
+        <nav class="mode-nav">
+            <button class="active" data-mode="graph">🕸 真实依赖图</button>
+            <button data-mode="model">🧱 建模工作台</button>
+            <button data-mode="engine">🎛 引擎配置</button>
+        </nav>
+
+        <section class="tool-section" id="graphTools">
+            <h4>代码依赖分析</h4>
+            <div class="field">
+                <label>项目根目录（绝对路径）</label>
+                <input type="text" id="rootDir" placeholder="留空使用服务工作目录" />
+            </div>
+            <div class="field">
+                <label>类名搜索 / 聚焦</label>
+                <input type="text" id="classSearch" placeholder="输入关键字过滤类列表" />
+            </div>
+            <div class="class-list" id="classList"><div class="empty">点击“加载类列表”获取真实类名</div></div>
+            <div class="btn-row">
+                <button class="btn small" id="loadClassesBtn">加载类列表</button>
+                <button class="btn primary small" id="loadGraphBtn">分析并渲染</button>
+                <button class="btn small" id="clearFocusBtn">全图</button>
+            </div>
+            <div class="field inline">
+                <label>最大渲染节点</label>
+                <input type="number" id="graphLimit" value="160" min="20" max="800" />
+            </div>
+            <div class="legend" id="graphLegend"></div>
+            <p class="tip">数据来源：后端真实依赖分析接口 <code>/3d/api/graph</code>，不加载任何模拟数据。点击节点查看依赖关系，可一键聚焦该类。</p>
+        </section>
+
+        <section class="tool-section hidden" id="modelTools">
+            <h4>3D 建模组件</h4>
+            <div class="palette">
+                <div class="palette-item" draggable="true" data-primitive="box"><span>⬛</span>立方体</div>
+                <div class="palette-item" draggable="true" data-primitive="sphere"><span>🔵</span>球体</div>
+                <div class="palette-item" draggable="true" data-primitive="cylinder"><span>🥫</span>圆柱</div>
+                <div class="palette-item" draggable="true" data-primitive="cone"><span>🔺</span>圆锥</div>
+                <div class="palette-item" draggable="true" data-primitive="torus"><span>⭕</span>圆环</div>
+                <div class="palette-item" draggable="true" data-primitive="plane"><span>▱</span>平面</div>
+            </div>
+            <div class="btn-row">
+                <button class="btn small" id="quickAddBtn">＋ 快速添加立方体</button>
+                <button class="btn small" id="clearModelBtn">清空场景</button>
+            </div>
+            <p class="tip">拖动组件到画布创建模型；单击选中，按住鼠标拖动可在 XZ 平面移动；右侧可编辑颜色、尺寸、位置、旋转与缩放。Delete 删除选中对象。</p>
+        </section>
+
+        <section class="tool-section hidden" id="engineTools">
+            <h4>统一渲染引擎</h4>
+            <p class="tip">右侧“引擎配置”面板控制所有模式的背景、雾效、相机、灯光、网格、阴影与性能参数。应用后立即重建当前场景并持久化到 <code>render_engine_config.json</code>。</p>
+            <div class="btn-row">
+                <button class="btn small" id="openEngineBtn">打开引擎配置</button>
+            </div>
+        </section>
+    </aside>
+
+    <main class="center">
+        <div class="topbar">
+            <input type="text" id="sceneName" value="未命名场景" title="场景名称" />
+            <span class="badge" id="modeBadge">真实依赖图</span>
+            <button class="btn small primary" id="saveSceneBtn">保存场景</button>
+            <button class="btn small" id="undoBtn" title="撤销">↶ 撤销</button>
+            <button class="btn small" id="redoBtn" title="重做">↷ 重做</button>
+            <span class="spacer"></span>
+            <button class="btn small" id="resetCamBtn">重置视角</button>
+            <span class="metric">FPS <b id="fpsMetric">--</b></span>
+            <span class="metric" id="status">就绪</span>
+        </div>
+        <div class="viewport" id="viewport"></div>
+        <div class="toast" id="toast"></div>
+    </main>
+
+    <aside class="inspector">
+        <div class="right-tabs">
+            <button class="active" data-panel="props">对象属性</button>
+            <button data-panel="scenes">场景库</button>
+            <button data-panel="engine">引擎配置</button>
+        </div>
+
+        <div class="right-panel" id="panel-props">
+            <div id="modelProps">
+                <h4>选中对象</h4>
+                <div id="emptyProps" class="empty">未选中对象<br />在画布中单击模型，或从左侧拖入组件</div>
+                <div id="modelPropFields" class="hidden">
+                    <div class="field"><label>显示名称</label><input type="text" id="propName" /></div>
+                    <div class="field">
+                        <label>几何类型</label>
+                        <select id="propGeometry">
+                            <option value="box">立方体</option><option value="sphere">球体</option>
+                            <option value="cylinder">圆柱</option><option value="cone">圆锥</option>
+                            <option value="torus">圆环</option><option value="plane">平面</option>
+                        </select>
+                    </div>
+                    <div class="field"><label>颜色</label><input type="color" id="propColor" value="#3b82f6" /></div>
+                    <div class="field"><label>发光色</label><input type="color" id="propEmissive" value="#000000" /></div>
+                    <div class="field">
+                        <label>透明度 <span id="propOpacityText">100%</span></label>
+                        <input type="range" id="propOpacity" min="10" max="100" value="100" style="width:100%" />
+                    </div>
+                    <div class="check"><input type="checkbox" id="propWireframe" /><label>线框模式</label></div>
+                    <div class="field"><label>位置 X / Y / Z</label>
+                        <div style="display:flex;gap:5px">
+                            <input type="number" id="propX" step="0.5" /><input type="number" id="propY" step="0.5" /><input type="number" id="propZ" step="0.5" />
+                        </div>
+                    </div>
+                    <div class="field"><label>旋转 Y（度）</label><input type="number" id="propRotY" step="5" /></div>
+                    <div class="field"><label>缩放</label><input type="number" id="propScale" step="0.1" min="0.1" /></div>
+                    <div class="btn-row">
+                        <button class="btn small" id="duplicateObjBtn">复制</button>
+                        <button class="btn small" id="focusObjBtn">聚焦</button>
+                        <button class="btn small danger" id="deleteObjBtn">删除</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="graphProps" class="hidden">
+                <h4>依赖节点详情</h4>
+                <div id="graphInfo" class="empty">点击画布中的类节点查看详情</div>
+            </div>
+        </div>
+
+        <div class="right-panel hidden" id="panel-scenes">
+            <h4>已保存场景</h4>
+            <div class="btn-row"><button class="btn small" id="refreshScenesBtn">刷新列表</button></div>
+            <div id="sceneList"><div class="empty">加载中…</div></div>
+        </div>
+
+        <div class="right-panel hidden" id="panel-engine">
+            <h4>统一渲染引擎配置</h4>
+            <div class="field">
+                <label>主题预设</label>
+                <select id="enginePreset">
+                    <option value="dark">深空蓝（默认）</option>
+                    <option value="neon">霓虹紫</option>
+                    <option value="light">浅色工作台</option>
+                </select>
+            </div>
+            <details class="cfg-group" open><summary>场景与雾效</summary><div class="cfg-body">
+                <div class="field"><label>背景色</label><input type="color" id="cfgBackground" value="#08101f" /></div>
+                <div class="check"><input type="checkbox" id="cfgFogEnabled" checked /><label>启用雾效</label></div>
+                <div class="field"><label>雾颜色</label><input type="color" id="cfgFogColor" value="#08101f" /></div>
+                <div class="field inline"><label>近 / 远</label><input type="number" id="cfgFogNear" value="22" /><input type="number" id="cfgFogFar" value="70" /></div>
+            </div></details>
+            <details class="cfg-group"><summary>辅助工具</summary><div class="cfg-body">
+                <div class="check"><input type="checkbox" id="cfgGridEnabled" checked /><label>显示网格</label></div>
+                <div class="field"><label>网格颜色</label><input type="color" id="cfgGridColor" value="#3b82f6" /></div>
+                <div class="field inline"><label>尺寸 / 分段 / Y</label><input type="number" id="cfgGridSize" value="40" /><input type="number" id="cfgGridDivisions" value="20" /><input type="number" id="cfgGridY" value="-3" /></div>
+                <div class="check"><input type="checkbox" id="cfgAxesEnabled" /><label>显示坐标轴</label></div>
+            </div></details>
+            <details class="cfg-group"><summary>相机与交互</summary><div class="cfg-body">
+                <div class="field"><label>视场角 FOV</label><input type="number" id="cfgFov" value="48" /></div>
+                <div class="field inline"><label>相机 X / Y / Z</label><input type="number" id="cfgCamX" value="14" /><input type="number" id="cfgCamY" value="10" /><input type="number" id="cfgCamZ" value="18" /></div>
+                <div class="check"><input type="checkbox" id="cfgAutoRotate" /><label>自动旋转</label></div>
+                <div class="field inline"><label>旋转速度 / 阻尼</label><input type="number" id="cfgAutoRotateSpeed" step="0.1" value="1.2" /><input type="number" id="cfgDamping" step="0.01" value="0.08" /></div>
+            </div></details>
+            <details class="cfg-group"><summary>灯光</summary><div class="cfg-body">
+                <div class="field inline"><label>环境光强度 / 颜色</label><input type="number" id="cfgAmbientIntensity" step="0.1" value="0.9" /><input type="color" id="cfgAmbientColor" value="#8ba0c0" /></div>
+                <div class="field inline"><label>主光强度 / 颜色</label><input type="number" id="cfgDirIntensity" step="0.1" value="1.3" /><input type="color" id="cfgDirColor" value="#ffffff" /></div>
+                <div class="field inline"><label>主光 X / Y / Z</label><input type="number" id="cfgDirX" value="8" /><input type="number" id="cfgDirY" value="14" /><input type="number" id="cfgDirZ" value="10" /></div>
+                <div class="field inline"><label>点光强度 / 颜色</label><input type="number" id="cfgPointIntensity" step="0.1" value="0.9" /><input type="color" id="cfgPointColor" value="#4da6ff" /></div>
+            </div></details>
+            <details class="cfg-group"><summary>渲染与性能</summary><div class="cfg-body">
+                <div class="check"><input type="checkbox" id="cfgAntialias" checked /><label>抗锯齿</label></div>
+                <div class="check"><input type="checkbox" id="cfgShadow" /><label>阴影</label></div>
+                <div class="field inline"><label>像素比上限</label><input type="number" id="cfgPixelRatio" value="2" /></div>
+                <div class="field inline"><label>帧率上限</label><input type="number" id="cfgFpsCap" value="60" /></div>
+            </div></details>
+            <div class="btn-row">
+                <button class="btn primary" id="applyEngineBtn">应用配置并重新渲染</button>
+                <button class="btn" id="saveEngineBtn">保存为默认配置</button>
+                <button class="btn" id="resetEngineBtn">恢复默认</button>
+            </div>
+        </div>
+    </aside>
+</div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

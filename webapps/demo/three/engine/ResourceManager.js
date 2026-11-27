@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+// 外部模型加载器按需动态引入，避免正常场景加载无用的 loader 资源。
 
 export class ResourceManager {
     constructor() {
@@ -23,11 +22,22 @@ export class ResourceManager {
         if (this.cache.has(`model:${key}`)) return this.cache.get(`model:${key}`);
         const ext = url.split('.').pop().toLowerCase();
         let loader;
-        if (ext === 'glb' || ext === 'gltf') loader = new GLTFLoader();
-        else if (ext === 'obj') loader = new OBJLoader();
-        else if (ext === 'fbx') loader = new FBXLoader();
-        else {
-            console.warn('不支持的模型格式:', url);
+        try {
+            if (ext === 'glb' || ext === 'gltf') {
+                const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+                loader = new GLTFLoader();
+            } else if (ext === 'obj') {
+                const { OBJLoader } = await import('three/addons/loaders/OBJLoader.js');
+                loader = new OBJLoader();
+            } else if (ext === 'fbx') {
+                const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+                loader = new FBXLoader();
+            } else {
+                console.warn('不支持的模型格式:', url);
+                return null;
+            }
+        } catch (err) {
+            console.error('模型加载器不可用:', ext, err);
             return null;
         }
         try {

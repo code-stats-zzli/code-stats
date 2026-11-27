@@ -1,5 +1,6 @@
 package com.omni.business.assistance.three3d.controller;
 
+import com.omni.business.assistance.three3d.service.RenderResourceService;
 import com.omni.business.assistance.three3d.service.ThreeDGraphService;
 import com.omni.framework.spring.annotation.*;
 import com.omni.framework.util.JsonUtil;
@@ -16,6 +17,166 @@ public class ThreeDController {
 
     @Autowired
     private ThreeDGraphService threeDGraphService;
+
+    @Autowired
+    private RenderResourceService renderResourceService;
+
+    // ==================== 真实依赖图（统一 3D 工作台数据入口） ====================
+    @RequestMapping("/graph")
+    @ResponseBody
+    public String getGraph() {
+        Map<String, String> params = ParamUtils.parseQueryParams();
+        params.putIfAbsent("rootDir", System.getProperty("user.dir"));
+        params.putIfAbsent("extensions", "java");
+        params.putIfAbsent("excludeComments", "true");
+        params.putIfAbsent("threadCount", String.valueOf(Runtime.getRuntime().availableProcessors()));
+        Map<String, Object> data = threeDGraphService.getGraphData(params);
+        int limit = parseInt(params.get("limit"), 240);
+        return JsonUtil.toJson(limitGraph(data, limit));
+    }
+
+    @RequestMapping("/classes")
+    @ResponseBody
+    public String getClasses() {
+        Map<String, String> params = ParamUtils.parseQueryParams();
+        params.putIfAbsent("rootDir", System.getProperty("user.dir"));
+        params.putIfAbsent("extensions", "java");
+        params.putIfAbsent("excludeComments", "true");
+        List<String> names = threeDGraphService.getClassNames(params);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("classes", names);
+        return JsonUtil.toJson(result);
+    }
+
+    private static int parseInt(String value, int fallback) {
+        try { return value == null ? fallback : Math.max(1, Integer.parseInt(value)); }
+        catch (Exception e) { return fallback; }
+    }
+
+    /** 前端不做无限量渲染：按度数保留前 limit 个节点，并同步过滤边。 */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> limitGraph(Map<String, Object> data, int limit) {
+        Object nodesObj = data.get("nodes");
+        Object linksObj = data.get("links");
+        if (!(nodesObj instanceof List) || !(linksObj instanceof List)) return data;
+        List<Map<String, Object>> nodes = new ArrayList<>();
+        for (Object o : (List<Object>) nodesObj) {
+            if (o instanceof Map) nodes.add((Map<String, Object>) o);
+        }
+        if (nodes.size() <= limit) return data;
+
+        Map<String, Integer> degree = new HashMap<>();
+        for (Object o : (List<Object>) linksObj) {
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> link = (Map<String, Object>) o;
+            String s = String.valueOf(link.get("source"));
+            String t = String.valueOf(link.get("target"));
+            degree.merge(s, 1, Integer::sum);
+            degree.merge(t, 1, Integer::sum);
+        }
+        nodes.sort((a, b) -> {
+            int da = degree.getOrDefault(String.valueOf(a.get("id")), 0);
+            int db = degree.getOrDefault(String.valueOf(b.get("id")), 0);
+            if (da != db) return Integer.compare(db, da);
+            return String.valueOf(a.get("id")).compareTo(String.valueOf(b.get("id")));
+        });
+        List<Map<String, Object>> kept = new ArrayList<>(nodes.subList(0, limit));
+        Set<String> ids = new HashSet<>();
+        for (Map<String, Object> n : kept) ids.add(String.valueOf(n.get("id")));
+        List<Map<String, Object>> links = new ArrayList<>();
+        for (Object o : (List<Object>) linksObj) {
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> link = (Map<String, Object>) o;
+            if (ids.contains(String.valueOf(link.get("source"))) && ids.contains(String.valueOf(link.get("target")))) {
+                links.add(link);
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>(data);
+        result.put("nodes", kept);
+        result.put("links", links);
+        result.put("truncated", true);
+        result.put("renderedNodes", kept.size());
+        result.put("renderedEdges", links.size());
+        return result;
+    }
+
+    // ==================== 统一渲染引擎配置 ====================
+    @RequestMapping("/engine/config")
+    @ResponseBody
+    public String getEngineConfig() {
+        Map<String, String> params = ParamUtils.parseQueryParams();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("success", true);
+        result.put("config", renderResourceService.getEngineConfig(params.get("name")));
+        return JsonUtil.toJson(result);
+    }
+
+    @RequestMapping("/engine/configs")
+    @ResponseBody
+    public String listEngineConfigs() {
+        return JsonUtil.toJson(renderResourceService.listEngineConfigs());
+    }
+
+    @RequestMapping("/engine/config/save")
+    @ResponseBody
+    public String saveEngineConfig(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        try {
+            result.put("success", true);
+            result.put("saved", renderResourceService.saveEngineConfig(
+                    String.valueOf(body.get("name")), body.get("config")));
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("error", e.getMessage());
+        }
+        return JsonUtil.toJson(result);
+    }
+
+    // ==================== 场景存储 ====================
+    @RequestMapping("/scenes")
+    @ResponseBody
+    public String listScenes() {
+        return JsonUtil.toJson(renderResourceService.listScenes());
+    }
+
+    @RequestMapping("/scene/get")
+    @ResponseBody
+    public String getScene() {
+        Map<String, String> params = ParamUtils.parseQueryParams();
+        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, Object> scene = renderResourceService.getScene(params.get("id"));
+        result.put("success", scene != null);
+        result.put("scene", scene);
+        return JsonUtil.toJson(result);
+    }
+
+    @RequestMapping("/scene/save")
+    @ResponseBody
+    public String saveScene(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        try {
+            result.put("success", true);
+            result.put("scene", renderResourceService.saveScene(
+                    stringOf(body.get("id")), stringOf(body.get("name")),
+                    stringOf(body.get("mode")), body.get("config")));
+        } catch (Exception e) {
+            result.put("success", false);
+            result.put("error", e.getMessage());
+        }
+        return JsonUtil.toJson(result);
+    }
+
+    @RequestMapping("/scene/delete")
+    @ResponseBody
+    public String deleteScene(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("success", renderResourceService.deleteScene(stringOf(body.get("id"))));
+        return JsonUtil.toJson(result);
+    }
+
+    private static String stringOf(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
 
     // ==================== 柱状图接口 ====================
     @RequestMapping("/bar-data")

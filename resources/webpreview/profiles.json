@@ -1,0 +1,17 @@
+[ {
+  "id" : "default",
+  "name" : "默认预览",
+  "url" : "http://localhost:28080/omni/demo/index.html",
+  "fakeIp" : "8.8.8.8",
+  "spoofEnabled" : false,
+  "spoofHeaders" : "X-Forwarded-For,X-Real-IP",
+  "forwardedFor" : "",
+  "replaceRules" : [ ],
+  "headers" : { },
+  "rewrite" : true,
+  "passCookie" : true,
+  "timeoutSeconds" : 20,
+  "maxBodyMb" : 20,
+  "createdAt" : 1795766818216,
+  "updatedAt" : 1795767220268
+} ]

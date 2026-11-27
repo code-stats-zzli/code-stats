@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预览中心 · CodeStats</title>
+    <link rel="stylesheet" href="css/preview-hub.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="ph-app">
+    <!-- 左侧子 tab：文件 / 网页预览 -->
+    <aside class="ph-rail">
+        <div class="ph-rail-brand">
+            <span class="ph-rail-mark">PV</span>
+            <span class="ph-rail-brand-text">预览中心</span>
+        </div>
+        <nav class="ph-rail-tabs" id="phTabs">
+            <button class="ph-rail-tab active" data-view="file" title="文件预览">
+                <span class="ph-rail-icon">📄</span>
+                <span class="ph-rail-label">文件</span>
+            </button>
+            <button class="ph-rail-tab" data-view="web" title="网页预览">
+                <span class="ph-rail-icon">🌐</span>
+                <span class="ph-rail-label">网页预览</span>
+            </button>
+        </nav>
+        <div class="ph-rail-foot">切换视图<br>状态会保留</div>
+    </aside>
+
+    <section class="ph-stage">
+        <header class="ph-stage-head">
+            <div>
+                <h1 id="phTitle">文件预览</h1>
+                <p id="phDesc">按目录浏览文档，统一转换为 HTML 后在右侧预览</p>
+            </div>
+            <div class="ph-stage-actions">
+                <button class="ph-btn" id="phOpenBtn" title="在新窗口打开当前预览">↗ 新窗口打开</button>
+            </div>
+        </header>
+        <div class="ph-views" id="phViews">
+            <iframe class="ph-frame active" data-view="file" id="phFrameFile" title="文件预览"></iframe>
+            <iframe class="ph-frame" data-view="web" id="phFrameWeb" title="网页预览"></iframe>
+        </div>
+    </section>
+</div>
+
+<script src="js/preview-hub.js"></script>
+</body>
+</html>

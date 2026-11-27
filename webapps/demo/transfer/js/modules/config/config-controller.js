@@ -34,6 +34,9 @@
         setCheck('dlClean', d.cleanOldEnabled);
         setVal('dlKeepDays', d.keepDays || 7);
         renderParams('dlParams', d.params || []);
+        renderHeaders('dlHeaders', d.headers || []);
+        setVal('dlBodyType', d.bodyType || '');
+        setVal('dlBodyRaw', d.bodyRaw || '');
 
         setMode(up.mode || 'HTTP');
         setVal('upUrl', up.url);
@@ -72,6 +75,7 @@
         setCheck('schConfirm', sc.requireConfirm);
 
         renderParams('upParams', up.params || []);
+        renderHeaders('upHeaders', up.headers || []);
         renderRules(up.rules || []);
     }
 
@@ -129,6 +133,45 @@
         return out;
     }
 
+    // ---------- 额外请求头 ----------
+    function addHeaderRow(host, h) {
+        var row = document.createElement('div');
+        row.className = 'tr-param';
+        row.innerHTML =
+            '<label class="tr-check" title="启用"><input type="checkbox" class="header-enabled"></label>' +
+            '<input type="text" class="tr-input header-name" placeholder="请求头名称">' +
+            '<input type="text" class="tr-input header-value" placeholder="请求头值">' +
+            '<button type="button" class="tr-btn tr-btn-ghost tr-btn-sm header-del">删除</button>';
+        row.querySelector('.header-enabled').checked = h.enabled !== false;
+        row.querySelector('.header-name').value = h.name || '';
+        row.querySelector('.header-value').value = (h.value === null || h.value === undefined) ? '' : h.value;
+        row.querySelector('.header-del').addEventListener('click', function () { row.remove(); });
+        host.appendChild(row);
+    }
+
+    function renderHeaders(hostId, headers) {
+        var host = U.$(hostId);
+        if (!host) return;
+        host.innerHTML = '';
+        (headers || []).forEach(function (h) { addHeaderRow(host, h); });
+    }
+
+    function collectHeaders(hostId) {
+        var out = [];
+        U.qsa('#' + hostId + ' .tr-param').forEach(function (row) {
+            var nameEl = row.querySelector('.header-name');
+            var name = nameEl ? nameEl.value.trim() : '';
+            if (!name) return;
+            var valEl = row.querySelector('.header-value');
+            out.push({
+                enabled: !!row.querySelector('.header-enabled').checked,
+                name: name,
+                value: valEl ? valEl.value : ''
+            });
+        });
+        return out;
+    }
+
     function collectRules() {
         var rules = [];
         U.qsa('#trRuleList .tr-rule').forEach(function (row) {
@@ -168,7 +211,10 @@
             subDirEnabled: U.checked('dlSubdir'),
             timeFormat: U.val('dlTimeFormat') || 'yyyyMMdd-HHmmss',
             cleanOldEnabled: U.checked('dlClean'),
-            keepDays: U.num('dlKeepDays', 7)
+            keepDays: U.num('dlKeepDays', 7),
+            headers: collectHeaders('dlHeaders'),
+            bodyType: U.val('dlBodyType'),
+            bodyRaw: U.raw('dlBodyRaw')
         };
         cfg.upload = {
             mode: currentMode(),
@@ -189,6 +235,7 @@
             zipPassword: U.val('upZipPassword'),
             splitSizeMb: U.num('upSplitMb', 0),
             skipUploaded: U.checked('upSkipUploaded'),
+            headers: collectHeaders('upHeaders'),
             rules: collectRules(),
             email: {
                 host: U.val('emHost'),
@@ -271,6 +318,14 @@
                     if (host) addParamRow(host, { enabled: true, name: '', value: '' });
                 });
             });
+            U.qsa('.tr-header-add').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var key = btn.getAttribute('data-host');
+                    if (key !== 'dlHeaders' && key !== 'upHeaders') return;
+                    var host = U.$(key);
+                    if (host) addHeaderRow(host, { enabled: true, name: '', value: '' });
+                });
+            });
         },
 
         load: function () {
@@ -319,6 +374,8 @@
         collect: collect,
         setMode: setMode,
         renderParams: renderParams,
-        collectParams: collectParams
+        collectParams: collectParams,
+        renderHeaders: renderHeaders,
+        collectHeaders: collectHeaders
     };
 })(window);

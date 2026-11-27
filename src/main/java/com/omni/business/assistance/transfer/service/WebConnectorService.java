@@ -130,6 +130,11 @@ public class WebConnectorService {
         c.keyPlacement = input.keyPlacement;
         c.keyName = input.keyName;
         c.keyPrefix = input.keyPrefix;
+        if (input.headers != null) {
+            c.headers = new ArrayList<>(input.headers);
+        } else {
+            c.headers = new ArrayList<>();
+        }
 
         long begin = System.currentTimeMillis();
         try {
@@ -139,11 +144,12 @@ public class WebConnectorService {
                 HttpRequest.Builder b = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(20))
-                        .header("Accept", "application/json")
+                        .setHeader("Accept", "application/json")
+                        .setHeader("Content-Type", "application/json; charset=utf-8")
                         .POST(HttpRequest.BodyPublishers.ofString(
                                 "{\"username\":" + quote(c.loginUsername) + ",\"password\":" + quote(c.loginPassword) + "}",
-                                StandardCharsets.UTF_8))
-                        .header("Content-Type", "application/json; charset=utf-8");
+                                StandardCharsets.UTF_8));
+                applyHeaders(b, c.headers);
                 HttpResponse<String> r = CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if (r.statusCode() / 100 != 2) {
                     throw new IOException("登录失败 HTTP " + r.statusCode() + "：" + snippet(r.body()));
@@ -211,6 +217,21 @@ public class WebConnectorService {
             }
         } catch (IOException e) {
             log.warn("保存连接器失败: {}", e.getMessage());
+        }
+    }
+
+    /** 应用识别导入的请求头（跳过 Content-Length 等运行时决定项） */
+    private static void applyHeaders(HttpRequest.Builder b, List<com.omni.business.assistance.transfer.model.TransferConfig.Param> headers) {
+        if (headers == null) return;
+        Set<String> seen = new HashSet<>();
+        for (com.omni.business.assistance.transfer.model.TransferConfig.Param p : headers) {
+            if (p == null || !p.enabled || p.name == null || p.name.trim().isEmpty()) continue;
+            String name = p.name.trim();
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (lower.equals("content-length") || lower.equals("host") || lower.equals("connection")
+                    || lower.equals("accept-encoding") || lower.equals("transfer-encoding") || lower.equals("expect")) continue;
+            if (!seen.add(lower)) continue;
+            b.setHeader(name, p.value == null ? "" : p.value);
         }
     }
 

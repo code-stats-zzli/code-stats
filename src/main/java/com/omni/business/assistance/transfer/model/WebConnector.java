@@ -36,6 +36,8 @@ public class WebConnector {
     public String keyName = "Authorization";
     /** header 模式前缀 */
     public String keyPrefix = "Bearer ";
+    /** 测试连接时附带的额外请求头（从 curl / HAR / Postman 识别导入） */
+    public java.util.List<TransferConfig.Param> headers = new java.util.ArrayList<>();
     /** 最近一次测试时间 */
     public long lastTestAt;
     /** 最近一次测试结果 */

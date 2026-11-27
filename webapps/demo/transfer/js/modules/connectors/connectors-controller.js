@@ -17,7 +17,40 @@
         setVal('cnKeyPlacement', c.keyPlacement || 'header');
         setVal('cnKeyPrefix', c.keyPrefix === undefined ? 'Bearer ' : c.keyPrefix);
         setVal('cnKey', c.key);
+        renderHeaders(c.headers || []);
         var t = U.$('cnEditorTitle'); if (t) t.textContent = '编辑连接器 · ' + (c.name || c.id);
+    }
+
+    function renderHeaders(headers) {
+        var host = U.$('cnHeaders');
+        if (!host) return;
+        host.innerHTML = '';
+        (headers || []).forEach(function (h) {
+            var row = document.createElement('div');
+            row.className = 'tr-param';
+            row.innerHTML =
+                '<label class="tr-check" title="启用"><input type="checkbox" class="header-enabled"></label>' +
+                '<input type="text" class="tr-input header-name" placeholder="请求头名称">' +
+                '<input type="text" class="tr-input header-value" placeholder="请求头值">' +
+                '<button type="button" class="tr-btn tr-btn-ghost tr-btn-sm header-del">删除</button>';
+            row.querySelector('.header-enabled').checked = h.enabled !== false;
+            row.querySelector('.header-name').value = h.name || '';
+            row.querySelector('.header-value').value = (h.value === null || h.value === undefined) ? '' : h.value;
+            row.querySelector('.header-del').addEventListener('click', function () { row.remove(); });
+            host.appendChild(row);
+        });
+    }
+
+    function collectHeaders() {
+        var out = [];
+        U.qsa('#cnHeaders .tr-param').forEach(function (row) {
+            var nameEl = row.querySelector('.header-name');
+            var name = nameEl ? nameEl.value.trim() : '';
+            if (!name) return;
+            var valEl = row.querySelector('.header-value');
+            out.push({ enabled: !!row.querySelector('.header-enabled').checked, name: name, value: valEl ? valEl.value : '' });
+        });
+        return out;
     }
 
     function reset() {
@@ -44,6 +77,7 @@
         c.keyPlacement = U.val('cnKeyPlacement') || 'header';
         c.keyPrefix = U.raw('cnKeyPrefix');
         c.key = U.val('cnKey');
+        c.headers = collectHeaders();
         return c;
     }
 
@@ -117,6 +151,13 @@
             U.$('cnCheckAll').addEventListener('change', function (e) {
                 U.qsa('#cnBody .cn-check').forEach(function (c) { c.checked = e.target.checked; });
             });
+            U.qsa('.tr-header-add').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (btn.getAttribute('data-host') !== 'cnHeaders') return;
+                    var host = U.$('cnHeaders');
+                    if (host) renderHeaders([{ enabled: true, name: '', value: '' }].concat(collectHeaders()));
+                });
+            });
         },
 
         load: function () {
@@ -128,6 +169,16 @@
                 TR.bus.emit('connectors-loaded', list);
                 return list;
             });
+        },
+
+        fill: fill,
+        collect: collect,
+
+        /** 把识别出的连接器字段合并到当前表单（不清空未识别字段） */
+        apply: function (patch) {
+            var c = collect();
+            Object.keys(patch || {}).forEach(function (k) { c[k] = patch[k]; });
+            fill(c);
         }
     };
 })(window);

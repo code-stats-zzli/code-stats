@@ -45,6 +45,12 @@ public class TransferConfig {
         public List<Param> params = new ArrayList<>();
         /** 参数位置：body（默认，写入请求体） / query（拼到 URL 查询串） */
         public String paramPlacement = "body";
+        /** 额外请求头（从 curl / HAR / Postman 识别导入） */
+        public List<Param> headers = new ArrayList<>();
+        /** 请求体类型：json / form / multipart / raw，空表示按默认 JSON 处理 */
+        public String bodyType = "";
+        /** 原始请求体（无法拆成键值参数时使用，如 XML / 自定义文本） */
+        public String bodyRaw = "";
         /** 下载后保存的文件名；留空则用响应头/URL 推断 */
         public String filename = "";
         /** token 放在 header 还是 cookie */
@@ -79,6 +85,8 @@ public class TransferConfig {
         public List<Param> params = new ArrayList<>();
         /** 参数位置：body（默认，写入请求体） / query（拼到 URL 查询串） */
         public String paramPlacement = "body";
+        /** 额外请求头（从 curl / HAR / Postman 识别导入）；multipart 的 Content-Type 会自动生成 */
+        public List<Param> headers = new ArrayList<>();
         /** multipart 文件字段名 */
         public String fileField = "file";
         public String tokenPlacement = "header";

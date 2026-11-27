@@ -39,6 +39,8 @@ import java.util.*;
  * /transfer/api/executions/retry   POST   {id}
  * /transfer/api/executions/reset-state POST
  * /transfer/api/schedule/status    GET    统一调度状态
+ *
+ * /transfer/api/parse             POST   {text} 识别 curl/HAR/Postman/fetch/JSON/HTTP 并生成字段补丁
  * </pre>
  */
 @Controller
@@ -52,6 +54,7 @@ public class TransferApiController {
     @Autowired private TransferConfigStore configStore;
     @Autowired private TaskService taskService;
     @Autowired private ExecutionService executionService;
+    @Autowired private RequestImportService requestImportService;
 
     // ==================== Web 连接器 ====================
 
@@ -226,6 +229,19 @@ public class TransferApiController {
     @ResponseBody
     public String scheduleStatus() {
         return ok("status", executionService.status());
+    }
+
+    // ==================== 请求识别导入 ====================
+
+    @RequestMapping("/parse")
+    @ResponseBody
+    public String parseRequest(@RequestBody Map<String, Object> body) {
+        try {
+            String text = str(body, "text");
+            return JsonUtil.toJson(requestImportService.parse(text));
+        } catch (Exception e) {
+            return err("识别失败: " + e.getMessage());
+        }
     }
 
     // ==================== 工具 ====================

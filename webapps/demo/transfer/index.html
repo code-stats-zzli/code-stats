@@ -118,6 +118,16 @@
         <!-- ============ 下载配置 ============ -->
         <section class="tr-view" id="trViewDownload">
             <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴 curl / HAR / Postman / fetch / JSON / 原始 HTTP，自动填入对应字段</span></h3>
+                    <textarea id="impDlText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/api/export' -H 'Authorization: Bearer xxx' -d 'day=2026-11-27'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impDlParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impDlFill" disabled>填充到下载配置</button>
+                        <span class="tr-note" id="impDlInfo"></span>
+                    </div>
+                    <div id="impDlResult" class="tr-import-result"></div>
+                </div>
                 <div class="tr-card">
                     <h3>下载地址与 token</h3>
                     <div class="tr-grid">
@@ -171,6 +181,16 @@
                 </div>
 
                 <div class="tr-card">
+                    <h3>额外请求头与请求体 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="dlHeaders">+ 添加请求头</button></h3>
+                    <div class="tr-params" id="dlHeaders"></div>
+                    <div class="tr-grid" style="margin-top:10px">
+                        <label class="tr-field span2"><span>请求体类型（json / form / raw）</span><input type="text" id="dlBodyType" class="tr-input" placeholder="json"></label>
+                        <label class="tr-field span2"><span>原始请求体（无法拆成键值时填这里，优先于请求参数）</span><textarea id="dlBodyRaw" class="tr-input tr-import-text" rows="3"></textarea></label>
+                    </div>
+                    <p class="tr-tip">识别导入的普通请求头会写入这里；Authorization / Cookie 中的 token 单独放到上方 token 字段。</p>
+                </div>
+
+                <div class="tr-card">
                     <h3>登录获取 token（401 / 失败时自动重试一次）</h3>
                     <div class="tr-grid">
                         <label class="tr-field span2">
@@ -214,6 +234,16 @@
         <!-- ============ 上传配置 ============ -->
         <section class="tr-view" id="trViewUpload">
             <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴 curl / HAR / Postman / fetch / JSON / 原始 HTTP，自动填入上传字段</span></h3>
+                    <textarea id="impUpText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/api/upload' -F 'file=@report.zip' -H 'Authorization: Bearer xxx'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impUpParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impUpFill" disabled>填充到上传配置</button>
+                        <span class="tr-note" id="impUpInfo"></span>
+                    </div>
+                    <div id="impUpResult" class="tr-import-result"></div>
+                </div>
                 <div class="tr-card">
                     <h3>上传方式</h3>
                     <div class="tr-radio-row">
@@ -289,6 +319,12 @@
                             <button type="button" class="tr-btn tr-btn-ghost tr-btn-sm tr-param-add" data-host="upParams">+ 添加参数</button>
                         </div>
                     </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>额外请求头 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="upHeaders">+ 添加请求头</button></h3>
+                    <div class="tr-params" id="upHeaders"></div>
+                    <p class="tr-tip">识别导入的普通请求头会写入这里；multipart 的 Content-Type 由程序自动生成，无需填写。Authorization / Cookie 中的 token 单独放到上方 token 字段。</p>
                 </div>
 
                 <div class="tr-card" id="upEmailCard">
@@ -424,6 +460,16 @@
         <!-- ============ Web 连接器 ============ -->
         <section class="tr-view" id="trViewConnectors">
             <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴登录请求的 curl / HAR / Postman / fetch / JSON，自动填入 IP、端口、地址、登录参数与 key</span></h3>
+                    <textarea id="impCnText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/omni/api/login' -H 'Content-Type: application/json' -d '{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;123456&quot;}'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impCnParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impCnFill" disabled>填充到连接器</button>
+                        <span class="tr-note" id="impCnInfo"></span>
+                    </div>
+                    <div id="impCnResult" class="tr-import-result"></div>
+                </div>
                 <div class="tr-card">
                     <h3>连接器列表 <span class="tr-note" id="trConnectorCount"></span></h3>
                     <div class="tr-toolbar">
@@ -464,6 +510,12 @@
                         </select></label>
                         <label class="tr-field"><span>key 前缀</span><input type="text" id="cnKeyPrefix" class="tr-input" value="Bearer "></label>
                         <label class="tr-field span2"><span>key / token（测试成功自动回填，也可手工粘贴）</span><input type="text" id="cnKey" class="tr-input"></label>
+                    </div>
+                    <div class="tr-grid" style="margin-top:10px">
+                        <div class="tr-field span2">
+                            <span>额外请求头 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="cnHeaders">+ 添加请求头</button></span>
+                            <div class="tr-params" id="cnHeaders"></div>
+                        </div>
                     </div>
                     <div class="tr-toolbar" style="margin-top:12px">
                         <button class="tr-btn tr-btn-primary" id="cnTest">测试连接并拿 key</button>
@@ -509,6 +561,8 @@
 <script src="js/modules/connectors/connectors-controller.js"></script>
 <script src="js/modules/executions/executions-service.js"></script>
 <script src="js/modules/executions/executions-controller.js"></script>
+<script src="js/modules/import/import-service.js"></script>
+<script src="js/modules/import/import-controller.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

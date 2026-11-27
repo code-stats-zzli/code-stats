@@ -41,6 +41,7 @@
         TR.controllers.configs.init();
         TR.controllers.tasks.init();
         TR.controllers.executions.init();
+        TR.controllers.importReq.init();
 
         // 顺序：连接器 → 配置（含元数据/当前配置） → 任务 → 执行 → 文件
         TR.controllers.connectors.load()

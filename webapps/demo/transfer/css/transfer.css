@@ -140,3 +140,13 @@ body { margin: 0; background: var(--tr-bg); color: var(--tr-ink); font-family: -
 .tr-exec-events .E-WARN { color: var(--tr-warn); }
 .tr-metrics { display: flex; gap: 14px; flex-wrap: wrap; font-size: 10.5px; color: var(--tr-ink-3); margin-top: 5px; }
 .tr-metrics b { color: var(--tr-ink-2); font-weight: 600; }
+
+/* ==================== 请求识别导入 ==================== */
+.tr-import-card .tr-import-text { width: 100%; min-height: 88px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.5; }
+.tr-import-card .tr-toolbar { margin-top: 8px; }
+.tr-import-result { margin-top: 8px; }
+.tr-import-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--tr-ink-2); margin-bottom: 6px; }
+.tr-import-pick select { min-width: 260px; max-width: 100%; }
+.tr-import-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; background: #f7f8fb; border: 1px solid var(--tr-line); border-radius: 6px; font-size: 11px; color: var(--tr-ink-2); word-break: break-all; }
+.tr-import-summary b { color: var(--tr-ink-1); font-weight: 600; }
+.tr-import-notes { margin: 6px 0 0; padding-left: 18px; font-size: 10.5px; color: var(--tr-warn); }

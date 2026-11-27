@@ -17,10 +17,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -178,16 +182,32 @@ public class HttpTransferService {
         List<TransferConfig.Param> params = activeParams(cfg.params);
         boolean inBody = bodyPlacement(cfg.paramPlacement);
         String finalUrl = inBody ? url : appendQuery(url, params);
-        String bodyJson = inBody ? paramsToJson(params) : null;
 
         HttpRequest.Builder b = HttpRequest.newBuilder()
                 .uri(URI.create(finalUrl))
                 .timeout(Duration.ofMinutes(10))
-                .header("User-Agent", "CodeStats-Transfer/1.0")
-                .header("Accept", "*/*");
-        if (bodyJson != null) {
-            b.header("Content-Type", "application/json; charset=utf-8");
-            b.method(method, HttpRequest.BodyPublishers.ofString(bodyJson, StandardCharsets.UTF_8));
+                .setHeader("User-Agent", "CodeStats-Transfer/1.0")
+                .setHeader("Accept", "*/*");
+        applyHeaders(b, cfg.headers, cfg.tokenPlacement, null);
+
+        String bodyStr = null;
+        if (cfg.bodyRaw != null && !cfg.bodyRaw.trim().isEmpty()) {
+            bodyStr = cfg.bodyRaw;
+        } else if (inBody && !params.isEmpty()) {
+            if ("form".equalsIgnoreCase(cfg.bodyType)) {
+                bodyStr = formEncode(params);
+                if (findHeader(cfg.headers, "Content-Type") == null) {
+                    b.setHeader("Content-Type", "application/x-www-form-urlencoded; charset=utf-8");
+                }
+            } else {
+                bodyStr = paramsToJson(params);
+                if (bodyStr != null && findHeader(cfg.headers, "Content-Type") == null) {
+                    b.setHeader("Content-Type", "application/json; charset=utf-8");
+                }
+            }
+        }
+        if (bodyStr != null) {
+            b.method(method, HttpRequest.BodyPublishers.ofString(bodyStr, StandardCharsets.UTF_8));
         } else {
             // 没有参数体时保持空 body；method() 同时支持 GET / POST
             b.method(method, HttpRequest.BodyPublishers.noBody());
@@ -208,9 +228,10 @@ public class HttpTransferService {
         HttpRequest.Builder b = HttpRequest.newBuilder()
                 .uri(URI.create(finalUrl))
                 .timeout(Duration.ofMinutes(10))
-                .header("Content-Type", "multipart/form-data; boundary=" + body.boundary)
-                .header("Accept", "*/*")
+                .setHeader("Content-Type", "multipart/form-data; boundary=" + body.boundary)
+                .setHeader("Accept", "*/*")
                 .method(method, HttpRequest.BodyPublishers.ofFile(body.file));
+        applyHeaders(b, cfg.headers, cfg.tokenPlacement, "content-type");
         applyAuth(b, cfg.tokenPlacement, cfg.tokenName, cfg.tokenPrefix, cfg.token);
         try {
             return CLIENT.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -314,14 +335,53 @@ public class HttpTransferService {
         return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
+    /** 导入的请求头中这些由运行时决定，不能沿用 */
+    private static final Set<String> SKIP_HEADERS = new HashSet<>(Arrays.asList(
+            "content-length", "host", "connection", "accept-encoding", "transfer-encoding", "expect"));
+
+    /** 应用从 curl / HAR / Postman 识别出的额外请求头；同名只保留一个 */
+    private void applyHeaders(HttpRequest.Builder b, List<TransferConfig.Param> headers,
+                              String tokenPlacement, String skipLowerName) {
+        if (headers == null) return;
+        Set<String> seen = new HashSet<>();
+        for (TransferConfig.Param p : headers) {
+            if (p == null || !p.enabled || p.name == null || p.name.trim().isEmpty()) continue;
+            String name = p.name.trim();
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (SKIP_HEADERS.contains(lower)) continue;
+            if (skipLowerName != null && skipLowerName.equals(lower)) continue;
+            if ("cookie".equals(lower) && "cookie".equalsIgnoreCase(tokenPlacement)) continue;
+            if (!seen.add(lower)) continue;
+            b.setHeader(name, p.value == null ? "" : p.value);
+        }
+    }
+
+    private static String findHeader(List<TransferConfig.Param> headers, String name) {
+        if (headers == null || name == null) return null;
+        for (TransferConfig.Param p : headers) {
+            if (p != null && p.enabled && p.name != null && name.equalsIgnoreCase(p.name.trim())) return p.value;
+        }
+        return null;
+    }
+
+    /** form-urlencoded 请求体 */
+    private static String formEncode(List<TransferConfig.Param> params) {
+        StringBuilder sb = new StringBuilder();
+        for (TransferConfig.Param p : params) {
+            if (sb.length() > 0) sb.append('&');
+            sb.append(enc(p.name.trim())).append('=').append(enc(p.value == null ? "" : p.value));
+        }
+        return sb.toString();
+    }
+
     private void applyAuth(HttpRequest.Builder b, String placement, String name, String prefix, String token) {
         if (token == null || token.trim().isEmpty()) return;
         String n = (name == null || name.trim().isEmpty()) ? "Authorization" : name.trim();
         if ("cookie".equalsIgnoreCase(placement)) {
-            b.header("Cookie", n + "=" + token.trim());
+            b.setHeader("Cookie", n + "=" + token.trim());
         } else {
             String p = prefix == null ? "" : prefix;
-            b.header(n, p + token.trim());
+            b.setHeader(n, p + token.trim());
         }
     }
 

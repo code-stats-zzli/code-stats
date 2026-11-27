@@ -3,76 +3,112 @@ package com.omni.business.datasource.service;
 import com.omni.common.datasource.driver.DriverJar;
 import com.omni.common.util.DriverFileNameParser;
 import com.omni.common.util.DriverResourceScanner;
-import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
+import com.omni.framework.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * 驱动 jar 服务。
  *
- * <p>唯一性约束：{@code db_type + version}</p>
- * <p>name 恒等于 db_type（表结构兼容历史数据）</p>
+ * <p>存储默认走磁盘：{@code resources/database/driver_jar.json}（统一资源入口 {@link JsonTableStore}），
+ * JAR 二进制由 Jackson 以 Base64 形式存入 JSON，不再依赖 JDBC 表。</p>
+ *
+ * <p>唯一性约束：{@code db_type + version}；name 恒等于 db_type。</p>
  */
 @Service
 public class DriverJarService {
     private static final Logger log = LoggerFactory.getLogger(DriverJarService.class);
-    private final JdbcTemplate jdbcTemplate = new JdbcTemplate();
+
+    private static final String TABLE = "driver_jar";
+    private static final String ID_FIELD = "id";
 
     // ==================== 查询 ====================
 
+    /** 完整列表（含 JAR 数据，供驱动加载/合并视图使用） */
     public List<DriverJar> listAll() throws Exception {
-        return jdbcTemplate.queryForList(
-                "SELECT id, name, db_type, version, file_name, create_time FROM driver_jar " +
-                        "ORDER BY db_type ASC, create_time DESC", DriverJar.class);
+        List<DriverJar> list = JsonTableStore.list(TABLE, DriverJar.class);
+        list.sort((a, b) -> {
+            int t = String.valueOf(a.getDbType()).compareToIgnoreCase(String.valueOf(b.getDbType()));
+            if (t != 0) return t;
+            long ta = a.getCreateTime() == null ? 0 : a.getCreateTime().getTime();
+            long tb = b.getCreateTime() == null ? 0 : b.getCreateTime().getTime();
+            return Long.compare(tb, ta);
+        });
+        return list;
     }
 
     public List<DriverJar> listByDbType(String dbType) throws Exception {
-        if (dbType == null || dbType.trim().isEmpty()) return listAll();
-        return jdbcTemplate.queryForList(
-                "SELECT id, name, db_type, version, file_name, create_time FROM driver_jar " +
-                        "WHERE LOWER(db_type) = LOWER(?) ORDER BY create_time DESC",
-                DriverJar.class, DriverFileNameParser.normalizeDbType(dbType));
+        List<DriverJar> all = listAll();
+        if (dbType == null || dbType.trim().isEmpty()) return all;
+        String type = DriverFileNameParser.normalizeDbType(dbType);
+        List<DriverJar> out = new ArrayList<>();
+        for (DriverJar j : all) {
+            if (type.equalsIgnoreCase(j.getDbType())) out.add(j);
+        }
+        return out;
+    }
+
+    /** 轻量列表（不含 JAR 数据，供下拉框/列表接口使用） */
+    public List<DriverJar> listMeta() throws Exception {
+        return stripJarData(listAll());
+    }
+
+    /** 轻量列表（不含 JAR 数据，供下拉框/列表接口使用） */
+    public List<DriverJar> listMetaByDbType(String dbType) throws Exception {
+        return stripJarData(listByDbType(dbType));
+    }
+
+    private static List<DriverJar> stripJarData(List<DriverJar> list) {
+        List<DriverJar> out = new ArrayList<>();
+        for (DriverJar j : list) {
+            DriverJar meta = new DriverJar();
+            meta.setId(j.getId());
+            meta.setName(j.getName());
+            meta.setDbType(j.getDbType());
+            meta.setVersion(j.getVersion());
+            meta.setFileName(j.getFileName());
+            meta.setCreateTime(j.getCreateTime());
+            out.add(meta);
+        }
+        return out;
     }
 
     public DriverJar getById(String id) throws Exception {
-        return jdbcTemplate.queryForObject(
-                "SELECT * FROM driver_jar WHERE id = ?", DriverJar.class, id);
+        return JsonTableStore.get(TABLE, ID_FIELD, id, DriverJar.class);
     }
 
     public String findExistingId(String dbType, String version) throws Exception {
-        List<DriverJar> list = jdbcTemplate.queryForList(
-                "SELECT id FROM driver_jar WHERE LOWER(db_type)=LOWER(?) AND LOWER(version)=LOWER(?) LIMIT 1",
-                DriverJar.class,
-                dbType == null ? "" : dbType.trim(),
-                version == null ? "" : version.trim());
-        return list.isEmpty() ? null : list.get(0).getId();
+        for (DriverJar j : JsonTableStore.list(TABLE, DriverJar.class)) {
+            if (String.valueOf(j.getDbType()).equalsIgnoreCase(dbType == null ? "" : dbType.trim())
+                    && String.valueOf(j.getVersion()).equalsIgnoreCase(version == null ? "" : version.trim())) {
+                return j.getId();
+            }
+        }
+        return null;
     }
 
-    // ==================== 保存（上传 → 入库 + 落盘） ====================
+    // ==================== 保存（落盘） ====================
 
     public boolean save(DriverJar driver) throws Exception {
-        // 1. 类型校验
         String dbType = DriverFileNameParser.normalizeDbType(driver.getDbType());
         if (!DriverFileNameParser.isAllowedDbType(dbType)) {
             throw new IllegalArgumentException("不支持的数据库类型: " + driver.getDbType()
                     + "（仅支持 " + String.join("/", DriverFileNameParser.ALLOWED_DB_TYPES) + "）");
         }
-        // 2. 版本必填
         if (driver.getVersion() == null || driver.getVersion().trim().isEmpty()) {
             throw new IllegalArgumentException("驱动版本 version 不能为空");
         }
-        // 3. jar 内容必须存在
         if (driver.getJarData() == null || driver.getJarData().length == 0) {
             throw new IllegalArgumentException("驱动 jar 文件不能为空");
         }
-        // 4. 原始文件名必须是 .jar
         String originalFileName = driver.getFileName();
         if (originalFileName == null || originalFileName.trim().isEmpty()) {
             throw new IllegalArgumentException("驱动原始文件名不能为空");
@@ -81,56 +117,25 @@ public class DriverJarService {
             throw new IllegalArgumentException("只允许上传 .jar 文件");
         }
 
-        // 5. 唯一性校验：db_type + version
-        String existId = findExistingId(dbType, driver.getVersion());
-        if (existId != null) {
+        String version = driver.getVersion().trim();
+        if (findExistingId(dbType, version) != null) {
             throw new IllegalStateException("驱动已存在（dbType=" + dbType
-                    + " / version=" + driver.getVersion() + "），不可重复上传");
+                    + " / version=" + version + "），不可重复上传");
         }
 
-        // 6. 归一化并入库
+        driver.setId(UUID.randomUUID().toString().replace("-", ""));
         driver.setName(dbType);
         driver.setDbType(dbType);
-        driver.setVersion(driver.getVersion().trim());
+        driver.setVersion(version);
         driver.setFileName(originalFileName.trim());
-        driver.setId(UUID.randomUUID().toString().replace("-", ""));
+        if (driver.getCreateTime() == null) driver.setCreateTime(new Date());
+        JsonTableStore.saveBean(TABLE, ID_FIELD, driver);
 
-        int rows;
-        try {
-            rows = jdbcTemplate.update(
-                    "INSERT INTO driver_jar (id, name, db_type, version, jar_data, file_name, create_time) " +
-                            "VALUES (?,?,?,?,?,?, NOW())",
-                    driver.getId(),
-                    driver.getName(),
-                    driver.getDbType(),
-                    driver.getVersion(),
-                    driver.getJarData(),
-                    driver.getFileName());
-            log.info("驱动入库成功: id={}, dbType={}, version={}, file={}, size={}B",
-                    driver.getId(), driver.getDbType(), driver.getVersion(),
-                    driver.getFileName(), driver.getJarData().length);
-        } catch (RuntimeException e) {
-            Throwable cause = e.getCause();
-            String detail = cause != null ? cause.getMessage() : e.getMessage();
-            if (detail != null && detail.toLowerCase().contains("duplicate")) {
-                throw new IllegalStateException("驱动已存在（唯一索引冲突），不可重复上传", e);
-            }
-            log.error("驱动插入失败: {}", detail, e);
-            throw new Exception("保存驱动失败: " + detail, e);
-        }
-
-        // 7. 同步落盘到 resources/drivers（失败仅警告）
-        try {
-            Path saved = DriverResourceScanner.writeJar(
-                    driver.getDbType(), driver.getVersion(),
-                    driver.getFileName(), driver.getJarData());
-            log.info("驱动已同步到资源目录: {}", saved);
-        } catch (Exception e) {
-            log.warn("驱动已入库，但同步到资源目录失败: id={}, reason={}",
-                    driver.getId(), e.getMessage(), e);
-        }
-
-        return rows > 0;
+        // 同步落盘到 resources/drivers（失败仅告警，不影响主存储）
+        syncToResourceDir(driver);
+        log.info("驱动已保存到磁盘: id={}, dbType={}, version={}, file={}, size={}B",
+                driver.getId(), dbType, version, driver.getFileName(), driver.getJarData().length);
+        return true;
     }
 
     // ==================== 更新 ====================
@@ -144,74 +149,43 @@ public class DriverJarService {
         if (version == null || version.isEmpty()) {
             throw new IllegalArgumentException("驱动版本 version 不能为空");
         }
-        // 更新 jar 时再次校验后缀
+        if (driver.getJarData() != null && driver.getJarData().length > 0
+                && (driver.getFileName() == null || !driver.getFileName().trim().toLowerCase().endsWith(".jar"))) {
+            throw new IllegalArgumentException("只允许上传 .jar 文件");
+        }
+
+        DriverJar existing = getById(driver.getId());
+        if (existing == null) return false;
+
+        existing.setName(dbType);
+        existing.setDbType(dbType);
+        existing.setVersion(version);
         if (driver.getJarData() != null && driver.getJarData().length > 0) {
-            if (driver.getFileName() == null
-                    || !driver.getFileName().trim().toLowerCase().endsWith(".jar")) {
-                throw new IllegalArgumentException("只允许上传 .jar 文件");
-            }
+            existing.setJarData(driver.getJarData());
+            existing.setFileName(driver.getFileName());
         }
-        driver.setName(dbType);
-        driver.setDbType(dbType);
-        driver.setVersion(version);
-
-        try {
-            boolean result;
-            if (driver.getJarData() != null && driver.getJarData().length > 0) {
-                result = jdbcTemplate.update(
-                        "UPDATE driver_jar SET name=?, db_type=?, version=?, jar_data=?, file_name=? WHERE id=?",
-                        driver.getName(), driver.getDbType(), driver.getVersion(),
-                        driver.getJarData(), driver.getFileName(), driver.getId()) > 0;
-            } else {
-                result = jdbcTemplate.update(
-                        "UPDATE driver_jar SET name=?, db_type=?, version=? WHERE id=?",
-                        driver.getName(), driver.getDbType(), driver.getVersion(),
-                        driver.getId()) > 0;
-            }
-
-            if (result && driver.getJarData() != null && driver.getJarData().length > 0) {
-                try {
-                    DriverResourceScanner.writeJar(
-                            driver.getDbType(), driver.getVersion(),
-                            driver.getFileName(), driver.getJarData());
-                } catch (Exception e) {
-                    log.warn("更新驱动后落盘失败: id={}", driver.getId(), e);
-                }
-            }
-            return result;
-        } catch (RuntimeException e) {
-            Throwable cause = e.getCause();
-            String detail = cause != null ? cause.getMessage() : e.getMessage();
-            log.error("驱动更新失败: {}", detail, e);
-            throw new Exception("更新驱动失败: " + detail, e);
-        }
+        JsonTableStore.saveBean(TABLE, ID_FIELD, existing);
+        if (driver.getJarData() != null && driver.getJarData().length > 0) syncToResourceDir(existing);
+        log.info("驱动已更新: id={}, dbType={}, version={}", existing.getId(), dbType, version);
+        return true;
     }
 
     // ==================== 删除 ====================
 
     public boolean delete(String id) throws Exception {
         DriverJar d = getById(id);
-        try {
-            boolean ok = jdbcTemplate.update("DELETE FROM driver_jar WHERE id = ?", id) > 0;
-            if (ok && d != null && d.getVersion() != null && d.getFileName() != null) {
-                try {
-                    String storageName = DriverFileNameParser.buildStorageName(
-                            d.getDbType(), d.getVersion(), d.getFileName());
-                    Path target = DriverResourceScanner.getDriversDir().resolve(storageName);
-                    if (Files.deleteIfExists(target)) {
-                        log.info("已删除资源目录中的驱动文件: {}", target);
-                    }
-                } catch (Exception e) {
-                    log.warn("删除驱动落盘文件失败: id={}", id, e);
-                }
+        boolean ok = JsonTableStore.delete(TABLE, ID_FIELD, id);
+        if (ok && d != null && d.getVersion() != null && d.getFileName() != null) {
+            try {
+                String storageName = DriverFileNameParser.buildStorageName(
+                        d.getDbType(), d.getVersion(), d.getFileName());
+                Path target = DriverResourceScanner.getDriversDir().resolve(storageName);
+                if (Files.deleteIfExists(target)) log.info("已删除资源目录中的驱动文件: {}", target);
+            } catch (Exception e) {
+                log.warn("删除驱动落盘文件失败: id=" + id, e);
             }
-            return ok;
-        } catch (RuntimeException e) {
-            Throwable cause = e.getCause();
-            String detail = cause != null ? cause.getMessage() : e.getMessage();
-            log.error("驱动删除失败: id={}, {}", id, detail, e);
-            throw new Exception("删除驱动失败: " + detail, e);
         }
+        return ok;
     }
 
     // ==================== 资源目录导入 ====================
@@ -221,11 +195,9 @@ public class DriverJarService {
                 ? null : DriverFileNameParser.normalizeDbType(dbTypeFilter);
 
         List<DriverJar> imported = new ArrayList<>();
-        List<DriverResourceScanner.DriverFile> files = DriverResourceScanner.scan();
-        for (DriverResourceScanner.DriverFile df : files) {
+        for (DriverResourceScanner.DriverFile df : DriverResourceScanner.scan()) {
             if (filter != null && !filter.equalsIgnoreCase(df.dbType)) continue;
-            String existId = findExistingId(df.dbType, df.version);
-            if (existId != null) {
+            if (findExistingId(df.dbType, df.version) != null) {
                 log.info("驱动已存在，跳过: {} {}", df.dbType, df.version);
                 continue;
             }
@@ -236,14 +208,22 @@ public class DriverJarService {
             dj.setVersion(df.version);
             dj.setFileName(df.originalFileName);
             dj.setJarData(Files.readAllBytes(df.jarPath));
-            jdbcTemplate.update(
-                    "INSERT INTO driver_jar (id, name, db_type, version, jar_data, file_name, create_time) " +
-                            "VALUES (?,?,?,?,?,?, NOW())",
-                    dj.getId(), dj.getName(), dj.getDbType(), dj.getVersion(),
-                    dj.getJarData(), dj.getFileName());
+            dj.setCreateTime(new Date());
+            JsonTableStore.saveBean(TABLE, ID_FIELD, dj);
             imported.add(dj);
             log.info("从资源目录导入驱动: dbType={}, version={}", df.dbType, df.version);
         }
         return imported;
+    }
+
+    private static void syncToResourceDir(DriverJar driver) {
+        try {
+            Path saved = DriverResourceScanner.writeJar(
+                    driver.getDbType(), driver.getVersion(),
+                    driver.getFileName(), driver.getJarData());
+            log.info("驱动已同步到资源目录: {}", saved);
+        } catch (Exception e) {
+            log.warn("驱动同步到资源目录失败: id=" + driver.getId() + ", reason=" + e.getMessage());
+        }
     }
 }

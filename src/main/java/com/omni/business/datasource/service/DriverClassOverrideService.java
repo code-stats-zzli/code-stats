@@ -2,37 +2,67 @@ package com.omni.business.datasource.service;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
+import com.omni.framework.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
-import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 
 /**
  * 驱动类映射覆盖服务。
  *
- * <p>存储位置：{@code {user.dir}/resources/drivers/driver-class-overrides.properties}</p>
- * <p>格式：{@code dbType:version=driverClass}，例：{@code mysql:8.0.33=com.mysql.cj.jdbc.Driver}</p>
+ * <p>存储默认走磁盘统一入口：{@code resources/database/driver_class_override.json}，
+ * 每条记录形如 {@code {"key":"mysql:8.0.33","driverClass":"com.mysql.cj.jdbc.Driver"}}。</p>
  *
- * <p>优先级：本服务 override > jar 文件内推导 > 按 dbType 规则推断</p>
+ * <p>首次使用时，若旧文件 {@code resources/drivers/driver-class-overrides.properties} 存在，
+ * 会自动迁移一次到 JSON 表，避免历史配置丢失。</p>
+ *
+ * <p>优先级：本服务 override > jar 文件内推导 > 按 dbType 规则推断。</p>
  */
 @Service
 public class DriverClassOverrideService {
     private static final Logger log = LoggerFactory.getLogger(DriverClassOverrideService.class);
 
-    private static final String FILE_NAME = "driver-class-overrides.properties";
-    private final Map<String, String> cache = new ConcurrentHashMap<>();
-    private volatile boolean loaded = false;
+    private static final String TABLE = "driver_class_override";
+    private static final String KEY_FIELD = "key";
+    private static final String CLASS_FIELD = "driverClass";
+    private static final String LEGACY_FILE = "driver-class-overrides.properties";
+
+    private static volatile boolean migrated = false;
 
     // ==================== 存储路径 ====================
 
-    private Path getStorePath() {
-        return Paths.get(System.getProperty("user.dir"), "resources", "drivers", FILE_NAME)
+    private static Path legacyPath() {
+        return Paths.get(System.getProperty("user.dir"), "resources", "drivers", LEGACY_FILE)
                 .toAbsolutePath().normalize();
+    }
+
+    private static synchronized void ensureMigrated() {
+        if (migrated) return;
+        migrated = true;
+        if (!JsonTableStore.rows(TABLE).isEmpty()) return;
+        Path old = legacyPath();
+        if (!Files.isRegularFile(old)) return;
+        try (java.io.InputStream is = Files.newInputStream(old)) {
+            Properties props = new Properties();
+            props.load(new java.io.InputStreamReader(is, StandardCharsets.UTF_8));
+            for (String name : props.stringPropertyNames()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put(KEY_FIELD, name.toLowerCase());
+                row.put(CLASS_FIELD, props.getProperty(name).trim());
+                JsonTableStore.upsert(TABLE, KEY_FIELD, row);
+            }
+            log.info("驱动类映射已从旧 properties 迁移到 JSON 表: {} 条", props.size());
+        } catch (Exception e) {
+            log.warn("迁移旧驱动类映射失败: " + old, e);
+        }
     }
 
     private static String makeKey(String dbType, String version) {
@@ -40,93 +70,72 @@ public class DriverClassOverrideService {
         return dbType.trim().toLowerCase() + ":" + version.trim().toLowerCase();
     }
 
-    // ==================== 加载/写入 ====================
-
-    private void ensureLoaded() {
-        if (loaded) return;
-        synchronized (this) {
-            if (loaded) return;
-            Path p = getStorePath();
-            if (Files.exists(p)) {
-                try (InputStream is = Files.newInputStream(p)) {
-                    Properties props = new Properties();
-                    props.load(new InputStreamReader(is, StandardCharsets.UTF_8));
-                    for (String name : props.stringPropertyNames()) {
-                        cache.put(name.toLowerCase(), props.getProperty(name).trim());
-                    }
-                    log.info("加载驱动类映射覆盖: {} 条", cache.size());
-                } catch (Exception e) {
-                    log.warn("加载驱动类覆盖文件失败: {}", p, e);
-                }
-            }
-            loaded = true;
-        }
-    }
-
-    private void persist() {
-        Path p = getStorePath();
-        try {
-            Files.createDirectories(p.getParent());
-            Properties props = new Properties();
-            props.putAll(cache);
-            try (OutputStream os = Files.newOutputStream(p)) {
-                props.store(new OutputStreamWriter(os, StandardCharsets.UTF_8),
-                        "Driver class overrides (dbType:version=driverClass)");
-            }
-            log.info("驱动类映射覆盖已保存: {} 条, 文件: {}", cache.size(), p);
-        } catch (Exception e) {
-            log.error("保存驱动类覆盖文件失败: {}", p, e);
-        }
-    }
+    private static String str(Object o) { return o == null ? null : String.valueOf(o); }
 
     // ==================== 对外 API ====================
 
     /** 获取 override，没有返回 null */
     public String getOverride(String dbType, String version) {
-        ensureLoaded();
+        ensureMigrated();
         String k = makeKey(dbType, version);
-        return k == null ? null : cache.get(k);
+        if (k == null) return null;
+        for (Map<String, Object> row : JsonTableStore.rows(TABLE)) {
+            if (k.equalsIgnoreCase(str(row.get(KEY_FIELD)))) return str(row.get(CLASS_FIELD));
+        }
+        return null;
     }
 
     /** 设置 override；传空则删除 */
     public void setOverride(String dbType, String version, String driverClass) {
-        ensureLoaded();
+        ensureMigrated();
         String k = makeKey(dbType, version);
         if (k == null) return;
         if (driverClass == null || driverClass.trim().isEmpty()) {
-            cache.remove(k);
-        } else {
-            cache.put(k, driverClass.trim());
+            removeOverride(dbType, version);
+            return;
         }
-        persist();
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(KEY_FIELD, k);
+        row.put(CLASS_FIELD, driverClass.trim());
+        JsonTableStore.upsert(TABLE, KEY_FIELD, row);
     }
 
     /** 移除 override */
     public void removeOverride(String dbType, String version) {
-        ensureLoaded();
+        ensureMigrated();
         String k = makeKey(dbType, version);
-        if (k != null) {
-            cache.remove(k);
-            persist();
-        }
+        if (k != null) JsonTableStore.delete(TABLE, KEY_FIELD, k);
     }
 
     /** 全量（只读） */
     public Map<String, String> getAll() {
-        ensureLoaded();
-        return Collections.unmodifiableMap(new LinkedHashMap<>(cache));
+        ensureMigrated();
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map<String, Object> row : JsonTableStore.rows(TABLE)) {
+            String k = str(row.get(KEY_FIELD));
+            if (k != null) out.put(k, str(row.get(CLASS_FIELD)));
+        }
+        return Collections.unmodifiableMap(out);
     }
 
     /** 版本号变了 → 迁移 key（oldVersion → newVersion） */
     public void renameKey(String dbType, String oldVersion, String newVersion) {
-        ensureLoaded();
+        ensureMigrated();
         String oldKey = makeKey(dbType, oldVersion);
         String newKey = makeKey(dbType, newVersion);
         if (oldKey == null || newKey == null || oldKey.equals(newKey)) return;
-        String v = cache.remove(oldKey);
-        if (v != null) {
-            cache.put(newKey, v);
-            persist();
+        String value = null;
+        for (Map<String, Object> row : JsonTableStore.rows(TABLE)) {
+            if (oldKey.equalsIgnoreCase(str(row.get(KEY_FIELD)))) {
+                value = str(row.get(CLASS_FIELD));
+                break;
+            }
         }
+        if (value == null) return;
+        JsonTableStore.delete(TABLE, KEY_FIELD, oldKey);
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(KEY_FIELD, newKey);
+        row.put(CLASS_FIELD, value);
+        JsonTableStore.upsert(TABLE, KEY_FIELD, row);
     }
 }

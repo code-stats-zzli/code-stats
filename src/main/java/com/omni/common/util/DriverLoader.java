@@ -1,8 +1,8 @@
 package com.omni.common.util;
 
 import com.omni.common.datasource.driver.DriverJar;
-import com.omni.framework.jdbc.JdbcTemplate;
 import com.omni.framework.log.LoggerFactory;
+import com.omni.framework.resource.JsonTableStore;
 import com.omni.framework.log.core.Logger;
 
 import java.sql.Driver;
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>加载顺序（命中即返回，classpath 放最后兜底）：</p>
  * <ol>
- *   <li><b>driver_jar 表</b>（数据库 blob，dbType+version 精确；无 version 取该 dbType 最新）</li>
+ *   <li><b>resources/database/driver_jar.json</b>（磁盘表，dbType+version 精确；无 version 取该 dbType 最新）</li>
  *   <li><b>resources/drivers 目录</b>（文件名 {dbType}_{version}_{fileName}.jar）</li>
  *   <li><b>classpath</b> 内置驱动（最后兜底）</li>
  * </ol>
@@ -60,7 +60,7 @@ public class DriverLoader {
                 }
                 throw new DriverLoadException(
                         "resolve_class", type, matched.getVersion(),
-                        "driver_jar(表)",
+                        "driver_jar.json",
                         "id=" + matched.getId() + ", file=" + matched.getFileName(),
                         null, candidates, hint, null);
             }
@@ -87,7 +87,7 @@ public class DriverLoader {
         // ---------- ④ 全部失败 ----------
         String versionInfo = (version == null || version.trim().isEmpty())
                 ? "" : "（version=" + version + "）";
-        String hint = "未找到 " + type + versionInfo + " 数据库驱动，已检查 driver_jar 表、resources/drivers 目录、classpath 三处均无可用驱动。\n"
+        String hint = "未找到 " + type + versionInfo + " 数据库驱动，已检查 resources/database/driver_jar.json、resources/drivers 目录、classpath 三处均无可用驱动。\n"
                 + "请按以下顺序排查：\n"
                 + "1) 是否已在「系统管理 → 资源管理 → 驱动管理」上传 " + type + " 驱动 JAR？\n"
                 + "2) 上传的 JAR 是否完整、是否是对应数据库的驱动包？\n"
@@ -98,27 +98,33 @@ public class DriverLoader {
                 Collections.emptyList(), hint, null);
     }
 
-    // ==================== ① driver_jar 表匹配 ====================
+    // ==================== ① 磁盘表 driver_jar.json 匹配 ====================
 
     private static DriverJar findMatchedDriver(String dbType, String version) {
         try {
-            JdbcTemplate jt = new JdbcTemplate();
+            List<DriverJar> all = JsonTableStore.list("driver_jar", DriverJar.class);
             if (version != null && !version.trim().isEmpty()) {
-                List<DriverJar> exact = jt.queryForList(
-                        "SELECT * FROM driver_jar " +
-                                "WHERE LOWER(db_type)=LOWER(?) AND LOWER(version)=LOWER(?) LIMIT 1",
-                        DriverJar.class, dbType, version);
-                if (!exact.isEmpty()) return exact.get(0);
+                for (DriverJar j : all) {
+                    if (dbType.equalsIgnoreCase(j.getDbType())
+                            && version.equalsIgnoreCase(j.getVersion())) return j;
+                }
             }
-            List<DriverJar> byType = jt.queryForList(
-                    "SELECT * FROM driver_jar WHERE LOWER(db_type)=LOWER(?) " +
-                            "ORDER BY create_time DESC LIMIT 1",
-                    DriverJar.class, dbType);
-            if (!byType.isEmpty()) return byType.get(0);
+            DriverJar latest = null;
+            for (DriverJar j : all) {
+                if (!dbType.equalsIgnoreCase(j.getDbType())) continue;
+                if (latest == null || compareTime(j, latest) > 0) latest = j;
+            }
+            return latest;
         } catch (Exception e) {
-            log.debug("查询 driver_jar 失败", e);
+            log.debug("查询 driver_jar.json 失败", e);
         }
         return null;
+    }
+
+    private static int compareTime(DriverJar a, DriverJar b) {
+        long ta = a.getCreateTime() == null ? 0 : a.getCreateTime().getTime();
+        long tb = b.getCreateTime() == null ? 0 : b.getCreateTime().getTime();
+        return Long.compare(ta, tb);
     }
 
     /**
@@ -137,7 +143,7 @@ public class DriverLoader {
             String hint = buildClassNotFoundHint(driverJar.getFileName(), driverClassName, candidates);
             throw new DriverLoadException(
                     "load_class", driverJar.getDbType(), driverJar.getVersion(),
-                    "driver_jar(表)", jarLocation,
+                    "driver_jar.json", jarLocation,
                     driverClassName, candidates, hint, e);
         } catch (LinkageError e) {
             List<String> candidates = JarClassScanner.findDriverCandidates(driverJar.getJarData());
@@ -145,7 +151,7 @@ public class DriverLoader {
                     + "该 JAR 可能不是完整驱动包（缺少依赖），请重新下载官方完整版驱动 JAR 后上传。";
             throw new DriverLoadException(
                     "linkage", driverJar.getDbType(), driverJar.getVersion(),
-                    "driver_jar(表)", jarLocation,
+                    "driver_jar.json", jarLocation,
                     driverClassName, candidates, hint, e);
         }
 
@@ -154,7 +160,7 @@ public class DriverLoader {
                     + "该 JAR 可能不是数据库驱动包，请确认上传的文件类型。";
             throw new DriverLoadException(
                     "cast", driverJar.getDbType(), driverJar.getVersion(),
-                    "driver_jar(表)", jarLocation,
+                    "driver_jar.json", jarLocation,
                     driverClassName, Collections.emptyList(), hint, null);
         }
 
@@ -169,7 +175,7 @@ public class DriverLoader {
                     + "请确认该类有无参构造函数，且不是抽象类。";
             throw new DriverLoadException(
                     "instantiate", driverJar.getDbType(), driverJar.getVersion(),
-                    "driver_jar(表)", jarLocation,
+                    "driver_jar.json", jarLocation,
                     driverClassName, Collections.emptyList(), hint, e);
         }
     }

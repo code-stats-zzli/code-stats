@@ -148,7 +148,7 @@ public class DataSourceController {
     @ResponseBody
     public String listDrivers() {
         try {
-            return JsonUtil.toJson(driverService.listAll());
+            return JsonUtil.toJson(driverService.listMeta());
         } catch (Exception e) {
             log.error("查询驱动列表失败, 原因={}", rootCauseMessage(e), e);
             return error("查询驱动列表失败: " + rootCauseMessage(e));

@@ -123,7 +123,7 @@ public class DriverController {
     @ResponseBody
     public String list(@RequestParam(value = "dbType", required = false) String dbType) {
         try {
-            return JsonUtil.toJson(driverService.listByDbType(dbType));
+            return JsonUtil.toJson(driverService.listMetaByDbType(dbType));
         } catch (Exception e) {
             return error("查询驱动列表失败: " + rootCauseMessage(e));
         }

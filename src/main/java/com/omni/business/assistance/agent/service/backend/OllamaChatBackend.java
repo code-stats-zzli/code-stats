@@ -25,15 +25,38 @@ import java.util.function.Consumer;
 public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
     private static final Logger log = LoggerFactory.getLogger(OllamaChatBackend.class);
 
+    /** 本地 Ollama 默认模型（1.5B，用户当前部署的模型） */
+    private static final String DEFAULT_MODEL = "deepseek-r1:1.5b";
+    /** 思极智研网关的 DeepSeek V4 Flash */
+    private static final String GATEWAY_MODEL = "DeepSeek-V4-Flash-0731";
+    private static final String GATEWAY_STREAM_URL =
+            "http://dep.sgitg.sgcc.com.cn/gateway_api/sg-ai-model-service/v1/chatStream";
+
     private final String ollamaUrl;
+    private final String gatewayUrl;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public OllamaChatBackend() {
         this.ollamaUrl = ConfigLoader.getProperty("ollama.api.url", "http://localhost:11434/api/chat");
+        String configuredGateway = ConfigLoader.getProperty("custom.api.url", "");
+        this.gatewayUrl = (configuredGateway == null || configuredGateway.trim().isEmpty())
+                ? GATEWAY_STREAM_URL : configuredGateway.trim();
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
+    }
+
+    /** 模型由调用方决定；未指定时读取 ai.model，最后回退本地 1.5B。 */
+    private static String resolveModel(String model) {
+        if (model != null && !model.trim().isEmpty()) return model.trim();
+        String configured = ConfigLoader.getProperty("ai.model", DEFAULT_MODEL);
+        return (configured == null || configured.trim().isEmpty()) ? DEFAULT_MODEL : configured.trim();
+    }
+
+    /** 只有显式选择 V4 Flash 才走网关；其余（含 1.5B）走本地 Ollama。 */
+    private static boolean isGatewayModel(String model) {
+        return GATEWAY_MODEL.equalsIgnoreCase(model);
     }
 
     @Override
@@ -52,15 +75,23 @@ public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
     @Override
     public String chat(String model, List<Map<String, String>> messages, double temperature,
                        String customUrl, String customKey) throws Exception {
+        String useModel = resolveModel(model);
         Map<String, Object> request = new HashMap<>();
-        request.put("model", "DeepSeek-V4-Flash-0731");
+        request.put("model", useModel);
         request.put("messages", messages);
         request.put("stream", false);
-        request.put("options", Map.of("temperature", temperature));
+        boolean local = !isGatewayModel(useModel);
+        Map<String, Object> options = new HashMap<>();
+        options.put("temperature", temperature);
+        if (local) {
+            options.put("num_ctx", parseInt(ConfigLoader.getProperty("ai.context.window.ollama", "8192"), 8192));
+        }
+        request.put("options", options);
+        if (local) request.put("think", false);
 
         String json = objectMapper.writeValueAsString(request);
-        // customUrl 未显式指定时回退到 ollama.api.url（memory：默认思极智研网关 /v1/chat）
-        String url = (customUrl == null || customUrl.isEmpty()) ? ollamaUrl : customUrl;
+        // 本地模型只走 ollama.api.url；V4 Flash 才走网关（可用 customUrl 覆盖）
+        String url = local ? ollamaUrl : ((customUrl == null || customUrl.isEmpty()) ? gatewayUrl : customUrl);
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("Content-Type", "application/json")
@@ -95,17 +126,77 @@ public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
         }
     }
 
-    /** 流式调用：思极智研 /v1/chatStream，SSE 读取（每事件 id/event/data 三行） */
+    /**
+     * 流式调用：
+     * <ul>
+     *   <li>本地 Ollama（deepseek-r1:1.5b 等）：POST /api/chat，NDJSON 逐行读 message.content / thinking；</li>
+     *   <li>DeepSeek V4 Flash：走思极智研网关 /v1/chatStream，SSE data: 事件读 delta.reasoning / delta.content。</li>
+     * </ul>
+     */
     public void chatStreamInternal(String model, List<Map<String, String>> messages, double temperature,
                            String customUrl, String customKey,
                            Consumer<String> onReasoning,
                            Consumer<String> onContent) throws Exception {
-        String url = (customUrl == null || customUrl.isEmpty())
-                ? "http://dep.sgitg.sgcc.com.cn/gateway_api/sg-ai-model-service/v1/chatStream"
-                : customUrl;
+        String useModel = resolveModel(model);
+        if (isGatewayModel(useModel)) {
+            streamGateway(useModel, messages, customUrl, customKey, onReasoning, onContent);
+        } else {
+            streamOllama(useModel, messages, temperature, onReasoning, onContent);
+        }
+    }
 
+    /** 本地 Ollama：/api/chat 返回 NDJSON，每行一个 JSON 对象 */
+    private void streamOllama(String useModel, List<Map<String, String>> messages, double temperature,
+                              Consumer<String> onReasoning, Consumer<String> onContent) throws Exception {
         Map<String, Object> request = new HashMap<>();
-        request.put("model", "DeepSeek-V4-Flash-0731");
+        request.put("model", useModel);
+        request.put("messages", messages);
+        request.put("stream", true);
+        request.put("think", false); // 1.5B 本地 CPU 上关闭 thinking，避免长时间无输出
+        Map<String, Object> options = new HashMap<>();
+        options.put("temperature", temperature);
+        options.put("num_ctx", parseInt(ConfigLoader.getProperty("ai.context.window.ollama", "8192"), 8192));
+        request.put("options", options);
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create(ollamaUrl))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/x-ndjson")
+                .timeout(Duration.ofSeconds(300))
+                .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(request)));
+        HttpResponse<InputStream> resp = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream());
+        if (resp.statusCode() != 200) {
+            String err = new String(resp.body().readAllBytes(), StandardCharsets.UTF_8);
+            throw new RuntimeException("本地 Ollama HTTP " + resp.statusCode() + ": " + err);
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(resp.body(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) continue;
+                JsonNode node;
+                try {
+                    node = objectMapper.readTree(line);
+                } catch (Exception e) {
+                    log.warn("忽略无法解析的 Ollama 响应行: {}", line);
+                    continue;
+                }
+                JsonNode msg = node.path("message");
+                String thinking = strOrEmpty(msg.get("thinking"));
+                String content = strOrEmpty(msg.get("content"));
+                if (!thinking.isEmpty() && onReasoning != null) onReasoning.accept(thinking);
+                if (!content.isEmpty() && onContent != null) onContent.accept(content);
+                if (node.path("done").asBoolean(false)) break;
+            }
+        }
+    }
+
+    /** DeepSeek V4 Flash：网关 SSE 读取（每事件 id/event/data 三行） */
+    private void streamGateway(String useModel, List<Map<String, String>> messages,
+                               String customUrl, String customKey,
+                               Consumer<String> onReasoning, Consumer<String> onContent) throws Exception {
+        String url = (customUrl == null || customUrl.isEmpty()) ? gatewayUrl : customUrl;
+        Map<String, Object> request = new HashMap<>();
+        request.put("model", useModel);
         request.put("messages", messages);
         request.put("stream", true);
 
@@ -124,12 +215,10 @@ public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
             String err = new String(resp.body().readAllBytes(), StandardCharsets.UTF_8);
             throw new RuntimeException("HTTP " + resp.statusCode() + ": " + err);
         }
-
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(resp.body(), StandardCharsets.UTF_8))) {
             StringBuilder event = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
-                // SSE 事件以空行结束
                 if (line.isEmpty()) {
                     handleSseEvent(event.toString(), onReasoning, onContent);
                     event.setLength(0);
@@ -177,5 +266,9 @@ public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
     private static String strOrEmpty(JsonNode node) {
         if (node == null || node.isNull() || node.isMissingNode()) return "";
         return node.asText();
+    }
+
+    private static int parseInt(String s, int def) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return def; }
     }
 }

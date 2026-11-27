@@ -61,10 +61,11 @@ public class TransferConfigStore {
         }
     }
 
+    /** 返回深拷贝：任何调用方修改都不会污染仓库里的配置，避免多配置互相串改 */
     public List<TransferConfig> list() {
         ensureLoaded();
         synchronized (configs) {
-            return new ArrayList<>(configs);
+            return copyOf(configs);
         }
     }
 
@@ -72,7 +73,7 @@ public class TransferConfigStore {
         ensureLoaded();
         if (id == null) return null;
         synchronized (configs) {
-            for (TransferConfig c : configs) if (id.equals(c.id)) return c;
+            for (TransferConfig c : configs) if (id.equals(c.id)) return copyOf(c);
         }
         return null;
     }
@@ -81,8 +82,18 @@ public class TransferConfigStore {
     public TransferConfig first() {
         ensureLoaded();
         synchronized (configs) {
-            return configs.isEmpty() ? null : configs.get(0);
+            return configs.isEmpty() ? null : copyOf(configs.get(0));
         }
+    }
+
+    private static TransferConfig copyOf(TransferConfig c) {
+        return c == null ? null : MAPPER.convertValue(c, TransferConfig.class);
+    }
+
+    private static List<TransferConfig> copyOf(List<TransferConfig> list) {
+        List<TransferConfig> out = new ArrayList<>();
+        for (TransferConfig c : list) out.add(copyOf(c));
+        return out;
     }
 
     public synchronized TransferConfig save(TransferConfig c) {
@@ -94,19 +105,20 @@ public class TransferConfigStore {
         if (c.name == null || c.name.trim().isEmpty()) c.name = "未命名配置";
         c.updatedAt = System.currentTimeMillis();
         if (c.createdAt <= 0) c.createdAt = c.updatedAt;
+        TransferConfig stored = copyOf(c);
         synchronized (configs) {
             boolean replaced = false;
             for (int i = 0; i < configs.size(); i++) {
-                if (c.id.equals(configs.get(i).id)) {
-                    configs.set(i, c);
+                if (stored.id.equals(configs.get(i).id)) {
+                    configs.set(i, stored);
                     replaced = true;
                     break;
                 }
             }
-            if (!replaced) configs.add(c);
+            if (!replaced) configs.add(stored);
         }
         persist();
-        return c;
+        return copyOf(stored);
     }
 
     public synchronized boolean delete(String id) {

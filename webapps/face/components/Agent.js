@@ -14,7 +14,7 @@ export const Agent = {
                     </div>
                     <div class="form-group">
                         <label>模型名称</label>
-                        <input type="text" v-model="modelName" placeholder="deepseek-r1:7b">
+                        <input type="text" v-model="modelName" placeholder="deepseek-r1:1.5b">
                         <button class="btn-secondary" @click="pullModel">📥 下载模型</button>
                         <button class="btn-secondary" @click="runModel">▶️ 运行模型</button>
                         <div v-if="pullLog" style="margin-top: 8px; white-space: pre-wrap; font-size:12px;">{{ pullLog }}</div>
@@ -24,8 +24,10 @@ export const Agent = {
                     <h3>💬 对话</h3>
                     <div style="display: flex; gap: 12px; margin-bottom: 16px;">
                         <select v-model="selectedModel">
+                            <option value="deepseek-r1:1.5b">DeepSeek-R1 1.5B（本地默认）</option>
                             <option value="deepseek-r1:7b">DeepSeek-R1 7B</option>
                             <option value="deepseek-coder:6.7b">DeepSeek-Coder 6.7B</option>
+                            <option value="DeepSeek-V4-Flash-0731">DeepSeek V4 Flash（网关）</option>
                         </select>
                         <input type="number" v-model="temperature" step="0.1" min="0" max="2" placeholder="温度">
                         <select v-model="backend">
@@ -48,10 +50,10 @@ export const Agent = {
     `,
     data() {
         return {
-            modelName: 'deepseek-r1:7b',
+            modelName: 'deepseek-r1:1.5b',
             statusMsg: '',
             pullLog: '',
-            selectedModel: 'deepseek-r1:7b',
+            selectedModel: 'deepseek-r1:1.5b',
             temperature: 0.7,
             backend: 'ollama',
             customUrl: '',

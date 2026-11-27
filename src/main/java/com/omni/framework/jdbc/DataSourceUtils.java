@@ -37,14 +37,17 @@ public class DataSourceUtils {
             if (url == null || url.trim().isEmpty()) {
                 throw new IllegalStateException("db.url 未配置（application.properties 缺少 db.url）");
             }
-            String username = ConfigLoader.getProperty("db.username");
+            String rawUsername = ConfigLoader.getProperty("db.username");
             String rawPassword = ConfigLoader.getProperty("db.password");
-            // db.password 支持 SM4 密文：{SM4}<Base64> 或 {SM4:<keyId>}<Base64>；明文原样兼容
+            // db.password 是裸 SM4 密文 Base64(IV+cipher)，密钥只来自 crypto-keys.json 的 active 密钥；
+            // {SM4} / {SM4:<id>} 历史格式兼容；明文原样兼容（不抛异常）。
+            String username;
             String password;
             try {
+                username = CryptoKeyStore.sm4Decrypt(rawUsername);
                 password = CryptoKeyStore.sm4Decrypt(rawPassword);
             } catch (Exception e) {
-                throw new IllegalStateException("db.password SM4 解密失败，请检查 crypto-keys.json 密钥: " + e.getMessage(), e);
+                throw new IllegalStateException("db 凭据 SM4 解密失败，请检查 crypto-keys.json 密钥: " + e.getMessage(), e);
             }
             int maxActive = parseInt(ConfigLoader.getProperty("db.maxActive", "10"), 10);
             int maxIdle = parseInt(ConfigLoader.getProperty("db.maxIdle", "5"), 5);

@@ -21,12 +21,34 @@ public class TransferFileService {
 
     @Autowired
     private TransferConfigService configService;
+    @Autowired
+    private TransferConfigStore configStore;
 
-    /** 列出全部工作目录及文件 */
+    /** 列出全部工作目录及文件（旧入口：单配置） */
     public Map<String, Object> list() {
+        return listOf(configService.get().workDirs);
+    }
+
+    /** 按 configId 列目录；未传时兼容旧单配置 */
+    public Map<String, Object> list(String configId) {
+        if (configId != null && !configId.trim().isEmpty()) {
+            TransferConfig cfg = configStore.get(configId.trim());
+            if (cfg == null) {
+                Map<String, Object> resp = new LinkedHashMap<>();
+                resp.put("success", false);
+                resp.put("error", "配置不存在: " + configId);
+                resp.put("dirs", new ArrayList<>());
+                return resp;
+            }
+            return listOf(cfg.workDirs);
+        }
+        return list();
+    }
+
+    private Map<String, Object> listOf(List<String> workDirsRaw) {
         List<Map<String, Object>> dirs = new ArrayList<>();
         long totalFiles = 0, totalSize = 0;
-        for (String raw : configService.get().workDirs) {
+        for (String raw : workDirsRaw == null ? Collections.<String>emptyList() : workDirsRaw) {
             Path dir = configService.resolve(raw);
             Map<String, Object> d = new LinkedHashMap<>();
             d.put("configured", raw);
@@ -85,10 +107,22 @@ public class TransferFileService {
         return resp;
     }
 
-    /** 待上传文件（按规则筛选，去重） */
+    /** 待上传文件（旧入口：单配置工作目录） */
     public List<Path> collectForUpload(TransferConfig.Upload upload) {
+        return collectForUpload(upload, configService.get().workDirs);
+    }
+
+    /** 待上传文件：严格使用传入配置自己的工作目录，避免跨配置串目录 */
+    public List<Path> collectForUpload(TransferConfig.Upload upload, List<String> workDirsRaw) {
         LinkedHashSet<Path> result = new LinkedHashSet<>();
-        List<Path> workDirs = configService.workDirs();
+        List<Path> workDirs = new ArrayList<>();
+        if (workDirsRaw != null) {
+            for (String raw : workDirsRaw) {
+                Path p = configService.resolve(raw);
+                if (Files.isDirectory(p) && !workDirs.contains(p)) workDirs.add(p);
+            }
+        }
+        if (workDirs.isEmpty()) return new ArrayList<>();
         if (upload.rules == null || upload.rules.isEmpty()) return new ArrayList<>();
         for (TransferConfig.Rule rule : upload.rules) {
             if (rule == null || !rule.enabled) continue;

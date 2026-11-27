@@ -33,7 +33,8 @@
                 actions += '<button class="tr-btn tr-btn-primary tr-btn-sm ex-confirm" data-id="' + U.esc(e.id) + '">确认</button> ';
                 actions += '<button class="tr-btn tr-btn-ghost tr-btn-sm ex-reject" data-id="' + U.esc(e.id) + '">取消</button> ';
             }
-            if (!e.isFinished && e.status !== 'PENDING') {
+            var running = e.status === 'RUNNING' || e.status === 'STOPPING';
+            if (running) {
                 actions += '<button class="tr-btn tr-btn-ghost tr-btn-sm ex-stop" data-id="' + U.esc(e.id) + '">停止</button> ';
             }
             actions += '<button class="tr-btn tr-btn-ghost tr-btn-sm ex-retry" data-id="' + U.esc(e.id) + '">重新执行</button> ';

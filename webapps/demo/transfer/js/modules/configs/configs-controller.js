@@ -7,8 +7,16 @@
 
     function setActive(id) {
         TR.store.set('activeConfigId', id);
-        var cfg = (TR.store.get('configs') || []).filter(function (c) { return c.id === id; })[0];
-        if (!cfg) return;
+        var source = (TR.store.get('configs') || []).filter(function (c) { return c.id === id; })[0];
+        if (!source) {
+            // 配置已删除：清空当前缓存，避免下次保存时按旧 id "幽灵复活"
+            TR.store.set('config', {});
+            TR.store.set('activeConfigId', '');
+            return;
+        }
+        // 深拷贝：表单编辑只改副本，绝不污染配置列表中的对象
+        var cfg;
+        try { cfg = JSON.parse(JSON.stringify(source)); } catch (e) { cfg = {}; }
         TR.store.set('config', cfg);
         var sel = U.$('trActiveConfig');
         if (sel) sel.value = id;
@@ -26,7 +34,8 @@
             o.textContent = c.name || c.id;
             sel.appendChild(o);
         });
-        if (!old && configs && configs.length) old = configs[0].id;
+        var exists = (configs || []).some(function (c) { return c.id === old; });
+        if (!exists && configs && configs.length) old = configs[0].id;
         if (old) setActive(old);
     }
 
@@ -107,8 +116,10 @@
             if (sel) sel.addEventListener('change', function () { self.switchTo(sel.value); });
 
             U.$('cfgNew').addEventListener('click', function () {
+                // collect() 现在返回深拷贝，不会清空当前配置的内存对象
                 var cfg = TR.controllers.config.collect();
                 cfg.id = '';
+                cfg.createdAt = 0; cfg.updatedAt = 0;
                 cfg.name = '新配置 ' + new Date().toLocaleTimeString();
                 cfg.createdAt = 0; cfg.updatedAt = 0;
                 TR.services.configs.save(cfg).then(function (r) {
@@ -129,7 +140,14 @@
                 if (!window.confirm('确定删除该配置？任务仍绑定它的将标记为配置缺失。')) return;
                 TR.services.configs.remove(id).then(function (r) {
                     U.toast(r.deleted ? '已删除' : '删除失败', !r.deleted);
-                    self.load();
+                    if (r.deleted && id === activeId()) {
+                        // 删除当前配置后必须重置 active，否则保存会把已删 id 写回去
+                        TR.store.set('activeConfigId', '');
+                        TR.store.set('config', {});
+                    }
+                    self.load().then(function (configs) {
+                        if (r.deleted && configs.length) self.switchTo(configs[0].id);
+                    });
                 });
             });
             U.$('cfgExport').addEventListener('click', function () {
@@ -152,14 +170,15 @@
                 });
             });
 
+            // 名称/连接器只写当前编辑副本，统一由「保存配置」落盘
             var nameEl = U.$('cfgName');
             if (nameEl) nameEl.addEventListener('change', function () {
-                var cfg = (TR.store.get('configs') || []).filter(function (c) { return c.id === activeId(); })[0];
+                var cfg = TR.store.get('config');
                 if (cfg) cfg.name = nameEl.value.trim();
             });
             var connEl = U.$('cfgConnector');
             if (connEl) connEl.addEventListener('change', function () {
-                var cfg = (TR.store.get('configs') || []).filter(function (c) { return c.id === activeId(); })[0];
+                var cfg = TR.store.get('config');
                 if (cfg) cfg.connectorId = connEl.value;
             });
 
@@ -175,6 +194,7 @@
                 var count = U.$('trConfigCount'); if (count) count.textContent = '共 ' + configs.length + ' 套';
                 renderConnectorOptions();
                 fillMeta();
+                TR.bus.emit('configs-loaded', configs);
                 return configs;
             });
         },

@@ -203,7 +203,7 @@ public class CryptoService {
             if ("DECRYPT".equalsIgnoreCase(op)) {
                 result = CryptoKeyStore.sm4Decrypt(text);
             } else {
-                // 带 {SM4:<keyId>} 前缀封装，可直接粘贴回解密框或写入配置
+                // 输出裸密文（Base64(IV+cipher)），不含 keyId；keyId 只决定用哪把密钥加密
                 result = keyId.isEmpty() ? CryptoKeyStore.sm4Encrypt(text)
                         : CryptoKeyStore.sm4Encrypt(text, keyId);
             }

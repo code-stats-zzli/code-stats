@@ -104,7 +104,7 @@ public class ConversationCompressor {
                                     "\n\n请用一段中文（≤200字）概括上面这段对话：用户最终想要什么、做了什么、有哪些关键结论或约束。只输出概括，不要别的。"));
             // 用非流式 chat 生成摘要（避免复杂性）
             String summary = aiChatService.chat(null, buildCompressQuestion(historyText), prompt,
-                    "ollama", ConfigLoader.getProperty("ai.model", "DeepSeek-V4-Flash-0731"), 0.2,
+                    "ollama", ConfigLoader.getProperty("ai.model", "deepseek-r1:1.5b"), 0.2,
                     ConfigLoader.getProperty("custom.api.url", null),
                     ConfigLoader.getProperty("custom.api.key", null));
             if (summary == null || summary.isEmpty() || summary.startsWith("调用 AI")) return null;
@@ -155,7 +155,7 @@ public class ConversationCompressor {
                                     + "只输出摘要正文，不要前言和结语。\n\n"
                                     + "--- 对话 ---\n" + historyText));
             String summary = aiChatService.chat(null, "请生成精确对话摘要",
-                    prompt, "ollama", ConfigLoader.getProperty("ai.model", "DeepSeek-V4-Flash-0731"), 0.2,
+                    prompt, "ollama", ConfigLoader.getProperty("ai.model", "deepseek-r1:1.5b"), 0.2,
                     ConfigLoader.getProperty("custom.api.url", null),
                     ConfigLoader.getProperty("custom.api.key", null));
             if (summary == null || summary.trim().isEmpty() || summary.startsWith("调用 AI")

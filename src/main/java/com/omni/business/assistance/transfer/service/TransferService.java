@@ -46,8 +46,8 @@ public class TransferService {
     private volatile long lastTriggerAt = System.currentTimeMillis();
 
     public TransferService() {
-        // 依赖注入发生在构造之后，这里只启动调度线程，状态在首次使用时懒加载
-        scheduler.scheduleWithFixedDelay(this::tick, 20, 20, TimeUnit.SECONDS);
+        // 定时触发已统一由 ExecutionService（任务级 scheduleEnabled / intervalSeconds）负责，
+        // 这里不再启动全局 20s 调度，避免新旧配置同时触发、相互覆盖。
     }
 
     private volatile boolean loaded;
@@ -418,16 +418,28 @@ public class TransferService {
         }
     }
 
+    /** 旧单配置入口的独立状态文件，避免覆盖 ExecutionService 的多配置 state.json */
+    private Path legacyStateFile() {
+        return configService.baseDir().resolve("legacy-state.json");
+    }
+
     private synchronized void saveState() {
         try {
-            MAPPER.writeValue(configService.stateFile().toFile(), uploadedState);
+            Path target = legacyStateFile();
+            Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+            MAPPER.writeValue(tmp.toFile(), uploadedState);
+            try {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) {
             log.warn("保存上传状态失败: {}", e.getMessage());
         }
     }
 
     private void loadState() {
-        Path f = configService.stateFile();
+        Path f = legacyStateFile();
         if (!Files.exists(f)) return;
         try {
             Map<String, String> map = MAPPER.readValue(f.toFile(), new TypeReference<Map<String, String>>() {});

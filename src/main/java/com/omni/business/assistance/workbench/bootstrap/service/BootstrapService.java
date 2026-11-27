@@ -32,6 +32,8 @@ public class BootstrapService {
         // 默认：本地免费 DeepSeek 1.5B（本机 Ollama 部署，无需联网、无费用）
         arr.add(model("ollama", "deepseek-r1:1.5b", "DeepSeek R1 1.5B · 本地", "本机免费部署 · 默认工作流模型", true));
         arr.add(model("ollama", "deepseek-r1:7b", "DeepSeek R1 7B · 本地", "本机免费部署 · 更强推理", false));
+        // 思极智研网关模型：选择后走 /v1/chatStream，需配置 custom.api.key
+        arr.add(model("ollama", "DeepSeek-V4-Flash-0731", "DeepSeek V4 Flash · 网关", "思极智研网关 · 在线快速推理", false));
         arr.add(model("deepseek", "deepseek-chat", "DeepSeek Chat · 云端", "DeepSeek 官网 API · 通用对话", false));
         arr.add(model("deepseek", "deepseek-reasoner", "DeepSeek R1 · 云端", "DeepSeek 官网 API · 深度推理", false));
         arr.add(model("custom", "custom", "自定义 API", "OpenAI 兼容接口地址与 Key", false));

@@ -13,11 +13,11 @@ import java.util.*;
  *
  * <p>两种操作：</p>
  * <ol>
- *   <li><b>decrypt（默认）</b>：读取 application.properties 的 crypto.sm4.key(id)、db.username、db.password，
- *       若密码带 SM4 前缀则解密打印，明文则原样提示；</li>
+ *   <li><b>decrypt（默认）</b>：读取 application.properties 的 db.username/db.password，
+ *       用 crypto-keys.json 的 active 密钥解密裸密文并打印，明文则原样提示；</li>
  *   <li><b>newkey</b>：生成新密钥→设为 active→用新密钥加密 db.username/db.password→
- *       把密文写回 application.properties（唯一配置源）→打印新密钥与加密后的用户名/密码。
- *       历史密文仍可用旧密钥解密，防止误操作丢失。</li>
+ *       把裸密文写回 application.properties（唯一配置源）。密钥只存在于 crypto-keys.json，
+ *       密文不携带任何 keyId；历史带前缀的密文仍可解。</li>
  * </ol>
  *
  * <p>注意：修改 db.password 后需重启服务（DataSourceUtils 静态初始化时读取一次）。</p>
@@ -45,8 +45,6 @@ public class DbPasswordService {
         r.put("configPath", ConfigLoader.getConfigFilePath().toAbsolutePath().toString());
         r.put("keyStorePath", CryptoKeyStore.filePath().toAbsolutePath().toString());
         r.put("activeKeyId", CryptoKeyStore.activeId());
-        r.put("configuredKeyId", ConfigLoader.getProperty("crypto.sm4.keyId", ""));
-        r.put("configuredKey", mask(ConfigLoader.getProperty("crypto.sm4.key", "")));
         r.put("dbUsername", mask(ConfigLoader.getProperty("db.username", "")));
         r.put("dbPasswordRaw", mask(ConfigLoader.getProperty("db.password", "")));
         String raw = ConfigLoader.getProperty("db.password", "");
@@ -105,9 +103,9 @@ public class DbPasswordService {
             String newId = String.valueOf(key.get("id"));
             CryptoKeyStore.setActive(newId);
 
-            // 2. 用新密钥加密用户名/密码
-            String encPass = CryptoKeyStore.sm4Encrypt(oldPassPlain, newId);
-            String encUser = encryptUsername ? CryptoKeyStore.sm4Encrypt(oldUser, newId) : oldUser;
+            // 2. 用新密钥加密用户名/密码（active 已切到新密钥，密文不携带 keyId）
+            String encPass = CryptoKeyStore.sm4Encrypt(oldPassPlain);
+            String encUser = encryptUsername ? CryptoKeyStore.sm4Encrypt(oldUser) : oldUser;
 
             // 3. 写回系统配置（落盘）
             ConfigLoader.setProperty("db.password", encPass);

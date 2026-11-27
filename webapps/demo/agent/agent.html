@@ -39,11 +39,12 @@
                     <div class="model-config">
                         <label>模型：</label>
                         <select id="chatModelSelect">
-                            <option value="deepseek-r1:1.5b">DeepSeek-R1 1.5B</option>
-                            <option value="deepseek-r1:7b" selected>DeepSeek-R1 7B (推荐)</option>
-                            <option value="deepseek-r1:8b">DeepSeek-R1 8B</option>
-                            <option value="deepseek-r1:14b">DeepSeek-R1 14B</option>
-                            <option value="deepseek-coder:6.7b">DeepSeek-Coder 6.7B</option>
+                            <option value="deepseek-r1:1.5b" selected>DeepSeek-R1 1.5B（本地默认）</option>
+                            <option value="deepseek-r1:7b">DeepSeek-R1 7B（本地）</option>
+                            <option value="deepseek-r1:8b">DeepSeek-R1 8B（本地）</option>
+                            <option value="deepseek-r1:14b">DeepSeek-R1 14B（本地）</option>
+                            <option value="deepseek-coder:6.7b">DeepSeek-Coder 6.7B（本地）</option>
+                            <option value="DeepSeek-V4-Flash-0731">DeepSeek V4 Flash（网关）</option>
                         </select>
                         <label>温度：</label>
                         <input type="number" id="temperature" step="0.1" min="0" max="2" value="0.7">
@@ -101,7 +102,7 @@
                 <h3>3️⃣ 安装大模型</h3>
                 <div class="form-row">
                     <label>模型名称：</label>
-                    <input type="text" id="modelName" placeholder="例如: deepseek-r1:7b" value="deepseek-r1:7b">
+                    <input type="text" id="modelName" placeholder="例如: deepseek-r1:1.5b" value="deepseek-r1:1.5b">
                     <button id="pullModelBtn" class="btn btn-primary">📥 下载并安装</button>
                 </div>
                 <div id="pullProgress" class="progress-area" style="display:none;">

@@ -381,9 +381,18 @@ public class ExecutionService {
 
     private void runDownload(ExecutionInstance e, TransferConfig cfg) throws IOException {
         if (cfg.download == null || isBlank(cfg.download.url)) throw new IOException("未配置下载地址");
-        Path base = legacyConfigService.workDirs().isEmpty()
-                ? Paths.get("resources", "download").toAbsolutePath().normalize()
-                : legacyConfigService.workDirs().get(0);
+        // 使用当前配置自己的工作目录，不再读取全局单配置 config.json
+        Path base = null;
+        if (cfg.workDirs != null) {
+            for (String raw : cfg.workDirs) {
+                Path p = legacyConfigService.resolve(raw);
+                if (Files.isDirectory(p)) { base = p; break; }
+            }
+        }
+        if (base == null) {
+            base = legacyConfigService.resolve("resources/download");
+            try { Files.createDirectories(base); } catch (IOException ignored) {}
+        }
         Path target = base;
         if (cfg.download.subDirEnabled) {
             Path candidate = base.resolve(formatTime(cfg.download.timeFormat)).normalize();
@@ -417,7 +426,8 @@ public class ExecutionService {
     private void runUpload(ExecutionInstance e, TransferConfig cfg) throws IOException {
         TransferConfig.Upload up = cfg.upload;
         if (up == null) throw new IOException("未配置上传参数");
-        List<Path> files = fileService.collectForUpload(up);
+        // 只扫描当前配置的工作目录
+        List<Path> files = fileService.collectForUpload(up, cfg.workDirs);
         if (files.isEmpty()) throw new IOException("没有匹配上传规则的文件");
         Path staging = legacyConfigService.stagingDir(e.id);
         int ok = 0, fail = 0, skip = 0;
@@ -425,14 +435,16 @@ public class ExecutionService {
             for (Path f : files) {
                 if (e.stopRequested) break;
                 String fp = fileService.fingerprint(f);
-                if (up.skipUploaded && fp.equals(uploadedState.get(f.toString()))) {
+                // 去重状态按配置隔离：同一文件在不同配置下各自独立
+                String stateKey = e.configId + "|" + f.toAbsolutePath().normalize();
+                if (up.skipUploaded && fp.equals(uploadedState.get(stateKey))) {
                     skip++;
                     e.info("跳过已上传：" + f.getFileName());
                     continue;
                 }
                 try {
                     uploadOne(e, up, f, staging);
-                    uploadedState.put(f.toString(), fp);
+                    uploadedState.put(stateKey, fp);
                     ok++;
                 } catch (Exception ex) {
                     fail++;
@@ -538,7 +550,15 @@ public class ExecutionService {
 
     private synchronized void persistState() {
         try {
-            MAPPER.writeValue(baseDir.resolve("state.json").toFile(), uploadedState);
+            Files.createDirectories(baseDir);
+            Path target = baseDir.resolve("state.json");
+            Path tmp = baseDir.resolve("state.json.tmp");
+            MAPPER.writeValue(tmp.toFile(), uploadedState);
+            try {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (Exception e) {
             log.warn("保存上传状态失败: {}", e.getMessage());
         }

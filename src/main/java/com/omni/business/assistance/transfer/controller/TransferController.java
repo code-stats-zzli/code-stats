@@ -59,12 +59,12 @@ public class TransferController {
         return JsonUtil.toJson(resp);
     }
 
-    /** 工作目录文件清单 */
+    /** 工作目录文件清单（传 configId 时只看该配置的工作目录） */
     @RequestMapping("/files")
     @ResponseBody
-    public String files() {
+    public String files(@RequestParam(value = "configId", required = false) String configId) {
         try {
-            return JsonUtil.toJson(fileService.list());
+            return JsonUtil.toJson(fileService.list(configId));
         } catch (Exception e) {
             return err("读取文件失败: " + e.getMessage());
         }

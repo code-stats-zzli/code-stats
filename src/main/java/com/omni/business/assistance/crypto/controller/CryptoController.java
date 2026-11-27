@@ -107,7 +107,7 @@ public class CryptoController {
             Map<String, Object> resp = new LinkedHashMap<>();
             resp.put("success", ok);
             resp.put("activeId", CryptoKeyStore.activeId());
-            resp.put("message", ok ? "已切换当前密钥，同时写入 application.properties 的 crypto.sm4.key"
+            resp.put("message", ok ? "已切换当前密钥（仅保存在 crypto-keys.json，密文不含密钥信息）"
                     : "密钥 id 不存在: " + id);
             return JsonUtil.toJson(resp);
         } catch (Exception e) {

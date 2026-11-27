@@ -25,10 +25,11 @@ import java.util.*;
  * <p>设计要点：</p>
  * <ul>
  *   <li>首次启动自动生成一把默认 SM4 密钥并落盘，保证"开箱即用且重启不变"；</li>
- *   <li>支持新增密钥并切换 activeId；旧密钥不删除，保证历史密文仍可解；</li>
- *   <li>同步把 active 密钥写入 application.properties 的 crypto.sm4.key，供其它模块读取；</li>
- *   <li>数据库密码使用 {@code {SM4}...} 前缀标记，解密时自动选 active 密钥，
- *       也可用 {@code {SM4:id}} 指定具体密钥。</li>
+ *   <li>密钥只保存在本文件，绝不写回 application.properties，也不写入密文；</li>
+ *   <li>密文就是裸的 Base64(IV||ciphertext)，解密时直接使用 active 密钥，
+ *       密文不携带任何 keyId 信息；</li>
+ *   <li>{@code {SM4}...} / {@code {SM4:<id>}...} 仅作为历史格式兼容，
+ *       新生成的密文不再带前缀，切换密钥后旧格式的密文仍可解。</li>
  * </ul>
  */
 public final class CryptoKeyStore {
@@ -133,19 +134,11 @@ public final class CryptoKeyStore {
         return m;
     }
 
-    /** 切换当前密钥（同时写入 application.properties 的 crypto.sm4.key / keyId） */
+    /** 切换当前密钥（只改密钥仓库，不再把密钥信息写入任何配置文件或密文） */
     public static synchronized boolean setActive(String id) {
-        Map<String, Object> found = find(id);
-        if (found == null) return false;
+        if (find(id) == null) return false;
         store.put("activeId", id);
         persist();
-        try {
-            // 同步到系统配置，供其它模块/前端读取
-            com.omni.framework.spring.config.ConfigLoader.setProperty("crypto.sm4.key", String.valueOf(found.get("keyHex")));
-            com.omni.framework.spring.config.ConfigLoader.setProperty("crypto.sm4.keyId", id);
-        } catch (Exception ignored) {
-            // 配置写失败不影响密钥仓库本身
-        }
         return true;
     }
 
@@ -203,59 +196,109 @@ public final class CryptoKeyStore {
     // ==================== SM4 密码编解码 ====================
 
     /**
-     * 加密明文，输出带前缀的密文：{SM4}&lt;Base64&gt;（CBC + 随机 IV，IV 拼在密文前）。
+     * 加密明文，输出裸密文：Base64(IV||ciphertext)，CBC + 随机 IV + PKCS7Padding。
+     * 密文不拼接 keyId，也不带 {SM4} 前缀；密钥只存在于 crypto-keys.json。
      */
     public static String sm4Encrypt(String plain) {
-        return sm4Encrypt(plain, activeId());
+        return sm4Encrypt(plain, null);
     }
 
+    /** 用指定密钥加密（仅决定用哪把密钥），输出同样是不含密钥信息的裸密文。 */
     public static String sm4Encrypt(String plain, String keyId) {
         if (plain == null) return "";
         try {
             byte[] iv = CryptoUtil.generateIv("CBC");
-            byte[] key = keyById(keyId);
+            byte[] key = keyId == null || keyId.trim().isEmpty() ? activeKey() : keyById(keyId);
             byte[] cipher = CryptoUtil.symmetricEncrypt("SM4", "CBC", "PKCS7Padding",
                     key, iv, plain.getBytes(StandardCharsets.UTF_8));
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             bos.write(iv);
             bos.write(cipher);
-            return DB_PREFIX_ID + (keyId == null ? activeId() : keyId) + "}" + CryptoUtil.toBase64(bos.toByteArray());
+            return CryptoUtil.toBase64(bos.toByteArray());
         } catch (Exception e) {
             throw new IllegalStateException("SM4 加密失败: " + e.getMessage(), e);
         }
     }
 
     /**
-     * 解密：识别 {SM4}&lt;Base64&gt; 或 {SM4:&lt;id&gt;}&lt;Base64&gt;；非密文原样返回。
+     * 解密：优先按裸密文 Base64(IV||ciphertext) 使用 active 密钥解密；
+     * 兼容历史 {@code {SM4}...} / {@code {SM4:<id>}...} 前缀。
+     * 配置值里误粘的引号/空白会被清理；不是密文的普通明文原样返回，不抛异常。
      */
     public static String sm4Decrypt(String text) {
         if (text == null) return null;
-        String t = text.trim();
+        String t = cleanText(text);
+        if (t.isEmpty()) return t;
         String keyId = activeId();
         String body;
+        boolean explicitCipher;
         if (t.startsWith(DB_PREFIX_ID)) {
             int end = t.indexOf('}');
             if (end < 0) return t;
-            keyId = t.substring(DB_PREFIX_ID.length(), end);
-            body = t.substring(end + 1);
+            keyId = t.substring(DB_PREFIX_ID.length(), end).trim();
+            body = cleanBody(t.substring(end + 1));
+            explicitCipher = true;
         } else if (t.startsWith(DB_PREFIX)) {
-            body = t.substring(DB_PREFIX.length());
+            body = cleanBody(t.substring(DB_PREFIX.length()));
+            explicitCipher = true;
         } else {
-            return t; // 明文，兼容历史配置
+            body = cleanBody(t);
+            explicitCipher = false;
         }
+        if (body.isEmpty()) return explicitCipher ? body : t;
         try {
-            byte[] all = CryptoUtil.fromBase64(body);
-            byte[] iv = Arrays.copyOfRange(all, 0, 16);
-            byte[] cipher = Arrays.copyOfRange(all, 16, all.length);
-            byte[] plain = CryptoUtil.symmetricDecrypt("SM4", "CBC", "PKCS7Padding",
-                    keyById(keyId), iv, cipher);
-            return new String(plain, StandardCharsets.UTF_8);
+            return decryptBody(body, keyId);
         } catch (Exception e) {
-            throw new IllegalStateException("SM4 解密失败（密钥 id=" + keyId + "）: " + e.getMessage(), e);
+            if (explicitCipher) {
+                throw new IllegalStateException("SM4 解密失败（密钥 id=" + keyId + "）: " + e.getMessage(), e);
+            }
+            return t; // 裸文本不是密文（例如明文密码），按明文兼容
         }
     }
 
+    private static String decryptBody(String body, String keyId) throws Exception {
+        byte[] all = CryptoUtil.fromBase64(body);
+        // SM4 分组 16 字节：16 字节 IV + 至少 1 个密文分组
+        if (all.length < 32 || (all.length % 16) != 0) {
+            throw new IllegalArgumentException("密文长度不合法（" + all.length + " 字节）");
+        }
+        byte[] iv = Arrays.copyOfRange(all, 0, 16);
+        byte[] cipher = Arrays.copyOfRange(all, 16, all.length);
+        byte[] plain = CryptoUtil.symmetricDecrypt("SM4", "CBC", "PKCS7Padding",
+                keyById(keyId), iv, cipher);
+        return new String(plain, StandardCharsets.UTF_8);
+    }
+
+    /** 去掉从 JSON/Quoted 字符串复制时误带的首尾引号 */
+    private static String cleanText(String s) {
+        String t = s == null ? "" : s.trim();
+        while (t.length() >= 2
+                && ((t.startsWith("\"") && t.endsWith("\""))
+                    || (t.startsWith("'") && t.endsWith("'")))) {
+            t = t.substring(1, t.length() - 1).trim();
+        }
+        return t;
+    }
+
+    /** 清理密文中的空白与残留引号（配置复制粘贴常见污染），不改变 Base64 语义 */
+    private static String cleanBody(String s) {
+        String t = cleanText(s).replaceAll("\\s", "");
+        return t.replace("\"", "").replace("'", "");
+    }
+
+    /** 是否像 SM4 裸密文或历史前缀密文 */
     public static boolean isEncrypted(String text) {
-        return text != null && (text.trim().startsWith(DB_PREFIX) || text.trim().startsWith(DB_PREFIX_ID));
+        String t = cleanText(text);
+        if (t.isEmpty()) return false;
+        if (t.startsWith(DB_PREFIX) || t.startsWith(DB_PREFIX_ID)) return true;
+        String body = cleanBody(t);
+        if (body.length() < 32 || (body.length() % 4) != 0
+                || !body.matches("[A-Za-z0-9+/]+={0,2}")) return false;
+        try {
+            byte[] all = CryptoUtil.fromBase64(body);
+            return all.length >= 32 && (all.length % 16) == 0;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }

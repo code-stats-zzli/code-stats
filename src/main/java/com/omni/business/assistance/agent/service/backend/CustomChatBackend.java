@@ -45,7 +45,9 @@ public class CustomChatBackend implements ChatBackend {
         }
 
         Map<String, Object> request = new HashMap<>();
-        request.put("model", model != null && !"custom".equalsIgnoreCase(model)? model : "DeepSeek-V4-Flash-0731");
+        String fallback = ConfigLoader.getProperty("ai.model", "deepseek-r1:1.5b");
+        request.put("model", model != null && !model.trim().isEmpty() && !"custom".equalsIgnoreCase(model)
+                ? model.trim() : fallback);
         request.put("messages", messages);
         request.put("temperature", temperature);
         request.put("stream", false);

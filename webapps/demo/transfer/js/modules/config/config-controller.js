@@ -190,7 +190,11 @@
     }
 
     function collect() {
-        var cfg = TR.store.get('config') || {};
+        // ★ 深拷贝：绝不原地修改 TR.store.configs 里的配置对象，
+        //   否则编辑 A 会在保存前就污染内存中的 A，并被新建/复制/切换带进 B。
+        var base = TR.store.get('config') || {};
+        var cfg;
+        try { cfg = JSON.parse(JSON.stringify(base)); } catch (e) { cfg = {}; }
         cfg.name = U.val('cfgName') || cfg.name || '';
         cfg.connectorId = U.val('cfgConnector') || '';
         cfg.workDirs = cfg.workDirs || [];

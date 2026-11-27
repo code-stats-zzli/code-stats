@@ -33,7 +33,7 @@ public class MemoryUpdater {
     @Autowired private AgentMemoryService memoryService;
 
     private String model() {
-        return ConfigLoader.getProperty("ai.model", "DeepSeek-V4-Flash-0731");
+        return ConfigLoader.getProperty("ai.model", "deepseek-r1:1.5b");
     }
 
     /**

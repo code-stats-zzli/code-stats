@@ -67,8 +67,8 @@ public class FunctionCallAgentService {
     /** 总执行超时：5 分钟 */
     private static final long TOTAL_TIMEOUT_MS = 10 * 60 * 1000L;
 
-    /** 默认模型（思极智研网关 chatStream 用） */
-    private static final String DEFAULT_MODEL = "DeepSeek-V4-Flash-0731";
+    /** 默认模型：本机 Ollama 1.5B（可用 ai.model 配置或前端选择覆盖） */
+    private static final String DEFAULT_MODEL = "deepseek-r1:1.5b";
 
     /**
      * 运行 Function-Calling Agent（阻塞直到结束，事件经回调推送）。
@@ -135,7 +135,8 @@ public class FunctionCallAgentService {
 
         // ---- LLM 网关配置：默认 chatStream 网关 URL + key，模型用前端选择或默认 ----
         final String useBackend = (backend == null || backend.isEmpty()) ? "ollama" : backend;
-        final String useModel = (model == null || model.trim().isEmpty()) ? DEFAULT_MODEL : model.trim();
+        final String useModel = (model == null || model.trim().isEmpty())
+                ? ConfigLoader.getProperty("ai.model", DEFAULT_MODEL) : model.trim();
         final String gwUrl = ConfigLoader.getProperty("custom.api.url", null);
         final String gwKey = ConfigLoader.getProperty("custom.api.key", null);
 

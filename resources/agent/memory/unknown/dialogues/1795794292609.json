@@ -1,0 +1,11 @@
+{
+  "id" : "1795794292609",
+  "question" : "11",
+  "answer" : "流式调用 AI 服务失败: Connection refused: getsockopt",
+  "summary" : "流式调用 AI 服务失败: Connection refused: getsockopt",
+  "time" : 1795794292609,
+  "messages" : [ {
+    "role" : "user",
+    "content" : "【当前任务】11"
+  } ]
+}

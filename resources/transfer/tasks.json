@@ -1,7 +1,7 @@
 [ {
   "id" : "task-d7c1ca49ab",
   "name" : "未命名任务",
-  "configId" : "default",
+  "configId" : "cfg-40896c4a1b",
   "note" : "",
   "enabled" : true,
   "scheduleEnabled" : false,
@@ -13,5 +13,21 @@
   "lastResult" : "成功 1，失败 0，跳过 0",
   "pendingStatus" : "",
   "createdAt" : 1795749421259,
-  "updatedAt" : 1795749421263
+  "updatedAt" : 1795793996444
+}, {
+  "id" : "task-44e932d701",
+  "name" : "未命名任务1",
+  "configId" : "cfg-46055f1ccc",
+  "note" : "",
+  "enabled" : true,
+  "scheduleEnabled" : false,
+  "intervalSeconds" : 60,
+  "action" : "BOTH",
+  "requireConfirm" : false,
+  "lastTriggerAt" : 0,
+  "lastRunAt" : 0,
+  "lastResult" : "",
+  "pendingStatus" : "",
+  "createdAt" : 1795793969908,
+  "updatedAt" : 1795794011114
 } ]

@@ -3,7 +3,7 @@
   "backend" : "ollama",
   "temperature" : 0.7,
   "permission" : "default",
-  "lastSessionId" : "s-1795791353847-988",
+  "lastSessionId" : "s-1795794284019-665",
   "currentProjectId" : "p-31cbd3c1cd",
   "agentOn" : false,
   "agentTarget" : "auto",

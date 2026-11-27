@@ -111,6 +111,11 @@ public class OllamaChatBackend implements ChatBackend, StreamingChatBackend {
     private String extractResponse(String json) {
         try {
             JsonNode node = objectMapper.readTree(json);
+            // 本地 Ollama /api/chat 原生格式：回复在 message.content
+            if (node.has("message")) {
+                String content = strOrEmpty(node.path("message").get("content"));
+                if (!content.isEmpty()) return content;
+            }
             if (node.has("choices")) {
                 return node.path("choices").get(0).path("message").path("content").asText();
             }

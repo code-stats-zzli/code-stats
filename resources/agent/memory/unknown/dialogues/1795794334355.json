@@ -1,0 +1,17 @@
+{
+  "id" : "1795794334355",
+  "question" : "111",
+  "answer" : "流式调用 AI 服务失败: Connection refused: getsockopt",
+  "summary" : "流式调用 AI 服务失败: Connection refused: getsockopt",
+  "time" : 1795794334355,
+  "messages" : [ {
+    "role" : "user",
+    "content" : "【历史任务·已完成，仅供参考】11"
+  }, {
+    "role" : "assistant",
+    "content" : "流式调用 AI 服务失败: Connection refused: getsockopt"
+  }, {
+    "role" : "user",
+    "content" : "【当前任务】111"
+  } ]
+}

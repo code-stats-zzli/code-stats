@@ -1,12 +1,24 @@
 {
-  "totalRequests" : 1,
-  "totalPromptChars" : 36,
-  "totalReplyChars" : 36,
-  "totalDurationMs" : 10023,
+  "totalRequests" : 3,
+  "totalPromptChars" : 114,
+  "totalReplyChars" : 124,
+  "totalDurationMs" : 10101,
   "byModel" : {
-    "deepseek-r1:1.5b" : 1
+    "deepseek-r1:1.5b" : 3
   },
   "recent" : [ {
+    "model" : "deepseek-r1:1.5b",
+    "promptChars" : 70,
+    "replyChars" : 44,
+    "durationMs" : 7,
+    "time" : 1795794334349
+  }, {
+    "model" : "deepseek-r1:1.5b",
+    "promptChars" : 8,
+    "replyChars" : 44,
+    "durationMs" : 71,
+    "time" : 1795794292599
+  }, {
     "model" : "deepseek-r1:1.5b",
     "promptChars" : 36,
     "replyChars" : 36,

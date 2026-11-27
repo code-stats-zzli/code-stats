@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页预览 · CodeStats</title>
+    <link rel="stylesheet" href="css/webpreview.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="wp-app">
+    <header class="wp-header">
+        <div class="wp-brand">
+            <div class="wp-brand-mark">WP</div>
+            <div>
+                <h1>网页预览</h1>
+                <p>嵌套访问 · 伪造来源 IP · 目标地址替换 · 资源全代理</p>
+            </div>
+        </div>
+        <div class="wp-header-actions">
+            <span class="wp-status" id="wpStatus">就绪</span>
+            <button class="wp-btn wp-btn-primary" id="wpOpenBtn">▶ 应用配置并打开</button>
+        </div>
+    </header>
+
+    <div class="wp-notice">
+        原理：浏览器无法修改 TCP 源 IP，本工具通过服务端代理注入 <code>X-Forwarded-For</code> 等请求头，
+        让<b>读取这些头的目标应用</b>看到伪造 IP。仅对信任代理头的应用生效；不读取请求头的应用看到的是本机真实出口 IP。
+    </div>
+
+    <main class="wp-main">
+        <!-- 左：配置列表 -->
+        <aside class="wp-sidebar">
+            <div class="wp-side-title">预览配置 <button class="wp-btn wp-btn-ghost wp-mini" id="wpNewBtn">＋ 新建</button></div>
+            <div class="wp-profile-list" id="wpProfileList"></div>
+            <div class="wp-side-foot">
+                <button class="wp-btn wp-btn-ghost wp-block" id="wpImportBtn">导入配置 JSON</button>
+                <textarea id="wpImportText" class="wp-textarea wp-import" placeholder="粘贴配置 JSON 数组后点上方导入"></textarea>
+            </div>
+        </aside>
+
+        <!-- 中：配置编辑 -->
+        <section class="wp-editor">
+            <h3 class="wp-editor-title" id="wpEditorTitle">编辑配置</h3>
+            <div class="wp-field"><label>名称</label><input type="text" id="wpName" class="wp-input"></div>
+            <div class="wp-field"><label>入口地址</label><input type="text" id="wpUrl" class="wp-input" placeholder="http://127.0.0.1:8080/omni/demo/index.html"></div>
+
+            <div class="wp-card">
+                <div class="wp-card-head">
+                    <h4>① 伪造来源 IP</h4>
+                    <label class="wp-check"><input type="checkbox" id="wpSpoofEnabled"> 启用</label>
+                </div>
+                <div class="wp-field"><label>伪造 IP</label><input type="text" id="wpFakeIp" class="wp-input" placeholder="例如 8.8.8.8 或 2001:db8::1"></div>
+                <div class="wp-field"><label>注入头</label><input type="text" id="wpSpoofHeaders" class="wp-input" placeholder="X-Forwarded-For,X-Real-IP"></div>
+                <div class="wp-field"><label>Forwarded for</label><input type="text" id="wpForwardedFor" class="wp-input" placeholder="留空同伪造 IP"></div>
+                <p class="wp-hint">注入到这些请求头。目标应用若用 <code>request.getRemoteAddr()</code> 读取，则不受影响；若用 X-Forwarded-For 判断地区/白名单/限流，则生效。</p>
+            </div>
+
+            <div class="wp-card">
+                <div class="wp-card-head">
+                    <h4>② 目标地址替换</h4>
+                    <button class="wp-btn wp-btn-ghost wp-mini" id="wpAddRule">＋ 添加规则</button>
+                </div>
+                <div id="wpRules"></div>
+                <p class="wp-hint">把请求 URL 中的 host:port 换成可访问地址。例：<code>10.0.0.5:8080 → 127.0.0.1:8080</code>。勾选"保留Host"时，Host 头仍是原地址。</p>
+            </div>
+
+            <div class="wp-card">
+                <div class="wp-card-head">
+                    <h4>③ 自定义请求头</h4>
+                    <button class="wp-btn wp-btn-ghost wp-mini" id="wpAddHeader">＋ 添加</button>
+                </div>
+                <div id="wpHeaders"></div>
+            </div>
+
+            <div class="wp-card">
+                <div class="wp-card-head"><h4>④ 代理选项</h4></div>
+                <label class="wp-check"><input type="checkbox" id="wpRewrite" checked> 改写 HTML/CSS 资源 URL 走代理（嵌套访问必需）</label>
+                <label class="wp-check"><input type="checkbox" id="wpPassCookie" checked> 透传 Cookie</label>
+                <div class="wp-field-row">
+                    <div class="wp-field"><label>超时(秒)</label><input type="number" id="wpTimeout" class="wp-input wp-short" value="20"></div>
+                    <div class="wp-field"><label>响应上限(MB)</label><input type="number" id="wpMaxBody" class="wp-input wp-short" value="20"></div>
+                </div>
+            </div>
+
+            <div class="wp-editor-actions">
+                <button class="wp-btn wp-btn-primary" id="wpSaveBtn">保存配置</button>
+                <button class="wp-btn wp-btn-danger" id="wpDeleteBtn">删除</button>
+                <button class="wp-btn wp-btn-ghost" id="wpRewriteBtn">查看改写预览</button>
+            </div>
+        </section>
+
+        <!-- 右：iframe 浏览 -->
+        <section class="wp-viewer">
+            <div class="wp-address-bar">
+                <input type="text" id="wpAddress" class="wp-input wp-address" placeholder="输入地址后回车，或点左侧「应用配置并打开」">
+                <button class="wp-btn wp-btn-ghost" id="wpGoBtn">访问</button>
+                <button class="wp-btn wp-btn-ghost" id="wpReloadBtn">刷新</button>
+            </div>
+            <div class="wp-gateway-line" id="wpGatewayUrl">网关地址将在这里显示</div>
+            <iframe id="wpFrame" class="wp-frame" title="网页预览"></iframe>
+        </section>
+    </main>
+
+    <!-- 改写预览浮层 -->
+    <div class="wp-rewrite-panel hidden" id="wpRewritePanel">
+        <div class="wp-rewrite-box">
+            <div class="wp-rewrite-head">
+                <h3>请求改写预览</h3>
+                <button class="wp-btn wp-btn-ghost wp-mini" id="wpRewriteClose">关闭</button>
+            </div>
+            <pre id="wpRewriteOut"></pre>
+        </div>
+    </div>
+
+    <div class="wp-toast" id="wpToast" hidden></div>
+</div>
+
+<script src="js/core/namespace.js"></script>
+<script src="js/core/http.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/modules/profile/profile-service.js"></script>
+<script src="js/modules/profile/profile-controller.js"></script>
+<script src="js/modules/viewer/viewer-service.js"></script>
+<script src="js/modules/viewer/viewer-controller.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

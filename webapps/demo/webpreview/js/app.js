@@ -15,6 +15,7 @@
 
     function init() {
         bindToast();
+        WP.controllers.fold.init();
         WP.controllers.profile.init();
         WP.controllers.viewer.init();
     }

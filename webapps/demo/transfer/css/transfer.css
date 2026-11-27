@@ -123,3 +123,20 @@ body { margin: 0; background: var(--tr-bg); color: var(--tr-ink); font-family: -
 .tr-param .tr-input { width: 100%; }
 .tr-param-add { align-self: flex-start; }
 @media (max-width: 720px) { .tr-param { grid-template-columns: 1fr; } }
+
+/* ==================== 多配置 / 任务 / 连接器 / 执行 ==================== */
+.tr-header-select { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--tr-ink-2); }
+.tr-header-select .tr-input { min-width: 170px; padding: 6px 8px; }
+#trViewConfigs.active, #trViewTasks.active, #trViewConnectors.active, #trViewExecutions.active { display: block; overflow: auto; }
+.tr-sep { width: 1px; height: 20px; background: var(--tr-line); margin: 0 2px; }
+.tr-check-cell { text-align: center; }
+.tr-badge.STOPPED, .tr-badge.STOPPING { background: #eef0f5; color: var(--tr-ink-3); }
+.tr-bar { height: 6px; background: #eef0f5; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.tr-bar > i { display: block; height: 100%; background: var(--tr-brand); transition: width .3s; }
+.tr-exec-events { margin: 8px 0 0; padding: 0; list-style: none; font-size: 10.5px; color: var(--tr-ink-2); max-height: 150px; overflow: auto; }
+.tr-exec-events li { padding: 2px 0; border-top: 1px dashed #eef0f5; word-break: break-all; }
+.tr-exec-events .E-ERROR { color: var(--tr-err); }
+.tr-exec-events .E-SUCCESS { color: var(--tr-ok); }
+.tr-exec-events .E-WARN { color: var(--tr-warn); }
+.tr-metrics { display: flex; gap: 14px; flex-wrap: wrap; font-size: 10.5px; color: var(--tr-ink-3); margin-top: 5px; }
+.tr-metrics b { color: var(--tr-ink-2); font-weight: 600; }

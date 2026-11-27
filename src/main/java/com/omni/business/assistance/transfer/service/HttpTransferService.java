@@ -44,10 +44,21 @@ public class HttpTransferService {
         public int status;
         public boolean relogined;
         public String message;
+        public long totalBytes;
     }
 
-    /** 下载到指定目录 */
+    /** 传输进度回调（用于执行实例实时显示字节数 / 网速） */
+    public interface ProgressListener {
+        void onProgress(long done, long total, double speedBps);
+    }
+
+    /** 下载到指定目录（不带进度回调） */
     public Downloaded download(TransferConfig.Download cfg, Path targetDir) throws IOException {
+        return download(cfg, targetDir, null);
+    }
+
+    /** 下载到指定目录（带进度回调） */
+    public Downloaded download(TransferConfig.Download cfg, Path targetDir, ProgressListener listener) throws IOException {
         if (cfg.url == null || cfg.url.trim().isEmpty()) throw new IOException("未配置下载地址");
         Files.createDirectories(targetDir);
         String url = fillDate(cfg.url.trim(), cfg.timeFormat);
@@ -73,6 +84,9 @@ public class HttpTransferService {
                 : fileNameFrom(resp, url);
         fileName = sanitize(fileName);
         Path target = unique(targetDir.resolve(fileName));
+        long contentLength = resp.headers().firstValueAsLong("Content-Length").orElse(-1L);
+        result.totalBytes = contentLength > 0 ? contentLength : 0;
+        long t0 = System.currentTimeMillis();
         try (InputStream in = resp.body(); OutputStream out = new BufferedOutputStream(Files.newOutputStream(target), 128 * 1024)) {
             byte[] buf = new byte[128 * 1024];
             int n;
@@ -80,6 +94,10 @@ public class HttpTransferService {
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
                 total += n;
+                if (listener != null) {
+                    long ms = Math.max(1, System.currentTimeMillis() - t0);
+                    listener.onProgress(total, result.totalBytes, total * 1000.0 / ms);
+                }
             }
             result.size = total;
         }
@@ -89,12 +107,21 @@ public class HttpTransferService {
         return result;
     }
 
-    /** HTTP multipart 上传；401 自动登录重试一次 */
+    /** HTTP multipart 上传（无进度回调） */
     public String upload(Path file, TransferConfig.Upload cfg) throws IOException {
+        return upload(file, cfg, null);
+    }
+
+    /** HTTP multipart 上传；401 自动登录重试一次；带进度回调 */
+    public String upload(Path file, TransferConfig.Upload cfg, ProgressListener listener) throws IOException {
         if (cfg.url == null || cfg.url.trim().isEmpty()) throw new IOException("未配置上传地址");
         boolean inBody = bodyPlacement(cfg.paramPlacement);
         List<TransferConfig.Param> params = inBody ? activeParams(cfg.params) : new ArrayList<>();
         MultipartBody body = buildMultipart(file, cfg.fileField == null ? "file" : cfg.fileField, params);
+        long total = 0;
+        try { total = Files.size(file); } catch (Exception ignored) {}
+        long t0 = System.currentTimeMillis();
+        if (listener != null) listener.onProgress(0, total, 0);
         try {
             HttpResponse<String> resp = sendUpload(cfg.url.trim(), body, cfg);
             if (needLogin(resp.statusCode()) && hasLogin(cfg.loginUrl)) {
@@ -106,6 +133,10 @@ public class HttpTransferService {
             }
             if (resp.statusCode() / 100 != 2) {
                 throw new IOException("上传失败 HTTP " + resp.statusCode() + "：" + snippet(resp.body()));
+            }
+            if (listener != null) {
+                long ms = Math.max(1, System.currentTimeMillis() - t0);
+                listener.onProgress(total, total, total * 1000.0 / ms);
             }
             return snippet(resp.body());
         } finally {

@@ -19,17 +19,22 @@
         </div>
         <div class="tr-header-actions">
             <span class="tr-status" id="trStatus">就绪</span>
+            <label class="tr-header-select">当前配置
+                <select id="trActiveConfig" class="tr-input"></select>
+            </label>
             <button class="tr-btn tr-btn-ghost" id="trSaveBtn">保存配置</button>
-            <button class="tr-btn tr-btn-primary" id="trDownloadBtn">立即下载</button>
-            <button class="tr-btn tr-btn-primary" id="trUploadBtn">立即上传</button>
+            <button class="tr-btn tr-btn-primary" id="trSubmitSelected">提交所选任务</button>
         </div>
     </header>
 
     <nav class="tr-tabs" id="trTabs">
         <button class="tr-tab active" data-view="files"><span>▤</span> 文件清单</button>
+        <button class="tr-tab" data-view="configs"><span>⚙</span> 配置管理</button>
         <button class="tr-tab" data-view="download"><span>⬇</span> 下载配置</button>
         <button class="tr-tab" data-view="upload"><span>⬆</span> 上传配置</button>
-        <button class="tr-tab" data-view="jobs"><span>◷</span> 任务与定时</button>
+        <button class="tr-tab" data-view="tasks"><span>◈</span> 任务管理</button>
+        <button class="tr-tab" data-view="connectors"><span>🔗</span> Web 连接器</button>
+        <button class="tr-tab" data-view="executions"><span>▶</span> 执行记录</button>
     </nav>
 
     <main class="tr-main">
@@ -65,6 +70,47 @@
                         <tr class="tr-empty"><td colspan="5">加载中…</td></tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 配置管理 ============ -->
+        <section class="tr-view" id="trViewConfigs">
+            <div class="tr-form-wrap">
+                <div class="tr-card">
+                    <h3>配置列表 <span class="tr-note" id="trConfigCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="cfgNew">+ 新增配置</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgDuplicate">复制配置</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgDelete">删除配置</button>
+                        <span class="tr-sep"></span>
+                        <button class="tr-btn tr-btn-ghost" id="cfgExport">导出 JSON</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgImport">导入 JSON</button>
+                        <span class="tr-note">每套配置含独立下载/上传参数，任务通过下拉绑定；可绑定 Web 连接器自动注入 key。</span>
+                    </div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th>配置名称</th>
+                                <th>ID</th>
+                                <th>绑定连接器</th>
+                                <th>工作目录</th>
+                                <th>更新时间</th>
+                                <th style="width:120px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="cfgBody"><tr class="tr-empty"><td colspan="6">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tr-card">
+                    <h3>当前配置元数据</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>配置名称</span><input type="text" id="cfgName" class="tr-input" placeholder="如：生产环境-每日报表"></label>
+                        <label class="tr-field"><span>绑定 Web 连接器</span><select id="cfgConnector" class="tr-input"><option value="">（不绑定）</option></select></label>
+                    </div>
+                    <p class="tr-tip">修改名称或连接器后点顶部「保存配置」生效。绑定连接器后，执行下载/上传时自动使用连接器拿到的 key。</p>
                 </div>
             </div>
         </section>
@@ -314,38 +360,132 @@
             </div>
         </section>
 
-        <!-- ============ 任务与定时 ============ -->
-        <section class="tr-view" id="trViewJobs">
+        <!-- ============ 任务管理 ============ -->
+        <section class="tr-view" id="trViewTasks">
             <div class="tr-form-wrap">
                 <div class="tr-card">
-                    <h3>定时检查</h3>
-                    <div class="tr-grid">
-                        <label class="tr-check"><input type="checkbox" id="schEnabled"> 启用定时检查</label>
-                        <label class="tr-field">
-                            <span>间隔（分钟）</span>
-                            <input type="number" id="schInterval" class="tr-input" min="1" value="30">
-                        </label>
-                        <label class="tr-field">
-                            <span>执行动作</span>
-                            <select id="schAction" class="tr-input">
-                                <option value="BOTH">下载 + 上传</option>
-                                <option value="DOWNLOAD">仅下载</option>
-                                <option value="UPLOAD">仅上传</option>
-                            </select>
-                        </label>
-                        <label class="tr-check"><input type="checkbox" id="schConfirm"> 需要人工确认后执行</label>
+                    <h3>任务列表 <span class="tr-note" id="trTaskCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="taskNew">+ 新增任务</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskEdit">编辑所选</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskDelete">删除所选</button>
+                        <span class="tr-sep"></span>
+                        <select id="taskBatchAction" class="tr-input">
+                            <option value="AUTO">按任务自身动作</option>
+                            <option value="DOWNLOAD">强制下载</option>
+                            <option value="UPLOAD">强制上传</option>
+                        </select>
+                        <button class="tr-btn tr-btn-primary" id="taskSubmitSelected">提交所选任务</button>
+                        <span class="tr-note">勾选多行可批量触发；每个任务会生成独立执行编号。</span>
                     </div>
-                    <div class="tr-schedule-meta" id="trScheduleMeta"></div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th style="width:36px"><input type="checkbox" id="taskCheckAll"></th>
+                                <th>任务名称</th>
+                                <th>绑定配置</th>
+                                <th>动作</th>
+                                <th>定时</th>
+                                <th>上次触发</th>
+                                <th>上次结果</th>
+                                <th style="width:130px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="taskBody"><tr class="tr-empty"><td colspan="8">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
-
-                <div class="tr-card">
-                    <h3>待确认任务</h3>
-                    <div id="trPendingList" class="tr-job-list"></div>
+                <div class="tr-card" id="taskEditor">
+                    <h3 id="taskEditorTitle">新增任务</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>任务名称</span><input type="text" id="tkName" class="tr-input" placeholder="如：每日报表下载"></label>
+                        <label class="tr-field"><span>绑定配置</span><select id="tkConfig" class="tr-input"></select></label>
+                        <label class="tr-field"><span>执行动作</span><select id="tkAction" class="tr-input">
+                            <option value="BOTH">下载 + 上传</option>
+                            <option value="DOWNLOAD">仅下载</option>
+                            <option value="UPLOAD">仅上传</option>
+                        </select></label>
+                        <label class="tr-field"><span>备注</span><input type="text" id="tkNote" class="tr-input"></label>
+                        <label class="tr-check"><input type="checkbox" id="tkEnabled"> 启用任务</label>
+                        <label class="tr-check"><input type="checkbox" id="tkScheduleEnabled"> 启用定时（统一 10s 扫描）</label>
+                        <label class="tr-field"><span>定时周期（秒，最小 10）</span><input type="number" id="tkInterval" class="tr-input" min="10" value="60"></label>
+                        <label class="tr-check"><input type="checkbox" id="tkRequireConfirm"> 定时触发需人工确认</label>
+                    </div>
+                    <div class="tr-toolbar" style="margin-top:12px">
+                        <button class="tr-btn tr-btn-primary" id="taskSave">保存任务</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskReset">清空表单</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskRunOne">仅提交此任务</button>
+                    </div>
                 </div>
+            </div>
+        </section>
 
+        <!-- ============ Web 连接器 ============ -->
+        <section class="tr-view" id="trViewConnectors">
+            <div class="tr-form-wrap">
                 <div class="tr-card">
-                    <h3>任务记录 <button class="tr-btn tr-btn-ghost tr-btn-sm" id="trResetState">重置上传记录</button></h3>
-                    <div id="trJobList" class="tr-job-list"></div>
+                    <h3>连接器列表 <span class="tr-note" id="trConnectorCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="cnNew">+ 新增连接器</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnDelete">删除所选</button>
+                        <span class="tr-note">填写 IP/端口/地址/登录地址后点「测试连接」获取 key；配置中下拉选择即可自动注入。</span>
+                    </div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th style="width:36px"><input type="checkbox" id="cnCheckAll"></th>
+                                <th>名称</th>
+                                <th>地址</th>
+                                <th>登录地址</th>
+                                <th>key</th>
+                                <th>最近测试</th>
+                            </tr>
+                            </thead>
+                            <tbody id="cnBody"><tr class="tr-empty"><td colspan="6">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tr-card">
+                    <h3 id="cnEditorTitle">新增 / 编辑连接器</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>名称</span><input type="text" id="cnName" class="tr-input" placeholder="如：生产站点"></label>
+                        <label class="tr-field"><span>IP / 域名（可含 http(s)://）</span><input type="text" id="cnIp" class="tr-input" placeholder="192.168.1.10 或 https://example.com"></label>
+                        <label class="tr-field"><span>端口（0 = 默认）</span><input type="number" id="cnPort" class="tr-input" min="0" value="0"></label>
+                        <label class="tr-field"><span>业务根地址（如 /omni）</span><input type="text" id="cnAddress" class="tr-input" placeholder="/omni"></label>
+                        <label class="tr-field span2"><span>登录地址（相对地址会自动拼接 IP/端口/根地址）</span><input type="text" id="cnLoginUrl" class="tr-input" placeholder="/api/login"></label>
+                        <label class="tr-field"><span>登录账号</span><input type="text" id="cnUser" class="tr-input"></label>
+                        <label class="tr-field"><span>登录密码</span><input type="password" id="cnPass" class="tr-input"></label>
+                        <label class="tr-field"><span>token 字段路径</span><input type="text" id="cnTokenField" class="tr-input" value="token" placeholder="token 或 data.token"></label>
+                        <label class="tr-field"><span>key 名称</span><input type="text" id="cnKeyName" class="tr-input" value="Authorization"></label>
+                        <label class="tr-field"><span>key 位置</span><select id="cnKeyPlacement" class="tr-input">
+                            <option value="header">Header</option><option value="cookie">Cookie</option>
+                        </select></label>
+                        <label class="tr-field"><span>key 前缀</span><input type="text" id="cnKeyPrefix" class="tr-input" value="Bearer "></label>
+                        <label class="tr-field span2"><span>key / token（测试成功自动回填，也可手工粘贴）</span><input type="text" id="cnKey" class="tr-input"></label>
+                    </div>
+                    <div class="tr-toolbar" style="margin-top:12px">
+                        <button class="tr-btn tr-btn-primary" id="cnTest">测试连接并拿 key</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnSave">保存连接器</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnReset">清空表单</button>
+                        <span class="tr-note" id="cnTestResult"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 执行记录 ============ -->
+        <section class="tr-view" id="trViewExecutions">
+            <div class="tr-form-wrap">
+                <div class="tr-card">
+                    <h3>执行实例 <span class="tr-note" id="trExecSummary"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="execRefresh">刷新</button>
+                        <button class="tr-btn tr-btn-ghost" id="execResetState">重置上传去重</button>
+                        <span class="tr-note">每 10 秒扫描一次任务，按任务自身定时配置决定是否触发；执行编号独立，支持停止与重跑。</span>
+                    </div>
+                    <div id="execList" class="tr-job-list"></div>
                 </div>
             </div>
         </section>
@@ -361,8 +501,14 @@
 <script src="js/modules/config/config-controller.js"></script>
 <script src="js/modules/files/files-service.js"></script>
 <script src="js/modules/files/files-controller.js"></script>
-<script src="js/modules/task/task-service.js"></script>
-<script src="js/modules/task/task-controller.js"></script>
+<script src="js/modules/configs/configs-service.js"></script>
+<script src="js/modules/configs/configs-controller.js"></script>
+<script src="js/modules/tasks/tasks-service.js"></script>
+<script src="js/modules/tasks/tasks-controller.js"></script>
+<script src="js/modules/connectors/connectors-service.js"></script>
+<script src="js/modules/connectors/connectors-controller.js"></script>
+<script src="js/modules/executions/executions-service.js"></script>
+<script src="js/modules/executions/executions-controller.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

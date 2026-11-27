@@ -1,4 +1,4 @@
-/* 下载管理入口：tab 编排 + toast + 初始化 */
+/* 下载管理入口：tab 编排 + toast + 初始化 + 自动刷新 */
 (function (global) {
     'use strict';
     var TR = global.TR, U = TR.util;
@@ -13,7 +13,10 @@
                 });
                 TR.store.set('view', view);
                 if (view === 'files') TR.controllers.files.load();
-                if (view === 'jobs') TR.controllers.task.loadJobs();
+                if (view === 'configs') TR.controllers.configs.load();
+                if (view === 'tasks') TR.controllers.tasks.load();
+                if (view === 'connectors') TR.controllers.connectors.load();
+                if (view === 'executions') TR.controllers.executions.load();
             });
         });
     }
@@ -31,12 +34,30 @@
     function init() {
         bindTabs();
         bindToast();
+
         TR.controllers.config.init();
         TR.controllers.files.init();
-        TR.controllers.task.init();
-        TR.controllers.config.load().then(function () {
-            return TR.controllers.files.load();
-        });
+        TR.controllers.connectors.init();
+        TR.controllers.configs.init();
+        TR.controllers.tasks.init();
+        TR.controllers.executions.init();
+
+        // 顺序：连接器 → 配置（含元数据/当前配置） → 任务 → 执行 → 文件
+        TR.controllers.connectors.load()
+            .then(function () { return TR.controllers.configs.load(); })
+            .then(function () {
+                TR.controllers.config.load();
+                return TR.controllers.tasks.load();
+            })
+            .then(function () { return TR.controllers.executions.load(); })
+            .then(function () { return TR.controllers.files.load(); });
+
+        // 执行中每 3 秒刷新执行记录与任务状态
+        setInterval(function () {
+            var view = TR.store.get('view');
+            if (view === 'executions') TR.controllers.executions.load();
+            if (view === 'tasks') TR.controllers.tasks.load();
+        }, 3000);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

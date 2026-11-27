@@ -15,6 +15,8 @@
 
     function fill(cfg) {
         var d = cfg.download || {}, up = cfg.upload || {}, em = up.email || {}, sc = cfg.schedule || {};
+        setVal('cfgName', cfg.name);
+        setVal('cfgConnector', cfg.connectorId || '');
         setVal('dlUrl', d.url);
         setVal('dlMethod', (d.method || 'GET').toUpperCase());
         setVal('dlParamPlacement', d.paramPlacement || 'body');
@@ -146,6 +148,8 @@
 
     function collect() {
         var cfg = TR.store.get('config') || {};
+        cfg.name = U.val('cfgName') || cfg.name || '';
+        cfg.connectorId = U.val('cfgConnector') || '';
         cfg.workDirs = cfg.workDirs || [];
         cfg.download = {
             url: U.val('dlUrl'),
@@ -270,18 +274,13 @@
         },
 
         load: function () {
-            return TR.services.config.load().then(function (resp) {
-                if (!resp || !resp.success) {
-                    U.toast('配置加载失败: ' + ((resp && resp.error) || '未知错误'));
-                    return;
-                }
-                TR.store.set('config', resp.config || {});
-                TR.store.set('configPath', resp.configPath || '');
-                fill(resp.config || {});
-                TR.bus.emit(TR.Events.CONFIG_LOADED, resp.config);
-            }).catch(function (e) {
-                U.toast('配置加载异常: ' + e.message);
-            });
+            // 由配置管理模块统一加载多套配置；此处仅把当前配置填入表单
+            var cfg = TR.store.get('config');
+            if (cfg) {
+                fill(cfg);
+                TR.bus.emit(TR.Events.CONFIG_LOADED, cfg);
+            }
+            return Promise.resolve(cfg);
         },
 
         removeDir: function (dir) {
@@ -304,9 +303,9 @@
                     return false;
                 }
                 TR.store.set('config', resp.config);
-                U.toast(resp.message || '配置已保存');
+                U.toast('配置「' + (resp.config.name || '') + '」已保存');
+                if (TR.controllers.configs) TR.controllers.configs.load();
                 TR.controllers.files.load();
-                TR.controllers.task.loadJobs();
                 return true;
             }).catch(function (e) {
                 btn.disabled = false;
@@ -316,6 +315,7 @@
             });
         },
 
+        fill: fill,
         collect: collect,
         setMode: setMode,
         renderParams: renderParams,

@@ -10,6 +10,15 @@ import java.util.List;
  */
 public class TransferConfig {
 
+    /** 配置 id（多配置场景下的唯一标识） */
+    public String id;
+    /** 配置名称（界面下拉显示） */
+    public String name = "";
+    /** 绑定的 Web 连接器 id（执行时自动注入 key） */
+    public String connectorId = "";
+    public long createdAt;
+    public long updatedAt;
+
     /** 工作目录（可多个，文件列表与上传扫描都基于这些目录） */
     public List<String> workDirs = new ArrayList<>(Arrays.asList("resources/download"));
 

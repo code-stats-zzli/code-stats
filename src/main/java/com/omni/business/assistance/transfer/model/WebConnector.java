@@ -1,0 +1,78 @@
+package com.omni.business.assistance.transfer.model;
+
+import java.util.UUID;
+
+/**
+ * Web 连接器：保存一个远端站点的连接信息与登录凭据。
+ *
+ * <p>用途：</p>
+ * <ul>
+ *   <li>配置「地址 / 登录地址 / key」后点「测试连接」，实际访问登录地址拿 key；</li>
+ *   <li>传输配置可绑定连接器，执行下载/上传时自动带上连接器的 key；</li>
+ *   <li>持久化到 resources/transfer/connectors.json。</li>
+ * </ul>
+ */
+public class WebConnector {
+
+    public String id = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    public String name = "";
+    /** IP 或域名（可含协议，如 https://example.com） */
+    public String ip = "";
+    /** 端口，0 / 空表示按协议默认 */
+    public int port = 0;
+    /** 业务根地址（如 /omni），最终 URL = ip:port + address + 具体路径 */
+    public String address = "";
+    /** 登录地址（可为相对地址，基于 ip/port/address 拼接） */
+    public String loginUrl = "";
+    public String loginUsername = "";
+    public String loginPassword = "";
+    /** 登录响应中 token 的字段路径，如 token / data.token */
+    public String tokenField = "token";
+    /** 拿到的 key / token */
+    public String key = "";
+    /** key 放在 header 还是 cookie */
+    public String keyPlacement = "header";
+    /** key 名称 */
+    public String keyName = "Authorization";
+    /** header 模式前缀 */
+    public String keyPrefix = "Bearer ";
+    /** 最近一次测试时间 */
+    public long lastTestAt;
+    /** 最近一次测试结果 */
+    public String lastTestMessage = "";
+    public long createdAt = System.currentTimeMillis();
+    public long updatedAt = System.currentTimeMillis();
+
+    /** 拼接完整 URL：相对路径自动补 ip:port + address */
+    public String fullUrl(String path) {
+        if (path == null || path.trim().isEmpty()) return baseUrl();
+        String p = path.trim();
+        if (p.startsWith("http://") || p.startsWith("https://")) return p;
+        String base = baseUrl();
+        if (p.startsWith("/")) return base + p;
+        return base + "/" + p;
+    }
+
+    /** 基础地址：http(s)://ip:port/address */
+    public String baseUrl() {
+        String host = ip == null ? "" : ip.trim();
+        if (host.isEmpty()) return address == null ? "" : address.trim();
+        if (!host.startsWith("http://") && !host.startsWith("https://")) {
+            host = "http://" + host;
+        }
+        StringBuilder sb = new StringBuilder(host);
+        if (port > 0) {
+            // 已有显式端口时不再追加（如 http://host:8080）
+            String authority = host.substring(host.indexOf("://") + 3);
+            int slash = authority.indexOf('/');
+            if (slash >= 0) authority = authority.substring(0, slash);
+            if (!authority.contains(":")) sb.append(':').append(port);
+        }
+        if (address != null && !address.trim().isEmpty()) {
+            String a = address.trim();
+            if (!a.startsWith("/")) sb.append('/');
+            sb.append(a.replaceAll("/+$", ""));
+        }
+        return sb.toString();
+    }
+}

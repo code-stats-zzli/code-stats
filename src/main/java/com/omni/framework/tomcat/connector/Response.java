@@ -16,6 +16,7 @@ public class Response implements HttpServletResponse {
     private String contentType = "text/html; charset=utf-8";
     private final Map<String, String> headers = new HashMap<>();
     private boolean committed = false;
+    private boolean streamEnded = false;
     private PrintWriter writer;
 
     public Response(OutputStream output) {
@@ -72,46 +73,39 @@ public class Response implements HttpServletResponse {
     }
 
     @Override
+    public boolean isCommitted() {
+        return committed;
+    }
+
+    @Override
+    public OutputStream getRawOutputStream() {
+        return output;
+    }
+
+    @Override
     public void send() throws Exception {
         if (committed) return;
-
-        byte[] bodyBytes;
-        if (responseBody != null) {
-            if (responseBody instanceof String) {
-                String str = (String) responseBody;
-                String trimmed = str.trim();
-                if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-                    bodyBytes = str.getBytes(StandardCharsets.UTF_8);
-                } else {
-                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                    MessageConverters.writeToResponse(responseBody, baos, contentType);
-                    bodyBytes = baos.toByteArray();
-                }
-            } else {
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                MessageConverters.writeToResponse(responseBody, baos, contentType);
-                bodyBytes = baos.toByteArray();
-            }
-        } else {
-            bodyBytes = new byte[0];
+        byte[] bodyBytes = serializeBody();
+        writeHeaders(statusCode, statusMessage, contentType, bodyBytes.length, false);
+        if (bodyBytes.length > 0) {
+            output.write(bodyBytes);
         }
-
-        // 输出响应头：必须使用 PrintWriter，但绝不能关闭它（否则会关闭底层输出流）
-        PrintWriter pw = new PrintWriter(output, true);
-        pw.print("HTTP/1.1 " + statusCode + " " + statusMessage + "\r\n");
-        pw.print("Content-Type: " + contentType + "\r\n");
-        pw.print("Content-Length: " + bodyBytes.length + "\r\n");
-        for (Map.Entry<String, String> entry : headers.entrySet()) {
-            pw.print(entry.getKey() + ": " + entry.getValue() + "\r\n");
-        }
-        pw.print("\r\n");
-        pw.flush();          // 只刷新，不关闭
-
-        // 输出响应体
-        output.write(bodyBytes);
         output.flush();
+    }
 
-        committed = true;
+    /** 把 responseBody 序列化为字节：JSON/String 原样写，其余交给 MessageConverters */
+    private byte[] serializeBody() throws Exception {
+        if (responseBody == null) return new byte[0];
+        if (responseBody instanceof String) {
+            String str = (String) responseBody;
+            String trimmed = str.trim();
+            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                return str.getBytes(StandardCharsets.UTF_8);
+            }
+        }
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        MessageConverters.writeToResponse(responseBody, baos, contentType);
+        return baos.toByteArray();
     }
 
     @Override
@@ -121,76 +115,14 @@ public class Response implements HttpServletResponse {
         send();
     }
 
-    public OutputStream getRawOutputStream() {
-        return output;
-    }
+    // ==================== 统一底层：输出响应头 ====================
 
     /**
-     * 开启 SSE 流式响应：写出 HTTP 头（不设置 Content-Length，使用 chunked）、标记 committed。
-     * 每个请求一个 socket，请求处理完毕后 socket 关闭即代表流结束，浏览器可正常解析 SSE。
+     * 输出 HTTP 响应头（状态行 + Content-Type + Content-Length / Transfer-Encoding + 自定义头），并标记 committed。
+     *
+     * @param chunked true = Transfer-Encoding: chunked（流式，无 Content-Length）；false = 固定 Content-Length
      */
-    public void beginStream(String type) throws IOException {
-        if (committed) return;
-        if (type != null && !type.isEmpty()) this.contentType = type;
-        PrintWriter pw = new PrintWriter(new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8), false);
-        pw.print("HTTP/1.1 200 OK\r\n");
-        pw.print("Content-Type: " + contentType + "\r\n");
-        pw.print("Cache-Control: no-cache, no-transform\r\n");
-        pw.print("Connection: close\r\n");
-        pw.print("X-Accel-Buffering: no\r\n");
-        pw.print("\r\n");
-        pw.flush();
-        committed = true;
-    }
-
-    /** 写出一段流式数据（SSE 帧）并立即 flush */
-    public void writeStream(String text) throws IOException {
-        if (text == null) return;
-        output.write(text.getBytes(StandardCharsets.UTF_8));
-        output.flush();
-    }
-
-    /** 结束流式响应 */
-    public void endStream() throws IOException {
-        output.flush();
-    }
-
-    @Override
-    public void sendStatic(InputStream inputStream, String contentType, long contentLength) throws IOException {
-        writeHeaders(200, "OK", contentType, contentLength);
-        try (InputStream in = inputStream) {
-            in.transferTo(output);
-        }
-        output.flush();
-    }
-
-    /**
-     * 发送二进制响应（byte[]）：先输出完整 HTTP 响应头，再写 body 并置 committed。
-     * 下载端点必须用这个方法，不能只 setHeader + getRawOutputStream().write()——
-     * 那样不会输出状态行/Content-Type/Content-Length，客户端按 HTTP 解析会直接断开连接。
-     */
-    public void sendBytes(byte[] data) throws IOException {
-        if (committed) return;
-        byte[] body = data == null ? new byte[0] : data;
-        writeHeaders(200, "OK", contentType, body.length);
-        output.write(body);
-        output.flush();
-    }
-
-    /**
-     * 发送流式二进制响应：输出完整响应头后按流写入（大文件不占内存）。
-     */
-    public void sendStream(InputStream inputStream, long contentLength) throws IOException {
-        if (committed) return;
-        writeHeaders(200, "OK", contentType, contentLength);
-        try (InputStream in = inputStream) {
-            in.transferTo(output);
-        }
-        output.flush();
-    }
-
-    /** 输出响应头（状态行 + Content-Type + Content-Length + 自定义头），并标记 committed */
-    private void writeHeaders(int status, String message, String type, long contentLength) throws IOException {
+    private void writeHeaders(int status, String message, String type, long contentLength, boolean chunked) throws IOException {
         if (committed) return;
         this.statusCode = status;
         this.statusMessage = message;
@@ -198,17 +130,127 @@ public class Response implements HttpServletResponse {
 
         StringBuilder sb = new StringBuilder();
         sb.append("HTTP/1.1 ").append(status).append(' ').append(message).append("\r\n");
-        sb.append("Content-Type: ").append(this.contentType).append("\r\n");
-        if (contentLength >= 0) sb.append("Content-Length: ").append(contentLength).append("\r\n");
+        sb.append("Content-Type: ").append(contentType).append("\r\n");
+        if (chunked) {
+            sb.append("Transfer-Encoding: chunked\r\n");
+        } else if (contentLength >= 0) {
+            sb.append("Content-Length: ").append(contentLength).append("\r\n");
+        }
         for (Map.Entry<String, String> entry : headers.entrySet()) {
             sb.append(entry.getKey()).append(": ").append(entry.getValue()).append("\r\n");
         }
         sb.append("\r\n");
         output.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+        output.flush();
         committed = true;
     }
 
-    public boolean isCommitted() {
-        return committed;
+    // ==================== 二进制下载 ====================
+
+    @Override
+    public void sendStatic(InputStream inputStream, String contentType, long contentLength) throws IOException {
+        if (committed) return;
+        writeHeaders(200, "OK", contentType, contentLength, false);
+        try (InputStream in = inputStream) {
+            in.transferTo(output);
+        }
+        output.flush();
+    }
+
+    @Override
+    public void sendBytes(byte[] data) throws IOException {
+        if (committed) return;
+        byte[] body = data == null ? new byte[0] : data;
+        writeHeaders(200, "OK", contentType, body.length, false);
+        output.write(body);
+        output.flush();
+    }
+
+    @Override
+    public void sendStream(InputStream input, long contentLength) throws IOException {
+        if (committed) return;
+        writeHeaders(200, "OK", contentType, contentLength, false);
+        try (InputStream in = input) {
+            in.transferTo(output);
+        }
+        output.flush();
+    }
+
+    // ==================== SSE / 流式 ====================
+
+    /**
+     * 开启 chunked 流式响应（SSE）：立即写出响应头并标记 committed。
+     * 之后通过 {@link #writeSse(String, String)} / {@link #writeStream(String)} 写事件，
+     * 结束时必须调用 {@link #endStream()} 发送 chunked 结束块。
+     */
+    @Override
+    public void beginStream() {
+        if (committed) return;
+        try {
+            writeHeaders(200, "OK", contentType, -1, true);
+            streamEnded = false;
+        } catch (IOException ignore) {
+            // 客户端已断开，忽略
+        }
+    }
+
+    /** 带 contentType 的开启流式响应（兼容另一套调用），语义与无参一致 */
+    @Override
+    public void beginStream(String type) throws IOException {
+        if (type != null && !type.isEmpty()) this.contentType = type;
+        beginStream();
+    }
+
+    /** 发送一个 SSE 事件（beginStream 之后调用），按 chunked 协议分帧 */
+    @Override
+    public void writeSse(String eventName, String data) {
+        if (!committed) return;
+        try {
+            StringBuilder sb = new StringBuilder();
+            if (eventName != null && !eventName.isEmpty()) {
+                sb.append("event: ").append(eventName).append("\r\n");
+            }
+            if (data == null) data = "";
+            for (String line : data.replace("\r\n", "\n").split("\n", -1)) {
+                sb.append("data: ").append(line).append("\r\n");
+            }
+            sb.append("\r\n");
+            writeChunk(sb.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignore) {
+            // 客户端已断开，忽略
+        }
+    }
+
+    /** 写出一段原始流式文本（不带 SSE data: 前缀），按 chunked 协议分帧并 flush */
+    @Override
+    public void writeStream(String text) throws IOException {
+        if (!committed || text == null) return;
+        try {
+            writeChunk(text.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignore) {
+            // 客户端已断开，忽略
+        }
+    }
+
+    /** 发送 chunked 结束块（0\r\n\r\n），幂等；重复调用不会污染响应 */
+    @Override
+    public void endStream() {
+        if (!committed || streamEnded) return;
+        try {
+            output.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+            output.flush();
+            streamEnded = true;
+        } catch (Exception ignore) {
+            // 客户端已断开，忽略
+        }
+    }
+
+    /** 按 HTTP/1.1 chunked 协议写一个数据块 */
+    private void writeChunk(byte[] data) throws IOException {
+        if (data.length == 0) return;
+        output.write((Integer.toHexString(data.length) + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        output.write(data);
+        output.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+        output.flush();
     }
 }

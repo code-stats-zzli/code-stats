@@ -6,13 +6,16 @@ import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Service;
 import com.omni.framework.spring.config.ConfigLoader;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -21,8 +24,10 @@ public class DirectoryService {
 
     private static final Logger log = LoggerFactory.getLogger(DirectoryService.class);
 
-    public static final String ROOT_TYPE_LOCAL     = "local";
+    public static final String ROOT_TYPE_LOCAL = "local";
     public static final String ROOT_TYPE_RESOURCES = "resources";
+    /** 系统磁盘浏览：list(path) 的 path 为绝对路径，支持跨盘查看 */
+    public static final String ROOT_TYPE_SYSTEM = "system";
 
     public static final String RES_TYPE_IMAGES      = "images";
     public static final String RES_TYPE_PAGES       = "pages";
@@ -31,6 +36,7 @@ public class DirectoryService {
     public static final String RES_TYPE_DRIVERS     = "drivers";
     public static final String RES_TYPE_DEPLOY      = "deploy";
     public static final String RES_TYPE_API         = "api";
+    public static final String RES_TYPE_DOWNLOAD    = "download";
     public static final String RES_TYPE_OTHERS      = "others";
 
     private static final Map<String, String> RESOURCE_TYPES = new LinkedHashMap<>();
@@ -42,6 +48,7 @@ public class DirectoryService {
         RESOURCE_TYPES.put(RES_TYPE_DRIVERS,     "驱动管理");
         RESOURCE_TYPES.put(RES_TYPE_DEPLOY,      "项目部署");
         RESOURCE_TYPES.put(RES_TYPE_API,         "API 资源");
+        RESOURCE_TYPES.put(RES_TYPE_DOWNLOAD,    "导出下载");
         RESOURCE_TYPES.put(RES_TYPE_OTHERS,      "其他");
     }
 
@@ -99,9 +106,65 @@ public class DirectoryService {
     }
 
     public List<Map<String, Object>> listDirectory(String rootType, String path) throws IOException {
+        if (ROOT_TYPE_SYSTEM.equals(rootType)) {
+            return listAbsoluteDirectory(path);
+        }
         Path root = getRootPath(rootType);
         Path target = com.omni.common.util.FileUtils.resolveSafePath(root, path);
         return com.omni.common.util.FileUtils.listDirectory(target, root);
+    }
+
+    /** 系统磁盘根目录列表（C:\ D:\ 等），文件系统的顶级入口 */
+    public List<Map<String, Object>> listSystemRoots() throws IOException {
+        List<Map<String, Object>> list = new ArrayList<>();
+        File[] roots = File.listRoots();
+        if (roots == null) return list;
+        for (File r : roots) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            String p = r.getPath().replace('\\', '/');
+            m.put("name", r.getPath());
+            m.put("path", r.getPath());
+            m.put("type", "directory");
+            m.put("isDirectory", true);
+            m.put("exists", r.exists());
+            try { m.put("total", r.getTotalSpace()); } catch (Exception ignored) {}
+            list.add(m);
+        }
+        return list;
+    }
+
+    /** 浏览任意绝对路径（system 模式），不限制在 localRoot 内 */
+    private List<Map<String, Object>> listAbsoluteDirectory(String absPath) throws IOException {
+        List<Map<String, Object>> list = new ArrayList<>();
+        if (absPath == null || absPath.trim().isEmpty()) {
+            return listSystemRoots();
+        }
+        Path target = Paths.get(absPath.trim()).normalize().toAbsolutePath();
+        if (!Files.isDirectory(target)) throw new IOException("不是目录: " + target);
+        try (Stream<Path> stream = Files.list(target)) {
+            stream.sorted((a, b) -> {
+                boolean ad = Files.isDirectory(a), bd = Files.isDirectory(b);
+                if (ad != bd) return ad ? -1 : 1;
+                return a.getFileName().toString().compareToIgnoreCase(b.getFileName().toString());
+            }).forEach(p -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                String name = p.getFileName() == null ? p.toString() : p.getFileName().toString();
+                m.put("name", name);
+                m.put("path", p.toString());
+                m.put("type", Files.isDirectory(p) ? "directory" : "file");
+                m.put("isDirectory", Files.isDirectory(p));
+                m.put("size", Files.isDirectory(p) ? null : safeSize(p));
+                list.add(m);
+            });
+        } catch (AccessDeniedException e) {
+            // 某些系统目录拒绝访问，返回空而非整个失败
+            log.warn("目录不可访问: {} -> {}", absPath, e.getMessage());
+        }
+        return list;
+    }
+
+    private long safeSize(Path p) {
+        try { return Files.size(p); } catch (IOException e) { return 0; }
     }
 
     public void createDirectory(String rootType, String parentPath, String dirName) throws IOException {

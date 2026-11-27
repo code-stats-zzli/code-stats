@@ -66,38 +66,20 @@
             </div>
 
             <!-- 视图切换：功能面板 / 目录树 -->
-            <div class="oc-side-tabs" id="ocSideTabs" role="tablist">
+            <div class="oc-side-tabs" id="ocSideTabs" role="tablist" hidden>
                 <button class="oc-side-tab is-active" data-side="panel" role="tab">功能面板</button>
                 <button class="oc-side-tab" data-side="tree" role="tab">目录树</button>
             </div>
 
-            <!-- 视图 A：功能面板 —— 项目 / 对话 / 开发 三入口 + 当前工作区 + 会话 -->
+            <!-- 视图 A：功能面板 —— 项目列表 + 当前项目目录树 -->
             <div class="oc-side-scroll" id="ocSidePanel">
-                <section class="oc-group">
+                <section class="oc-group oc-project-group">
                     <div class="oc-group-head">
-                        <span>快捷功能</span>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocSwitchWorkspace" title="切换服务器目录">⇄</button>
+                        <span>项目</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocAddProject" title="新增项目">＋</button>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
                     </div>
-                    <div class="oc-launch" id="ocPanelActions"></div>
-                    <div class="oc-workspace" id="ocWorkspaceCard"></div>
-                </section>
-
-                <section class="oc-group">
-                    <div class="oc-group-head"><span>Agent 能力</span></div>
-                    <div class="oc-agent-tools" id="ocAgentTools"></div>
-                </section>
-
-                <section class="oc-group" id="ocCatalogGroup">
-                    <div class="oc-group-head">
-                        <span>能力方向列表</span>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocCatalogRefresh" title="重新扫描 swag 接口">↻</button>
-                    </div>
-                    <div class="oc-catalog-hint">来自本系统真实接口 · 选模块后 Agent 只在该模块内调函数</div>
-                    <div class="oc-catalog-sel" id="ocCatalogSel" hidden>
-                        <span>当前模块：<b id="ocCatalogSelName"></b></span>
-                        <button class="oc-cat-clear" id="ocCatalogClear">清除 · 用全部能力</button>
-                    </div>
-                    <div class="oc-catalog" id="ocCatalog"><div class="oc-catalog-empty">扫描中…</div></div>
+                    <div class="oc-project-list" id="ocPanelProjects"></div>
                 </section>
 
                 <section class="oc-group">
@@ -109,21 +91,17 @@
                 </section>
 
                 <section class="oc-group">
+                    <div class="oc-group-head">
+                        <span>目录</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshTree" title="刷新">↻</button>
+                    </div>
+                    <div class="oc-file-tree" id="ocPanelTree" style="max-height:30vh;overflow:auto;"></div>
+                </section>
+
+                <section class="oc-group">
                     <div class="oc-group-head"><span>上下文概览</span></div>
                     <div class="oc-context-info oc-panel-context" id="ocPanelContextInfo">加载中…</div>
                 </section>
-            </div>
-
-            <!-- 视图 B：目录树（对话 / 运行）—— 服务器项目目录 + SSH 服务器 -->
-            <div class="oc-side-scroll" id="ocSideTree" hidden>
-                <div class="oc-tree-bar">
-                    <select id="ocWsSource" class="oc-select oc-ws-source" title="服务器目录来源">
-                        <option value="local">服务器项目目录</option>
-                    </select>
-                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
-                </div>
-                <div class="oc-tree-crumb" id="ocTreeCrumb">服务器项目目录</div>
-                <div class="oc-file-tree" id="ocProjectList"></div>
             </div>
 
             <!-- 视图 C：连接树（连接器模式）—— 默认展开 -->
@@ -163,7 +141,6 @@
                     <div class="oc-welcome-prompts" id="ocWelcomePrompts">
                         <div class="oc-welcome-prompts-title">试试这些 · 点击直接问</div>
                         <div class="oc-welcome-prompts-grid">
-                            <button class="oc-prompt-chip" data-prompt="读取项目根目录下的 README.md 文件，告诉我前 20 行内容"><span class="oc-prompt-ico">▤</span><span>读取一个文件</span><small>1.5B 也能跑通</small></button>
                             <button class="oc-prompt-chip" data-prompt="梳理当前项目结构，列出主要模块和入口类"><span class="oc-prompt-ico">▤</span><span>梳理项目结构</span><small>目录树 + 关键文件</small></button>
                             <button class="oc-prompt-chip" data-prompt="列出项目对外提供的所有 API 接口"><span class="oc-prompt-ico">◈</span><span>列出 API 接口</span><small>扫描 RequestMapping</small></button>
                             <button class="oc-prompt-chip" data-prompt="查看服务器系统信息和磁盘占用情况"><span class="oc-prompt-ico">▣</span><span>查看系统状态</span><small>CPU / 内存 / 磁盘</small></button>
@@ -413,6 +390,35 @@
 </div>
 
 <!-- ============ 弹层：连接器配置 ============ -->
+<div class="oc-overlay" id="ocProjectDirOverlay" hidden>
+    <div class="oc-modal oc-dir-modal" role="dialog" aria-label="选择项目目录">
+        <div class="oc-modal-head">
+            <span>选择项目目录（从磁盘添加到项目）</span>
+            <button class="oc-icon-btn" data-close="ocProjectDirOverlay">✕</button>
+        </div>
+        <div class="oc-dir-body">
+            <div class="oc-dir-sources" id="ocProjectDrives"></div>
+            <div class="oc-dir-main">
+                <div class="oc-dir-pathbar">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirUp" title="上一级">↑</button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirHome" title="磁盘根">⌂</button>
+                    <input class="oc-dir-path" id="ocProjectDirPath" spellcheck="false" placeholder="输入路径后回车">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirGo" title="跳转">→</button>
+                </div>
+                <div class="oc-dir-list" id="ocProjectDirList"></div>
+            </div>
+        </div>
+        <div class="oc-dir-foot">
+            <span class="oc-dir-picked" id="ocProjectDirPicked">未选择</span>
+            <div class="oc-dir-actions">
+                <button class="oc-btn" id="ocProjectDirCancel">取消</button>
+                <button class="oc-btn oc-btn-primary" id="ocProjectDirConfirm">添加为项目</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：连接器配置 ============ -->
 <div class="oc-overlay" id="ocConnectorOverlay" hidden>
     <div class="oc-modal oc-modal-wide" role="dialog" aria-label="连接器配置">
         <div class="oc-modal-head"><span>新建 / 编辑连接</span>
@@ -559,7 +565,8 @@
 <script src="js/core/util.js"></script>
 <script src="js/core/http.js"></script>
 
-<script src="js/modules/session/session-service.js"></script>
+        <script src="js/modules/session/session-service.js"></script>
+        <script src="js/modules/project/project-service.js"></script>
 <script src="js/modules/chat/chat-service.js"></script>
 <script src="js/modules/model/model-service.js"></script>
 <script src="js/modules/usage/usage-service.js"></script>

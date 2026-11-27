@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
  * OmniCode · controllers/agent-controller.js
  * Agent 交互层：
  *   1) 把后端返回的计划渲染成「计划卡片」（可折叠、可执行 / 取消）
@@ -30,84 +30,12 @@
     AgentController.prototype.init = function () {
         var self = this;
         this.renderToolList();
-        this.renderCatalog();
-        this.renderCatalogSelection();
-        var refreshBtn = U.$('ocCatalogRefresh');
-        if (refreshBtn) refreshBtn.addEventListener('click', function () { self.renderCatalog(true); });
-        var clearBtn = U.$('ocCatalogClear');
-        if (clearBtn) clearBtn.addEventListener('click', function () {
-            store.set('agentApiModule', '', true);
-            self.renderCatalogSelection();
-            U.toast('已清除模块限制，恢复全部能力');
-        });
         bus.on(E.BOOTSTRAP_OK, function () {
             self.renderTargetSelect();
             self.renderTargetInfo();
         });
         bus.on(E.CONTEXT_CHANGED, function () { self.renderTargetInfo(); });
         bus.on(E.WORKSPACE_CHANGED, function () { self.renderTargetInfo(); });
-    };
-
-    // ==================== 能力方向列表（swag 真实 API 自动生成） ====================
-
-    AgentController.prototype.renderCatalog = function (force) {
-        var el = U.$('ocCatalog');
-        if (!el || !S.agent.catalog) return;
-        var self = this;
-        if (!force && this._catalogLoaded) return;
-        el.innerHTML = '<div class="oc-catalog-empty">扫描系统接口中…</div>';
-        S.agent.catalog().then(function (res) {
-            var data = res && (res.data || res) || {};
-            var dirs = data.apiCatalog ? data.apiCatalog.directions : data.directions;
-            if (!dirs || !dirs.length) {
-                el.innerHTML = '<div class="oc-catalog-empty">未扫描到系统接口（swag 可能未启动）</div>';
-                return;
-            }
-            self._catalogLoaded = true;
-            self._catalog = dirs;
-            el.innerHTML = dirs.map(function (mod, i) {
-                var funcs = mod.functions || [];
-                var fIds = funcs.map(function (f) { return f.name; });
-                return '<details class="oc-catalog-mod" data-module="' + U.escapeHtml(mod.module) + '">' +
-                    '<summary><span class="oc-cat-mod-name">' + U.escapeHtml(mod.module) + '</span>' +
-                        '<span class="oc-cat-mod-count">' + (mod.count || funcs.length) + '</span></summary>' +
-                    '<div class="oc-cat-mod-body">' +
-                        '<button class="oc-cat-run" data-module="' + U.escapeHtml(mod.module) +
-                            '" data-names="' + U.escapeHtml(fIds.join(',')) + '">用这个模块执行任务</button>' +
-                        funcs.slice(0, 30).map(function (f) {
-                            return '<div class="oc-cat-fn" title="' + U.escapeHtml(f.summary || '') + '">' +
-                                '<span class="oc-cat-fn-method m-' + U.escapeHtml((f.method || 'GET').toLowerCase()) + '">' +
-                                    U.escapeHtml(f.method || 'GET') + '</span>' +
-                                '<code>' + U.escapeHtml(f.path) + '</code></div>';
-                        }).join('') +
-                    '</div></details>';
-            }).join('');
-            U.qsa('.oc-cat-run', el).forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var module = btn.getAttribute('data-module');
-                    store.set('agentApiModule', module, true);
-                    self.renderCatalogSelection();
-                    U.toast('已选模块「' + module + '」，接下来的任务只在该模块的真实接口里选函数');
-                    var input = U.$('ocInput');
-                    if (input) { input.focus(); }
-                });
-            });
-            self.renderCatalogSelection();
-        }).catch(function () {
-            el.innerHTML = '<div class="oc-catalog-empty">扫描失败，点 ↻ 重试</div>';
-        });
-    };
-
-    AgentController.prototype.renderCatalogSelection = function () {
-        var box = U.$('ocCatalogSel');
-        var nameEl = U.$('ocCatalogSelName');
-        var cur = store.get('agentApiModule') || '';
-        if (!box) return;
-        box.hidden = !cur;
-        if (nameEl) nameEl.textContent = cur;
-        U.qsa('.oc-catalog-mod', U.$('ocCatalog') || document).forEach(function (d) {
-            d.classList.toggle('is-selected', d.getAttribute('data-module') === cur);
-        });
     };
 
     // ==================== 目标与外显信息 ====================
@@ -474,41 +402,6 @@
             this._scrollLoop(card);
             return;
         }
-        if (evt.type === 'function') {
-            // 原生函数调用：显示模型选了哪个函数、填了什么参数
-            var fBox = card.querySelector('.oc-loop-intents');
-            if (fBox) {
-                fBox.hidden = false;
-                var fKey = 'fn|' + (evt.round || '') + '|' + (evt.name || '');
-                var fRow = fBox.querySelector('[data-key="' + fKey.replace(/["\\]/g, '') + '"]');
-                if (!fRow) {
-                    fRow = document.createElement('div');
-                    fRow.className = 'oc-intent-row is-function';
-                    fRow.setAttribute('data-key', fKey);
-                    fRow.innerHTML = '<span class="oc-intent-step"></span>' +
-                        '<span class="oc-intent-phase"></span>' +
-                        '<span class="oc-intent-text"></span>' +
-                        '<span class="oc-intent-state"></span>';
-                    fBox.appendChild(fRow);
-                }
-                var fs = fRow.querySelector('.oc-intent-step');
-                var fp = fRow.querySelector('.oc-intent-phase');
-                var ft = fRow.querySelector('.oc-intent-text');
-                var fst = fRow.querySelector('.oc-intent-state');
-                if (fs) fs.textContent = evt.round ? 'F' + evt.round : '';
-                if (fp) fp.textContent = '函数调用';
-                if (ft) {
-                    var arg = evt.arguments ? JSON.stringify(evt.arguments) : '';
-                    ft.textContent = evt.name + (arg && arg !== '{}' ? '(' + arg + ')' : '') +
-                        (evt.native ? '' : ' · 文本兜底');
-                }
-                if (fst) fst.textContent = '→';
-                if (fBox.querySelectorAll('.oc-intent-row').length > 40) fBox.removeChild(fBox.firstChild);
-            }
-            if (statusEl) statusEl.textContent = '[函数调用] ' + (evt.name || '');
-            this._scrollLoop(card);
-            return;
-        }
         if (evt.type === 'route') {
             // 顶层路由结果：模型能力 / 系统能力 + 选中的模块家族
             var rEl = card.querySelector('.oc-loop-route');
@@ -606,13 +499,109 @@
             self._syncMeter(evt.used || 0, evt.window || 0, ratio);
             return;
         }
+        if (evt.type === 'round_start') {
+            // 每一轮开始 → 在 rounds 区堆叠一个新轮块（思考在前，工具/结果随后）
+            var rEl = roundsEl;
+            if (!rEl) return;
+            var blk = document.createElement('div');
+            blk.className = 'oc-loop-round is-running';
+            blk.setAttribute('data-round', evt.index || 1);
+            blk.innerHTML =
+                '<div class="oc-round-head"><span class="oc-round-badge">' + (evt.index || 1) + '</span>' +
+                    '<span class="oc-round-title">第 ' + (evt.index || 1) + ' 轮</span>' +
+                    '<span class="oc-round-ms"></span></div>' +
+                '<div class="oc-round-body"></div>';
+            rEl.appendChild(blk);
+            this._currentRound = blk;
+            if (statusEl) statusEl.textContent = '第 ' + (evt.index || 1) + ' 轮思考中…';
+            this._scrollLoop(card);
+            return;
+        }
         if (evt.type === 'thinking') {
-            var thinkEl = card.querySelector('.oc-loop-think');
-            if (thinkEl) {
-                thinkEl.textContent = '◌ 第 ' + (evt.round || 1) + ' 轮思考中：' + (evt.text || '编排工具…');
-                thinkEl.classList.add('is-thinking');
+            // 思考过程 → 追加到当前轮的灰色可折叠区
+            var rblk = this._currentRound || roundsEl.lastElementChild;
+            if (!rblk) return;
+            var body = rblk.querySelector('.oc-round-body');
+            if (!body) { return; }
+            var boxes = body.querySelectorAll('.oc-thought');
+            var lastT = boxes.length ? boxes[boxes.length - 1] : null;
+            if (lastT) {
+                // 追加（多段思考）
+                var tprev = lastT.querySelector('.oc-thought-text');
+                if (tprev) tprev.textContent += '\n' + (evt.text || '');
+            } else {
+                var det = document.createElement('details');
+                det.className = 'oc-thought';
+                det.open = false;
+                det.innerHTML = '<summary>🧠 思考' + (evt.round ? '（第 ' + evt.round + ' 轮）' : '') + '</summary>' +
+                    '<div class="oc-thought-text"></div>';
+                var tt = det.querySelector('.oc-thought-text');
+                if (tt) tt.textContent = evt.text || '';
+                body.appendChild(det);
             }
-            if (statusEl) statusEl.textContent = evt.text || '模型规划中…';
+            if (statusEl) statusEl.textContent = evt.text || '思考中…';
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'tool_call') {
+            // Function-Calling：模型请求调用某工具 → 当前轮追加"调用行"
+            var rblk2 = this._currentRound || roundsEl.lastElementChild;
+            if (!rblk2) return;
+            var body2 = rblk2.querySelector('.oc-round-body');
+            if (!body2) return;
+            var callRow = document.createElement('div');
+            callRow.className = 'oc-tool-row is-call';
+            var icon2 = toolIcon(evt.name);
+            var argsText = evt.arguments || '';
+            var display2 = String(evt.name || '');
+            try {
+                var parsed2 = JSON.parse(evt.arguments || '{}');
+                var vals2 = Object.keys(parsed2).map(function (k) {
+                    return k + '=' + (typeof parsed2[k] === 'string' ? parsed2[k] : JSON.stringify(parsed2[k]));
+                }).join(', ');
+                if (vals2) display2 += ' (' + vals2 + ')';
+            } catch (e) { if (argsText) display2 += ' (' + argsText + ')'; }
+            callRow.innerHTML = '<span class="oc-tool-ico">' + icon2 + '</span>' +
+                '<span class="oc-tool-name">' + U.escapeHtml(evt.label || evt.name || '工具') + '</span>' +
+                '<span class="oc-tool-args">' + U.escapeHtml(display2.substring(evt.name ? evt.name.length : 0)) + '</span>';
+            body2.appendChild(callRow);
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'tool_result') {
+            // 工具执行结果 → 当前轮追加"结果行"（✓ 成功 / ✗ 失败）
+            var rblk3 = this._currentRound || roundsEl.lastElementChild;
+            if (!rblk3) return;
+            var body3 = rblk3.querySelector('.oc-round-body');
+            if (!body3) return;
+            var resRow = document.createElement('div');
+            resRow.className = 'oc-tool-row is-result ' + (evt.success ? 'is-ok' : 'is-bad');
+            var resOut = String(evt.output || evt.error || '');
+            // 记录完整输出（供最终答案提取下载链接），注意 300 字截断只用于展示
+            card._toolOutputs = card._toolOutputs || [];
+            card._toolOutputs.push(resOut);
+            var shortOut = resOut.length > 300 ? resOut.substring(0, 300) + '…' : resOut;
+            resRow.innerHTML = '<span class="oc-tool-ico">' + (evt.success ? '✓' : '✗') + '</span>' +
+                '<span class="oc-tool-name">' + U.escapeHtml(evt.label || evt.name || '工具') + '</span>' +
+                '<span class="oc-tool-args">' +
+                    (evt.success ? '成功 · ' : '失败 · ') + fmtMs(evt.durationMs) + '</span>' +
+                '<pre class="oc-tool-output">' + U.escapeHtml(shortOut) + '</pre>';
+            body3.appendChild(resRow);
+            if (statusEl) statusEl.textContent = (evt.success ? '✓ 工具执行成功' : '✗ 工具执行失败，正修正重试') + ' · ' + fmtMs(evt.durationMs);
+            this._scrollLoop(card);
+            return;
+        }
+        if (evt.type === 'round_done') {
+            // 本轮结束 → 标记完成/失败
+            var rblk4 = this._currentRound || roundsEl.querySelector('.oc-loop-round[data-round="' + evt.index + '"]');
+            if (rblk4) {
+                rblk4.classList.remove('is-running');
+                rblk4.classList.add(evt.success ? 'is-done' : 'has-error');
+                var ms4 = rblk4.querySelector('.oc-round-ms');
+                if (ms4 && evt.durationMs != null) ms4.textContent = fmtMs(evt.durationMs);
+            }
+            this._currentRound = null;
+            this._scrollLoop(card);
             return;
         }
         if (evt.type === 'thinking_delta') {
@@ -705,12 +694,6 @@
                 pg.classList.toggle('is-done', !!done);
             }
             if (statusEl && evt.phase) statusEl.textContent = '闭环：' + evt.phase + (evt.state ? '（' + evt.state + '）' : '');
-            var thinkElP = card.querySelector('.oc-loop-think');
-            if (thinkElP && evt.phase) {
-                thinkElP.textContent = '◌ 第 ' + (evt.round || 1) + ' 轮 · ' + evt.phase;
-                thinkElP.classList.add('is-thinking');
-            }
-            this._scrollLoop(card);
             return;
         }
         if (evt.type === 'verify') {
@@ -764,16 +747,6 @@
             this._scrollLoop(card);
             return;
         }
-        if (evt.type === 'round_done') {
-            var r = roundsEl.querySelector('.oc-loop-round[data-round="' + evt.index + '"]');
-            if (r) {
-                r.classList.remove('is-running');
-                r.classList.add(evt.failed ? 'has-error' : 'is-done');
-                var label = r.querySelector('.oc-round-ms');
-                if (label) label.textContent = '用时 ' + fmtMs(evt.durationMs) + ' · 预计 ' + fmtMs(evt.estimatedMs);
-            }
-            return;
-        }
         if (evt.type === 'answer') {
             var liveOnAnswer = card.querySelector('.oc-loop-live');
             if (liveOnAnswer) liveOnAnswer.hidden = true;
@@ -781,11 +754,13 @@
                 answerEl.hidden = false;
                 answerEl.innerHTML = U.renderMarkdown(evt.text);
                 if (opts.decorate) opts.decorate(answerEl, evt.text);
+                // 工具结果里出现过的下载链接 → 自动挂到最终答案末尾（下载/复制按钮）
+                this._appendAnswerDownloads(card, answerEl);
             }
             return;
         }
         if (evt.type === 'error') {
-            if (statusEl) statusEl.textContent = '提示：' + (evt.message || '执行异常');
+            // 致命错误由 chat-controller 统一处理（结束会话）；这里仅透传
             return;
         }
         if (evt.type === 'done') {
@@ -818,6 +793,10 @@
                 ' · 用时 ' + fmtMs(evt.durationMs) + U.escapeHtml(extra) + '</span>';
             if (statusEl) statusEl.hidden = true;
             this._active = null;
+            // 兜底：若 answer 事件未触发下载卡片，done 时补挂一次
+            if (!card.querySelector('.oc-loop-answer .oc-download-card')) {
+                this._appendAnswerDownloads(card, answerEl);
+            }
             if (opts.onFinish) opts.onFinish(evt.text || '', steps, evt);
             return;
         }
@@ -831,6 +810,39 @@
         }
     };
 
+    /** 收集工具结果里的下载链接，去重后追加到最终答案末尾（下载/复制按钮） */
+    AgentController.prototype._appendAnswerDownloads = function (card, answerEl) {
+        if (!card || !answerEl) return;
+        var seen = {};
+        var links = [];
+        function addFromText(txt) {
+            if (!txt) return;
+            var s = String(txt);
+            var m = s.match(/https?:\/\/[^\s"'<>]+/g);
+            if (m) m.forEach(function (u) {
+                var norm = u.replace(/&amp;/g, '&');
+                if (!seen[norm]) { seen[norm] = true; links.push(norm); }
+            });
+            var d = U.extractDownload(s);
+            if (d && !seen[d.url]) { seen[d.url] = true; links.push({ d: d }); }
+        }
+        // 优先用完整 tool 输出（未被展示截断），再兜底扫描页面文本
+        (card._toolOutputs || []).forEach(addFromText);
+        if (!links.length) {
+            U.qsa('.oc-tool-output', card).forEach(function (el) { addFromText(el.textContent); });
+        }
+        if (!links.length) return;
+        var wrap = document.createElement('div');
+        links.forEach(function (l) {
+            var url = l && l.d ? l.d.url : l;
+            var d = l && l.d ? l.d : { url: url, name: '', size: null };
+            wrap.insertAdjacentHTML('beforeend', U.buildDownloadCard(d) + '<br>');
+        });
+        answerEl.appendChild(wrap);
+        U.bindDownloadCard(wrap);
+    };
+
+
     // ==================== 模板 ====================
 
     function stepHtml(step, i) {
@@ -840,8 +852,7 @@
             sysinfo: '◉', conn: '⊞', conntest: '◈', sql: '▤', ssh: '▣',
             maven: '⬡', api: '◫', write: '✎', skip: '⊘'
         };
-        var icon = ICONS[type] || '⌘';
-        var detail = step.detail || step.cmd || step.sql || step.path || '';
+        var icon = ICONS[type] || '⌘';        var detail = step.detail || step.cmd || step.sql || step.path || '';
         return '<div class="oc-agent-step" data-id="' + U.escapeHtml(step.id || ('s' + (i + 1))) + '" data-status="' +
             U.escapeHtml(step.status || 'pending') + '">' +
             '<span class="oc-agent-step-ico">' + icon + '</span>' +
@@ -857,6 +868,15 @@
         '</div>';
     }
 
+    function toolIcon(name) {
+        var map = {
+            exec_command: '⌘', read_file: '▤', write_file: '✎', list_directory: '▦',
+            search_code: '⌕', ssh_exec: '▣', maven_build: '⬡', api_search: '◫',
+            system_info: '◉'
+        };
+        return map[name || ''] || '⚙';
+    }
+
     function applyStatus(row, status) {
         row.setAttribute('data-status', status);
         var el = row.querySelector('.oc-agent-step-status');
@@ -865,3 +885,4 @@
 
     OC.controllers.agent = new AgentController();
 })(window.OC);
+

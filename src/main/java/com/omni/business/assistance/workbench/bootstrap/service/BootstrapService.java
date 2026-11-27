@@ -19,7 +19,7 @@ public class BootstrapService {
     public String bootstrap() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", true);
-        result.put("sessions", store.readSessions());
+        result.put("sessions", new java.util.ArrayList<>());
         result.put("models", buildModels());
         result.put("usage", store.readUsage());
         result.put("config", store.readJsonObject(WbStore.CONFIG_FILE));

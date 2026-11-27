@@ -2,7 +2,7 @@ package com.omni.business.assistance.agent.service;
 
 import com.omni.business.assistance.agent.service.backend.ChatBackend;
 import com.omni.business.assistance.agent.service.backend.ChatBackendRegistry;
-import com.omni.business.assistance.agent.service.backend.ToolCallResult;
+import com.omni.business.assistance.agent.service.backend.StreamingChatBackend;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Autowired;
@@ -11,7 +11,6 @@ import com.omni.framework.spring.config.ConfigLoader;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 @Service
@@ -65,6 +64,10 @@ public class AIChatService {
             return "请提供有效的问题内容。";
         }
 
+        // 网关要求 messages 至少含一条 user；为空时把 question 补进
+        patchUserMessage(messages, userQuestion);
+
+        logFullRequest("chat", useBackend, model, messages);
         try {
             return backendImpl.chat(model, messages, temperature,
                     customUrlOverride, customKeyOverride);
@@ -74,149 +77,113 @@ public class AIChatService {
         }
     }
 
+    public void closeSession(String sessionId) {
+        projectAssistant.closeSession(sessionId);
+    }
+
     /**
-     * 流式聊天入口：逐块把文本通过 onToken 推送。
-     * project 后端为本地一次性生成，采用“伪流式”分段吐出，保证一致的打字机体验。
+     * 流式聊天入口。
+     * <ul>
+     *   <li>project 分支：知识库为一次性全量答案，直接回调 onContent（可按长度分段模拟打字机）</li>
+     *   <li>支持 {@link StreamingChatBackend} 的后端：透传真实流式输出</li>
+     *   <li>不支持流式的后端：回退为全量返回在 onContent 一次回调</li>
+     * </ul>
      */
     public void chatStream(String sessionId, String question, List<Map<String, String>> messages,
                            String backend, String model, double temperature,
                            String customUrlOverride, String customKeyOverride,
-                           Consumer<String> onToken) {
+                           Consumer<String> onReasoning, Consumer<String> onContent) {
         String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
 
         if (BACKEND_PROJECT.equals(useBackend)) {
             String userInput = (messages != null && !messages.isEmpty())
                     ? toJsonLastMessage(messages) : question;
             String answer = projectAssistant.chat(sessionId, userInput);
-            emitPseudoStream(answer == null ? "" : answer, onToken);
+            emitChunked(answer, onContent);
             return;
         }
 
         ChatBackend backendImpl = backendRegistry.get(useBackend);
         if (backendImpl == null) {
-            onToken.accept("不支持的后端类型: " + useBackend);
+            onContent.accept("不支持的后端类型: " + useBackend);
             return;
         }
+
         String userQuestion = extractLastUserMessage(messages, question);
         if (userQuestion == null || userQuestion.trim().isEmpty()) {
-            onToken.accept("请提供有效的问题内容。");
+            onContent.accept("请提供有效的问题内容。");
             return;
         }
-        try {
-            backendImpl.chatStream(model, messages, temperature,
-                    customUrlOverride, customKeyOverride, onToken);
-        } catch (Exception e) {
-            log.error("流式调用 ChatBackend[{}] 失败", useBackend, e);
-            onToken.accept("\n\n[调用 AI 服务失败: " + e.getMessage() + "]");
-        }
-    }
 
-    /**
-     * Agent 循环专用：走流式通道收集完整回答。
-     * 相比 chat() 的非流式 60s 硬超时，流式路径有 300s 预算并支持注入上下文窗口，
-     * 且能读到逐块到达的首字节（避免长提示词 prefill 阶段被误判为超时）。
-     */
-    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
-                              String backend, String model, double temperature,
-                              String customUrlOverride, String customKeyOverride,
-                              int contextWindow) {
-        return chatCollect(sessionId, question, messages, backend, model, temperature,
-                customUrlOverride, customKeyOverride, contextWindow, null, null);
-    }
+        // 网关要求 messages 至少含一条 user；为空时把 question 补进
+        patchUserMessage(messages, userQuestion);
 
-    /**
-     * 完整版：额外接收 thinking 心跳回调与取消检测。
-     * @param onHeartbeat 推理模型的思考片段（可为 null）
-     * @param cancelled   每读到一段就检测；返回 true 时尽快中止（可为 null）
-     */
-    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
-                              String backend, String model, double temperature,
-                              String customUrlOverride, String customKeyOverride,
-                              int contextWindow, Consumer<String> onHeartbeat,
-                              BooleanSupplier cancelled) {
-        return chatCollect(sessionId, question, messages, backend, model, temperature,
-                customUrlOverride, customKeyOverride, contextWindow, onHeartbeat, cancelled, null);
-    }
-
-    /**
-     * 全量版：在收集完整回答的同时，把模型正文逐块通过 {@code onContent} 推给调用方，
-     * 实现"边生成边显示"，不再等到整段生成完才出结果。
-     * @param onHeartbeat 推理模型的思考片段（可为 null）
-     * @param cancelled   取消检测（可为 null）
-     * @param onContent   模型正文片段（可为 null），每收到一块立即回调
-     */
-    public String chatCollect(String sessionId, String question, List<Map<String, String>> messages,
-                              String backend, String model, double temperature,
-                              String customUrlOverride, String customKeyOverride,
-                              int contextWindow, Consumer<String> onHeartbeat,
-                              BooleanSupplier cancelled, Consumer<String> onContent) {
-        String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
-        ChatBackend impl = backendRegistry.get(useBackend);
-        if (impl == null) return "不支持的后端类型: " + useBackend;
-        StringBuilder sb = new StringBuilder();
-        try {
-            impl.chatStream(model, messages, temperature, customUrlOverride, customKeyOverride,
-                    contextWindow, chunk -> {
-                        sb.append(chunk);
-                        if (onContent != null) onContent.accept(chunk);
-                    }, onHeartbeat, cancelled);
-        } catch (Exception e) {
-            log.error("流式收集 ChatBackend[{}] 失败", useBackend, e);
-            if (sb.length() == 0) return "调用 AI 服务失败: " + e.getMessage();
-        }
-        return sb.toString();
-    }
-
-    /** 把一次性文本按小块吐出，模拟打字机效果 */
-    /**
-     * 原生函数调用：把 tools 清单交给后端，拿到结构化的 function_call 列表。
-     * 与 chatCollect 的区别是模型输出受 JSON Schema 约束，不再靠"猜 JSON"。
-     */
-    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
-                                        List<Map<String, Object>> tools, String backend,
-                                        double temperature, int contextWindow,
-                                        Consumer<String> onToken, BooleanSupplier cancelled) {
-        return chatWithTools(model, messages, tools, backend, temperature, contextWindow,
-                onToken, null, cancelled);
-    }
-
-    /** 带推理/工具选择进度回调：让 Agent 循环期间也能持续发出 SSE 事件 */
-    public ToolCallResult chatWithTools(String model, List<Map<String, Object>> messages,
-                                        List<Map<String, Object>> tools, String backend,
-                                        double temperature, int contextWindow,
-                                        Consumer<String> onToken, Consumer<String> onProgress,
-                                        BooleanSupplier cancelled) {
-        String useBackend = (backend != null && !backend.isEmpty()) ? backend : defaultBackend;
-        ChatBackend impl = backendRegistry.get(useBackend);
-        if (impl == null) return new ToolCallResult("不支持的后端类型: " + useBackend, null, false);
-        try {
-            return impl.chatWithTools(model, messages, tools, temperature, null, null,
-                    contextWindow, onToken, onProgress, cancelled);
-        } catch (Exception e) {
-            log.error("函数调用 ChatBackend[{}] 失败", useBackend, e);
-            return new ToolCallResult("调用 AI 服务失败: " + e.getMessage(), null, false);
-        }
-    }
-
-    private void emitPseudoStream(String text, Consumer<String> onToken) {
-        if (text == null || text.isEmpty()) return;
-        int len = text.length();
-        int i = 0;
-        while (i < len) {
-            int step = Math.min(3 + (int) (Math.random() * 4), len - i); // 每块 3~6 字符
-            onToken.accept(text.substring(i, i + step));
-            i += step;
+        if (backendImpl instanceof StreamingChatBackend) {
             try {
-                Thread.sleep(18);
-            } catch (InterruptedException e) {
+                logFullRequest("chatStream", useBackend, model, messages);
+                ((StreamingChatBackend) backendImpl).chatStream(model, messages, temperature,
+                        customUrlOverride, customKeyOverride, onReasoning, onContent);
+                return;
+            } catch (Exception e) {
+                log.error("流式调用 ChatBackend[{}] 失败", useBackend, e);
+                onContent.accept("流式调用 AI 服务失败: " + e.getMessage());
+                return;
+            }
+        }
+
+        // 该后端不支持流式：回退为一次性全量返回
+        onContent.accept("当前后端不支持流式输出，已切换为全量返回。\n");
+        try {
+            String full = backendImpl.chat(model, messages, temperature,
+                    customUrlOverride, customKeyOverride);
+            emitChunked(full, onContent);
+        } catch (Exception e) {
+            log.error("调用 ChatBackend[{}] 失败", useBackend, e);
+            onContent.accept("调用 AI 服务失败: " + e.getMessage());
+        }
+    }
+
+    /** 将完整答案按固定长度切块回调，模拟打字机流式效果 */
+    private void emitChunked(String text, Consumer<String> onContent) {
+        if (text == null || text.isEmpty()) {
+            onContent.accept("");
+            return;
+        }
+        int chunkSize = 24;
+        for (int i = 0; i < text.length(); i += chunkSize) {
+            onContent.accept(text.substring(i, Math.min(text.length(), i + chunkSize)));
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
                 break;
             }
         }
     }
 
-    public void closeSession(String sessionId) {
-        projectAssistant.closeSession(sessionId);
+    /** 在真正发送给网关前，打印完整请求上下文（后端/模型/messages 全部内容） */
+    private void logFullRequest(String tag, String backend, String model, List<Map<String, String>> messages) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("\n========== [AI:").append(tag).append("] 发送给模型的完整请求 ==========");
+            sb.append("\nbackend=").append(backend).append("  model=").append(model)
+                    .append("  消息数=").append(messages == null ? 0 : messages.size());
+            if (messages != null) {
+                int idx = 0;
+                for (Map<String, String> m : messages) {
+                    idx++;
+                    if (idx > 120) { sb.append("\n…（超过 120 条，截断打印）"); break; }
+                    if (m == null) { sb.append("\n[").append(idx).append("] <null>"); continue; }
+                    String role = m.get("role");
+                    String c = m.get("content");
+                    sb.append("\n\n----- [").append(idx).append("] role=").append(role)
+                            .append(" len=").append(c == null ? 0 : c.length()).append(" -----\n")
+                            .append(c == null ? "" : c);
+                }
+            }
+            sb.append("\n========== [AI:").append(tag).append("] 完整请求打印结束 ==========");
+            log.info(sb.toString());
+        } catch (Exception ignored) {}
     }
 
     private String extractLastUserMessage(List<Map<String, String>> messages, String question) {
@@ -228,6 +195,36 @@ public class AIChatService {
             }
         }
         return question;
+    }
+
+    /**
+     * 网关要求 messages 至少含一条 user；且**最后一条必须是当前问题**。
+     * 历史里的最后一条 user 可能是旧提问（前一次任务），若不处理会被模型误当当前任务，
+     * 导致"后面提问和前面对话毫无关系、意图识别错"。
+     */
+    private void patchUserMessage(List<Map<String, String>> messages, String userQuestion) {
+        if (messages == null) return;
+        // 移除末尾空消息（异常残留）
+        while (!messages.isEmpty()) {
+            Map<String, String> last = messages.get(messages.size() - 1);
+            String c = last == null ? null : last.get("content");
+            if (last == null || (c == null || c.trim().isEmpty())) {
+                messages.remove(messages.size() - 1);
+            } else {
+                break;
+            }
+        }
+        // 末尾若已是当前问题（内容相同），保持不变
+        if (!messages.isEmpty()) {
+            Map<String, String> last = messages.get(messages.size() - 1);
+            if ("user".equals(last.get("role")) && userQuestion != null
+                    && userQuestion.trim().equals(String.valueOf(last.get("content")).trim())) {
+                return;
+            }
+        }
+        // 否则强制追加当前问题为最后一条 user（不依赖前端顺序）
+        messages.add(Map.of("role", "user", "content",
+                userQuestion == null ? "" : userQuestion));
     }
 
     private String toJsonLastMessage(List<Map<String, String>> messages) {

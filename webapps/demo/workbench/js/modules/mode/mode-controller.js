@@ -12,8 +12,8 @@
     var VIEWS = { chat: 'ocViewChat', ide: 'ocViewIde', connector: 'ocViewConnector' };
     // 右栏 pane：对话=上下文，开发=项目与构建，连接器=命令操作
     var PANES = { chat: 'ocPaneChat', ide: 'ocPaneIde', connector: 'ocPaneConnector' };
-    // 左栏内容：对话=功能面板/目录树（tab），开发=目录树，连接器=连接树
-    var SIDE = { chat: 'panel', ide: 'tree', connector: 'connector' };
+    // 左栏内容：对话/开发=功能面板（项目+目录树），连接器=连接树
+    var SIDE = { chat: 'panel', ide: 'panel', connector: 'connector' };
 
     function ModeController() {}
 
@@ -51,27 +51,13 @@
 
         // 2) 左栏：功能面板 / 目录树 / 连接树
         var side = SIDE[mode];
-        var panel = U.$('ocSidePanel'), tree = U.$('ocSideTree'), conn = U.$('ocSideConnector');
-        var tabs = U.$('ocSideTabs');
+        var panel = U.$('ocSidePanel'), conn = U.$('ocSideConnector');
         if (panel) panel.hidden = (side !== 'panel');
-        if (tree) tree.hidden = (side !== 'tree');
         if (conn) conn.hidden = (side !== 'connector');
-        if (tabs) tabs.hidden = (side === 'connector' || side === 'tree');
-        // 开发模式隐藏 tabs（仅目录树）；对话模式显示 tabs 并交给 sidebar 决定当前视图
-        if (tabs) {
-            U.qsa('.oc-side-tab', tabs).forEach(function (t) {
-                t.hidden = (side === 'tree');
-            });
-        }
-        if (side === 'panel' && OC.controllers.sidebar && OC.controllers.sidebar.setSideView) {
-            OC.controllers.sidebar.setSideView(store.get('chatSideView') || 'panel');
-        }
-        if (side === 'tree' && OC.controllers.sidebar && OC.controllers.sidebar.setSideView) {
-            OC.controllers.sidebar.setSideView('tree');
-        }
+        if (U.$('ocSideTabs')) U.$('ocSideTabs').hidden = true;
+        if (U.$('ocSideTree')) U.$('ocSideTree').hidden = true;
         if (U.$('ocSideLabel')) {
-            U.$('ocSideLabel').textContent = (side === 'connector') ? '连接'
-                : (side === 'tree' ? '项目' : '功能');
+            U.$('ocSideLabel').textContent = (side === 'connector') ? '连接' : '功能';
         }
         if (U.$('ocNewSession')) U.$('ocNewSession').hidden = (side === 'connector');
 

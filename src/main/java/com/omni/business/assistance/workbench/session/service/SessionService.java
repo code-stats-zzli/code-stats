@@ -17,6 +17,8 @@ public class SessionService {
 
     @Autowired
     private WbStore store;
+    @Autowired
+    private com.omni.business.assistance.workbench.project.service.WorkbenchProjectService projectService;
 
     public String save(JsonNode root) {
         try {
@@ -25,6 +27,13 @@ public class SessionService {
 
             ObjectNode session = ((ObjectNode) sessionNode).deepCopy();
             long now = System.currentTimeMillis();
+            // ★ 项目归属：session 必须挂在某个项目下（前端带 projectId）
+            String projectId = session.path("projectId").asText("");
+            if (projectId.isEmpty()) return store.error("缺少 projectId（会话需挂在项目下）");
+            if (projectService == null) return store.error("项目服务不可用");
+            if (projectService.projectSessionsFile(projectId) == null) {
+                return store.error("项目不存在: " + projectId);
+            }
             if (!session.has("id") || session.get("id").asText().isEmpty()) {
                 session.put("id", "s-" + now + "-" + (int) (Math.random() * 900 + 100));
             }
@@ -35,7 +44,7 @@ public class SessionService {
             }
 
             synchronized (WbStore.SESSION_LOCK) {
-                ArrayNode sessions = store.readSessionsArray();
+                ArrayNode sessions = projectService.readProjectSessionsNode(projectId);
                 String id = session.get("id").asText();
                 boolean replaced = false;
                 for (int i = 0; i < sessions.size(); i++) {
@@ -44,7 +53,7 @@ public class SessionService {
                     }
                 }
                 if (!replaced) sessions.insert(0, session);
-                store.writeJson(WbStore.SESSIONS_FILE, sessions);
+                projectService.writeProjectSessions(projectId, sessions);
             }
 
             Map<String, Object> result = new LinkedHashMap<>();
@@ -59,12 +68,14 @@ public class SessionService {
     public String delete(JsonNode root) {
         try {
             String id = store.text(root, "id");
+            String projectId = store.text(root, "projectId");
             if (id == null) return store.error("缺少 id");
+            if (projectId == null || projectService == null) return store.error("缺少 projectId");
             synchronized (WbStore.SESSION_LOCK) {
-                ArrayNode sessions = store.readSessionsArray();
+                ArrayNode sessions = projectService.readProjectSessionsNode(projectId);
                 ArrayNode kept = store.mapper.createArrayNode();
                 for (JsonNode s : sessions) if (!id.equals(s.path("id").asText())) kept.add(s);
-                store.writeJson(WbStore.SESSIONS_FILE, kept);
+                projectService.writeProjectSessions(projectId, kept);
             }
             return store.ok(null);
         } catch (Exception e) {
@@ -76,16 +87,18 @@ public class SessionService {
         try {
             String id = store.text(root, "id");
             String title = store.text(root, "title");
+            String projectId = store.text(root, "projectId");
             if (id == null || title == null) return store.error("缺少 id 或 title");
+            if (projectId == null || projectService == null) return store.error("缺少 projectId");
             synchronized (WbStore.SESSION_LOCK) {
-                ArrayNode sessions = store.readSessionsArray();
+                ArrayNode sessions = projectService.readProjectSessionsNode(projectId);
                 for (JsonNode s : sessions) {
                     if (id.equals(s.path("id").asText())) {
                         ((ObjectNode) s).put("title", title);
                         ((ObjectNode) s).put("updatedAt", System.currentTimeMillis());
                     }
                 }
-                store.writeJson(WbStore.SESSIONS_FILE, sessions);
+                projectService.writeProjectSessions(projectId, sessions);
             }
             return store.ok(null);
         } catch (Exception e) {
@@ -96,7 +109,14 @@ public class SessionService {
     public String list() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", true);
-        result.put("sessions", store.readSessions());
+        // 按 projectId 过滤：未指定 projectId 返回空（前端按项目拉取）
+        String projectId = com.omni.framework.spring.mvc.RequestContextHolder.getRequest() == null
+                ? null : com.omni.framework.spring.mvc.RequestContextHolder.getRequest().getParameter("projectId");
+        List<Map<String, Object>> sessions = new java.util.ArrayList<>();
+        if (projectId != null && projectService != null) {
+            sessions = projectService.listProjectSessions(projectId);
+        }
+        result.put("sessions", sessions);
         return com.omni.framework.util.JsonUtil.toJson(result);
     }
 }

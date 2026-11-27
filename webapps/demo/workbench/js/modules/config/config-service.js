@@ -45,6 +45,7 @@
                 temperature: store.get('temperature') || 0.7,
                 permission: store.get('permission') || 'default',
                 lastSessionId: store.get('currentSession') ? store.get('currentSession').id : null,
+                currentProjectId: store.get('currentProject') ? store.get('currentProject').id : null,
                 agentOn: store.get('agentOn') !== false,
                 agentTarget: store.get('agentTarget') || 'auto',
                 workspace: store.get('workspace') || null,

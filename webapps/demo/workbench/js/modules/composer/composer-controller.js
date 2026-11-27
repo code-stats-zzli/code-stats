@@ -132,7 +132,12 @@
         var attachments = store.get('attachments') || [];
         el.hidden = !attachments.length;
         el.innerHTML = attachments.map(function (a, i) {
-            return '<span class="oc-chip">⌘ ' + U.escapeHtml(a.name) +
+            var name = (a.name || '').split('/').pop();
+            var title = a.note || name;
+            var truncated = (a.note || '').indexOf('已截断') > 0 || String(a.content || '').indexOf('(已截断)') > 0;
+            return '<span class="oc-chip' + (truncated ? ' is-truncated' : '') + '" title="' + U.escapeHtml(title) + '">⌘ ' +
+                U.escapeHtml(name) +
+                (a.note ? ' <em class="oc-chip-meta">' + U.escapeHtml(a.note.replace(name, '').trim()) + '</em>' : '') +
                 ' <span class="oc-chip-x" data-i="' + i + '">✕</span></span>';
         }).join('');
         U.qsa('.oc-chip-x', el).forEach(function (x) {

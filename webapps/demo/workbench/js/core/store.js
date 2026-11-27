@@ -10,12 +10,14 @@
         this.state = Object.assign({
             sessions: [],
             currentSession: null,
+            currentProject: null,
             messages: [],
             models: [],
             usage: null,
             config: {},
             attachments: [],
             projects: [],
+            projectList: [],
             permission: 'default',
             sending: false,
             selectedModel: null,
@@ -28,8 +30,7 @@
             // IDE 编辑器状态
             ide: {
                 path: null, content: '', dirty: false,
-                rootDir: 'D:/work/git/code-stats',
-                mavenDir: '', jdkDir: '', mainClass: 'com.omni.Bootstrap'
+                rootDir: '', mavenDir: '', jdkDir: '', mainClass: 'com.omni.Bootstrap'
             },
             // 连接器操作台当前选中的连接
             activeConn: null

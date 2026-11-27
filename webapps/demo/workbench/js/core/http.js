@@ -18,7 +18,14 @@
      * SSE 流式 POST。
      * @param {string} path 接口路径
      * @param {object} body 请求体
-     * @param {object} handlers { onDelta(text, full), onDone(full, durationMs), onError(msg), onOpen() }
+     * @param {object} handlers {
+     *   onDelta(chunk, full)   —— content / delta 事件逐块；
+     *   onReasoning(chunk, full)  —— reasoning 事件逐块（可选）；
+     *   onDone(full, durationMs)  —— done 事件（text/conclusion 优先于累计值）；
+     *   onError(msg)           —— error 事件或网络错误；
+     *   onEvent(evt)           —— 所有事件的透传通道（agent 用）；
+     *   onOpen()               —— 连接建立。
+     * }
      * @returns {{abort: Function, promise: Promise}}
      */
     function postStream(path, body, handlers) {
@@ -57,19 +64,42 @@
                 var data = line.slice(5).trim();
                 if (!data) return;
                 var evt;
-                try { evt = JSON.parse(data); } catch (e) { return; }
-                if (evt.type === 'delta') {
-                    full += (evt.text || '');
-                    if (handlers.onDelta) handlers.onDelta(evt.text || '', full);
+                try {
+                    evt = JSON.parse(data);
+                } catch (e) {
+                    if (window.__OC_DEBUG_SSE) console.log('[SSE] parse fail:', data.slice(0, 120), e.message);
+                    return;
+                }
+                if (window.__OC_DEBUG_SSE || evt.type === 'error') {
+                    console.log('[SSE] evt.type=' + (evt.type || '(无 type)') + ' data=' + data.slice(0, 160));
+                }
+                // --- 流式文本事件：content / reasoning / delta 统一归一到 onDelta ---
+                if (evt.type === 'delta' || evt.type === 'content') {
+                    var txt = evt.text != null ? evt.text : (evt.chunk || '');
+                    full += txt;
+                    if (handlers.onDelta) handlers.onDelta(txt, full);
+                } else if (evt.type === 'reasoning') {
+                    var rTxt = evt.text != null ? evt.text : (evt.chunk || '');
+                    full += rTxt;
+                    if (handlers.onReasoning) handlers.onReasoning(rTxt, full);
+                    if (handlers.onDelta) handlers.onDelta(rTxt, full);
                 } else if (evt.type === 'done') {
                     doneCalled = true;
-                    var finalText = (typeof evt.text === 'string' && evt.text.length) ? evt.text : full;
-                    if (handlers.onDone) handlers.onDone(finalText, evt.durationMs);
+                    var finalText = (typeof evt.text === 'string' && evt.text.length) ? evt.text
+                        : (typeof evt.conclusion === 'string' && evt.conclusion.length) ? evt.conclusion
+                        : full;
+                    if (handlers.onDone) handlers.onDone(finalText, evt.durationMs != null ? evt.durationMs : evt.totalMs);
                 } else if (evt.type === 'error') {
-                    if (handlers.onError) handlers.onError(evt.message || '流式响应错误');
+                    if (handlers.onError) handlers.onError(evt.message || evt.msg || evt.error || '流式响应错误');
                 }
-                // 通用事件通道：供 agent 的 plan / step / step_delta 使用
-                if (handlers.onEvent) handlers.onEvent(evt);
+                // 通用事件通道：agent 的 phase / plan / log / step / answer 等全部透传
+                if (handlers.onEvent) {
+                    try {
+                        handlers.onEvent(evt);
+                    } catch (e2) {
+                        if (window.__OC_DEBUG_SSE) console.error('[SSE] onEvent handler error:', e2);
+                    }
+                }
             }
 
             function pump() {

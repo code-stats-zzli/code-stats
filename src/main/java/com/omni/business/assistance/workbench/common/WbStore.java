@@ -30,13 +30,39 @@ public class WbStore {
 
     public final ObjectMapper mapper = new ObjectMapper();
 
-    public static final Path DATA_DIR = Paths.get(System.getProperty("user.home"), ".codestats", "workbench");
+    public static final Path DATA_DIR = Paths.get(
+            System.getProperty("user.dir"), "resources", "agent", "workbench");
     public static final Path SESSIONS_FILE = DATA_DIR.resolve("sessions.json");
     public static final Path USAGE_FILE = DATA_DIR.resolve("usage.json");
     public static final Path CONFIG_FILE = DATA_DIR.resolve("config.json");
+    public static final Path PROJECTS_FILE = DATA_DIR.resolve("projects.json");
 
     public static final Object SESSION_LOCK = new Object();
     public static final Object USAGE_LOCK = new Object();
+    public static final Object PROJECT_LOCK = new Object();
+
+    private static final boolean MIGRATED = migrateOldDataDir();
+
+    /** 旧数据迁移：user.home/.codestats/workbench → resources/agent/workbench（一次） */
+    private static boolean migrateOldDataDir() {
+        try {
+            Path old = Paths.get(
+                    System.getProperty("user.home"), ".codestats", "workbench");
+            if (Files.isDirectory(old) && !Files.exists(DATA_DIR)) {
+                Files.createDirectories(DATA_DIR.getParent());
+                // 逐文件复制，含 sessions.json / usage.json / config.json
+                try (java.util.stream.Stream<Path> s = Files.list(old)) {
+                    s.forEach(f -> {
+                        try {
+                            Path dst = DATA_DIR.resolve(f.getFileName().toString());
+                            if (!Files.exists(dst)) Files.copy(f, dst);
+                        } catch (Exception ignored) {}
+                    });
+                }
+            }
+        } catch (Exception ignored) {}
+        return true;
+    }
 
     // ==================== 请求体 / 响应 ====================
 

@@ -9,34 +9,13 @@ import com.omni.framework.spring.annotation.ResponseBody;
 import com.omni.framework.spring.mvc.ResponseContextHolder;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-/** 对话功能域入口：POST /workbench/api/chat */
+/** 对话功能域入口：POST /workbench/api/chat （含 SSE 流式变体 /chat/stream） */
 @Controller
 @RequestMapping("/workbench/api")
 public class ChatController {
 
     @Autowired private ChatService chatService;
     @Autowired private WbStore store;
-
-    private final ObjectMapper mapper = new ObjectMapper();
-
-    /** 构造一条 SSE data 帧（交给 Jackson 序列化，转义绝对可靠） */
-    private String sse(String type, String textKey, String text, Long durationMs) {
-        try {
-            Map<String, Object> evt = new LinkedHashMap<>();
-            evt.put("type", type);
-            if (textKey != null) evt.put(textKey, text == null ? "" : text);
-            if (durationMs != null) evt.put("durationMs", durationMs);
-            return "data: " + mapper.writeValueAsString(evt) + "\n\n";
-        } catch (Exception e) {
-            return "data: {\"type\":\"error\",\"message\":\"事件序列化失败\"}\n\n";
-        }
-    }
 
     @RequestMapping("/chat")
     @ResponseBody
@@ -45,34 +24,31 @@ public class ChatController {
         catch (Exception e) { return store.error(e.getMessage()); }
     }
 
-    /** 流式对话：POST /workbench/api/chat/stream —— SSE 逐块推送 */
+    /** SSE 流式聊天端点：POST /workbench/api/chat/stream，事件驱动 {@link ChatService#chatStream} */
     @RequestMapping("/chat/stream")
-    public void chatStream() {
+    @ResponseBody
+    public String chatStream() {
         HttpServletResponse response = ResponseContextHolder.getResponse();
-        if (response == null) return;
-        long start = System.currentTimeMillis();
+        if (response == null) return store.error("无法获取响应对象");
         try {
-            JsonNode root = store.parseBody();
-            response.beginStream("text/event-stream; charset=utf-8");
-
-            String full = chatService.chatStream(root, token -> {
-                try {
-                    response.writeStream(sse("delta", "text", token, null));
-                } catch (Exception ignore) {
-                    // 客户端断开，忽略
-                }
-            });
-
-            long duration = System.currentTimeMillis() - start;
-            response.writeStream(sse("done", "text", full, duration));
+            response.setContentType("text/event-stream; charset=utf-8");
+            response.setHeader("Cache-Control", "no-cache");
+            response.setHeader("Connection", "keep-alive");
+            response.beginStream();
+            chatService.chatStream(store.parseBody(),
+                    chunk -> response.writeSse(null, com.omni.framework.util.JsonUtil.toJson(
+                            java.util.Map.of("type", "reasoning", "chunk", chunk))),
+                    chunk -> response.writeSse(null, com.omni.framework.util.JsonUtil.toJson(
+                            java.util.Map.of("type", "content", "chunk", chunk))));
+            response.writeSse(null, com.omni.framework.util.JsonUtil.toJson(
+                    java.util.Map.of("type", "done", "success", true)));
             response.endStream();
+            return null;
         } catch (Exception e) {
-            String msg = e.getMessage() == null ? "未知错误" : e.getMessage();
-            try {
-                if (!response.isCommitted()) response.beginStream("text/event-stream; charset=utf-8");
-                response.writeStream(sse("error", "message", msg, null));
-                response.endStream();
-            } catch (Exception ignore) {}
+            response.writeSse(null, com.omni.framework.util.JsonUtil.toJson(
+                    java.util.Map.of("type", "error", "error", e.getMessage())));
+            response.endStream();
+            return null;
         }
     }
 }

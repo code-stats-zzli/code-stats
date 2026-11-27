@@ -7,6 +7,14 @@
     var http = OC.http, store = OC.store, U = OC.util, E = OC.Events;
 
     OC.services.file = {
+        /** 文件大小格式化（B/KB/MB） */
+        fmtSize: function (bytes) {
+            if (bytes == null) return '0B';
+            if (bytes < 1024) return bytes + 'B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + 'KB';
+            return (bytes / 1024 / 1024).toFixed(2) + 'MB';
+        },
+
         /** 服务器项目根目录信息（absolutePath / name） */
         rootInfo: function () {
             return http.get('/files/api/root?rootType=local').then(function (d) {
@@ -67,17 +75,22 @@
             return roots.filter(function (v, i, a) { return v && a.indexOf(v) === i; });
         },
 
-        /** 读取文件并作为附件加入上下文（带截断） */
+        /** 加入上下文（仅记路径+元信息，不读内容；发送时才读取 3MB 内容） */
         attach: function (path) {
-            return http.get('/files/api/read?path=' + encodeURIComponent(path)).then(function (d) {
-                var content = d.content || '';
-                if (content.length > OC.Const.MAX_ATTACH_CHARS) {
-                    content = content.substring(0, OC.Const.MAX_ATTACH_CHARS) + '\n...(已截断)';
-                }
+            return http.get('/files/api/meta?path=' + encodeURIComponent(path)).then(function (d) {
+                var fileName = (d.path || path).split('/').pop();
+                var size = d.sizeBytes || 0;
+                var limit = d.limitBytes || 0;
+                var percent = d.percent != null ? d.percent : (limit ? Math.round(size * 10000 / limit) / 100 : 0);
+                var truncated = !!d.truncated;
+                var note = fileName + ' ' + OC.services.file.fmtSize(size)
+                    + (limit ? '/' + OC.services.file.fmtSize(limit) + ' (' + percent + '%)' : '')
+                    + (truncated ? ' 已截断' : '');
                 var attachments = store.get('attachments').slice();
                 // 去重
                 attachments = attachments.filter(function (a) { return a.path !== path; });
-                attachments.push({ name: path, path: path, content: content });
+                // 只存元信息：真实内容在发送时由 resolveAttachments 读取
+                attachments.push({ name: path, path: path, content: '', note: note, truncated: truncated });
                 store.set('attachments', attachments, true);
                 OC.bus.emit(E.CHIPS_CHANGED, attachments);
                 OC.bus.emit(E.CONTEXT_CHANGED);

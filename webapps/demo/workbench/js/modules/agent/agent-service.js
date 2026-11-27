@@ -39,79 +39,35 @@
         },
 
         /**
-         * 多轮 Agent 循环：分层路由（顶层 chat/system → 模块家族 → 工具+参数 → 校验 → 执行）。
-         * handlers.onEvent 收到 status/intent/route/validate/escalate/guard/round/step/verify/
-         * round_done/report/answer/done/error。
+         * 多轮 Agent 循环（Function-Calling）：调用后端 FunctionCallAgentService，事件
+         * status/thinking/tool_call/tool_result/round/answer_delta/done/error。
          */
         loop: function (question, handlers) {
-            var mod = store.get('agentApiModule') || '';
+            var ctx = OC.services.agent.buildContext();
             var opt = {
                 question: question || '',
-                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
+                sessionId: store.get('currentSession') ? store.get('currentSession').id : '',
+                workspace: ctx.root || '',
+                allowWrite: !!ctx.allowWrite
             };
-            if (mod) {
-                opt.systemApiMode = true;
-                opt.apiModule = mod;
-            }
             var sel = OC.util.$('ocModelSelect');
             var chosen = sel && sel.options[sel.selectedIndex];
             if (chosen) {
                 opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
                 opt.model = chosen.value;
             }
-            opt.messages = (store.get('messages') || []).slice(-10).map(function (m) {
-                return { role: m.role, content: String(m.content || '').substring(0, 2000) };
-            });
+            opt.messages = (store.get('messages') || []).slice(-30).map(function (m) {
+                // 回传 user 提问 + assistant 结论（含 agent 最终答案），供后端压缩成"历史任务摘要"
+                if (m && m.role === 'user' && m.content && String(m.content).trim()) {
+                    return { role: 'user', content: String(m.content).substring(0, 1200) };
+                }
+                if (m && m.role === 'assistant' && m.content && String(m.content).trim()) {
+                    // 取最终结论文本（agent 消息 content 已是 evt.text 最终答案），截断限制
+                    return { role: 'assistant', content: String(m.content).substring(0, 2000) };
+                }
+                return null;
+            }).filter(Boolean).slice(-12);
             return http.postStream('/workbench/api/agent/loop', opt, handlers || {});
-        },
-
-        /** 真实函数调用清单（内置能力 + swag 真实模块，带 JSON Schema） */
-        functions: function () {
-            return http.post('/workbench/api/agent/functions', {});
-        },
-
-        /** 直接调用清单里的一个函数（不经过模型，用于验证） */
-        invokeFunction: function (name, args) {
-            return http.post('/workbench/api/agent/functions/invoke', {
-                name: name || '', arguments: args || {}
-            });
-        },
-
-        /** 显式走函数调用闭环（/agent/loop 在启用时会自动走它） */
-        functionLoop: function (question, handlers) {
-            var opt = {
-                question: question || '',
-                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
-            };
-            var sel = OC.util.$('ocModelSelect');
-            var chosen = sel && sel.options[sel.selectedIndex];
-            if (chosen) {
-                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
-                opt.model = chosen.value;
-            }
-            return http.postStream('/workbench/api/agent/function-loop', opt, handlers || {});
-        },
-
-        /** 能力方向列表：依 swag 真实 API 自动生成，按模块分组，每个函数带真实 method/path/参数 */
-        catalog: function () {
-            return http.post('/workbench/api/agent/catalog', {});
-        },
-
-        /** 系统 API 模式函数调用闭环：模型只从 swag 真实函数清单里选，调用回到系统自己的方法 */
-        systemApiLoop: function (question, module, handlers) {
-            var opt = {
-                question: question || '',
-                systemApiMode: true,
-                apiModule: module || '',
-                sessionId: store.get('currentSession') ? store.get('currentSession').id : ''
-            };
-            var sel = OC.util.$('ocModelSelect');
-            var chosen = sel && sel.options[sel.selectedIndex];
-            if (chosen) {
-                opt.backend = chosen.dataset.backend || store.get('backend') || 'ollama';
-                opt.model = chosen.value;
-            }
-            return http.postStream('/workbench/api/agent/function-loop', opt, handlers || {});
         },
 
         /** 分层路由结构：顶层类别 / chat 子类 / 模块家族（内置能力 + swag 真实模块）/ 每跳 JSON 契约 */
@@ -149,12 +105,14 @@
         buildContext: function () {
             var ws = OC.services.workspace.current();
             var ide = store.get('ide') || {};
+            var proj = store.get('currentProject');
             var target = store.get('agentTarget') || 'auto';
             var ctx = {
                 execTarget: 'local',
                 dsId: '',
                 db: '',
-                root: ws.path || ide.rootDir || '',
+                // 工作目录：当前选中项目优先 → 工作区 → ide 兜底
+                root: (proj && proj.path) || ws.path || ide.rootDir || '',
                 mavenDir: ide.mavenDir || '',
                 javaHome: ide.jdkDir || '',
                 allowWrite: store.get('permission') === 'auto'

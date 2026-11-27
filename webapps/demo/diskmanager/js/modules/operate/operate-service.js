@@ -8,6 +8,7 @@
         },
         remove: function (paths) { return DM.http.postJson('/delete', { paths: paths }); },
         restore: function (batchId) { return DM.http.postJson('/restore', { batchId: batchId || '' }); },
+        purge: function (batchId) { return DM.http.postJson('/purge', { batchId: batchId || '' }); },
         trashList: function () { return DM.http.getJson('/trash'); }
     };
 })(window);

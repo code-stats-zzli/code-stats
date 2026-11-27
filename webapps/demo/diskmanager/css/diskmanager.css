@@ -38,7 +38,8 @@ body { margin: 0; background: var(--dm-bg); color: var(--dm-ink); font-family: -
 .dm-main { flex: 1; min-height: 0; }
 .dm-view { display: none; height: 100%; }
 .dm-view.active { display: flex; }
-#dmViewScan.active, #dmViewTrash.active { display: block; }
+/* 扫描分析：左侧「扫描范围」+ 右侧「结果」左右结构，不再上下换行堆叠 */
+#dmViewTrash.active { display: block; }
 
 .dm-sidebar { width: 262px; flex-shrink: 0; background: var(--dm-panel); border-right: 1px solid var(--dm-line); display: flex; flex-direction: column; overflow: hidden; }
 .dm-side-title { padding: 14px 16px 10px; font-weight: 600; font-size: 12px; color: var(--dm-ink); border-bottom: 1px solid var(--dm-line); }
@@ -107,11 +108,15 @@ body { margin: 0; background: var(--dm-bg); color: var(--dm-ink); font-family: -
 .dm-cat-row .label { width: 62px; }
 .dm-cat-row .val { width: 110px; text-align: right; color: var(--dm-ink-2); }
 .dm-scan-filelist { display: flex; flex-direction: column; gap: 4px; max-height: 480px; overflow: auto; }
-.dm-file-row { padding: 7px 9px; border: 1px solid var(--dm-line); border-radius: 7px; cursor: pointer; font-size: 11px; }
+/* 结果项左右结构：复选框 + 右侧信息，不再换行堆叠 */
+.dm-file-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border: 1px solid var(--dm-line); border-radius: 7px; cursor: pointer; font-size: 11px; }
 .dm-file-row:hover { border-color: var(--dm-brand); background: #fafbff; }
 .dm-file-row.selected { border-color: var(--dm-brand); background: var(--dm-brand-soft); }
+.dm-file-row .dm-row-check { flex-shrink: 0; margin-top: 1px; }
+.dm-file-row .info { flex: 1; min-width: 0; }
 .dm-file-row .n { font-weight: 600; word-break: break-all; }
 .dm-file-row .m { color: var(--dm-ink-3); font-size: 10px; margin-top: 3px; word-break: break-all; }
+.dm-scan-batch-bar { border-top: 1px solid var(--dm-line); margin-top: 10px; padding-top: 10px; }
 
 .dm-trash-list { display: flex; flex-direction: column; gap: 10px; }
 .dm-trash-batch { background: #fff; border: 1px solid var(--dm-line); border-radius: var(--dm-radius); padding: 14px; display: flex; justify-content: space-between; align-items: center; }

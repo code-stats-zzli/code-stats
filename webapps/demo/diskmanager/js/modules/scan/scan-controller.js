@@ -1,7 +1,10 @@
-/* 扫描分析控制器：只读报告渲染（分类 / 大文件 / 垃圾文件） */
+/* 扫描分析控制器：只读报告渲染（分类 / 大文件 / 垃圾文件）+ 结果多选下载/删除 */
 (function (global) {
     'use strict';
     var DM = global.DM, U = DM.util;
+
+    // 扫描结果独立选择集（与检索视图的 selection 隔离，避免互相污染）
+    var scanSelection = new Set();
 
     function renderCategories(cats) {
         var host = U.$('dmCategoryList');
@@ -19,22 +22,84 @@
         });
     }
 
+    /** 渲染可勾选的文件列表。tick(path) 用于把勾选状态同步到 scanSelection */
     function renderFileList(host, files, emptyMsg) {
         host.innerHTML = '';
         if (!files || !files.length) { host.innerHTML = '<div class="dm-scan-note">' + emptyMsg + '</div>'; return; }
         files.forEach(function (f) {
             var row = document.createElement('div');
-            row.className = 'dm-file-row';
+            var checked = scanSelection.has(f.path);
+            row.className = 'dm-file-row' + (checked ? ' selected' : '');
             row.innerHTML =
+                '<input type="checkbox" class="dm-row-check" data-path="' + U.esc(f.path) + '"' + (checked ? ' checked' : '') + '>' +
+                '<div class="info">' +
                 '<div class="n">' + U.esc(f.name) + '</div>' +
-                '<div class="m">' + U.size(f.size) + ' · ' + U.esc(f.reason || f.category) + ' · ' + U.esc(f.path) + '</div>';
+                '<div class="m">' + U.size(f.size) + ' · ' + U.esc(f.reason || f.category) + ' · ' + U.esc(f.path) + '</div>' +
+                '</div>';
+            var cb = row.querySelector('.dm-row-check');
+            function toggle() {
+                var path = cb.getAttribute('data-path');
+                if (cb.checked) scanSelection.add(path); else scanSelection.delete(path);
+                row.classList.toggle('selected', cb.checked);
+                syncSelectionInfo();
+            }
+            cb.addEventListener('change', toggle);
+            // 整行点击也能勾选（点复选框本身时不再重复触发）
+            row.addEventListener('click', function (ev) {
+                if (ev.target === cb) return;
+                cb.checked = !cb.checked;
+                toggle();
+            });
             host.appendChild(row);
+        });
+    }
+
+    function syncSelectionInfo() {
+        var n = scanSelection.size;
+        U.$('dmScanSelectionInfo').textContent = '扫描结果已选 ' + n + ' 项（大文件 / 垃圾文件可混合勾选）';
+        U.$('dmScanDownloadBtn').disabled = n === 0;
+        U.$('dmScanDeleteBtn').disabled = n === 0;
+    }
+
+    /** 从报告和列表中移除已成功移入隔离区的路径 */
+    function removeMovedFromReport(movedPaths) {
+        var r = DM.store.get('report');
+        if (!r || !movedPaths.length) return;
+        var moved = new Set(movedPaths);
+        r.largeFiles = (r.largeFiles || []).filter(function (f) { return !moved.has(f.path); });
+        r.garbageFiles = (r.garbageFiles || []).filter(function (f) { return !moved.has(f.path); });
+        moved.forEach(function (p) { scanSelection.delete(p); });
+        DM.store.set('report', r);
+        renderFileList(U.$('dmLargeList'), r.largeFiles, '未发现大文件');
+        renderFileList(U.$('dmGarbageList'), r.garbageFiles, '未发现疑似垃圾文件');
+        syncSelectionInfo();
+    }
+
+    function bindBatchActions() {
+        U.$('dmScanDownloadBtn').addEventListener('click', function () {
+            var paths = Array.from(scanSelection);
+            if (!paths.length) { U.toast('请先勾选扫描结果'); return; }
+            U.toast('正在打包下载 ' + paths.length + ' 项…');
+            DM.services.operate.download(paths, 'diskmanager-scan-' + Date.now() + '.zip')
+                .then(function () { U.toast('下载已开始'); })
+                .catch(function (e) { U.toast('下载失败: ' + e.message); });
+        });
+
+        U.$('dmScanDeleteBtn').addEventListener('click', function () {
+            var paths = Array.from(scanSelection);
+            if (!paths.length) { U.toast('请先勾选扫描结果'); return; }
+            DM.controllers.operate.confirmAndRemove(paths, function (resp) {
+                var movedPaths = (resp.moved || []).map(function (m) { return m.originalPath; });
+                removeMovedFromReport(movedPaths);
+            });
         });
     }
 
     DM.controllers.scan = {
         init: function () {
             U.$('dmScanBtn').addEventListener('click', this.run.bind(this));
+            bindBatchActions();
+            syncSelectionInfo();
         },
 
         run: function () {
@@ -65,6 +130,7 @@
                 }
                 var r = resp.report;
                 DM.store.set('report', r);
+                scanSelection.clear();
                 U.$('dmScanSummary').innerHTML =
                     '<span>范围 <b>' + U.esc(r.scope) + '</b></span>' +
                     '<span>文件 <b>' + r.scannedFiles + '</b></span>' +
@@ -75,6 +141,7 @@
                 renderCategories(r.categories);
                 renderFileList(U.$('dmLargeList'), r.largeFiles, '未发现大文件');
                 renderFileList(U.$('dmGarbageList'), r.garbageFiles, '未发现疑似垃圾文件');
+                syncSelectionInfo();
                 U.$('dmStatus').textContent = '就绪';
                 U.toast('扫描完成：' + r.scannedFiles + ' 个文件');
             }).catch(function (e) {

@@ -106,7 +106,7 @@
             <div class="dm-content dm-scan-content">
                 <div class="dm-toolbar">
                     <button class="dm-btn dm-btn-primary" id="dmScanBtn">开始扫描（只读）</button>
-                    <span class="dm-scan-note">扫描仅生成报告，不改动任何文件</span>
+                    <span class="dm-scan-note">扫描为只读分析；在结果中勾选文件后可下载或移入隔离区</span>
                 </div>
                 <div id="dmScanSummary" class="dm-scan-summary hidden"></div>
                 <div class="dm-scan-grid">
@@ -123,6 +123,13 @@
                         <div id="dmGarbageList" class="dm-scan-filelist"></div>
                     </div>
                 </div>
+                <div class="dm-batch-bar dm-scan-batch-bar">
+                    <span id="dmScanSelectionInfo">扫描结果已选 0 项（大文件 / 垃圾文件可混合勾选）</span>
+                    <div class="dm-batch-actions">
+                        <button class="dm-btn dm-btn-ghost" id="dmScanDownloadBtn" disabled>⬇ 下载选中</button>
+                        <button class="dm-btn dm-btn-danger" id="dmScanDeleteBtn" disabled>🗑 移入隔离区</button>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -132,7 +139,8 @@
                 <div class="dm-toolbar">
                     <button class="dm-btn dm-btn-ghost" id="dmTrashRefresh">刷新隔离区</button>
                     <button class="dm-btn dm-btn-primary" id="dmRestoreAllBtn">恢复全部</button>
-                    <span class="dm-scan-note">删除的文件移动到此隔离区，可随时恢复</span>
+                    <button class="dm-btn dm-btn-danger" id="dmPurgeAllBtn">彻底清空（不可恢复）</button>
+                    <span class="dm-scan-note">删除的文件移动到此隔离区，可恢复或彻底清除</span>
                 </div>
                 <div id="dmTrashList" class="dm-trash-list"></div>
             </div>
@@ -141,11 +149,11 @@
 
     <div class="dm-toast" id="dmToast" hidden></div>
 
-    <!-- 删除确认弹窗：列出将要移动的完整路径 -->
+    <!-- 通用确认弹窗：移入隔离区（可恢复）/ 彻底清除（不可恢复）共用 -->
     <div class="dm-modal" id="dmConfirmModal" hidden>
         <div class="dm-modal-box">
-            <h3>⚠ 确认移入隔离区</h3>
-            <p>以下 <b id="dmConfirmCount">0</b> 项将被移动到隔离区（不是物理删除，可恢复）。请确认路径无误：</p>
+            <h3 id="dmConfirmTitle">⚠ 确认移入隔离区</h3>
+            <p id="dmConfirmDesc">以下 <b id="dmConfirmCount">0</b> 项将被移动到隔离区（不是物理删除，可恢复）。请确认路径无误：</p>
             <ul class="dm-confirm-list" id="dmConfirmList"></ul>
             <div class="dm-modal-actions">
                 <button class="dm-btn dm-btn-ghost" id="dmConfirmCancel">取消</button>

@@ -14,7 +14,7 @@ import java.util.*;
 
 /**
  * 磁盘管理 HTTP 入口：/diskmanager/api/*
- * <p>磁盘列表 / 检索 / 扫描分析 / 批量下载 / 删除进隔离区 / 恢复。</p>
+ * <p>磁盘列表 / 检索 / 扫描分析 / 批量下载 / 删除进隔离区 / 恢复 / 彻底清除隔离区。</p>
  */
 @Controller
 @RequestMapping("/diskmanager/api")
@@ -157,6 +157,18 @@ public class DiskManagerController {
             return JsonUtil.toJson(fileOperateService.listTrash());
         } catch (Exception e) {
             return err("读取隔离区失败: " + e.getMessage());
+        }
+    }
+
+    /** 彻底清除隔离区（物理删除，不可恢复）：POST JSON {batchId?: "..."}，batchId 为空则清空全部 */
+    @RequestMapping("/purge")
+    @ResponseBody
+    public String purge(@RequestBody Map<String, Object> body) {
+        try {
+            String batchId = body == null ? null : str(body.get("batchId"));
+            return JsonUtil.toJson(fileOperateService.purge(batchId));
+        } catch (Exception e) {
+            return err("清除隔离区失败: " + e.getMessage());
         }
     }
 

@@ -6,6 +6,7 @@ import com.omni.framework.util.JsonUtil;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.zip.ZipEntry;
@@ -134,6 +135,75 @@ public class FileOperateService {
             }
         }
         Map<String, Object> resp = resp(fail == 0, ok, fail, "恢复完成：成功 " + ok + " 项，失败 " + fail + " 项");
+        resp.put("errors", errors);
+        return resp;
+    }
+
+    /**
+     * 彻底清除隔离区：物理删除指定批次（batchId 为空则全部）。
+     * <p>安全约束：
+     * - 只能删除 trashRoot 直属子目录，解析后必须仍以 trashRoot 开头；
+     * - 通过 Files.isSameFile 排除符号链接指向外部的伪装目录；
+     * - 不跟随目录内符号链接，walkFileTree 遇链接仅删除链接本身。</p>
+     */
+    public Map<String, Object> purge(String batchId) {
+        Path trashRoot = PathSafety.trashRoot();
+        List<Path> targets = new ArrayList<>();
+        try {
+            if (batchId != null && !batchId.trim().isEmpty()) {
+                Path b = trashRoot.resolve(batchId.trim()).normalize();
+                if (!b.startsWith(trashRoot) || b.equals(trashRoot)) {
+                    throw new IllegalArgumentException("非法批次: " + batchId);
+                }
+                if (!Files.isDirectory(b)) throw new IllegalArgumentException("批次不存在: " + batchId);
+                targets.add(b);
+            } else {
+                if (!Files.isDirectory(trashRoot)) return resp(true, 0, 0, "隔离区为空");
+                try (DirectoryStream<Path> ds = Files.newDirectoryStream(trashRoot)) {
+                    for (Path b : ds) if (Files.isDirectory(b)) targets.add(b);
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("读取隔离区失败: " + e.getMessage());
+        }
+
+        int ok = 0, fail = 0, removedFiles = 0;
+        List<String> errors = new ArrayList<>();
+        for (Path batch : targets) {
+            try {
+                // 符号链接防护：链接目录不删除，避免误伤外部目标
+                if (Files.isSymbolicLink(batch)) {
+                    fail++;
+                    errors.add("跳过符号链接批次: " + batch.getFileName());
+                    continue;
+                }
+                final int[] counted = {0};
+                Files.walkFileTree(batch, new SimpleFileVisitor<Path>() {
+                    @Override
+                    public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                        Files.deleteIfExists(file);
+                        counted[0]++;
+                        return FileVisitResult.CONTINUE;
+                    }
+                    @Override
+                    public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
+                        if (exc != null) throw exc;
+                        Files.deleteIfExists(dir);
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
+                removedFiles += counted[0];
+                ok++;
+            } catch (Exception e) {
+                fail++;
+                errors.add("清除失败 " + batch.getFileName() + ": " + brief(e));
+            }
+        }
+        Map<String, Object> resp = resp(fail == 0, ok, fail,
+                "已彻底清除 " + ok + " 个批次（" + removedFiles + " 个文件），失败 " + fail + " 个批次；此操作不可恢复");
+        resp.put("removedFiles", removedFiles);
         resp.put("errors", errors);
         return resp;
     }

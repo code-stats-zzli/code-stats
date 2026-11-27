@@ -1,0 +1,17 @@
+[ {
+  "id" : "task-d7c1ca49ab",
+  "name" : "未命名任务",
+  "configId" : "default",
+  "note" : "",
+  "enabled" : true,
+  "scheduleEnabled" : false,
+  "intervalSeconds" : 60,
+  "action" : "BOTH",
+  "requireConfirm" : false,
+  "lastTriggerAt" : 0,
+  "lastRunAt" : 1795749859510,
+  "lastResult" : "成功 1，失败 0，跳过 0",
+  "pendingStatus" : "",
+  "createdAt" : 1795749421259,
+  "updatedAt" : 1795749421263
+} ]

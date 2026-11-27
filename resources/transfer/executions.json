@@ -1,0 +1,91 @@
+[ {
+  "id" : "EX-20261127-0001",
+  "taskId" : "task-d7c1ca49ab",
+  "taskName" : "未命名任务",
+  "configId" : "default",
+  "configName" : "默认配置",
+  "action" : "DOWNLOAD",
+  "trigger" : "MANUAL",
+  "status" : "SUCCESS",
+  "createdAt" : 1795749847470,
+  "startedAt" : 1795749847480,
+  "finishedAt" : 1795749850444,
+  "message" : "下载成功 CodeStats.jar (216.4 MB)",
+  "transferredBytes" : 226922424,
+  "totalBytes" : 226922424,
+  "speedBps" : 7.666298108108108E7,
+  "progress" : 100,
+  "stopRequested" : false,
+  "rerunOf" : "",
+  "events" : [ {
+    "at" : 1795749847481,
+    "level" : "INFO",
+    "text" : "任务已提交（MANUAL），动作 DOWNLOAD"
+  }, {
+    "at" : 1795749847530,
+    "level" : "INFO",
+    "text" : "开始下载：http://localhost:28080/omni/files/api/resources/download?path=CodeStats.jar&type=deploy"
+  }, {
+    "at" : 1795749850440,
+    "level" : "SUCCESS",
+    "text" : "下载成功 CodeStats.jar (216.4 MB)"
+  }, {
+    "at" : 1795749850444,
+    "level" : "SUCCESS",
+    "text" : "执行完成：下载成功 CodeStats.jar (216.4 MB)"
+  } ],
+  "finished" : true
+}, {
+  "id" : "EX-20261127-0002",
+  "taskId" : "task-d7c1ca49ab",
+  "taskName" : "未命名任务",
+  "configId" : "default",
+  "configName" : "默认配置",
+  "action" : "UPLOAD",
+  "trigger" : "MANUAL",
+  "status" : "SUCCESS",
+  "createdAt" : 1795749847509,
+  "startedAt" : 1795749847509,
+  "finishedAt" : 1795749859508,
+  "message" : "成功 1，失败 0，跳过 0",
+  "transferredBytes" : 221495368,
+  "totalBytes" : 11780168,
+  "speedBps" : 1.851967959866221E7,
+  "progress" : 100,
+  "stopRequested" : false,
+  "rerunOf" : "",
+  "events" : [ {
+    "at" : 1795749847509,
+    "level" : "INFO",
+    "text" : "任务已提交（MANUAL），动作 UPLOAD"
+  }, {
+    "at" : 1795749856254,
+    "level" : "INFO",
+    "text" : "上传 CodeStats.jar，分卷 5 个"
+  }, {
+    "at" : 1795749857054,
+    "level" : "SUCCESS",
+    "text" : "已上传 CodeStats.jar.zip.001：{\"data\":{\"storedName\":\"CodeStats.jar.zip_2490c069c9fa4459b6734f85e9c6e397.001\",\"displayName\":\"CodeStats.jar.zip.001\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_2490c069c9fa4459b6734f85e9c6e397.001\",\"size\":52428800},\"success\":true}"
+  }, {
+    "at" : 1795749857677,
+    "level" : "SUCCESS",
+    "text" : "已上传 CodeStats.jar.zip.002：{\"data\":{\"storedName\":\"CodeStats.jar.zip_71b8862e96784a319bd51f33abec0433.002\",\"displayName\":\"CodeStats.jar.zip.002\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_71b8862e96784a319bd51f33abec0433.002\",\"size\":52428800},\"success\":true}"
+  }, {
+    "at" : 1795749858397,
+    "level" : "SUCCESS",
+    "text" : "已上传 CodeStats.jar.zip.003：{\"data\":{\"storedName\":\"CodeStats.jar.zip_09d36438a5964d1c80d37874494f4fed.003\",\"displayName\":\"CodeStats.jar.zip.003\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_09d36438a5964d1c80d37874494f4fed.003\",\"size\":52428800},\"success\":true}"
+  }, {
+    "at" : 1795749859258,
+    "level" : "SUCCESS",
+    "text" : "已上传 CodeStats.jar.zip.004：{\"data\":{\"storedName\":\"CodeStats.jar.zip_133e627c033f4ea08daaa4e45bd0d843.004\",\"displayName\":\"CodeStats.jar.zip.004\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_133e627c033f4ea08daaa4e45bd0d843.004\",\"size\":52428800},\"success\":true}"
+  }, {
+    "at" : 1795749859469,
+    "level" : "SUCCESS",
+    "text" : "已上传 CodeStats.jar.zip.005：{\"data\":{\"storedName\":\"CodeStats.jar.zip_0d0e0109779a40ad83c1e9d0ce46f558.005\",\"displayName\":\"CodeStats.jar.zip.005\",\"type\":\"attachments\",\"subPath\":\"\",\"fullRelPath\":\"CodeStats.jar.zip_0d0e0109779a40ad83c1e9d0ce46f558.005\",\"size\":11780168},\"success\":true}"
+  }, {
+    "at" : 1795749859508,
+    "level" : "SUCCESS",
+    "text" : "执行完成：成功 1，失败 0，跳过 0"
+  } ],
+  "finished" : true
+} ]

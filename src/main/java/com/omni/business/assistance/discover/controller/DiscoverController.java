@@ -182,6 +182,29 @@ public class DiscoverController {
         }
     }
 
+    /** 真实测试一个待保存的连接器：无需凭据则直接成功，需要则回灌 needCredentials */
+    @RequestMapping("/test-connector")
+    @ResponseBody
+    public String testConnector(@RequestBody Map<String, Object> body) {
+        try {
+            String host = str(body, "host", "");
+            int port = intVal(body, "port", 0);
+            String sid = str(body, "sessionId", "");
+            PortFinding f = null;
+            // 从端口表点击时带上 sessionId 可复用探测结果；独立测试不依赖会话也能跑
+            if (!sid.isEmpty()) {
+                try {
+                    f = sessionService.findPort(sid, host, port);
+                } catch (Exception ignored) {
+                }
+            }
+            if (f == null) f = new PortFinding(host, port, 0);
+            return JsonUtil.toJson(connectorFactory.test(f, body));
+        } catch (Exception e) {
+            return err(e);
+        }
+    }
+
     @RequestMapping("/save-connector")
     @ResponseBody
     public String saveConnector(@RequestBody Map<String, Object> body) {

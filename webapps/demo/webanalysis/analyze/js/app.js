@@ -148,8 +148,12 @@
         if (!show) return;
         var sel = $('anConnector');
         var c = state.connectors.filter(function (x) { return x.id === sel.value; })[0];
-        if (c && !$('anLoginUrl').value) $('anLoginUrl').value = c.loginUrl || '';
-        if (c && !$('anUsername').value) $('anUsername').value = c.loginUsername || '';
+        if (c) {
+            var home = c.homeUrl || c.baseUrl || '';
+            if (home && !$('anStartUrl').value) $('anStartUrl').value = home;
+            if (!$('anLoginUrl').value) $('anLoginUrl').value = c.loginUrl || '';
+            if (!$('anUsername').value) $('anUsername').value = c.loginUsername || '';
+        }
     }
 
     function updateConnectorHint() {
@@ -160,8 +164,11 @@
             hint.textContent = '未选择连接器，按匿名会话抓取';
             return;
         }
+        // 连接器带首页地址时自动回填起始页，用户无需再手填
+        var home = c.homeUrl || c.baseUrl || '';
+        if (home && !$('anStartUrl').value) $('anStartUrl').value = home;
         var parts = ['连接器：' + (c.name || c.id)];
-        if (c.baseUrl) parts.push(c.baseUrl);
+        if (home) parts.push(home);
         if (c.lastTestMessage) parts.push(c.lastTestMessage);
         hint.textContent = parts.join(' · ');
         if (c.loginUrl && !$('anLoginFirst').checked) {

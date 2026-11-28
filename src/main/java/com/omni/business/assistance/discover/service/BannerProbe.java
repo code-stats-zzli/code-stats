@@ -134,6 +134,9 @@ public class BannerProbe {
             if (body.startsWith("HTTP/")) {
                 set(f, "HTTP", "WEB", "Web", 85);
                 f.banner = firstLine(body);
+                f.homeUrl = "http://" + f.host + ":" + f.port + "/";
+                // 首页 GET 成功即说明无需凭据；只有探测到登录入口时才要求填账号密码
+                f.needsCredential = false;
                 Matcher sm = SERVER_HDR.matcher(body);
                 if (sm.find()) f.product = sm.group(1).trim();
                 Matcher lm = LOGIN_LINK.matcher(body);
@@ -141,6 +144,7 @@ public class BannerProbe {
                     String link = lm.group(1).trim();
                     if (!link.startsWith("http")) link = "/" + link.replaceFirst("^/+", "");
                     f.loginUrl = link;
+                    f.needsCredential = true;
                 }
             }
         }
@@ -165,6 +169,8 @@ public class BannerProbe {
                 set(f, "SMTP over TLS", "MAIL", "邮箱", 90);
             } else {
                 set(f, "HTTPS", "WEB", "Web", 85);
+                f.homeUrl = "https://" + f.host + ":" + f.port + "/";
+                f.needsCredential = false;
             }
         }
     }

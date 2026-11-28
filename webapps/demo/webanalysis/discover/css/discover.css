@@ -95,6 +95,9 @@ body {
     border-radius: 7px; padding: 8px 10px; margin: 0; font-size: 11px; line-height: 1.6;
     color: var(--dv-ink2); white-space: pre-wrap; word-break: break-all; }
 
+.dv-port-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.dv-port-tools .dv-input { width: auto; min-width: 130px; }
+.dv-port-tools #dvPortFilter { flex: 1; min-width: 240px; }
 .dv-table-wrap { overflow-x: auto; }
 .dv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .dv-table th { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--dv-line);
@@ -123,3 +126,5 @@ body {
 .dv-field > input, .dv-field > select { border: 1px solid var(--dv-line); border-radius: 6px;
     padding: 7px 9px; font: inherit; font-size: 12px; }
 .dv-hint { font-size: 10.5px; color: var(--dv-ink3); line-height: 1.5; }
+.dv-hint.ok { color: #1a7f5a; font-weight: 600; }
+.dv-hint.warn { color: #b45309; font-weight: 600; }

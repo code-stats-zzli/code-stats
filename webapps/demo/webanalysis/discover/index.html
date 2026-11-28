@@ -113,6 +113,17 @@
                 <button class="dv-btn" id="dvProbeAll">识别全部服务</button>
             </span>
         </div>
+        <div class="dv-port-tools">
+            <input class="dv-input" id="dvPortFilter" placeholder="搜索进程 / 主机 / 端口 / 服务 / 产品">
+            <select class="dv-input" id="dvPortType"><option value="">全部类型</option></select>
+            <select class="dv-input" id="dvPortSort">
+                <option value="port">按端口升序</option>
+                <option value="confidence">按置信度降序</option>
+                <option value="latency">按延迟升序</option>
+                <option value="host">按主机</option>
+            </select>
+            <span class="dv-muted" id="dvPortCount"></span>
+        </div>
         <div class="dv-table-wrap">
             <table class="dv-table">
                 <thead>
@@ -134,6 +145,7 @@
         <div class="dv-modal-body" id="dvModalBody"></div>
         <div class="dv-modal-foot">
             <button class="dv-btn" id="dvModalCancel">取消</button>
+            <button class="dv-btn" id="dvModalTest">测试连接</button>
             <button class="dv-btn primary" id="dvModalSave">保存连接器</button>
         </div>
     </div>

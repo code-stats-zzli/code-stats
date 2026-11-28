@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.discover.model.PortFinding;
 import com.omni.business.assistance.discover.model.ServiceConnectorRecord;
 import com.omni.business.assistance.sys.model.SshConnection;
+import com.omni.business.assistance.sys.service.JschSshClient;
 import com.omni.business.assistance.sys.service.SshConnectionService;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
@@ -17,6 +18,8 @@ import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Service;
 import com.omni.framework.util.JsonUtil;
 
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -96,18 +99,156 @@ public class ConnectorFactory {
         }
     }
 
+    // ==================== 测试 ====================
+
+    /**
+     * 真实测试一个待保存的连接器。
+     * Web 首页匿名可达就直接成功；探测到登录入口才要求填凭据。
+     * 失败时按类型回灌 needCredentials，让前端弹窗让用户补充信息后重试。
+     */
+    public Map<String, Object> test(PortFinding f, Map<String, Object> form) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        Map<String, Object> m = form == null ? new LinkedHashMap<>() : form;
+        String type = upper(str(m, "type", f.serviceType));
+        String host = f.host;
+        int port = f.port;
+        String username = str(m, "username", "");
+        String password = str(m, "password", "");
+        String homeUrl = str(m, "homeUrl", str(m, "address", f.homeUrl));
+        String loginUrl = str(m, "loginUrl", f.loginUrl);
+        String database = str(m, "database", "");
+
+        r.put("type", type);
+        r.put("host", host);
+        r.put("port", port);
+        r.put("homeUrl", homeUrl);
+        r.put("loginUrl", loginUrl);
+
+        long t0 = System.currentTimeMillis();
+        try {
+            if ("WEB".equals(type)) {
+                // 不做前置拦截：匿名可达就一次成功；只有认证失败才回灌凭据要求
+                WebConnector c = new WebConnector();
+                c.ip = host;
+                c.port = port;
+                c.homeUrl = homeUrl;
+                c.address = pathOf(homeUrl);
+                c.loginUrl = loginUrl;
+                c.loginUsername = username;
+                c.loginPassword = password;
+                Map<String, Object> t = webConnectorService.test(c);
+                boolean ok = Boolean.TRUE.equals(t.get("success"));
+                r.put("success", ok);
+                if (ok) {
+                    Object msg = t.get("message");
+                    r.put("message", "测试成功：" + (msg == null || String.valueOf(msg).isEmpty()
+                            ? "首页可访问" : msg));
+                    Object conn = t.get("connector");
+                    if (conn instanceof Map && ((Map<?, ?>) conn).get("key") != null) {
+                        r.put("tokenObtained", true);
+                    }
+                } else {
+                    String err = String.valueOf(t.get("error"));
+                    r.put("error", err);
+                    if (err.contains("登录") || err.contains("401") || err.contains("403")
+                            || err.contains("密码") || err.contains("key")) {
+                        r.put("needCredentials", true);
+                    }
+                }
+            } else if ("DATABASE".equals(type)) {
+                if (username.isEmpty()) {
+                    return needCred(r, "数据库连接需要填写用户名（密码可为空）");
+                }
+                DataSourceConfig c = new DataSourceConfig();
+                c.setDbType(str(m, "dbType", guessDbType(port)));
+                c.setHost(host);
+                c.setPort(port);
+                c.setDatabaseName(database);
+                c.setUsername(username);
+                c.setPassword(password);
+                boolean ok = dataSourceConfigService.testConnection(c);
+                r.put("success", ok);
+                if (ok) {
+                    r.put("message", "数据库连接成功");
+                } else {
+                    r.put("error", "数据库连接失败，请检查地址/端口/库名/账号密码");
+                    r.put("needCredentials", true);
+                }
+            } else if ("SSH".equals(type)) {
+                if (username.isEmpty()) return needCred(r, "SSH 连接需要填写用户名");
+                SshConnection c = new SshConnection();
+                c.setHost(host);
+                c.setPort(port > 0 ? port : 22);
+                c.setUsername(username);
+                c.setPassword(password);
+                c.setHasPassword(!password.isEmpty());
+                try {
+                    String os = JschSshClient.testConnection(c, 15);
+                    r.put("success", true);
+                    r.put("message", "SSH 连接成功：" + os);
+                    r.put("osType", os);
+                } catch (Exception e) {
+                    r.put("success", false);
+                    r.put("error", brief(e));
+                    r.put("needCredentials", true);
+                }
+            } else {
+                // 邮箱 / FTP / 其他：先做真实 TCP 连通性与首包探测
+                try (Socket s = new Socket()) {
+                    s.connect(new InetSocketAddress(host, port), 5000);
+                    // TCP 三次握手成功即视为可达；banner 只是加分项，服务端不主动发不算失败
+                    String banner = "";
+                    try {
+                        s.setSoTimeout(1200);
+                        byte[] buf = new byte[256];
+                        int n = s.getInputStream().read(buf);
+                        if (n > 0) {
+                            banner = new String(buf, 0, n, java.nio.charset.StandardCharsets.ISO_8859_1).trim();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    r.put("success", true);
+                    r.put("message", "TCP 端口可达" + (banner.isEmpty() ? "" : "：" + brief(banner, 120)));
+                    if (!banner.isEmpty()) r.put("banner", brief(banner, 300));
+                } catch (Exception e) {
+                    r.put("success", false);
+                    r.put("error", brief(e));
+                }
+            }
+        } catch (Exception e) {
+            r.put("success", false);
+            r.put("error", brief(e));
+        }
+        r.put("elapsedMs", System.currentTimeMillis() - t0);
+        return r;
+    }
+
+    private static Map<String, Object> needCred(Map<String, Object> r, String msg) {
+        r.put("success", false);
+        r.put("needCredentials", true);
+        r.put("error", msg);
+        return r;
+    }
+
     private Object saveWeb(PortFinding f, String name, String username, String password, Map<String, Object> m) {
         WebConnector c = new WebConnector();
         c.name = name;
         c.ip = f.host;
         c.port = f.port;
+        String homeUrl = str(m, "homeUrl", str(m, "address", f.homeUrl));
+        c.homeUrl = homeUrl;
+        // address 存业务根路径，兼容既有 baseUrl()/fullUrl() 逻辑
+        c.address = pathOf(homeUrl);
         c.loginUrl = str(m, "loginUrl", f.loginUrl);
         c.loginUsername = username;
         c.loginPassword = password;
         c.lastTestMessage = "由资产发现保存（端口 " + f.port + "）";
         WebConnector saved = webConnectorService.save(c);
-        log.info("资产发现保存 Web 连接器: {}:{}", f.host, f.port);
-        return ref("WEB", saved.id, saved.name, f.host, f.port);
+        log.info("资产发现保存 Web 连接器: {}:{} home={}", f.host, f.port, saved.homeUrl);
+        Map<String, Object> v = ref("WEB", saved.id, saved.name, f.host, f.port);
+        v.put("homeUrl", saved.homeUrl);
+        v.put("loginUrl", saved.loginUrl);
+        return v;
     }
 
     private Object saveSsh(PortFinding f, String name, String username, String password, Map<String, Object> m) {
@@ -242,6 +383,28 @@ public class ConnectorFactory {
         if (port == 5432) return "postgresql";
         if (port == 27017) return "mongodb";
         return "mysql";
+    }
+
+    /** 从完整首页 URL 中提取业务根路径，兼容既有 address/baseUrl 逻辑 */
+    private static String pathOf(String url) {
+        if (url == null || url.trim().isEmpty()) return "";
+        try {
+            String p = java.net.URI.create(url.trim()).getPath();
+            return p == null ? "" : p;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String brief(Throwable e) {
+        String msg = e == null ? "未知错误" : e.getMessage();
+        if (msg == null || msg.isEmpty()) msg = e.getClass().getSimpleName();
+        return brief(msg, 300);
+    }
+
+    private static String brief(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max) + "…";
     }
 
     private static String upper(String s) {

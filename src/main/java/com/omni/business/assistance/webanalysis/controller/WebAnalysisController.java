@@ -123,6 +123,7 @@ public class WebAnalysisController {
             m.put("ip", c.ip);
             m.put("port", c.port);
             m.put("address", c.address);
+            m.put("homeUrl", c.homeUrl);
             m.put("loginUrl", c.loginUrl);
             m.put("loginUsername", c.loginUsername);
             m.put("hasPassword", c.loginPassword != null && !c.loginPassword.isEmpty());

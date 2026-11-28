@@ -91,6 +91,14 @@ public class WebAnalysisService {
     public String start(CrawlOptions options) {
         if (options == null) throw new IllegalArgumentException("参数为空");
         String startUrl = options.resolvedStartUrl();
+        // 未填首页地址时，从连接器回填（资产发现保存的 homeUrl，或既有 address 推出的 baseUrl）
+        if (startUrl.isEmpty() && options.connectorId != null && !options.connectorId.trim().isEmpty()) {
+            WebConnector connector = connectorService.get(options.connectorId.trim());
+            if (connector != null) {
+                startUrl = connector.homeUrl != null && !connector.homeUrl.trim().isEmpty()
+                        ? connector.homeUrl.trim() : connector.baseUrl();
+            }
+        }
         if (startUrl.isEmpty()) throw new IllegalArgumentException("请填写起始网页地址");
         options.startUrl = startUrl;
 

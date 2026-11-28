@@ -30,6 +30,8 @@ public class PortFinding {
     public boolean needsCredential = true;
     /** Web 服务探测到的登录地址 */
     public String loginUrl = "";
+    /** Web 服务探测到的首页地址（含协议与端口） */
+    public String homeUrl = "";
 
     public PortFinding() {}
 

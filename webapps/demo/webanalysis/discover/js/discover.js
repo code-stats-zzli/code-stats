@@ -21,6 +21,10 @@
         selected: {},       // id -> true
         collapsed: {},      // catId -> true 表示折叠
         keyword: '',
+        // 端口表过滤 / 排序
+        portFilter: '',
+        portType: '',
+        portSort: 'port',
         // 本机
         local: null
     };
@@ -376,10 +380,31 @@
         });
     }
 
+    function portKey(p) { return p.host + '|' + p.port; }
+
+    function visiblePorts() {
+        var kw = (state.portFilter || '').trim().toLowerCase();
+        var list = state.ports.filter(function (p) {
+            if (state.portType && String(p.serviceType || '').toUpperCase() !== state.portType) return false;
+            if (!kw) return true;
+            return [p.host, p.port, p.serviceName, p.product, p.process, p.serviceType, p.banner]
+                .some(function (v) { return String(v == null ? '' : v).toLowerCase().indexOf(kw) >= 0; });
+        });
+        var sort = state.portSort;
+        list.sort(function (a, b) {
+            if (sort === 'confidence') return (b.confidence || 0) - (a.confidence || 0);
+            if (sort === 'latency') return (a.latencyMs || 0) - (b.latencyMs || 0);
+            if (sort === 'host') return String(a.host).localeCompare(String(b.host)) || a.port - b.port;
+            return a.port - b.port;
+        });
+        return list;
+    }
+
     function renderPorts() {
-        if (!state.ports.length) { $('dvPortBody').innerHTML = ''; return; }
-        $('dvPortBody').innerHTML = state.ports.map(function (p, i) {
+        var list = visiblePorts();
+        $('dvPortBody').innerHTML = list.map(function (p) {
             var conf = p.confidence || 0;
+            var key = portKey(p);
             return '<tr>'
                 + '<td class="dv-muted">' + esc(p.host) + '</td>'
                 + '<td><b>' + p.port + '</b></td>'
@@ -389,10 +414,12 @@
                 + '<td><span class="dv-tag">' + esc(typeLabel(p.serviceType)) + '</span></td>'
                 + '<td><span class="dv-conf ' + (conf >= 80 ? 'high' : 'low') + '">' + conf + '%</span></td>'
                 + '<td>' + (p.latencyMs || 0) + 'ms</td>'
-                + '<td><button type="button" class="dv-mini" data-probe="' + i + '">识别</button>'
-                + '<button type="button" class="dv-mini primary" data-save="' + i + '">保存连接器</button></td>'
+                + '<td><button type="button" class="dv-mini" data-probe="' + esc(key) + '">识别</button>'
+                + '<button type="button" class="dv-mini" data-test="' + esc(key) + '">测试</button>'
+                + '<button type="button" class="dv-mini primary" data-save="' + esc(key) + '">保存连接器</button></td>'
                 + '</tr>';
         }).join('');
+        $('dvPortCount').textContent = '显示 ' + list.length + ' / ' + state.ports.length + ' 个端口';
     }
 
     function probePorts(ports) {
@@ -438,45 +465,121 @@
         return 'mysql';
     }
 
+    /** 登录地址只在探测到登录入口时才有值；留空表示匿名可访问，测试走首页判活 */
     function defaultLoginUrl(p) {
-        if (p.loginUrl) return p.loginUrl;
+        return p.loginUrl || '';
+    }
+
+    function defaultHomeUrl(p) {
+        if (p.homeUrl) return p.homeUrl;
         var proto = (p.port === 443 || p.port === 8443) ? 'https' : 'http';
         return proto + '://' + p.host + ':' + p.port;
     }
 
-    function openSave(idx) {
-        var p = state.ports[idx];
-        if (!p) return;
-        state.savingIdx = idx;
-        var type = (p.serviceType || 'CUSTOM').toUpperCase();
-        var name = (p.serviceName || '服务') + ' ' + p.host + ':' + p.port;
-
-        $('dvModalTitle').textContent = '保存连接器 · ' + p.host + ':' + p.port;
+    /** 按连接器类型渲染表单；切换类型时用 keep 保留已填内容 */
+    function renderSaveForm(p, type, keep) {
+        keep = keep || {};
+        var name = keep.name || ((p.serviceName || '服务') + ' ' + p.host + ':' + p.port);
         var html = typeField(type) + field('名称', 'name', name);
         if (type === 'WEB') {
-            html += field('登录地址', 'loginUrl', defaultLoginUrl(p))
-                + field('用户名', 'username', '')
-                + field('密码', 'password', '', 'password');
+            html += field('首页地址', 'homeUrl', keep.homeUrl || defaultHomeUrl(p))
+                + field('登录地址', 'loginUrl', keep.loginUrl || defaultLoginUrl(p))
+                + field('用户名', 'username', keep.username || '')
+                + field('密码', 'password', keep.password || '', 'password');
         } else if (type === 'DATABASE') {
             html += selectField('数据库类型', 'dbType', [
                 ['mysql', 'MySQL'], ['oracle', 'Oracle'], ['postgresql', 'PostgreSQL'],
                 ['sqlserver', 'SQL Server'], ['mongodb', 'MongoDB']
-            ], guessDb(p.port))
-                + field('数据库名', 'database', '')
-                + field('用户名', 'username', '')
-                + field('密码', 'password', '', 'password');
+            ], keep.dbType || guessDb(p.port))
+                + field('数据库名', 'database', keep.database || '')
+                + field('用户名', 'username', keep.username || '')
+                + field('密码', 'password', keep.password || '', 'password');
         } else if (type === 'SSH') {
-            html += field('用户名', 'username', '')
-                + field('密码', 'password', '', 'password');
+            html += field('用户名', 'username', keep.username || '')
+                + field('密码', 'password', keep.password || '', 'password');
         } else {
-            html += field('用户名', 'username', '')
-                + field('密码', 'password', '', 'password')
-                + field('备注', 'note', '');
+            html += field('用户名', 'username', keep.username || '')
+                + field('密码', 'password', keep.password || '', 'password')
+                + field('备注', 'note', keep.note || '');
         }
-        html += '<div class="dv-hint">识别结果：' + esc(p.serviceName) + ' · 置信度 ' + (p.confidence || 0)
-            + '%<br>密码使用 SM4 加密保存，接口不会回显明文。</div>';
+        html += '<div class="dv-hint" id="dvModalHint">识别结果：' + esc(p.serviceName) + ' · 置信度 '
+            + (p.confidence || 0) + '%<br>密码使用 SM4 加密保存，接口不会回显明文。</div>';
         $('dvModalBody').innerHTML = html;
+    }
+
+    function openSave(idx, hint) {
+        var p = state.ports[idx];
+        if (!p) return;
+        state.savingIdx = idx;
+        $('dvModalTitle').textContent = '保存连接器 · ' + p.host + ':' + p.port;
+        renderSaveForm(p, (p.serviceType || 'CUSTOM').toUpperCase(), null);
+        if (hint) {
+            var warn = document.createElement('div');
+            warn.className = 'dv-hint warn';
+            warn.textContent = hint;
+            $('dvModalBody').appendChild(warn);
+        }
         $('dvModal').hidden = false;
+    }
+
+    function formBody() {
+        var p = state.ports[state.savingIdx];
+        if (!p) return null;
+        var body = { sessionId: state.sessionId, host: p.host, port: p.port };
+        Array.prototype.forEach.call($('dvModalBody').querySelectorAll('[data-field]'), function (el) {
+            body[el.getAttribute('data-field')] = el.value;
+        });
+        if (!body.type) body.type = p.serviceType || 'CUSTOM';
+        return body;
+    }
+
+    /** 端口表点「测试」：直接测试；需要凭据则弹窗让用户填写后重试 */
+    function testFromTable(key) {
+        var idx = state.ports.findIndex(function (p) { return portKey(p) === key; });
+        if (idx < 0) return;
+        var p = state.ports[idx];
+        state.savingIdx = idx;
+        var type = (p.serviceType || 'CUSTOM').toUpperCase();
+        var body = {
+            sessionId: state.sessionId, host: p.host, port: p.port, type: type,
+            homeUrl: defaultHomeUrl(p),
+            loginUrl: type === 'WEB' ? defaultLoginUrl(p) : '',
+            username: '', password: ''
+        };
+        runTest(body, function (r) {
+            if (r.needCredentials) {
+                openSave(idx, r.error || '该连接器需要凭据，请填写后点「测试连接」');
+            } else {
+                alert((r.success ? '测试成功：' : '测试失败：') + (r.message || r.error || '未知结果'));
+            }
+        });
+    }
+
+    function runTest(body, done) {
+        var hint = $('dvModalHint');
+        if (hint) hint.textContent = '正在测试 ' + body.host + ':' + body.port + ' …';
+        post('/test-connector', body).then(function (r) {
+            done(r);
+        }).catch(function (e) {
+            done({ success: false, error: '测试请求失败：' + e.message });
+        });
+    }
+
+    function submitTest() {
+        var body = formBody();
+        if (!body) return;
+        runTest(body, function (r) {
+            var hint = $('dvModalHint');
+            var text = (r.success ? '✓ 测试成功：' : '✗ ' + (r.needCredentials ? '需要凭据：' : '测试失败：'))
+                + (r.message || r.error || '未知结果');
+            if (r.elapsedMs) text += '（' + r.elapsedMs + 'ms）';
+            if (hint) {
+                hint.textContent = text;
+                hint.className = 'dv-hint ' + (r.success ? 'ok' : 'warn');
+            } else {
+                alert(text);
+            }
+        });
     }
 
     function submitSave() {
@@ -494,7 +597,8 @@
 
             var name = body.name || '';
             if (String(body.type).toUpperCase() === 'WEB' && r.connector && r.connector.id) {
-                var startUrl = defaultLoginUrl(p);
+                var startUrl = (r.connector.homeUrl && r.connector.homeUrl.trim())
+                    ? r.connector.homeUrl : defaultHomeUrl(p);
                 var go = confirm('已保存 Web 连接器：' + name + '\n\n是否立即从该站点开始爬取？');
                 if (go) {
                     post('/crawl', {
@@ -607,16 +711,43 @@
 
         $('dvPortBody').addEventListener('click', function (e) {
             var probe = e.target.getAttribute('data-probe');
+            var test = e.target.getAttribute('data-test');
             var save = e.target.getAttribute('data-save');
-            if (probe !== null && probe !== undefined && probe !== '') {
-                var p = state.ports[Number(probe)];
+            if (probe) {
+                var p = state.ports.filter(function (x) { return portKey(x) === probe; })[0];
                 if (p) probePorts([p.port]);
             }
-            if (save !== null && save !== undefined && save !== '') openSave(Number(save));
+            if (test) testFromTable(test);
+            if (save) {
+                var idx = state.ports.findIndex(function (x) { return portKey(x) === save; });
+                if (idx >= 0) openSave(idx);
+            }
+        });
+
+        $('dvPortFilter').addEventListener('input', function () {
+            state.portFilter = this.value;
+            renderPorts();
+        });
+        $('dvPortSort').addEventListener('change', function () {
+            state.portSort = this.value;
+            renderPorts();
+        });
+        $('dvPortType').addEventListener('change', function () {
+            state.portType = this.value;
+            renderPorts();
         });
 
         $('dvModalCancel').addEventListener('click', function () { $('dvModal').hidden = true; });
+        $('dvModalTest').addEventListener('click', submitTest);
         $('dvModalSave').addEventListener('click', submitSave);
+        // 手动切换连接器类型时重渲染字段，WEB 才会出现首页地址
+        $('dvModalBody').addEventListener('change', function (e) {
+            if (e.target.getAttribute('data-field') !== 'type') return;
+            var p = state.ports[state.savingIdx];
+            if (!p) return;
+            var keep = formBody();
+            renderSaveForm(p, keep.type, keep);
+        });
         $('dvModal').addEventListener('click', function (e) {
             if (e.target === $('dvModal')) $('dvModal').hidden = true;
         });
@@ -632,6 +763,9 @@
     function loadTypes() {
         get('/types').then(function (r) {
             if (r && r.success) state.types = r.types || [];
+            $('dvPortType').innerHTML = '<option value="">全部类型</option>' + state.types.map(function (t) {
+                return '<option value="' + esc(t.type) + '">' + esc(t.name) + '</option>';
+            }).join('');
         }).catch(function () {});
     }
 

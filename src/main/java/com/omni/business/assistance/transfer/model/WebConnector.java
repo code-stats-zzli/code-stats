@@ -22,6 +22,8 @@ public class WebConnector {
     public int port = 0;
     /** 业务根地址（如 /omni），最终 URL = ip:port + address + 具体路径 */
     public String address = "";
+    /** 探测到的首页地址（完整 URL），网站分析选择连接器时用于回填起始页 */
+    public String homeUrl = "";
     /** 登录地址（可为相对地址，基于 ip/port/address 拼接） */
     public String loginUrl = "";
     public String loginUsername = "";

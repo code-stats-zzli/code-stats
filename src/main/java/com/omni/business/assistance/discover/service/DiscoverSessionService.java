@@ -226,6 +226,14 @@ public class DiscoverSessionService {
         return new ArrayList<>(require(id).ports);
     }
 
+    /** 按 host+port 找回扫描结果（含探测到的首页/登录地址与凭据标记） */
+    public PortFinding findPort(String id, String host, int port) {
+        for (PortFinding f : require(id).ports) {
+            if (f.port == port && (host == null || host.isEmpty() || host.equals(f.host))) return f;
+        }
+        return null;
+    }
+
     public DiscoverSession get(String id) {
         return require(id);
     }

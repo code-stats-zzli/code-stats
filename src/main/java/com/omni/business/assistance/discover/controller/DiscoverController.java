@@ -25,15 +25,17 @@ import java.util.Map;
  * 资产发现 API：目标 → 端口 → 指纹 → 爬取 → 保存连接器。
  *
  * <pre>
- * GET  /discover/api/presets          预置目标目录
+ * GET  /discover/api/presets          预置目标（?category=数据库分类 &amp;q=关键字）
+ * GET  /discover/api/presets/tree     预置目标目录树（分组 + 组内条目）
+ * GET  /discover/api/local            本机概况：主机名/网卡地址/监听端口
  * GET  /discover/api/types            可保存的连接器类型
- * POST /discover/api/session          创建会话 {mode,target,cidr,startIp,endIp,portPolicy,customPorts,authorized}
+ * POST /discover/api/session          创建会话 {mode,target,presetIds[],cidr,startIp,endIp,portPolicy,customPorts,useListening,authorized}
  * POST /discover/api/scan             {sessionId} 开始扫描
  * GET  /discover/api/status           ?sessionId= 步骤/进度/日志
  * GET  /discover/api/ports            ?sessionId= 开放端口
  * POST /discover/api/probe            {sessionId, ports[]} 服务指纹
  * POST /discover/api/cancel           {sessionId}
- * POST /discover/api/save-connector   {sessionId, port, type, name, username, password, ...}
+ * POST /discover/api/save-connector   {sessionId, host, port, type, name, username, password, ...}
  * GET  /discover/api/connectors       通用连接器列表（不含密码）
  * POST /discover/api/crawl            {connectorId|startUrl, maxDepth, maxPages, useBrowser}
  * </pre>
@@ -51,11 +53,41 @@ public class DiscoverController {
 
     @RequestMapping("/presets")
     @ResponseBody
-    public String presets() {
+    public String presets(@RequestParam(value = "category", required = false) String category,
+                          @RequestParam(value = "q", required = false) String q) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("success", true);
-        m.put("presets", PresetCatalog.all());
+        m.put("presets", (q != null && !q.trim().isEmpty())
+                ? PresetCatalog.search(q)
+                : PresetCatalog.all(category));
+        m.put("categories", PresetCatalog.tree());
+        m.put("counts", PresetCatalog.counts());
+        m.put("total", PresetCatalog.all(null).size());
         return JsonUtil.toJson(m);
+    }
+
+    @RequestMapping("/presets/tree")
+    @ResponseBody
+    public String presetTree() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("success", true);
+        m.put("groups", PresetCatalog.tree());
+        m.put("counts", PresetCatalog.counts());
+        m.put("total", PresetCatalog.all(null).size());
+        return JsonUtil.toJson(m);
+    }
+
+    @RequestMapping("/local")
+    @ResponseBody
+    public String local() {
+        try {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("success", true);
+            m.putAll(sessionService.localInfo());
+            return JsonUtil.toJson(m);
+        } catch (Exception e) {
+            return err(e);
+        }
     }
 
     @RequestMapping("/types")
@@ -155,7 +187,8 @@ public class DiscoverController {
     public String saveConnector(@RequestBody Map<String, Object> body) {
         try {
             Object saved = sessionService.saveConnector(
-                    str(body, "sessionId", ""), intVal(body, "port", 0), body);
+                    str(body, "sessionId", ""), str(body, "host", ""),
+                    intVal(body, "port", 0), body);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("success", true);
             m.put("connector", saved);

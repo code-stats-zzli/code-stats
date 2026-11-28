@@ -22,6 +22,8 @@ public class PortFinding {
     public String product = "";
     public String version = "";
     public String banner = "";
+    /** 本机扫描时系统给出的监听进程名，如 java / mysqld */
+    public String process = "";
     /** 0-100，banner 精确匹配置信度高，仅端口映射偏低 */
     public int confidence;
     /** 连接是否需要账号密码 */

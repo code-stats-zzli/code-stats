@@ -38,8 +38,14 @@ public final class LinkExtractor {
     private static final Pattern P_WS = Pattern.compile(
             "\\bWebSocket\\s*\\(\\s*[`'\"]([^`'\"\\s]{1,500})[`'\"]");
     private static final Pattern P_API_LITERAL = Pattern.compile(
-            "[`'\"](https?://[^`'\"\\s<>]{4,400}|/(?:[\\w\\-.~%]+/)*(?:api|rest|graphql|v1|v2)[\\w\\-.~%/]*(?:\\?[^`'\"\\s<>]*)?)[`'\"]",
+            "[`'\"](https?://[^`'\"\\s<>]{4,400}|/(?:[\\w\\-.~%]+/)*(?:api|rest|graphql|v1|v2|resources|files|download|upload|delete|mkdir|preview|list|count|tree|types)[\\w\\-.~%/]*(?:\\?[^`'\"\\s<>]*)?)[`'\"]",
             Pattern.CASE_INSENSITIVE);
+    /** const API_BASE = window.apiUrl ? window.apiUrl('/files/api') : '/files/api' 等基址赋值 */
+    private static final Pattern P_BASE_ASSIGN = Pattern.compile(
+            "(?:const|let|var)\\s+([A-Za-z_$][\\w$]{0,40})\\s*=\\s*([^;\\n]{1,300});",
+            Pattern.CASE_INSENSITIVE);
+    /** 赋值右侧的绝对路径字面量 */
+    private static final Pattern P_BASE_PATH = Pattern.compile("[`'\"](/[\\w\\-.~%/]{1,200})[`'\"]");
     private static final Pattern P_TEMPLATE = Pattern.compile("\\$\\{[^}]{1,40}}");
 
     private LinkExtractor() {}
@@ -152,6 +158,9 @@ public final class LinkExtractor {
         Set<String> seen = new LinkedHashSet<>();
         String text = js.length() > 1_500_000 ? js.substring(0, 1_500_000) : js;
 
+        // 还原运行时拼接的 API 基址：${API_BASE}/resources/types → /files/api/resources/types
+        text = restoreApiBases(text);
+
         collect(out, seen, text, P_FETCH, baseUrl, "GET", "fetch");
         collectMethod(out, seen, text, P_AXIOS, baseUrl, 1, 2, "axios");
         collectMethod(out, seen, text, P_JQUERY, baseUrl, 1, 2, "jQuery");
@@ -171,6 +180,32 @@ public final class LinkExtractor {
             add(out, seen, m.group(1), "GET", baseUrl, "脚本字面量");
         }
         return out;
+    }
+
+    /**
+     * 把 JS 中形如 const API_BASE = window.apiUrl ? window.apiUrl('/files/api') : '/files/api'
+     * 的变量赋值还原成字面量，使 fetch(`${API_BASE}/resources/list`) 可被后续正则识别。
+     */
+    private static String restoreApiBases(String text) {
+        if (text == null || text.isEmpty()) return text;
+        Map<String, String> bases = new LinkedHashMap<>();
+        Matcher assign = P_BASE_ASSIGN.matcher(text);
+        int guard = 0;
+        while (assign.find() && guard++ < 60) {
+            String name = assign.group(1);
+            String rhs = assign.group(2);
+            Matcher path = P_BASE_PATH.matcher(rhs);
+            if (!path.find()) continue;
+            String value = path.group(1);
+            // 只接受看起来像接口基址的路径，避免把普通 UI 路径当基址
+            if (value.length() < 4 || value.length() > 160) continue;
+            if (!value.contains("api") && !value.contains("rest") && !value.contains("/resources")) continue;
+            bases.put(name, value);
+        }
+        for (Map.Entry<String, String> e : bases.entrySet()) {
+            text = text.replace("${" + e.getKey() + "}", e.getValue());
+        }
+        return text;
     }
 
     private static void collect(List<Link> out, Set<String> seen, String text, Pattern p,

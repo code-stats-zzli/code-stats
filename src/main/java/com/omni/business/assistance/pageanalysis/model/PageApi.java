@@ -60,7 +60,24 @@ public class PageApi {
     public void addParam(ParamDetail p) {
         if (p == null || p.name == null || p.name.isEmpty()) return;
         String key = p.location + "|" + p.name + "|" + p.partIndex;
-        if (paramKeys.add(key)) params.add(p);
+        if (paramKeys.add(key)) {
+            if (p.samples.isEmpty() && p.sample != null && !p.sample.isEmpty()) p.samples.add(p.sample);
+            params.add(p);
+            return;
+        }
+        // 同名参数多次出现：保留所有不同示例值，便于查看全量参数空间
+        for (ParamDetail existing : params) {
+            String k = existing.location + "|" + existing.name + "|" + existing.partIndex;
+            if (!k.equals(key)) continue;
+            for (String s : p.samples.isEmpty() ? java.util.Collections.singletonList(p.sample) : p.samples) {
+                if (s != null && !s.isEmpty() && !existing.samples.contains(s)) {
+                    existing.samples.add(s);
+                    if (existing.sample == null || existing.sample.isEmpty()) existing.sample = s;
+                    else existing.sample = existing.sample + " | " + s;
+                }
+            }
+            break;
+        }
     }
 
     public void addAction(String a) {

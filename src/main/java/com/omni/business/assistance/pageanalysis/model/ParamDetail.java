@@ -11,6 +11,8 @@ public class ParamDetail {
     public String location = "query";
     /** 示例值（敏感字段已脱敏，长文本已截断） */
     public String sample = "";
+    /** 多次调用观察到的全部不同示例值（首个与 sample 相同） */
+    public java.util.List<String> samples = new java.util.ArrayList<>();
     /** integer / number / boolean / datetime / object / array / string / file */
     public String type = "string";
     /** 参数来源：URL / JSON / FORM / MULTIPART / HEADER / PATH_GUESS */

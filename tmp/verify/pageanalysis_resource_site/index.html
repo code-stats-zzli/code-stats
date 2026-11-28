@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>资源页 fixture</title>
+</head>
+<body>
+<h1>资源管理</h1>
+<aside id="resourceTypeList"><div class="loading">加载中...</div></aside>
+<main>
+  <input type="file" id="resourceFileInput" multiple style="display:none;">
+  <button id="newSubDirBtn" class="btn-secondary">📁 新建子目录</button>
+  <button id="uploadResourceBtn" class="btn-primary">📤 上传资源</button>
+  <button id="refreshResourcesBtn" class="btn-secondary">🔄 刷新</button>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div id="resourceListPanel" class="resource-list-panel"><div class="loading">加载中...</div></div>
+</main>
+<script src="/global.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

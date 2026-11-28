@@ -1,0 +1,13 @@
+[ {
+  "id" : "0445a26634e9",
+  "name" : "未知 127.0.0.1:28080",
+  "type" : "CUSTOM",
+  "host" : "127.0.0.1",
+  "port" : 28080,
+  "serviceName" : "未知",
+  "username" : "",
+  "passwordEnc" : "",
+  "extra" : "{\"serviceName\":\"未知\",\"product\":\"\",\"version\":\"\",\"banner\":\"\",\"protocol\":\"TCP\",\"note\":\"\"}",
+  "createdAt" : 1795829282806,
+  "updatedAt" : 1795829282806
+} ]

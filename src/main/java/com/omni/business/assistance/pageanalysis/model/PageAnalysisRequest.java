@@ -24,6 +24,12 @@ public class PageAnalysisRequest {
     public boolean showJs = true;
 
     public int maxInteractions = 40;
+    /** 交互下钻轮数：1 表示只点初始界面，2 表示可继续点列表打开后的详情/弹窗 */
+    public int interactionDepth = 2;
+    /** iframe 递归层数：0 不分析 iframe，1 只分析一层 */
+    public int iframeDepth = 1;
+    /** 交互阶段是否放行安全 GET（列表/详情等），仅取消非 GET 与文件类请求 */
+    public boolean allowSafeGet = true;
     public int interactionWaitMs = 400;
     public int timeoutSeconds = 25;
 

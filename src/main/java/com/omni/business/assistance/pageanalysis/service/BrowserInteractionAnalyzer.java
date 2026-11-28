@@ -36,13 +36,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 页面分析执行器：只分析当前网页与一层 iframe，并模拟交互捕获接口。
@@ -54,12 +58,20 @@ public class BrowserInteractionAnalyzer {
 
     private static final int MAX_SOURCE_CHARS = 300000;
     private static final String TAG_SCRIPT =
-            "() => { var all = Array.from(document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]'));"
-                    + " var out = []; all.forEach(function(e, i) {"
+            "() => { var all = Array.from(document.querySelectorAll("
+                    + "'button, a[href], input, select, textarea, [role=button], [onclick], [data-action], [data-url], "
+                    + "tr[onclick], td[onclick], [class*=btn], [class*=action], [class*=edit], [class*=delete], "
+                    + "[class*=detail], [class*=tab], [class*=page], [class*=modal], [class*=dialog]'));"
+                    + " var out = []; all.forEach(function(e) {"
                     + " var type = (e.type || '').toLowerCase(); if (type === 'hidden') return;"
-                    + " var idx = e.getAttribute('data-pa-idx'); if (!idx) { idx = String(i); e.setAttribute('data-pa-idx', idx); }"
+                    + " var uid = e.getAttribute('data-pa-uid');"
+                    + " if (!uid) { window.__paUid = (window.__paUid || 0) + 1; uid = 'u' + window.__paUid;"
+                    + " e.setAttribute('data-pa-uid', uid); }"
                     + " var text = (e.innerText || e.value || e.getAttribute('aria-label') || e.getAttribute('title') || e.name || '').trim();"
-                    + " out.push({ i: Number(idx), tag: e.tagName.toLowerCase(), type: type, text: text.slice(0, 80), name: e.name || '' });"
+                    + " out.push({ uid: uid, tag: e.tagName.toLowerCase(), type: type,"
+                    + " text: text.slice(0, 80), name: e.name || '', id: e.id || '',"
+                    + " cls: String(e.className || '').slice(0, 80), ph: e.placeholder || '',"
+                    + " href: e.getAttribute('href') || '', onclick: e.getAttribute('onclick') || '' });"
                     + " }); return out; }";
     private static final String BLOCK_NAV_SCRIPT =
             "() => { document.addEventListener('click', function(ev) {"
@@ -69,6 +81,11 @@ public class BrowserInteractionAnalyzer {
     private static final String SELECT_SCRIPT =
             "(el) => { try { if (el.options && el.options.length > 1) { el.selectedIndex = 1;"
                     + " el.dispatchEvent(new Event('change', { bubbles: true })); } } catch (e) {} }";
+    private static final Pattern ID_PATTERN = Pattern.compile(
+            "\"(?:id|uuid|fileId|parentId|dirId|folderId|nodeId|code|key)\"\\s*:\\s*\"?([A-Za-z0-9_\\-]{1,64})\"?",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern FILE_EXT = Pattern.compile(
+            "(?i)\\.(zip|rar|7z|tar|gz|tgz|pdf|doc|docx|xls|xlsx|csv|txt|png|jpe?g|gif|bmp|bin|exe|iso)(\\?|$)");
 
     private final PageAnalysisRequest options;
     private final SessionState session;
@@ -79,6 +96,11 @@ public class BrowserInteractionAnalyzer {
     private final Map<String, PageApi> apiMap = new LinkedHashMap<>();
     private final List<CapturedRequest> captured = Collections.synchronizedList(new ArrayList<>());
     private final List<Response> scriptResponses = Collections.synchronizedList(new ArrayList<>());
+    private final List<Response> apiResponses = Collections.synchronizedList(new ArrayList<>());
+    private final Map<String, String> responseSamples = new LinkedHashMap<>();
+    private final List<String> discoveredIds = new ArrayList<>();
+    private final Set<String> seenUids = new LinkedHashSet<>();
+    private final Set<String> seenSignatures = new LinkedHashSet<>();
     private final AtomicReference<String> currentAction = new AtomicReference<>("页面加载");
     private final AtomicBoolean simulating = new AtomicBoolean(false);
 
@@ -120,30 +142,16 @@ public class BrowserInteractionAnalyzer {
             flushCaptured();
             collectAssetsAndStatic(page.mainFrame(), page.url(), "", "页面静态解析");
 
-            if (options.includeIframes) {
-                List<Frame> children = page.mainFrame().childFrames();
-                result.frameCount = children == null ? 0 : children.size();
-                if (result.frameCount > 0) log("发现一层 iframe " + result.frameCount + " 个（不再向下追踪）");
-                if (children != null) {
-                    for (Frame child : children) {
-                        if (stopped.getAsBoolean()) break;
-                        collectAssetsAndStatic(child, child.url(), page.url(), "iframe 静态解析");
-                    }
-                }
+            if (options.includeIframes && options.iframeDepth > 0) {
+                collectFrameTree(page.mainFrame(), 1, page.url());
             }
 
             if (options.interactions && !stopped.getAsBoolean()) {
                 simulating.set(true);
                 try {
                     simulateFrame(page.mainFrame(), "主页面");
-                    if (options.includeIframes) {
-                        List<Frame> children = page.mainFrame().childFrames();
-                        if (children != null) {
-                            for (int i = 0; i < children.size(); i++) {
-                                if (stopped.getAsBoolean()) break;
-                                simulateFrame(children.get(i), "iframe" + (i + 1));
-                            }
-                        }
+                    if (options.includeIframes && options.iframeDepth > 0) {
+                        simulateFrameTree(page.mainFrame(), 1, "iframe");
                     }
                     flushCaptured();
                 } finally {
@@ -155,6 +163,32 @@ public class BrowserInteractionAnalyzer {
             log("页面分析失败：" + result.error);
         } finally {
             sortAndFinish();
+        }
+    }
+
+    private void collectFrameTree(Frame frame, int depth, String parentUrl) {
+        List<Frame> children = frame.childFrames();
+        if (children == null || children.isEmpty()) return;
+        result.frameCount += children.size();
+        log("发现 iframe " + children.size() + " 个（深度 " + depth + "/" + options.iframeDepth + "）");
+        for (Frame child : children) {
+            if (stopped.getAsBoolean()) break;
+            if (child == null || child == frame) continue;
+            collectAssetsAndStatic(child, child.url(), parentUrl, "iframe 静态解析");
+            if (depth < options.iframeDepth) collectFrameTree(child, depth + 1, child.url());
+        }
+    }
+
+    private void simulateFrameTree(Frame frame, int depth, String labelPrefix) {
+        List<Frame> children = frame.childFrames();
+        if (children == null || children.isEmpty()) return;
+        for (int i = 0; i < children.size(); i++) {
+            if (stopped.getAsBoolean()) break;
+            Frame child = children.get(i);
+            if (child == null || child == frame) continue;
+            simulateFrame(child, labelPrefix + (depth) + "." + (i + 1));
+            flushCaptured();
+            if (depth < options.iframeDepth) simulateFrameTree(child, depth + 1, labelPrefix + (i + 1) + ".");
         }
     }
 
@@ -217,10 +251,19 @@ public class BrowserInteractionAnalyzer {
     }
 
     private void installHooks() {
+        page.onDialog(dialog -> {
+            try {
+                dialog.accept();
+            } catch (Exception ignored) {
+            }
+        });
         page.onResponse(response -> {
             try {
                 Request req = response.request();
-                if (req != null && "script".equalsIgnoreCase(req.resourceType())) scriptResponses.add(response);
+                if (req == null) return;
+                String type = req.resourceType() == null ? "" : req.resourceType().toLowerCase(Locale.ROOT);
+                if ("script".equals(type)) scriptResponses.add(response);
+                if ("xhr".equals(type) || "fetch".equals(type)) apiResponses.add(response);
             } catch (Exception ignored) {
             }
         });
@@ -250,9 +293,9 @@ public class BrowserInteractionAnalyzer {
                     c.headers = req.headers() == null ? new LinkedHashMap<>() : new LinkedHashMap<>(req.headers());
                     c.action = currentAction.get();
                     c.referer = page.url();
-                    c.canceled = simulating.get();
+                    c.canceled = shouldCancel(req, c.action);
                     captured.add(c);
-                    if (simulating.get()) {
+                    if (c.canceled) {
                         route.abort();
                     } else {
                         route.resume();
@@ -352,51 +395,79 @@ public class BrowserInteractionAnalyzer {
     // ==================== 交互模拟 ====================
 
     private void simulateFrame(Frame frame, String label) {
-        List<Map<String, Object>> candidates;
-        try {
-            blockNavigation(frame);
-            Object evaluated = frame.evaluate(TAG_SCRIPT);
-            candidates = castList(evaluated);
-        } catch (Exception e) {
-            log(label + " 交互元素扫描失败：" + e.getMessage());
-            return;
-        }
-        int limit = Math.max(0, Math.min(options.maxInteractions, 200));
-        int done = 0;
-        for (Map<String, Object> c : candidates) {
-            if (stopped.getAsBoolean() || done >= limit) break;
-            int idx = intVal(c.get("i"));
-            String type = str(c.get("type"));
-            String tag = str(c.get("tag"));
-            String text = str(c.get("text"));
-            String name = str(c.get("name"));
-            String action = label + " · " + (text.isEmpty() ? (tag + "[" + idx + "]") : text);
-            String selector = "[data-pa-idx=\"" + idx + "\"]";
+        int totalLimit = Math.max(0, Math.min(options.maxInteractions, 300));
+        int depthLimit = Math.max(1, Math.min(5, options.interactionDepth <= 0 ? 2 : options.interactionDepth));
+        int totalDone = 0;
+        for (int round = 1; round <= depthLimit && totalDone < totalLimit && !stopped.getAsBoolean(); round++) {
+            List<Map<String, Object>> candidates;
             try {
-                Locator loc = frame.locator(selector);
-                if (loc.count() == 0) continue;
-                currentAction.set(action);
-                if ("file".equals(type)) {
-                    loc.setInputFiles(ensureDummyFile());
-                    log("模拟文件选择：" + action);
-                } else if ("select".equals(tag)) {
-                    loc.evaluate(SELECT_SCRIPT);
-                } else if ("text".equals(type) || "search".equals(type) || "email".equals(type)
-                        || "tel".equals(type) || "number".equals(type) || "url".equals(type)
-                        || "textarea".equals(tag)) {
-                    loc.fill("test");
-                } else {
-                    loc.click();
-                }
-                result.interactionCount++;
-                done++;
-                page.waitForTimeout(Math.max(0, Math.min(3000, options.interactionWaitMs)));
-                flushCaptured();
+                blockNavigation(frame);
+                candidates = castList(frame.evaluate(TAG_SCRIPT));
             } catch (Exception e) {
-                log("模拟交互失败 " + action + "：" + brief(e));
+                log(label + " 第 " + round + " 轮交互元素扫描失败：" + e.getMessage());
+                break;
             }
+            int done = 0;
+            for (Map<String, Object> c : candidates) {
+                if (stopped.getAsBoolean() || totalDone >= totalLimit) break;
+                String uid = str(c.get("uid"));
+                String type = str(c.get("type"));
+                String tag = str(c.get("tag"));
+                String text = str(c.get("text"));
+                String name = str(c.get("name"));
+                String id = str(c.get("id"));
+                String cls = str(c.get("cls"));
+                String signature = tag + "|" + type + "|" + text + "|" + name + "|" + id + "|" + cls;
+                if (uid.isEmpty() || !seenUids.add(label + "|" + uid) || !seenSignatures.add(signature)) continue;
+                String action = label + " R" + round + " · " + (text.isEmpty() ? (tag + "[" + uid + "]") : text);
+                String selector = "[data-pa-uid=\"" + uid + "\"]";
+                try {
+                    Locator loc = frame.locator(selector);
+                    if (loc.count() == 0) continue;
+                    currentAction.set(action);
+                    if ("file".equals(type)) {
+                        loc.setInputFiles(ensureDummyFile());
+                        log("模拟文件选择：" + action);
+                    } else if ("select".equals(tag)) {
+                        loc.evaluate(SELECT_SCRIPT);
+                    } else if ("checkbox".equals(type) || "radio".equals(type)) {
+                        loc.evaluate("(el) => el.click()");
+                    } else if (isTextInput(type, tag)) {
+                        loc.fill(pickValue(name, id, str(c.get("ph"))));
+                    } else {
+                        loc.click();
+                    }
+                    result.interactionCount++;
+                    totalDone++;
+                    done++;
+                    page.waitForTimeout(Math.max(0, Math.min(3000, options.interactionWaitMs)));
+                    flushCaptured();
+                } catch (Exception e) {
+                    log("模拟交互失败 " + action + "：" + brief(e));
+                }
+            }
+            if (done == 0) break;
+            log(label + " 第 " + round + " 轮模拟 " + done + " 个交互（累计 " + totalDone + "）");
         }
-        if (done > 0) log(label + " 已模拟 " + done + " 个交互，请求均已拦截取消");
+        if (totalDone > 0) {
+            log(label + " 共模拟 " + totalDone + " 个交互；安全 GET 已放行，非 GET/文件类请求已取消");
+        }
+    }
+
+    private static boolean isTextInput(String type, String tag) {
+        return "text".equals(type) || "search".equals(type) || "email".equals(type)
+                || "tel".equals(type) || "number".equals(type) || "url".equals(type)
+                || "password".equals(type) || "textarea".equals(tag);
+    }
+
+    private String pickValue(String name, String id, String placeholder) {
+        String hint = (name + " " + id + " " + placeholder).toLowerCase(Locale.ROOT);
+        if (discoveredIds != null && !discoveredIds.isEmpty()
+                && hint.matches(".*(id|code|key|file|dir|folder|node|parent).*")) {
+            return discoveredIds.get(0);
+        }
+        if (hint.matches(".*(search|keyword|query|name|title).*")) return "a";
+        return "test";
     }
 
     private void blockNavigation(Frame frame) {
@@ -417,6 +488,7 @@ public class BrowserInteractionAnalyzer {
     // ==================== 捕获结果归并 ====================
 
     private void flushCaptured() {
+        processApiResponses();
         List<CapturedRequest> copy;
         synchronized (captured) {
             copy = new ArrayList<>(captured);
@@ -427,6 +499,52 @@ public class BrowserInteractionAnalyzer {
             PageApi api = capturedToApi(c);
             if (api != null) addApi(api);
         }
+        processApiResponses();
+        for (PageApi api : apiMap.values()) {
+            if ((api.responseSample == null || api.responseSample.isEmpty())
+                    && responseSamples.containsKey(api.signature())) {
+                api.responseSample = responseSamples.get(api.signature());
+            }
+        }
+    }
+
+    private void processApiResponses() {
+        List<Response> copy;
+        synchronized (apiResponses) {
+            copy = new ArrayList<>(apiResponses);
+            apiResponses.clear();
+        }
+        for (Response r : copy) {
+            try {
+                Request req = r.request();
+                if (req == null || !"GET".equalsIgnoreCase(req.method())) continue;
+                String key = req.method().toUpperCase(Locale.ROOT) + " "
+                        + UrlClassifier.normalize(req.url());
+                String text = r.text();
+                if (text == null || text.isEmpty()) continue;
+                responseSamples.put(key, truncate(text, 4000));
+                Matcher m = ID_PATTERN.matcher(text);
+                while (m.find()) {
+                    String v = m.group(1);
+                    if (!v.isEmpty() && !"true".equalsIgnoreCase(v) && !"null".equalsIgnoreCase(v)
+                            && !discoveredIds.contains(v)) discoveredIds.add(v);
+                    if (discoveredIds.size() >= 50) break;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private boolean shouldCancel(Request req, String action) {
+        if (!simulating.get()) return false;
+        if (!options.allowSafeGet) return true;
+        String method = req.method() == null ? "GET" : req.method().toUpperCase(Locale.ROOT);
+        if (!"GET".equals(method)) return true;
+        String url = req.url() == null ? "" : req.url();
+        if (FILE_EXT.matcher(url).find() || url.toLowerCase(Locale.ROOT).contains("/download")
+                || url.toLowerCase(Locale.ROOT).contains("/export")) return true;
+        String a = action == null ? "" : action.toLowerCase(Locale.ROOT);
+        return a.contains("下载") || a.contains("导出") || a.contains("download") || a.contains("export");
     }
 
     private PageApi capturedToApi(CapturedRequest c) {
@@ -436,13 +554,16 @@ public class BrowserInteractionAnalyzer {
         UrlClassifier.classify(d, contentTypeOf(c.headers));
         PageApi api = new PageApi(d.url, d.method);
         applyClassification(api, d);
-        api.source = c.canceled ? "INTERACTION" : "BROWSER_LOAD";
-        api.sourceLabel = c.canceled ? "浏览器交互捕获（已取消）" : "页面加载请求";
+        api.source = c.canceled ? "INTERACTION" : (simulating.get() ? "INTERACTION_SAFE_GET" : "BROWSER_LOAD");
+        api.sourceLabel = c.canceled ? "浏览器交互捕获（已取消）"
+                : (simulating.get() ? "交互触发 · 安全 GET 放行" : "页面加载请求");
+        api.responseSample = responseSamples.getOrDefault(api.signature(), "");
         api.referer = c.referer == null ? "" : c.referer;
         api.action = c.action == null ? "" : c.action;
         api.canceled = c.canceled;
         api.contentType = contentTypeOf(c.headers);
-        api.addNote(c.canceled ? "请求已拦截取消，未真正发送到服务端" : "页面加载时真实发出的请求");
+        api.addNote(c.canceled ? "请求已拦截取消，未真正发送到服务端"
+                : (simulating.get() ? "交互触发的安全 GET，已放行以获取响应样本" : "页面加载时真实发出的请求"));
         if (c.headers != null) PageParamParser.parseHeaders(api, c.headers);
         PageParamParser.parseUrl(api, d.url);
         PageParamParser.parseBody(api, c.postData, api.contentType);
@@ -465,6 +586,7 @@ public class BrowserInteractionAnalyzer {
         if (api.canceled) existing.canceled = true;
         if (existing.contentType.isEmpty()) existing.contentType = api.contentType;
         if (existing.postDataRaw.isEmpty()) existing.postDataRaw = api.postDataRaw;
+        if (existing.responseSample.isEmpty()) existing.responseSample = api.responseSample;
         if (existing.headers.isEmpty()) existing.headers.addAll(api.headers);
         for (ParamDetail p : api.params) {
             existing.addParam(p);

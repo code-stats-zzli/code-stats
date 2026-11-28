@@ -309,6 +309,9 @@ public class PageAnalysisService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("browserAvailable", PlaywrightStealthUtil.isAvailable());
         m.put("maxInteractions", 40);
+        m.put("interactionDepth", 2);
+        m.put("iframeDepth", 1);
+        m.put("allowSafeGet", true);
         m.put("timeoutSeconds", 25);
         m.put("storageTable", "resources/database/" + TABLE + ".json");
         m.put("scope", "当前页面；iframe 仅一层；交互请求拦截后取消");
@@ -472,7 +475,9 @@ public class PageAnalysisService {
     }
 
     private static void applyDefaults(PageAnalysisRequest r) {
-        r.maxInteractions = Math.max(0, Math.min(200, r.maxInteractions <= 0 ? 40 : r.maxInteractions));
+        r.maxInteractions = Math.max(0, Math.min(300, r.maxInteractions <= 0 ? 40 : r.maxInteractions));
+        r.interactionDepth = Math.max(1, Math.min(5, r.interactionDepth <= 0 ? 2 : r.interactionDepth));
+        r.iframeDepth = Math.max(0, Math.min(4, r.iframeDepth < 0 ? 0 : r.iframeDepth));
         r.interactionWaitMs = Math.max(0, Math.min(3000, r.interactionWaitMs <= 0 ? 400 : r.interactionWaitMs));
         r.timeoutSeconds = Math.max(5, Math.min(90, r.timeoutSeconds <= 0 ? 25 : r.timeoutSeconds));
     }

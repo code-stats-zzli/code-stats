@@ -62,9 +62,12 @@
 
                     <div class="pa-grid2">
                         <label class="pa-field"><span>交互次数上限</span><input type="number" id="paMaxInteractions" min="0" max="500" value="40"></label>
+                        <label class="pa-field"><span>交互下钻深度</span><input type="number" id="paInteractionDepth" min="1" max="5" value="2"></label>
+                        <label class="pa-field"><span>iframe 深度</span><input type="number" id="paIframeDepth" min="0" max="4" value="1"></label>
                         <label class="pa-field"><span>交互等待(ms)</span><input type="number" id="paInteractionWaitMs" min="0" value="400"></label>
                         <label class="pa-field"><span>超时(秒)</span><input type="number" id="paTimeout" min="5" value="25"></label>
                     </div>
+                    <label class="pa-check"><input type="checkbox" id="paAllowSafeGet" checked><span>放行安全 GET（列表/详情请求不取消）</span></label>
 
                     <label class="pa-field">
                         <span>自定义请求头（每行 Name: Value）</span>

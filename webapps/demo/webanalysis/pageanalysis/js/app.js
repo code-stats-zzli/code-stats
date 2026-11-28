@@ -111,6 +111,9 @@
             includeIframes: $('paIncludeIframes').checked,
             showJs: $('paShowJs').checked,
             maxInteractions: +$('paMaxInteractions').value || 0,
+            interactionDepth: +$('paInteractionDepth').value || 2,
+            iframeDepth: $('paIframeDepth').value === '' ? 1 : +$('paIframeDepth').value,
+            allowSafeGet: $('paAllowSafeGet').checked,
             interactionWaitMs: +$('paInteractionWaitMs').value || 0,
             timeoutSeconds: +$('paTimeout').value || 25,
             headers: parseHeaderLines($('paHeaders').value)
@@ -127,6 +130,9 @@
         $('paIncludeIframes').checked = cfg.includeIframes !== false;
         $('paShowJs').checked = cfg.showJs !== false;
         $('paMaxInteractions').value = cfg.maxInteractions == null ? 40 : cfg.maxInteractions;
+        $('paInteractionDepth').value = cfg.interactionDepth == null ? 2 : cfg.interactionDepth;
+        $('paIframeDepth').value = cfg.iframeDepth == null ? 1 : cfg.iframeDepth;
+        $('paAllowSafeGet').checked = cfg.allowSafeGet !== false;
         $('paInteractionWaitMs').value = cfg.interactionWaitMs == null ? 400 : cfg.interactionWaitMs;
         $('paTimeout').value = cfg.timeoutSeconds || 25;
         $('paHeaders').value = (cfg.headers || []).map(function (h) {
@@ -564,6 +570,10 @@
             (it.postDataRaw
                 ? '<pre class="pa-raw">' + esc(truncate(it.postDataRaw, MAX_RAW)) + '</pre>'
                 : '<div class="pa-src">无请求体</div>') +
+            '<h4>响应样本（安全 GET / 页面加载）</h4>' +
+            (it.responseSample
+                ? '<pre class="pa-raw">' + esc(truncate(it.responseSample, MAX_RAW)) + '</pre>'
+                : '<div class="pa-src">无响应样本（危险请求已取消，不会读取响应）</div>') +
             '<div class="pa-detail-actions">' +
             '<button class="pa-btn" id="paCopyUrl">复制地址</button>' +
             '<button class="pa-btn" id="paCopyCurl">复制 cURL</button>' +

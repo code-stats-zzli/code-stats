@@ -33,6 +33,8 @@ public class PageApi {
     public String contentType = "";
     /** 原始请求体预览（已截断） */
     public String postDataRaw = "";
+    /** GET 请求的响应体样例（用于列表下钻、ID 传播），已截断 */
+    public String responseSample = "";
 
     public List<NameValue> headers = new ArrayList<>();
     public List<ParamDetail> params = new ArrayList<>();

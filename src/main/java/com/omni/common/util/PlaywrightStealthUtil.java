@@ -56,6 +56,19 @@ public class PlaywrightStealthUtil {
         return initialized.get();
     }
 
+    /** 重新读取配置并重试初始化，供页面分析等按需启用浏览器的场景使用 */
+    public static boolean ensureAvailable() {
+        String value = ConfigLoader.getProperty("playwright.enabled", "false");
+        enabled.set("true".equalsIgnoreCase(value));
+        if (!enabled.get()) {
+            initialized.set(false);
+            return false;
+        }
+        if (initialized.get() && browserRef.get() != null) return true;
+        initAttempted.set(false);
+        return isAvailable();
+    }
+
     private static synchronized void initialize() {
         if (initAttempted.get()) return;
         initAttempted.set(true);

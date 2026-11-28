@@ -883,13 +883,17 @@
         API.get('/config').then(function (data) {
             var c = data && data.config;
             if (!c) return;
+            var b = $('paUseBrowser');
+            var hint = $('paBrowserHint');
             if (!c.browserAvailable) {
-                var b = $('paUseBrowser');
-                b.checked = false;
-                b.disabled = true;
-                b.title = '当前服务未启用 Playwright，浏览器渲染不可用';
-                b.closest('.pa-check').title = '当前服务未启用 Playwright';
-                saveConfig();
+                b.checked = true;
+                b.disabled = false;
+                b.title = '浏览器引擎暂未就绪，启动分析时会自动重试';
+                hint.textContent = '浏览器引擎暂未就绪；已保留勾选，开始分析时会自动重试，若仍失败则仅做静态解析。';
+            } else {
+                b.disabled = false;
+                b.title = '';
+                hint.textContent = '';
             }
         }).catch(function () { /* ignore */ });
         renderSummary();

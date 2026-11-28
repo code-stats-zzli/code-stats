@@ -117,8 +117,14 @@ public class BrowserInteractionAnalyzer {
     }
 
     public void analyze() {
-        if (!PlaywrightStealthUtil.isAvailable()) {
-            log("浏览器不可用，降级为当前页 HTTP 静态解析（无交互模拟）");
+        if (!options.useBrowser) {
+            log("未选择浏览器渲染，仅做当前页 HTTP 静态解析（不会执行 JS、也不会模拟交互）");
+            fallbackHttp();
+            return;
+        }
+        if (!PlaywrightStealthUtil.ensureAvailable()) {
+            result.error = "浏览器渲染不可用：请检查 playwright.enabled 与浏览器环境；本次仅做静态解析";
+            log(result.error);
             fallbackHttp();
             return;
         }

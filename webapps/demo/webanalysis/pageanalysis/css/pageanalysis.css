@@ -70,6 +70,8 @@ body { margin: 0; background: var(--pa-bg); color: var(--pa-ink); font-size: 12.
 .pa-check { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--pa-ink-2);
     margin-bottom: 4px; cursor: pointer; }
 .pa-check input { accent-color: var(--pa-brand); }
+.pa-browser-hint { margin: -2px 0 8px; font-size: 10.5px; line-height: 1.5; color: var(--pa-warn); }
+.pa-browser-hint:empty { display: none; }
 .pa-connector-hint { margin: -3px 0 9px; font-size: 10.5px; color: var(--pa-ink-3);
     background: #f6f8fb; border-radius: 6px; padding: 5px 8px; line-height: 1.5; }
 .pa-actions { display: flex; gap: 8px; padding-top: 4px; }

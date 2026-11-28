@@ -307,7 +307,7 @@ public class PageAnalysisService {
 
     public Map<String, Object> config() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("browserAvailable", PlaywrightStealthUtil.isAvailable());
+        m.put("browserAvailable", PlaywrightStealthUtil.ensureAvailable());
         m.put("maxInteractions", 40);
         m.put("interactionDepth", 2);
         m.put("iframeDepth", 1);

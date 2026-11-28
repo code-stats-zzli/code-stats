@@ -562,7 +562,7 @@ public class WebAnalysisService {
             if (loginUrl != null && !loginUrl.trim().isEmpty()) spec.url = connector.fullUrl(loginUrl);
             else if (connector.loginUrl == null || connector.loginUrl.trim().isEmpty()) spec.url = connector.baseUrl();
             spec.username = o.username != null && !o.username.isEmpty() ? o.username : connector.loginUsername;
-            spec.password = o.password != null && !o.password.isEmpty() ? o.password : connector.loginPassword;
+            spec.password = o.password != null && !o.password.isEmpty() ? o.password : connector.plainLoginPassword();
             spec.tokenField = connector.tokenField;
             spec.tokenName = connector.keyName;
             spec.tokenPlacement = connector.keyPlacement;

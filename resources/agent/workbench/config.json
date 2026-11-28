@@ -1,11 +1,11 @@
 {
-  "model" : "deepseek-r1:1.5b",
+  "model" : null,
   "backend" : "ollama",
   "temperature" : 0.7,
   "permission" : "default",
-  "lastSessionId" : "s-1795794284019-665",
+  "lastSessionId" : "s-1795795357461-978",
   "currentProjectId" : "p-31cbd3c1cd",
-  "agentOn" : false,
+  "agentOn" : true,
   "agentTarget" : "auto",
   "workspace" : null,
   "ide" : {

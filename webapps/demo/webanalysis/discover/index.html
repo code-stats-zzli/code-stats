@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资产发现 · CodeStats</title>
+    <link rel="stylesheet" href="css/discover.css">
+</head>
+<body>
+<div class="dv-wrap">
+
+    <section class="dv-card">
+        <div class="dv-card-head">
+            <span>1 · 选择目标</span>
+            <span class="dv-muted">先发现端口与服务，再决定用什么身份连接</span>
+        </div>
+
+        <div class="dv-modes" id="dvModes">
+            <button class="dv-mode active" data-mode="preset">预置目标</button>
+            <button class="dv-mode" data-mode="ip">单个 IP / 域名</button>
+            <button class="dv-mode" data-mode="range">网段</button>
+        </div>
+
+        <div id="dvPresetPanel">
+            <div id="dvPresetList" class="dv-preset-list"></div>
+        </div>
+
+        <div id="dvIpPanel" hidden>
+            <input class="dv-input wide" id="dvIp" placeholder="例如 192.168.1.10 或 example.com">
+        </div>
+
+        <div id="dvRangePanel" hidden>
+            <div class="dv-inline">
+                <input class="dv-input wide" id="dvCidr" placeholder="CIDR，例如 192.168.1.0/24（最多 256 个地址）">
+            </div>
+            <div class="dv-or">或按起止 IP</div>
+            <div class="dv-inline">
+                <input class="dv-input" id="dvStartIp" placeholder="起始 IP">
+                <span class="dv-muted">至</span>
+                <input class="dv-input" id="dvEndIp" placeholder="结束 IP">
+            </div>
+        </div>
+
+        <div class="dv-row">
+            <label class="dv-label">端口策略</label>
+            <select class="dv-input" id="dvPortPolicy">
+                <option value="full">全端口 1-65535（较慢，单 IP 约 40-60 秒）</option>
+                <option value="top100">常用 Top100</option>
+                <option value="common">精简常用</option>
+                <option value="custom">自定义端口</option>
+            </select>
+            <input class="dv-input" id="dvCustomPorts" placeholder="如 22,80,443,3306" hidden>
+        </div>
+
+        <label class="dv-auth">
+            <input type="checkbox" id="dvAuthorized">
+            我确认：仅扫描本人拥有或已获得明确授权的目标
+        </label>
+
+        <div class="dv-row">
+            <button class="dv-btn primary" id="dvStart">开始扫描</button>
+            <button class="dv-btn" id="dvStop" hidden>停止扫描</button>
+        </div>
+    </section>
+
+    <section class="dv-card" id="dvProgressCard" hidden>
+        <div class="dv-card-head">
+            <span>2 · 扫描进度</span>
+            <span class="dv-muted" id="dvStepLabel"></span>
+        </div>
+        <div class="dv-bar"><div class="dv-bar-fill" id="dvBar"></div></div>
+        <div class="dv-stats" id="dvStats"></div>
+        <pre class="dv-logs" id="dvLogs"></pre>
+    </section>
+
+    <section class="dv-card" id="dvPortsCard" hidden>
+        <div class="dv-card-head">
+            <span>3 · 开放端口与服务</span>
+            <span>
+                <button class="dv-btn" id="dvProbeAll">识别全部服务</button>
+            </span>
+        </div>
+        <div class="dv-table-wrap">
+            <table class="dv-table">
+                <thead>
+                <tr>
+                    <th>主机</th><th>端口</th><th>服务</th><th>类型</th>
+                    <th>置信度</th><th>延迟</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="dvPortBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+<div class="dv-modal" id="dvModal" hidden>
+    <div class="dv-modal-box">
+        <div class="dv-modal-head" id="dvModalTitle">保存为连接器</div>
+        <div class="dv-modal-body" id="dvModalBody"></div>
+        <div class="dv-modal-foot">
+            <button class="dv-btn" id="dvModalCancel">取消</button>
+            <button class="dv-btn primary" id="dvModalSave">保存连接器</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/discover.js"></script>
+</body>
+</html>

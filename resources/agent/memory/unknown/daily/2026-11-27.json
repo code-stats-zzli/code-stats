@@ -1,0 +1,11 @@
+{
+  "day" : "2026-11-27",
+  "sessions" : [ {
+    "intent" : "流式调用失败排查",
+    "question" : "流式调用失败的问题原文",
+    "conclusion" : "",
+    "facts" : [ ],
+    "constraints" : [ ],
+    "time" : 1795795185847
+  } ]
+}

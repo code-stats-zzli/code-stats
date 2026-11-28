@@ -18,13 +18,19 @@
             title: 'Web 连接器',
             desc: '配置登录地址与凭据，供网站分析从登录页开始抓取；与下载管理共用同一套连接器',
             url: 'connectors.html'
+        },
+        discover: {
+            title: '资产发现',
+            desc: '选择预置站点、单个 IP 或网段，扫描端口与服务，连接成功后保存为连接器',
+            url: 'discover/index.html'
         }
     };
 
     var frames = {
         analyze: document.getElementById('waFrameAnalyze'),
         crawler: document.getElementById('waFrameCrawler'),
-        connector: document.getElementById('waFrameConnector')
+        connector: document.getElementById('waFrameConnector'),
+        discover: document.getElementById('waFrameDiscover')
     };
     var titleEl = document.getElementById('waTitle');
     var descEl = document.getElementById('waDesc');

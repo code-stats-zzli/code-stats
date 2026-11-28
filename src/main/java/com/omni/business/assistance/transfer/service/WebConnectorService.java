@@ -83,6 +83,11 @@ public class WebConnectorService {
         if (c == null) throw new IllegalArgumentException("连接器为空");
         if (c.id == null || c.id.trim().isEmpty()) c.id = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         c.updatedAt = System.currentTimeMillis();
+        // 密码统一 SM4 加密落盘；历史明文补加密，已加密不重复处理
+        if (c.loginPassword != null && !c.loginPassword.isEmpty()
+                && !com.omni.framework.crypto.CryptoKeyStore.isEncrypted(c.loginPassword)) {
+            c.loginPassword = com.omni.framework.crypto.CryptoKeyStore.sm4Encrypt(c.loginPassword);
+        }
         synchronized (connectors) {
             boolean replaced = false;
             for (int i = 0; i < connectors.size(); i++) {
@@ -125,7 +130,7 @@ public class WebConnectorService {
         c.address = input.address;
         c.loginUrl = input.loginUrl;
         c.loginUsername = input.loginUsername;
-        c.loginPassword = input.loginPassword;
+        c.loginPassword = input.plainLoginPassword();
         c.tokenField = input.tokenField;
         c.keyPlacement = input.keyPlacement;
         c.keyName = input.keyName;

@@ -45,6 +45,16 @@ public class WebConnector {
     public long createdAt = System.currentTimeMillis();
     public long updatedAt = System.currentTimeMillis();
 
+    /** 明文密码：已加密则解密，历史明文原样返回 */
+    public String plainLoginPassword() {
+        if (loginPassword == null || loginPassword.isEmpty()) return "";
+        try {
+            return com.omni.framework.crypto.CryptoKeyStore.sm4Decrypt(loginPassword);
+        } catch (Exception e) {
+            return loginPassword;
+        }
+    }
+
     /** 拼接完整 URL：相对路径自动补 ip:port + address */
     public String fullUrl(String path) {
         if (path == null || path.trim().isEmpty()) return baseUrl();

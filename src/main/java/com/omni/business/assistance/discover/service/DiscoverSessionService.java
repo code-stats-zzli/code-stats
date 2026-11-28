@@ -37,11 +37,15 @@ public class DiscoverSessionService {
 
     private static final Logger log = LoggerFactory.getLogger(DiscoverSessionService.class);
 
+    /** 常用 Top100 端口（与服务指纹、预置目录对齐，恰好 100 个） */
     private static final List<Integer> TOP100 = Arrays.asList(
-            21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 161, 389, 443, 445, 465, 514, 587,
-            636, 873, 993, 995, 1080, 1433, 1521, 1723, 2181, 2375, 2376, 3000, 3306, 3389, 3690,
-            4369, 5000, 5432, 5672, 5900, 5984, 5985, 5986, 6379, 7001, 8000, 8008, 8080, 8081,
-            8088, 8443, 8888, 9000, 9042, 9090, 9092, 9200, 9300, 11211, 15672, 27017, 50000, 50070, 61616);
+            7, 9, 13, 21, 22, 23, 25, 37, 49, 53, 79, 80, 88, 106, 110, 111, 113, 135, 139, 143,
+            161, 179, 199, 389, 427, 443, 444, 445, 464, 465, 500, 514, 515, 548, 554, 587, 623,
+            631, 636, 646, 873, 990, 992, 993, 995, 1025, 1080, 1194, 1352, 1433, 1434, 1521, 1723,
+            1883, 2049, 2181, 2222, 2375, 2376, 3000, 3128, 3260, 3306, 3389, 3690, 4369, 5000,
+            5060, 5222, 5432, 5601, 5672, 5900, 5984, 5985, 5986, 6379, 6443, 7001, 7077, 8000,
+            8008, 8080, 8081, 8088, 8090, 8443, 8888, 9000, 9042, 9090, 9092, 9200, 9300, 11211,
+            15672, 27017, 50000, 50070, 61616);
 
     private static final List<Integer> COMMON = Arrays.asList(
             21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 465, 993, 995,
@@ -59,6 +63,13 @@ public class DiscoverSessionService {
 
     private final ExecutorService workers = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "discover-worker");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** 本机快速路径的指纹识别并发池：监听端口多时避免串行等待 */
+    private final ExecutorService probePool = Executors.newFixedThreadPool(8, r -> {
+        Thread t = new Thread(r, "discover-probe");
         t.setDaemon(true);
         return t;
     });
@@ -108,7 +119,10 @@ public class DiscoverSessionService {
         List<PresetTarget> targets = PresetCatalog.get(ids);
         if (targets.isEmpty()) throw new IllegalArgumentException("未选择有效的预置目标");
 
-        List<Integer> extra = "custom".equalsIgnoreCase(req.portPolicy) ? sanitize(req.customPorts) : null;
+        List<Integer> extra = null;
+        if ("custom".equalsIgnoreCase(req.portPolicy) && req.customPorts != null && !req.customPorts.isEmpty()) {
+            extra = sanitize(req.customPorts);
+        }
         List<String> names = new ArrayList<>();
         for (PresetTarget t : targets) {
             if (!s.hosts.contains(t.host)) s.hosts.add(t.host);
@@ -344,11 +358,19 @@ public class DiscoverSessionService {
         finish(s, s.cancelled ? "CANCELLED" : "DONE");
 
         if (!s.cancelled) {
-            int n = 0;
+            List<java.util.concurrent.Future<?>> fs = new ArrayList<>();
             for (PortFinding f : new ArrayList<>(s.ports)) {
                 if (s.cancelled) break;
-                bannerProbe.probe(f);
-                n++;
+                fs.add(probePool.submit(() -> bannerProbe.probe(f)));
+            }
+            int n = 0;
+            for (java.util.concurrent.Future<?> f : fs) {
+                try {
+                    f.get(5, java.util.concurrent.TimeUnit.SECONDS);
+                    n++;
+                } catch (Exception ignored) {
+                    // 单个端口识别超时不影响其它端口
+                }
             }
             s.step = "READY";
             s.log("服务识别完成，共处理 " + n + " 个端口");
@@ -393,7 +415,10 @@ public class DiscoverSessionService {
         switch (policy) {
             case "top100": return TOP100;
             case "common": return COMMON;
-            case "custom": return sanitize(req.customPorts);
+            case "custom":
+                // 自定义端口为空时退回常用端口，避免会话直接创建失败
+                return req.customPorts == null || req.customPorts.isEmpty()
+                        ? COMMON : sanitize(req.customPorts);
             case "full":
             default:
                 List<Integer> all = new ArrayList<>(65535);

@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>资产发现 · CodeStats</title>
+    <link rel="stylesheet" href="../../global-tech.css">
     <link rel="stylesheet" href="css/discover.css">
+    <!-- 必须加载：提供 window.CONTEXT_PATH 与 window.apiUrl，API 前缀由此统一生成 -->
+    <script src="../../global.js"></script>
 </head>
 <body>
 <div class="dv-wrap">
@@ -12,17 +15,46 @@
     <section class="dv-card">
         <div class="dv-card-head">
             <span>1 · 选择目标</span>
-            <span class="dv-muted">先发现端口与服务，再决定用什么身份连接</span>
+            <span class="dv-muted">预置目录按服务类型分组，可多选；也支持单个 IP、网段与本机扫描</span>
         </div>
 
         <div class="dv-modes" id="dvModes">
             <button class="dv-mode active" data-mode="preset">预置目标</button>
+            <button class="dv-mode" data-mode="local">本机扫描</button>
             <button class="dv-mode" data-mode="ip">单个 IP / 域名</button>
             <button class="dv-mode" data-mode="range">网段</button>
         </div>
 
+        <!-- 预置目标：下拉快选 + 分类目录树 -->
         <div id="dvPresetPanel">
-            <div id="dvPresetList" class="dv-preset-list"></div>
+            <div class="dv-picker">
+                <select class="dv-input wide" id="dvPresetSelect">
+                    <option value="">— 下拉快速选择（按服务类型分组）—</option>
+                </select>
+                <input class="dv-input" id="dvPresetSearch" placeholder="搜索名称 / 主机 / 端口">
+                <button class="dv-btn" id="dvPresetToggle" type="button">全部折叠</button>
+            </div>
+            <div class="dv-tree" id="dvPresetTree">
+                <div class="dv-muted">正在加载预置目录…</div>
+            </div>
+            <div class="dv-selbar">
+                <span class="dv-sel-count" id="dvSelCount">已选 0 项</span>
+                <span class="dv-sel-preview" id="dvSelPreview"></span>
+                <button class="dv-btn" id="dvSelClear" type="button">清空选择</button>
+            </div>
+        </div>
+
+        <!-- 本机扫描 -->
+        <div id="dvLocalPanel" hidden>
+            <div class="dv-inline">
+                <select class="dv-input wide" id="dvLocalAddr"></select>
+                <button class="dv-btn" id="dvLocalRefresh" type="button">刷新本机信息</button>
+            </div>
+            <label class="dv-check">
+                <input type="checkbox" id="dvLocalListen" checked>
+                直接读取本机监听端口（最快，不做全端口盲扫）
+            </label>
+            <div class="dv-local-info" id="dvLocalInfo">正在读取本机信息…</div>
         </div>
 
         <div id="dvIpPanel" hidden>
@@ -41,7 +73,7 @@
             </div>
         </div>
 
-        <div class="dv-row">
+        <div class="dv-row" id="dvPortRow">
             <label class="dv-label">端口策略</label>
             <select class="dv-input" id="dvPortPolicy">
                 <option value="full">全端口 1-65535（较慢，单 IP 约 40-60 秒）</option>
@@ -50,6 +82,7 @@
                 <option value="custom">自定义端口</option>
             </select>
             <input class="dv-input" id="dvCustomPorts" placeholder="如 22,80,443,3306" hidden>
+            <span class="dv-muted" id="dvPortHint"></span>
         </div>
 
         <label class="dv-auth">
@@ -84,7 +117,7 @@
             <table class="dv-table">
                 <thead>
                 <tr>
-                    <th>主机</th><th>端口</th><th>服务</th><th>类型</th>
+                    <th>主机</th><th>端口</th><th>服务</th><th>进程</th><th>类型</th>
                     <th>置信度</th><th>延迟</th><th>操作</th>
                 </tr>
                 </thead>

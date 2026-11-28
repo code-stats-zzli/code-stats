@@ -27,18 +27,51 @@ body {
 .dv-mode:hover { color: var(--dv-brand); border-color: var(--dv-brand); }
 .dv-mode.active { background: var(--dv-brand-soft); border-color: var(--dv-brand); color: var(--dv-brand); font-weight: 600; }
 
-.dv-preset-group { margin-bottom: 10px; }
-.dv-preset-cat { font-size: 11px; color: var(--dv-ink3); margin-bottom: 6px; }
-.dv-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 7px; }
-.dv-preset { text-align: left; border: 1px solid var(--dv-line); background: #fff; border-radius: 8px;
-    padding: 8px 10px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 2px; }
-.dv-preset:hover { border-color: var(--dv-brand); background: #f8fdfb; }
-.dv-preset.active { border-color: var(--dv-brand); background: var(--dv-brand-soft); }
-.dv-preset-name { font-weight: 600; font-size: 12px; }
-.dv-preset-host { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--dv-brand); }
-.dv-preset-note { font-size: 10.5px; color: var(--dv-ink3); line-height: 1.4; }
+/* ---------- 预置目录：下拉 + 目录树 ---------- */
+.dv-picker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dv-picker .dv-input.wide { min-width: 300px; }
+.dv-tree { margin-top: 8px; max-height: 320px; overflow-y: auto;
+    border: 1px solid var(--dv-line); border-radius: 8px; background: #fcfdff; padding: 4px 6px; }
+.dv-tree-group + .dv-tree-group { border-top: 1px dashed #eef0f6; }
+.dv-tree-head { display: flex; align-items: center; gap: 7px; padding: 7px 6px; cursor: pointer;
+    border-radius: 6px; user-select: none; }
+.dv-tree-head:hover { background: #f2f7f5; }
+.dv-tree-caret { width: 12px; color: var(--dv-ink3); font-size: 10px; transition: transform .15s; display: inline-block; }
+.dv-tree-group.open .dv-tree-caret { transform: rotate(90deg); }
+.dv-tree-icon { font-size: 13px; }
+.dv-tree-name { font-weight: 600; font-size: 12px; }
+.dv-tree-desc { font-size: 10.5px; color: var(--dv-ink3); }
+.dv-tree-count { margin-left: auto; font-size: 10.5px; color: var(--dv-ink3);
+    background: #f0f2f7; border-radius: 20px; padding: 1px 7px; }
+.dv-tree-body { display: none; padding: 0 0 6px 26px; }
+.dv-tree-group.open .dv-tree-body { display: block; }
+.dv-tree-item { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 6px;
+    cursor: pointer; font-size: 11.5px; }
+.dv-tree-item:hover { background: #f2f7f5; }
+.dv-tree-item.hidden { display: none; }
+.dv-tree-item input[type="checkbox"], .dv-tree-head input[type="checkbox"],
+.dv-check input[type="checkbox"] { width: 13px; height: 13px; accent-color: var(--dv-brand); cursor: pointer; margin: 0; }
+.dv-ti-name { color: var(--dv-ink); }
+.dv-ti-host { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: var(--dv-brand); }
+.dv-ti-note { margin-left: auto; font-size: 10px; color: var(--dv-ink3);
+    max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-badge { font-size: 9.5px; border-radius: 4px; padding: 0 4px; line-height: 1.5;
+    background: var(--dv-brand-soft); color: var(--dv-brand); }
+.dv-badge.pub { background: #fff4e5; color: var(--dv-warn); }
+.dv-selbar { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.dv-sel-count { font-size: 12px; font-weight: 600; color: var(--dv-brand); }
+.dv-sel-preview { font-size: 10.5px; color: var(--dv-ink3); flex: 1; min-width: 120px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-check { display: flex; align-items: center; gap: 6px; margin-top: 9px;
+    font-size: 11.5px; color: var(--dv-ink2); }
+.dv-local-info { margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--dv-ink2);
+    background: #f8f9fc; border: 1px solid var(--dv-line); border-radius: 7px; padding: 8px 10px;
+    max-height: 150px; overflow-y: auto; }
+.dv-local-info code { font-family: ui-monospace, Consolas, monospace; color: var(--dv-brand); }
+.dv-empty { padding: 14px; text-align: center; color: var(--dv-ink3); font-size: 11.5px; }
 
 .dv-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.dv-row.muted { opacity: .6; }
 .dv-label { font-size: 12px; color: var(--dv-ink2); }
 .dv-input { border: 1px solid var(--dv-line); border-radius: 6px; padding: 7px 9px;
     font: inherit; font-size: 12px; color: var(--dv-ink); background: #fff; min-width: 160px; }

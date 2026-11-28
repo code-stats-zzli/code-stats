@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>页面分析 · 网页分析</title>
+    <link rel="stylesheet" href="../../global-tech.css">
+    <link rel="stylesheet" href="css/pageanalysis.css">
+    <script src="../../global.js"></script>
+</head>
+<body>
+<div class="pa-app">
+    <header class="pa-head">
+        <div class="pa-brand">
+            <span class="pa-mark">PA</span>
+            <div>
+                <h1>页面分析</h1>
+                <p>只分析当前网页；iframe 仅一层；交互请求拦截后取消，不真正发请求</p>
+            </div>
+        </div>
+        <div class="pa-head-actions">
+            <label class="pa-history">
+                <span>历史任务</span>
+                <select id="paHistory">
+                    <option value="">（当前会话）</option>
+                </select>
+            </label>
+            <button class="pa-btn pa-btn-danger" id="paDeleteBtn" title="删除选中的历史任务">✕ 删除</button>
+        </div>
+    </header>
+
+    <div class="pa-body">
+        <aside class="pa-side">
+            <section class="pa-card">
+                <header class="pa-card-head" id="paConfigToggle">
+                    <span>⚙ 分析配置</span>
+                    <span class="pa-chevron">▾</span>
+                </header>
+                <div class="pa-card-body" id="paConfigBody">
+                    <label class="pa-field">
+                        <span>起始地址 <b>*</b></span>
+                        <input type="text" id="paStartUrl" placeholder="https://example.com/">
+                    </label>
+                    <label class="pa-field">
+                        <span>任务名称</span>
+                        <input type="text" id="paName" placeholder="留空使用地址">
+                    </label>
+                    <label class="pa-field">
+                        <span>Web 连接器</span>
+                        <select id="paConnector">
+                            <option value="">（不使用 / 匿名抓取）</option>
+                        </select>
+                    </label>
+                    <div class="pa-connector-hint" id="paConnectorHint">未选择连接器，按匿名会话分析</div>
+
+                    <div class="pa-checks">
+                        <label class="pa-check"><input type="checkbox" id="paUseBrowser" checked><span>使用浏览器渲染</span></label>
+                        <label class="pa-check"><input type="checkbox" id="paInteractions" checked><span>模拟交互</span></label>
+                        <label class="pa-check"><input type="checkbox" id="paIncludeIframes" checked><span>包含一层 iframe</span></label>
+                        <label class="pa-check"><input type="checkbox" id="paShowJs" checked><span>解析 JS 内容</span></label>
+                    </div>
+
+                    <div class="pa-grid2">
+                        <label class="pa-field"><span>交互次数上限</span><input type="number" id="paMaxInteractions" min="0" max="500" value="40"></label>
+                        <label class="pa-field"><span>交互等待(ms)</span><input type="number" id="paInteractionWaitMs" min="0" value="400"></label>
+                        <label class="pa-field"><span>超时(秒)</span><input type="number" id="paTimeout" min="5" value="25"></label>
+                    </div>
+
+                    <label class="pa-field">
+                        <span>自定义请求头（每行 Name: Value）</span>
+                        <textarea id="paHeaders" rows="2" placeholder="X-Client: web"></textarea>
+                    </label>
+
+                    <div class="pa-actions">
+                        <button class="pa-btn pa-btn-primary" id="paStartBtn">▶ 开始分析</button>
+                        <button class="pa-btn pa-btn-danger" id="paStopBtn" disabled>■ 停止</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pa-card pa-summary-card">
+                <header class="pa-card-head"><span>📊 结果概览</span></header>
+                <div class="pa-summary" id="paSummary">
+                    <div class="pa-summary-empty">分析完成后显示汇总数据</div>
+                </div>
+            </section>
+        </aside>
+
+        <main class="pa-main">
+            <section class="pa-progress">
+                <div class="pa-progress-top">
+                    <span class="pa-state" id="paState">空闲</span>
+                    <span class="pa-stage" id="paStage"></span>
+                    <span class="pa-counters" id="paCounters">接口 0 · 静态 0 · 交互接口 0 · 参数 0 · 资源 0 · 交互动作 0</span>
+                    <span class="pa-elapsed" id="paElapsed"></span>
+                </div>
+                <div class="pa-bar" id="paBar"><div class="pa-bar-fill" id="paBarFill"></div></div>
+                <div class="pa-current" id="paCurrent">等待开始…</div>
+                <pre class="pa-log" id="paLog"></pre>
+            </section>
+
+            <div class="pa-tabs" id="paTabs">
+                <button class="pa-tab active" data-pane="apis">API 列表</button>
+                <button class="pa-tab" data-pane="html">页面内容</button>
+                <button class="pa-tab" data-pane="js" id="paTabJs">JS 内容</button>
+                <button class="pa-tab" data-pane="export">导出</button>
+            </div>
+
+            <div class="pa-panes" id="paPanes">
+                <section class="pa-pane active" data-pane="apis" id="paPaneApis">
+                    <div class="pa-toolbar">
+                        <input type="search" id="paSearch" placeholder="搜索地址 / 参数 / 分组">
+                        <div class="pa-chips" id="paKindFilter">
+                            <button class="active" data-kind="all">全部</button>
+                            <button data-kind="static">静态</button>
+                            <button data-kind="interaction">交互</button>
+                            <button data-kind="file">文件</button>
+                        </div>
+                        <button class="pa-btn pa-btn-ghost" id="paClearFilter">清除筛选</button>
+                        <span class="pa-result-count" id="paResultCount"></span>
+                    </div>
+                    <div class="pa-content">
+                        <div class="pa-table-wrap">
+                            <table class="pa-table">
+                                <thead>
+                                <tr>
+                                    <th style="width:66px">方法</th>
+                                    <th>地址</th>
+                                    <th style="width:150px">参数</th>
+                                    <th style="width:96px">来源</th>
+                                    <th style="width:62px">状态</th>
+                                </tr>
+                                </thead>
+                                <tbody id="paRows"></tbody>
+                            </table>
+                            <div class="pa-empty" id="paEmpty">填写左侧起始地址，点击「开始分析」</div>
+                        </div>
+                        <aside class="pa-detail" id="paDetail">
+                            <div class="pa-detail-empty">点击左侧任意一行，查看接口参数详情</div>
+                        </aside>
+                    </div>
+                </section>
+
+                <section class="pa-pane" data-pane="html" id="paPaneHtml">
+                    <div class="pa-source-toolbar">
+                        <label>HTML 资源
+                            <select id="paHtmlSelect">
+                                <option value="">（暂无 HTML）</option>
+                            </select>
+                        </label>
+                        <span class="pa-source-meta" id="paHtmlMeta"></span>
+                    </div>
+                    <pre class="pa-pre" id="paHtmlCode">暂无 HTML 内容，分析完成后可在此查看页面源码</pre>
+                </section>
+
+                <section class="pa-pane" data-pane="js" id="paPaneJs">
+                    <div class="pa-source-toolbar">
+                        <label>JS 资源
+                            <select id="paJsSelect">
+                                <option value="">（暂无 JS）</option>
+                            </select>
+                        </label>
+                        <span class="pa-source-meta" id="paJsMeta"></span>
+                    </div>
+                    <pre class="pa-pre" id="paJsCode">暂无 JS 内容，分析完成后可在此查看脚本源码</pre>
+                </section>
+
+                <section class="pa-pane" data-pane="export" id="paPaneExport">
+                    <div class="pa-export-box">
+                        <h3>导出分析结果</h3>
+                        <p>导出当前任务（或历史任务）的完整数据。JSON 含全部字段，Markdown 为分组报告，CSV 为接口表格。</p>
+                        <div class="pa-export-actions">
+                            <button class="pa-btn" data-format="json">JSON（完整结构）</button>
+                            <button class="pa-btn" data-format="md">Markdown（分组报告）</button>
+                            <button class="pa-btn" data-format="csv">CSV（表格）</button>
+                        </div>
+                        <div class="pa-export-note" id="paExportNote">还没有可导出的任务，请先分析或选择历史任务</div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -9,10 +9,10 @@
             desc: '输入一个网页地址，自动遍历站点，汇总全部页面地址、接口地址与参数并分类分组',
             url: 'analyze/index.html'
         },
-        crawler: {
-            title: '网页爬虫（CSDN 兼容）',
-            desc: '保留原有 CSDN 博客下载能力：按用户名批量下载文章、合并打包、失败链接追加',
-            url: '../spider/spider.html'
+        pageanalysis: {
+            title: '页面分析',
+            desc: '只分析当前网页与一层 iframe，列出静态与交互 API，模拟交互后取消请求，不真正调用接口',
+            url: 'pageanalysis/index.html'
         },
         connector: {
             title: 'Web 连接器',
@@ -28,7 +28,7 @@
 
     var frames = {
         analyze: document.getElementById('waFrameAnalyze'),
-        crawler: document.getElementById('waFrameCrawler'),
+        pageanalysis: document.getElementById('waFramePageAnalysis'),
         connector: document.getElementById('waFrameConnector'),
         discover: document.getElementById('waFrameDiscover')
     };
@@ -81,7 +81,7 @@
         titleEl.textContent = VIEWS[view].title;
         descEl.textContent = VIEWS[view].desc;
         localStorage.setItem('wa_view', view);
-        if (view === 'analyze' || view === 'connector') {
+        if (view === 'analyze' || view === 'pageanalysis' || view === 'connector') {
             setTimeout(broadcastConnector, 150);
         }
     }

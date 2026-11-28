@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>frame</title></head>
+<body>
+<button id="frameBtn" onclick="frameAction()">iframe 查询</button>
+<script>
+function frameAction() {
+  fetch('/api/iframe?parentId=42', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{"dirId":"7"}' });
+}
+</script>
+</body>
+</html>

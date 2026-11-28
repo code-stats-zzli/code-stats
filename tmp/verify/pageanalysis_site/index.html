@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Page analysis test</title>
+<script src="/app.js"></script>
+</head>
+<body>
+<h1>Page analysis fixture</h1>
+<button id="btnJson" onclick="doJson()">提交 JSON</button>
+<button id="btnForm" onclick="doForm()">提交表单</button>
+<input type="file" id="uploadFile">
+<button id="btnUpload" onclick="doUpload()">上传文件</button>
+<form id="demoForm" action="/api/form-submit" method="post">
+  <input type="text" name="keyword" value="demo">
+  <button type="submit">查询</button>
+</form>
+<iframe src="/frame.html" title="nested"></iframe>
+<script>
+fetch('/api/initial?foo=1');
+</script>
+</body>
+</html>

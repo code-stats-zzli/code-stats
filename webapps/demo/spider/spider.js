@@ -102,9 +102,9 @@
 
             try {
                 const resp = await fetch(window.apiUrl('/spider/api/start'), {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                    body:JSON.stringify({
                         username,
                         maxConcurrent,
                         intervalMs,
@@ -209,7 +209,7 @@
                 <div>
                     <h3>${escapeHtml(nickname)}</h3>
                     <p>${escapeHtml(description)}</p>
-                    <div class="stats-mini" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+                    <div class="stats-mini" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
                         <span class="stat-badge">📄 成功 ${successCount}</span>
                         <span class="stat-badge">❌ 失败 ${failedCount}</span>
                         <span class="stat-badge">⭐ 影响力 ${Math.min(100, successCount * 5)}</span>
@@ -227,7 +227,7 @@
             }
             statsHtml += `</div>`;
             if (author.columns && author.columns.length) {
-                statsHtml += `<div style="margin-top: 12px; font-size: 12px; color: var(--text-muted);">📖 热门专栏：${author.columns.slice(0, 3).map(col => escapeHtml(col.name)).join('、')}</div>`;
+                statsHtml += `<div style="margin-top:12px; font-size:12px; color:var(--text-muted);">📖 热门专栏：${author.columns.slice(0, 3).map(col => escapeHtml(col.name)).join('、')}</div>`;
             }
             statsHtml += `</div>`;
             authorDetailsDiv.innerHTML = statsHtml;
@@ -236,11 +236,11 @@
         function showAuthorDetailModal() {
             if (!latestAuthorInfo) return;
             const author = latestAuthorInfo;
-            let html = `<div style="font-size: 14px; line-height: 1.6;">`;
+            let html = `<div style="font-size:14px; line-height:1.6;">`;
             html += `<p><strong>昵称：</strong> ${escapeHtml(author.nickname || author.name || '-')}</p>`;
             html += `<p><strong>简介：</strong> ${escapeHtml(author.description || '-')}</p>`;
             html += `<hr><h4>📊 统计信息</h4>`;
-            html += `<ul style="columns: 2;">`;
+            html += `<ul style="columns:2;">`;
             if (author.totalVisits) html += `<li>总访问量：${author.totalVisits}</li>`;
             if (author.originalCount) html += `<li>原创文章：${author.originalCount}</li>`;
             if (author.fansCount) html += `<li>粉丝数：${author.fansCount}</li>`;
@@ -344,7 +344,7 @@
                     <span>📄 总文章数: ${total}</span>
                     <span>✅ 成功: ${success}</span>
                     <span>❌ 失败: ${failed}</span>
-                    <div class="progress-ring" style="background: conic-gradient(#22c55e 0deg ${angle}deg, #e2e8f0 ${angle}deg 360deg);"></div>
+                    <div class="progress-ring" style="background:conic-gradient(#22c55e 0deg ${angle}deg, #e2e8f0 ${angle}deg 360deg);"></div>
                 </div>
             `;
         }

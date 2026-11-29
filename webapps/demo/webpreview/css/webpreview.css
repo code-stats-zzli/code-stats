@@ -2,7 +2,7 @@
 :root {
     --wp-bg:#f5f6fa;
     --wp-panel:#ffffff;
-    --wp-ink:#5b6672;
+    --wp-ink:#1a1a1a;
     --wp-ink-2: #515151;
     --wp-ink-3: #808080;
     --wp-line:#e5e8f0;
@@ -88,7 +88,7 @@ body { margin:0; background:var(--wp-bg); color:var(--wp-ink); font-family:-appl
 .wp-rewrite-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
 .wp-rewrite-head h3 { margin:0; font-size:14px; }
 .wp-rewrite-box pre { margin:0; background:#f7f8fb; border:1px solid var(--wp-line); border-radius:7px; padding:12px; font-size:11px; line-height:1.7; word-break:break-all; white-space:pre-wrap; }
-.wp-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#eaf1f8; color:#fff; padding:9px 16px; border-radius:8px; font-size:12px; z-index:200; box-shadow:0 4px 18px rgba(0,0,0,.15); }
+.wp-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#e7f3ff; color:#fff; padding:9px 16px; border-radius:8px; font-size:12px; z-index:200; box-shadow:0 4px 18px rgba(0,0,0,.15); }
 
 /* 配置折叠：整体收起后只保留浏览区 */
 .wp-app.wp-cfg-folded .wp-sidebar,

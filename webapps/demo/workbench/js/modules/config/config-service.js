@@ -7,16 +7,16 @@
     var http = OC.http, store = OC.store, U = OC.util;
 
     OC.services.config = {
-        apply: function (config) {
+        apply:function (config) {
             if (!config) return;
             store.patch({
-                permission: config.permission || 'default',
+                permission:config.permission || 'default',
                 temperature: config.temperature != null ? config.temperature : 0.7,
                 backend: config.backend || 'ollama',
                 agentOn: config.agentOn !== false,
                 agentTarget: config.agentTarget || 'auto'
             }, true);
-            var ws = config.workspace && config.workspace.path ? config.workspace : null;
+            var ws = config.workspace && config.workspace.path ? config.workspace:null;
             var wsLocal = !!(ws && (!ws.source || ws.source === 'local'));
             if (ws) store.set('workspace', ws, true);
             if (config.ide) {
@@ -30,7 +30,7 @@
             }
         },
 
-        save: function () {
+        save:function () {
             var sel = U.$('ocModelSelect');
             var opt = sel && sel.options[sel.selectedIndex];
             var ide = store.get('ide') || {};
@@ -40,7 +40,7 @@
                 store.set('ide', ide, true);
             }
             var cfg = {
-                model: opt ? opt.value : store.get('selectedModel'),
+                model:opt ? opt.value : store.get('selectedModel'),
                 backend: U.$('ocBackendSelect') ? U.$('ocBackendSelect').value : store.get('backend'),
                 temperature: store.get('temperature') || 0.7,
                 permission: store.get('permission') || 'default',
@@ -57,7 +57,7 @@
                 }
             };
             store.set('config', cfg, true);
-            return http.post('/workbench/api/config/save', { config: cfg });
+            return http.post('/workbench/api/config/save', { config:cfg });
         }
     };
 })(window.OC);

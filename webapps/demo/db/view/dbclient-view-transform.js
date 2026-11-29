@@ -39,13 +39,13 @@ const ViewTransform = (function() {
                 const cols = await DB.fetchJSON(DB.apiBase + `/columns?db=${encodeURIComponent(db)}&table=${encodeURIComponent(table)}`);
                 const id = core.getNextTableId();
                 tables.set(table, {
-                    id: id,
+                    id:id,
                     name: table,
                     dbName: db,
                     x: 100,
                     y: 100,
                     fields: cols.map(c => ({ columnName: c.columnName, typeName: c.typeName })),
-                    nodeGroup: null
+                    nodeGroup:null
                 });
             } catch (err) {
                 console.error('添加表失败', err);
@@ -64,14 +64,14 @@ const ViewTransform = (function() {
 
         const tId = core.getNextTransformId();
         const tNode = {
-            id: tId,
+            id:tId,
             name: table + '_转换',
             x: sourceTable.x + 280,
             y: sourceTable.y + 50,
             sourceTable: table,
             sourceField: rules.map(r => r.sourceField).join(','),
             expression: rules.map(r => r.expression).join('; '),
-            alias: null,
+            alias:null,
             rules: rules
         };
         transformNodes.set(tId, tNode);
@@ -110,7 +110,7 @@ const ViewTransform = (function() {
         label.textContent = '转换';
         svg.appendChild(label);
 
-        return { line, label, sourceTable: sourceTableName, targetId: targetTransformId };
+        return { line, label, sourceTable:sourceTableName, targetId: targetTransformId };
     }
 
     // 完整刷新后重绘所有转换节点边

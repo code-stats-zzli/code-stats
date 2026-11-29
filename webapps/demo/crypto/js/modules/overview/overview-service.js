@@ -3,6 +3,6 @@
     'use strict';
     var CY = global.CY;
     CY.services.overview = {
-        load: function () { return CY.http.getJson('/algorithms'); }
+        load:function () { return CY.http.getJson('/algorithms'); }
     };
 })(window);

@@ -32,7 +32,7 @@
         var self = this;
         U.qsa('[data-welcome-go]', this.messagesEl).forEach(function (card) {
             card.addEventListener('click', function () {
-                bus.emit(E.MODE_CHANGED, { mode: card.getAttribute('data-welcome-go'), fromBus: true });
+                bus.emit(E.MODE_CHANGED, { mode:card.getAttribute('data-welcome-go'), fromBus: true });
             });
         });
         // 预制提示词：点击填入输入框并立即发送
@@ -43,7 +43,7 @@
                 if (OC.controllers.composer && OC.controllers.composer.fillInput) {
                     OC.controllers.composer.fillInput(text);
                 }
-                bus.emit(E.SEND_REQUEST, { text: text });
+                bus.emit(E.SEND_REQUEST, { text:text });
             });
         });
     };
@@ -88,7 +88,7 @@
             if (!silent) S.config.save();
             return;
         }
-        var s = { id: U.uid(), title: '新会话', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+        var s = { id:U.uid(), title: '新会话', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
         this._toolOutputs = [];
         store.set('currentSession', s, true);
         store.set('messages', [], true);
@@ -150,8 +150,7 @@
 
         var contentEl = document.createElement('div');
         contentEl.className = 'oc-msg-content oc-md';
-        contentEl.innerHTML = opts.html != null ? opts.html
-            : (opts.raw ? U.renderMarkdown(content || '') : U.escapeHtml(content || ''));
+        contentEl.innerHTML = opts.html != null ? opts.html:(opts.raw ? U.renderMarkdown(content || '') : U.escapeHtml(content || ''));
 
         var actions = document.createElement('div');
         actions.className = 'oc-msg-actions';
@@ -163,7 +162,7 @@
         wrap.appendChild(body);
         this.messagesEl.appendChild(wrap);
 
-        var node = { wrap: wrap, body: body, contentEl: contentEl, actions: actions, role: role };
+        var node = { wrap:wrap, body: body, contentEl: contentEl, actions: actions, role: role };
         if (!opts.noActions) this._renderActions(node, content || '', opts);
         return node;
     };
@@ -176,7 +175,7 @@
 
         function addBtn(label, ico, title, handler, extraClass) {
             var b = document.createElement('button');
-            b.className = 'oc-msg-act' + (extraClass ? ' ' + extraClass : '');
+            b.className = 'oc-msg-act' + (extraClass ? ' ' + extraClass:'');
             b.title = title || label;
             b.innerHTML = '<span class="oc-msg-act-ico">' + ico + '</span><span>' + label + '</span>';
             b.addEventListener('click', handler);
@@ -214,7 +213,7 @@
     };
 
     ChatController.prototype.append = function (role, content, raw, meta) {
-        var node = this._createMsg(role, content, { raw: !!raw });
+        var node = this._createMsg(role, content, { raw:!!raw });
         if (role !== 'user') {
             this._decorateCode(node.contentEl, content);
             this._decorateCopy(node.contentEl, content);
@@ -225,7 +224,7 @@
 
     /** Agent 消息：计划卡片 + 结论摘要（用于会话恢复） */
     ChatController.prototype.appendAgent = function (summary, meta) {
-        var node = this._createMsg('assistant', summary || '', { raw: true });
+        var node = this._createMsg('assistant', summary || '', { raw:true });
         node.contentEl.classList.add('has-agent');
         node.contentEl.innerHTML = '';
         OC.controllers.agent.renderPlanReadonly(node.contentEl, meta);
@@ -272,7 +271,7 @@
             cp.addEventListener('click', function (e) {
                 e.stopPropagation();
                 var code = pre.querySelector('code');
-                var val = code ? code.textContent : pre.textContent;
+                var val = code ? code.textContent:pre.textContent;
                 self.copy(String(val).replace(/\n$/, ''));
             });
             pre.appendChild(cp);
@@ -287,7 +286,7 @@
 
     /** 创建“正在生成”的助手气泡（带流式光标） */
     ChatController.prototype._streamingBubble = function () {
-        var node = this._createMsg('assistant', '', { noActions: true });
+        var node = this._createMsg('assistant', '', { noActions:true });
         node.contentEl.classList.add('oc-streaming');
         node.contentEl.innerHTML = '<span class="oc-stream-cursor"><i></i><i></i><i></i></span>';
         this._forceScroll = true;
@@ -308,7 +307,7 @@
         // 发送前先读取附件（3MB 上限），再组装上下文；内容不提前存
         S.chat.buildReady(text).then(function (built) {
             var sent = built.sentQuestion;
-            store.get('messages').push({ role: 'user', content: sent });
+            store.get('messages').push({ role:'user', content: sent });
             self.append('user', sent, true);
 
             var node = self._streamingBubble();
@@ -325,7 +324,7 @@
         }).catch(function (err) {
             store.set('sending', false, true);
             self._setSendState(false);
-            U.setStatus('附件读取失败：' + (err && err.message ? err.message : err), false);
+            U.setStatus('附件读取失败：' + (err && err.message ? err.message:err), false);
         });
     };
 
@@ -351,7 +350,7 @@
 
         function newRoundBox(round) {
             // 和对话一样：每轮独立 assistant 消息框，堆叠向下
-            var n = self._createMsg('assistant', '', { noActions: true, raw: true });
+            var n = self._createMsg('assistant', '', { noActions:true, raw: true });
             n.contentEl.classList.add('oc-agent-round-box', 'oc-streaming');
             n.contentEl.innerHTML = '<div class="oc-agent-round-head"><b>第 ' + round + ' 轮</b>' +
                 '<span class="oc-agent-round-status">思考中…</span></div>' +
@@ -362,7 +361,7 @@
             return n;
         }
 
-        var stream = S.agent.loop(built ? built.sentQuestion : text, {
+        var stream = S.agent.loop(built ? built.sentQuestion:text, {
             onEvent: function (evt) {
                 // ===== 排查日志：记录每类 Agent 事件 =====
                 console.log('[Agent] evt.type=' + (evt && evt.type) +
@@ -384,7 +383,7 @@
                             '<div class="oc-msg-error">' + U.escapeHtml(errMsg) + '</div>';
                     }
                     U.setStatus('Agent 执行异常', false);
-                    store.get('messages').push({ role: 'assistant', content: 'Agent 执行异常：' + errMsg });
+                    store.get('messages').push({ role:'assistant', content: 'Agent 执行异常：' + errMsg });
                     self._finish(undefined, true);
                     return;
                 }
@@ -398,7 +397,7 @@
                     askBox.innerHTML = '❓ <b>需要确认：</b>' + U.escapeHtml(q);
                     if (currentRound) currentRound.contentEl.appendChild(askBox);
                     U.setStatus('等待补充信息…', false);
-                    store.get('messages').push({ role: 'assistant', content: '需要确认：' + q });
+                    store.get('messages').push({ role:'assistant', content: '需要确认：' + q });
                     self._finish(undefined, true);
                     return;
                 }
@@ -517,7 +516,7 @@
                 }
                 if (evt.type === 'answer') {
                     // 最终答案：独立 assistant 消息框（复用流式气泡继续展示）
-                    var n = self._createMsg('assistant', '', { noActions: true, raw: true });
+                    var n = self._createMsg('assistant', '', { noActions:true, raw: true });
                     n.contentEl.classList.add('oc-streaming');
                     n.contentEl.innerHTML = '';
                     n.contentEl.textContent = '';
@@ -538,7 +537,7 @@
                 if (evt.type === 'done') {
                     // 结束：保存最终回答，正常收尾（不再是失败）
                     if (evt.text && !finished) {
-                        store.get('messages').push({ role: 'assistant', content: evt.text });
+                        store.get('messages').push({ role:'assistant', content: evt.text });
                     }
                     if (!finished) {
                         finished = true;
@@ -549,11 +548,11 @@
                 }
                 if (evt.type === 'status') U.setStatus(evt.text || 'Agent 运行中…', true);
             },
-            onError: function (msg) {
+            onError:function (msg) {
                 if (finished) return;
                 finished = true;
                 U.toast('Agent 循环不可用：' + (msg || ''));
-                store.get('messages').push({ role: 'assistant', content: 'Agent 执行异常：' + (msg || '') });
+                store.get('messages').push({ role:'assistant', content: 'Agent 执行异常：' + (msg || '') });
                 self._finish(undefined, true);
             }
         });
@@ -567,7 +566,7 @@
     /** 普通流式对话 */
     ChatController.prototype._startStream = function (text, built) {
         var self = this;
-        var node = { contentEl: this.streamBody };
+        var node = { contentEl:this.streamBody };
         if (!node.contentEl) { this._deactivate(); return; }
         U.setStatus('生成中…', true);
 
@@ -614,21 +613,21 @@
 
         // 恒走 postStream（buildReady 已解析附件）；无 built（旧调用）时退回 sendStream 兜底
         var result = OC.http.postStream('/workbench/api/chat/stream', built.body, {
-            onOpen: function () {},
-            onReasoning: function (chunk, full) {
+            onOpen:function () {},
+            onReasoning:function (chunk, full) {
                 thinkBuf = full != null && full.length ? full : (thinkBuf + (chunk || ''));
                 self.streamBody.classList.remove('oc-streaming');
                 renderThinkSeq();
                 self._scrollBottom();
             },
-            onDelta: function (delta, full) {
+            onDelta:function (delta, full) {
                 self.streamRaw = full || (self.streamRaw + (delta || ''));
                 if (!self.streamBody) return;
                 self.streamBody.classList.remove('oc-streaming');
                 self.streamBody.innerHTML = buildRendered();
                 self._scrollBottom();
             },
-            onDone: function (fullText, durationMs) {
+            onDone:function (fullText, durationMs) {
                 var finalText = (typeof fullText === 'string' && fullText.length) ? fullText : self.streamRaw;
                 if (!self.streamBody) return;
                 self.streamBody.classList.remove('oc-streaming');
@@ -654,15 +653,15 @@
                 self.streamBody.innerHTML = html;
                 self._decorateCode(self.streamBody, finalText);
                 self._decorateCopy(self.streamBody, finalText);
-                store.get('messages').push({ role: 'assistant', content: finalText });
+                store.get('messages').push({ role:'assistant', content: finalText });
                 self._finish(durationMs);
             },
-            onError: function (msg) {
+            onError:function (msg) {
                 if (!self.streamBody) return;
                 self.streamBody.classList.remove('oc-streaming');
                 self.streamBody.innerHTML = '<span class="oc-msg-error">请求失败：' +
                     U.escapeHtml(msg || '未知错误') + '</span>';
-                store.get('messages').push({ role: 'assistant', content: '请求失败：' + (msg || '未知错误') });
+                store.get('messages').push({ role:'assistant', content: '请求失败：' + (msg || '未知错误') });
                 self._finish(undefined, true);
             }
         });
@@ -678,7 +677,7 @@
     ChatController.prototype._runAgent = function (plan, question, node) {
         var self = this;
         var autoRun = store.get('permission') === 'auto';
-        var planMeta = { plan: { title: plan.title, summary: plan.summary, steps: plan.steps }, steps: [] };
+        var planMeta = { plan:{ title: plan.title, summary: plan.summary, steps: plan.steps }, steps:[] };
 
         node.contentEl.classList.remove('oc-streaming');
         node.contentEl.classList.add('has-agent');
@@ -686,11 +685,11 @@
         U.setStatus(autoRun ? 'Agent 执行中…' : '计划待确认', true);
 
         OC.controllers.agent.renderPlan(node.contentEl, plan, {
-            autoRun: autoRun,
+            autoRun:autoRun,
             onFinish: function (text, finalSteps) {
                 planMeta.steps = finalSteps || [];
                 store.get('messages').push({
-                    role: 'assistant',
+                    role:'assistant',
                     content: text || '',
                     meta: { agent: planMeta }
                 });
@@ -699,10 +698,10 @@
                 S.usage && S.usage.refresh && S.usage.refresh();
                 self._scrollBottom();
             },
-            onError: function (msg) {
+            onError:function (msg) {
                 var txt = '执行失败：' + (msg || '未知错误');
                 store.get('messages').push({
-                    role: 'assistant', content: txt, meta: { agent: planMeta }
+                    role:'assistant', content: txt, meta: { agent: planMeta }
                 });
                 self._deactivate();
                 U.setStatus('执行失败', false);
@@ -734,22 +733,22 @@
             U.toast('已自动使用第一个数据库连接：' + (dbs[0].name || dbs[0].databaseName));
         }
         var steps = S.agent.buildCommandSteps(cmd, lang);
-        var node = this._createMsg('assistant', '', { noActions: true });
+        var node = this._createMsg('assistant', '', { noActions:true });
         node.contentEl.classList.add('has-agent');
         var self = this;
-        var planMeta = { plan: { title: '执行代码块', steps: steps }, steps: [] };
+        var planMeta = { plan:{ title: '执行代码块', steps: steps }, steps:[] };
         this._forceScroll = true;
         this._scrollBottom();
 
-        OC.controllers.agent.renderPlan(node.contentEl, { title: '执行代码块', steps: steps }, {
-            autoRun: true,
+        OC.controllers.agent.renderPlan(node.contentEl, { title:'执行代码块', steps: steps }, {
+            autoRun:true,
             onFinish: function (text, finalSteps) {
                 planMeta.steps = finalSteps || [];
-                store.get('messages').push({ role: 'assistant', content: text || '', meta: { agent: planMeta } });
+                store.get('messages').push({ role:'assistant', content: text || '', meta: { agent: planMeta } });
                 self._persist();
                 self._scrollBottom();
             },
-            onError: function (msg) {
+            onError:function (msg) {
                 store.get('messages').push({
                     role: 'assistant', content: '执行失败：' + (msg || '未知错误'), meta: { agent: planMeta }
                 });
@@ -780,7 +779,7 @@
                 this.streamBody.classList.remove('oc-streaming');
                 var text = (this.streamRaw || '') + '\n\n_[已停止生成]_';
                 this.streamBody.innerHTML = U.renderMarkdown(text);
-                store.get('messages').push({ role: 'assistant', content: text });
+                store.get('messages').push({ role:'assistant', content: text });
                 this._persist();
                 S.usage && S.usage.refresh && S.usage.refresh();
             }
@@ -802,7 +801,7 @@
         this._deactivate();
         U.setStatus(isError ? '请求失败' : '就绪', !isError);
         this._persist();
-        bus.emit(E.CHAT_DONE, { durationMs: durationMs });
+        bus.emit(E.CHAT_DONE, { durationMs:durationMs });
         S.usage && S.usage.refresh && S.usage.refresh();
         this._scrollBottom();
     };
@@ -865,7 +864,7 @@
                 if (!seen[norm]) { seen[norm] = true; links.push(norm); }
             });
             var d = U.extractDownload(s);
-            if (d && !seen[d.url]) { seen[d.url] = true; links.push({ d: d }); }
+            if (d && !seen[d.url]) { seen[d.url] = true; links.push({ d:d }); }
         }
         (this._toolOutputs || []).forEach(addFromText);
         if (!links.length) {
@@ -874,8 +873,8 @@
         if (!links.length) return;
         var wrap = document.createElement('div');
         links.forEach(function (l) {
-            var url = l && l.d ? l.d.url : l;
-            var d = l && l.d ? l.d : { url: url, name: '', size: null };
+            var url = l && l.d ? l.d.url:l;
+            var d = l && l.d ? l.d:{ url: url, name: '', size: null };
             wrap.insertAdjacentHTML('beforeend', U.buildDownloadCard(d) + '<br>');
         });
         contentEl.appendChild(wrap);

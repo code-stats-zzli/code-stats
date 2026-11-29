@@ -28,7 +28,7 @@
 
     ConfigController.prototype.collect = function () {
         return {
-            rootDir: document.getElementById('raRootDir').value.trim() || '.',
+            rootDir:document.getElementById('raRootDir').value.trim() || '.',
             maxDepth: parseInt(document.getElementById('raMaxDepth').value, 10) || 12,
             maxFiles: parseInt(document.getElementById('raMaxFiles').value, 10) || 4000,
             groupDepth: parseInt(document.getElementById('raGroupDepth').value, 10) || 1,

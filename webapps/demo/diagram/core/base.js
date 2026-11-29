@@ -27,13 +27,13 @@ export class EventBus {
 
 /** 数值夹取 */
 export function clamp(v, min, max) {
-    return v < min ? min : v > max ? max : v;
+    return v < min ? min:v > max ? max : v;
 }
 
 /** 由两点得到规范化矩形（左上 + 宽高为正） */
 export function normRect(x1, y1, x2, y2) {
     const x = Math.min(x1, x2), y = Math.min(y1, y2);
-    return { x, y, w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
+    return { x, y, w:Math.abs(x2 - x1), h: Math.abs(y2 - y1) };
 }
 
 /** 点是否在矩形内 */

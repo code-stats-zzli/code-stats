@@ -50,7 +50,7 @@ function initScene() {
     camera.lookAt(0, 0, 0);
 
     // 渲染器
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -160,13 +160,13 @@ function renderTrace(data) {
     nodes.forEach(node => {
         const color = new THREE.Color(node.color || '#7d7d7d');
         const material = new THREE.MeshPhongMaterial({
-            color: color,
+            color:color,
             emissive: color.clone().multiplyScalar(0.2),
             shininess: 40
         });
         const sphere = new THREE.Mesh(sphereGeo, material);
         sphere.position.set(node.x, node.y, node.z);
-        sphere.userData = { id: node.id };
+        sphere.userData = { id:node.id };
         nodesGroup.add(sphere);
 
         // 标签
@@ -188,7 +188,7 @@ function renderTrace(data) {
     });
 
     // 2. 创建边（线条）
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x8faac4, transparent: true, opacity: 0.3 });
+    const lineMat = new THREE.LineBasicMaterial({ color:0x8faac4, transparent: true, opacity: 0.3 });
     links.forEach(link => {
         const source = nodes.find(n => n.id === link.source);
         const target = nodes.find(n => n.id === link.target);
@@ -236,7 +236,7 @@ function renderTrace(data) {
 
     // 定义粒子材质（使用 PointsMaterial，颜色从红到橙渐变）
     const particleMat = new THREE.PointsMaterial({
-        size: 0.3,
+        size:0.3,
         vertexColors: true,
         transparent: true,
         opacity: 0.8,
@@ -247,7 +247,7 @@ function renderTrace(data) {
 
     particleSystem = new THREE.Points(particleGeo, particleMat);
     particleSystem.userData = {
-        curve: curve,
+        curve:curve,
         progresses: progresses,
         speed: 0.005, // 每帧进度增量
         isRunning: false,

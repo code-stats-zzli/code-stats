@@ -6,7 +6,7 @@
     function GraphController() {
         this.zoom = 1;
         this.nodeMap = {};
-        this.pan = { x: 0, y: 0 };
+        this.pan = { x:0, y: 0 };
     }
 
     GraphController.prototype.init = function () {
@@ -17,7 +17,7 @@
         document.getElementById('raZoomIn').addEventListener('click', function () { self.setZoom(self.zoom + 0.15); });
         document.getElementById('raZoomOut').addEventListener('click', function () { self.setZoom(self.zoom - 0.15); });
         document.getElementById('raZoomReset').addEventListener('click', function () {
-            self.zoom = 1; self.pan = { x: 0, y: 0 }; self.setZoom(1);
+            self.zoom = 1; self.pan = { x:0, y: 0 }; self.setZoom(1);
         });
 
         this._bindPan();
@@ -35,7 +35,7 @@
         }, this);
         this._renderRank(graph);
         this._clearDetail();
-        this.zoom = 1; this.pan = { x: 0, y: 0 };
+        this.zoom = 1; this.pan = { x:0, y: 0 };
         this.setZoom(1);
     };
 

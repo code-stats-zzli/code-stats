@@ -20,9 +20,9 @@ export class ElementPanel {
     _render() {
         // 已知分类的中文标题 + 排序权重
         const CATEGORY_META = {
-            primitive: { title: '🧱 基础元素', order: 1 },
-            component: { title: '🧩 组件元素', order: 2 },
-            data:      { title: '🔌 数据元素', order: 3 }
+            primitive:{ title: '🧱 基础元素', order: 1 },
+            component:{ title: '🧩 组件元素', order: 2 },
+            data:{ title: '🔌 数据元素', order: 3 }
         };
 
         // ★ 从 Registry 动态收集所有出现过的 category

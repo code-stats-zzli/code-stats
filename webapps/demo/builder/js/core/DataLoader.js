@@ -20,7 +20,7 @@ export class DataLoader {
 
         try {
             const params = Object.assign(
-                { page: 1, pageSize: 20 },
+                { page:1, pageSize: 20 },
                 binding.params || {}
             );
             let result;
@@ -28,17 +28,17 @@ export class DataLoader {
             if (binding.cubeId) {
                 // 走已持久化 cube
                 const resp = await fetch(window.apiUrl('/cube/api/query'), {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ cubeId: binding.cubeId, params })
+                    body:JSON.stringify({ cubeId: binding.cubeId, params })
                 });
                 result = await resp.json();
             } else if (binding.datasourceId && binding.table) {
                 // 临时 inline cube → preview
                 const resp = await fetch(window.apiUrl('/cube/api/preview'), {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+                    body:JSON.stringify({
                         type: 'TABLE',
                         config: {
                             datasourceId: binding.datasourceId,

@@ -3,6 +3,6 @@
     'use strict';
     var DM = global.DM;
     DM.services.scan = {
-        run: function (body) { return DM.http.postJson('/scan', body); }
+        run:function (body) { return DM.http.postJson('/scan', body); }
     };
 })(window);

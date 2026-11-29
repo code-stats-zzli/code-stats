@@ -57,15 +57,15 @@
     async function sendMessageToAssistant(question) {
         if (!question || !question.trim()) return;
         appendMessage('user', question);
-        messageHistory.push({ role: 'user', content: question });
+        messageHistory.push({ role:'user', content: question });
         showLoading();
         setStatus('项目助手正在思考...');
 
         try {
             const response = await fetch(window.apiUrl('/agent/api/chat'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     sessionId: sessionId,
                     messages: messageHistory,
                     backend: 'project'
@@ -76,7 +76,7 @@
             if (data.success) {
                 const reply = data.response || '（无回复）';
                 appendMessage('assistant', reply);
-                messageHistory.push({ role: 'assistant', content: reply });
+                messageHistory.push({ role:'assistant', content: reply });
                 setStatus('就绪');
             } else {
                 const errMsg = data.error || '未知错误';
@@ -95,9 +95,9 @@
         messagesContainer.innerHTML = '';
         messageHistory = [];
         fetch(window.apiUrl('/agent/api/close'), {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sessionId: sessionId })
+            body:JSON.stringify({ sessionId: sessionId })
         }).catch(e => console.warn('关闭会话失败', e));
         sessionId = 'proj_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
         sessionStorage.setItem('project_assistant_session', sessionId);
@@ -174,7 +174,7 @@
 
     // 暴露全局方法供 iframe 调用
     window.ProjectAssistant = {
-        sendQuestion: function(question) {
+        sendQuestion:function(question) {
             if (!widget) {
                 initDOM();
                 setTimeout(() => {
@@ -185,7 +185,7 @@
             if (!isWidgetVisible) toggleWidget(true);
             setTimeout(() => sendMessageToAssistant(question), 150);
         },
-        showWidget: () => toggleWidget(true),
+        showWidget:() => toggleWidget(true),
         hideWidget: () => toggleWidget(false)
     };
 

@@ -1,11 +1,11 @@
 * { margin:0; padding:0; box-sizing:border-box; }
-body { background:#eaf1f8; overflow:hidden; font-family:'Inter', sans-serif; }
+body { background:#e7f3ff; overflow:hidden; font-family:'Inter', sans-serif; }
 #container { width:100vw; height:100vh; position:relative; }
 .tooltip {
     position:absolute;
     background:rgba(0,0,0,0.8);
     backdrop-filter:blur(8px);
-    color:#5b6672;
+    color:#1a1a1a;
     padding:16px 24px;
     border-radius:16px;
     border:1px solid rgba(76, 76, 76, 0.6);
@@ -20,8 +20,8 @@ body { background:#eaf1f8; overflow:hidden; font-family:'Inter', sans-serif; }
 }
 .tooltip.visible { opacity:1; }
 .tooltip .icon { font-size:28px; display:block; margin-bottom:6px; }
-.tooltip .name { font-weight:600; color:#5b6672; }
-.tooltip .desc { color:#5b6672; margin-top:4px; }
+.tooltip .name { font-weight:600; color:#1a1a1a; }
+.tooltip .desc { color:#1a1a1a; margin-top:4px; }
 .info {
     position:absolute;
     bottom:30px;

@@ -100,7 +100,7 @@
     function refresh() { TR.controllers.executions.load(); }
 
     TR.controllers.executions = {
-        init: function () {
+        init:function () {
             U.$('execRefresh').addEventListener('click', refresh);
             U.$('execResetState').addEventListener('click', function () {
                 TR.services.executions.resetState().then(function (r) {
@@ -108,7 +108,7 @@
                 });
             });
         },
-        load: function () {
+        load:function () {
             return TR.services.executions.list().then(function (r) {
                 if (!r || !r.success) return;
                 render(r.executions || [], r.status || {});

@@ -37,7 +37,7 @@
         bus.on(E.BOOTSTRAP_OK, function () {
             var cfg = store.get('config') || {};
             if (U.$('ocTemperature')) {
-                var t = cfg.temperature != null ? cfg.temperature : 0.7;
+                var t = cfg.temperature != null ? cfg.temperature:0.7;
                 U.$('ocTemperature').value = t;
                 store.set('temperature', t, true);
                 if (U.$('ocTempVal')) U.$('ocTempVal').textContent = Number(t).toFixed(1);

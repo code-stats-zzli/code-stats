@@ -9,7 +9,7 @@
 
     OC.services.project = {
         /** 拉取项目列表 */
-        list: function () {
+        list:function () {
             return http.get('/workbench/api/project/list').then(function (d) {
                 var list = Array.isArray(d) ? d : (d && d.projects) || [];
                 store.set('projectList', list, true);
@@ -19,7 +19,7 @@
         },
 
         /** 新增项目（校验磁盘目录存在） */
-        add: function (path, name) {
+        add:function (path, name) {
             return http.post('/workbench/api/project/add', { path: path, name: name || '' }).then(function (d) {
                 if (!d || d.success === false) throw new Error((d && d.error) || '新增项目失败');
                 return OC.services.project.list().then(function () { return d.project; });
@@ -27,7 +27,7 @@
         },
 
         /** 删除项目 */
-        remove: function (id) {
+        remove:function (id) {
             return http.post('/workbench/api/project/remove', { id: id }).then(function (d) {
                 if (!d || d.success === false) throw new Error((d && d.error) || '删除项目失败');
                 return OC.services.project.list().then(function () {
@@ -45,21 +45,21 @@
         },
 
         /** 磁盘驱动列表（C:\ D:\ …） */
-        drives: function () {
+        drives:function () {
             return http.get('/workbench/api/project/drives').then(function (d) {
                 return Array.isArray(d) ? d : (d && d.drives) || [];
             });
         },
 
         /** 列举磁盘目录（path 空 → 磁盘根） */
-        dir: function (path) {
+        dir:function (path) {
             return http.post('/workbench/api/project/dir', { path: path || '' }).then(function (d) {
-                return Array.isArray(d) ? d : (d && d.items) || [];
+                return Array.isArray(d) ? d:(d && d.items) || [];
             });
         },
 
         /** 按项目拉取会话 */
-        sessions: function (projectId) {
+        sessions:function (projectId) {
             return http.post('/workbench/api/project/sessions', { projectId: projectId }).then(function (d) {
                 var list = (d && d.success !== false && d.sessions) || [];
                 return list;
@@ -67,12 +67,12 @@
         },
 
         /** 当前项目 */
-        current: function () {
+        current:function () {
             return store.get('currentProject') || null;
         },
 
         /** 切换当前项目：设置 + 隔离加载其会话 */
-        select: function (project) {
+        select:function (project) {
             store.set('currentProject', project, true);
             store.set('sessions', [], true);
             store.set('currentSession', null, true);

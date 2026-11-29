@@ -5,9 +5,9 @@
     var state = {};
 
     CY.store = {
-        get: function (key) { return state[key]; },
-        set: function (key, value) { state[key] = value; CY.bus.emit('store:' + key, value); },
-        init: function () {
+        get:function (key) { return state[key]; },
+        set:function (key, value) { state[key] = value; CY.bus.emit('store:' + key, value); },
+        init:function () {
             CY.http.getJson('/algorithms').then(function (resp) {
                 if (!resp || !resp.success) return;
                 CY.store.set('defaults', resp.defaults || {});

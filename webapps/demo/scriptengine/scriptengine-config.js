@@ -16,14 +16,14 @@
 
     function sendState(extra) {
         var state = {
-            language: languageSelect.value,
+            language:languageSelect.value,
             mode: executionMode.value,
             className: classNameInput.value,
             methodName: methodNameInput.value,
             params: parseParams(),
             ...extra
         };
-        window.parent.postMessage({ type: 'configState', data: state }, '*');
+        window.parent.postMessage({ type:'configState', data: state }, '*');
     }
 
     function parseParams() {
@@ -39,25 +39,25 @@
     }
 
     var examples = {
-        python: '# Python 示例\nimport sys, json\nparams = json.loads(sys.argv[1])\nprint("Hello, CodeStats!")\nprint("参数:", params)\nif \'a\' in params and \'b\' in params:\n    print(f"a + b = {params[\'a\'] + params[\'b\']}")',
-        java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, CodeStats!");\n        for (String arg : args) System.out.println("arg: " + arg);\n    }\n}',
-        c: '#include <stdio.h>\nint main(int argc, char *argv[]) {\n    printf("Hello, CodeStats!\\n");\n    for (int i=0;i<argc;i++) printf("arg[%d]=%s\\n", i, argv[i]);\n    return 0;\n}',
-        cpp: '#include <iostream>\nusing namespace std;\nint main(int argc, char *argv[]) {\n    cout << "Hello, CodeStats!" << endl;\n    for (int i=0;i<argc;i++) cout << "arg[" << i << "]=" << argv[i] << endl;\n    return 0;\n}',
-        rest: 'https://httpbin.org/get'
+        python:'# Python 示例\nimport sys, json\nparams = json.loads(sys.argv[1])\nprint("Hello, CodeStats!")\nprint("参数:", params)\nif \'a\' in params and \'b\' in params:\n    print(f"a + b = {params[\'a\'] + params[\'b\']}")',
+        java:'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, CodeStats!");\n        for (String arg:args) System.out.println("arg: " + arg);\n    }\n}',
+        c:'#include <stdio.h>\nint main(int argc, char *argv[]) {\n    printf("Hello, CodeStats!\\n");\n    for (int i=0;i<argc;i++) printf("arg[%d]=%s\\n", i, argv[i]);\n    return 0;\n}',
+        cpp:'#include <iostream>\nusing namespace std;\nint main(int argc, char *argv[]) {\n    cout << "Hello, CodeStats!" << endl;\n    for (int i=0;i<argc;i++) cout << "arg[" << i << "]=" << argv[i] << endl;\n    return 0;\n}',
+        rest:'https://httpbin.org/get'
     };
 
     function loadExample() {
         var lang = languageSelect.value;
         var content = examples[lang] || '';
         window.parent.postMessage({
-            type: 'setEditorContent',
+            type:'setEditorContent',
             content: content
         }, '*');
 
         if (lang === 'rest') {
-            paramsInput.value = JSON.stringify({ method: 'GET' }, null, 2);
+            paramsInput.value = JSON.stringify({ method:'GET' }, null, 2);
         } else {
-            paramsInput.value = JSON.stringify({ scriptParam: { name: 'hello', version: '1.0' } }, null, 2);
+            paramsInput.value = JSON.stringify({ scriptParam:{ name: 'hello', version: '1.0' } }, null, 2);
         }
         sendState();
     }
@@ -91,7 +91,7 @@
 
     clearBtn.addEventListener('click', function() {
         paramsInput.value = '';
-        window.parent.postMessage({ type: 'setEditorContent', content: '' }, '*');
+        window.parent.postMessage({ type:'setEditorContent', content: '' }, '*');
         sendState();
     });
 
@@ -105,7 +105,7 @@
         reader.onload = function(e) {
             var content = e.target.result;
             window.parent.postMessage({
-                type: 'uploadFileContent',
+                type:'uploadFileContent',
                 content: content
             }, '*');
         };

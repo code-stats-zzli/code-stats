@@ -59,7 +59,7 @@
     max-height:200px;
     overflow-y:auto;
     background:#f8fafc;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 /* 聊天区域 - 明亮风格 */
@@ -120,7 +120,7 @@
     color:white;
 }
 .message.assistant .message-avatar {
-    background:#f5f9fd;
+    background:#f2f9ff;
     color:white;
 }
 .message-content {
@@ -132,13 +132,13 @@
     box-shadow:0 1px 2px rgba(0,0,0,0.05);
 }
 .message.user .message-content {
-    background:#f5f9fd;
+    background:#f2f9ff;
     color:white;
     border-radius:20px 20px 4px 20px;
 }
 .message.assistant .message-content {
     background:#f1f5f9;
-    color:#5b6672;
+    color:#1a1a1a;
     border-radius:20px 20px 20px 4px;
 }
 .chat-input-area {
@@ -193,7 +193,7 @@
     box-shadow:0 2px 12px rgba(255,87,34,0.3);
 }
 .message.assistant .message-avatar {
-    background:linear-gradient(135deg, #f5f9fd, #7c3aed);
+    background:linear-gradient(135deg, #f2f9ff, #7c3aed);
     color:white;
     box-shadow:0 2px 12px rgba(76, 76, 76, 0.4);
     animation:pulseGlow 2s infinite;

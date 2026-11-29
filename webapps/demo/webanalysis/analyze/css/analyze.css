@@ -2,7 +2,7 @@
 :root {
     --an-bg:#f5f6fa;
     --an-panel:#ffffff;
-    --an-ink:#5b6672;
+    --an-ink:#1a1a1a;
     --an-ink-2: #515151;
     --an-ink-3: #808080;
     --an-line:#e5e8f0;
@@ -157,7 +157,7 @@ body { margin:0; background:var(--an-bg); color:var(--an-ink); font-size:12.5px;
 .an-params { display:flex; flex-wrap:wrap; gap:3px; }
 .an-param { font-size:9.5px; background:#f4f6fa; color:var(--an-ink-2); padding:1px 5px;
     border-radius:4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.an-param.body { background:#eef0ff; color:#5b6672; }
+.an-param.body { background:#eef0ff; color:#1a1a1a; }
 .an-param.path { background:#fff5e8; color:#b45309; }
 .an-src { font-size:10px; color:var(--an-ink-3); }
 .an-status-code { font-size:10.5px; color:var(--an-ink-2); }
@@ -181,7 +181,7 @@ body { margin:0; background:var(--an-bg); color:var(--an-ink); font-size:12.5px;
     word-break:break-all; color:var(--an-ink-2); }
 .an-param-table td.name { color:var(--an-ink); font-weight:600; }
 .an-loc { font-size:9px; padding:0 5px; border-radius:7px; background:#f1f3f8; color:var(--an-ink-2); }
-.an-loc.body { background:#eef0ff; color:#5b6672; }
+.an-loc.body { background:#eef0ff; color:#1a1a1a; }
 .an-loc.path { background:#fff5e8; color:#b45309; }
 .an-detail-actions { display:flex; gap:6px; margin-top:10px; }
 .an-detail-actions .an-btn { flex:1; text-align:center; }

@@ -9,15 +9,15 @@
 
     OC.services.workspace = {
         /** 根节点：本地磁盘 / 项目目录 / 用户目录 / SSH 服务器 */
-        roots: function () {
+        roots:function () {
             return http.post('/workbench/api/workspace/roots', {}).then(function (d) {
-                if (!d || d.success === false) return { local: [], ssh: [], projectRoot: '' };
+                if (!d || d.success === false) return { local:[], ssh: [], projectRoot: '' };
                 return d;
             });
         },
 
         /** 列举目录 {source, path} → {success, path, parent, items:[{name,path,directory}]} */
-        list: function (source, path) {
+        list:function (source, path) {
             return http.post('/workbench/api/workspace/list', {
                 source: source || 'local',
                 path: path || ''
@@ -25,14 +25,14 @@
         },
 
         /** 当前工作区 */
-        current: function () {
+        current:function () {
             return store.get('workspace') || {
                 source: 'local', path: '', name: '服务器项目目录'
             };
         },
 
         /** 设置当前工作区并持久化 */
-        set: function (ws) {
+        set:function (ws) {
             var value = {
                 source: ws.source || 'local',
                 path: ws.path || '',
@@ -45,7 +45,7 @@
         },
 
         /** 来源展示名 */
-        label: function (source, path) {
+        label:function (source, path) {
             if (!source || source === 'local') {
                 var name = (path || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop();
                 return name || '服务器项目目录';
@@ -61,7 +61,7 @@
         },
 
         /** 该来源是否可读写本地文件（IDE / 文件附件） */
-        isLocal: function (source) {
+        isLocal:function (source) {
             return !source || source === 'local';
         }
     };

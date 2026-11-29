@@ -63,7 +63,7 @@
             fd.append('file', file);
             fd.append('encoding', encodingSel.value || 'UTF-8');
             setProgress(30, '正在解压...');
-            const resp = await fetch(API + '/upload', { method: 'POST', body: fd });
+            const resp = await fetch(API + '/upload', { method:'POST', body: fd });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '解压失败');
             currentTaskId = data.taskId;
@@ -76,7 +76,7 @@
                 '<div><strong>文件数量：</strong>' + data.totalFiles + ' 个（其中二进制 ' + (data.binaryFiles || 0) + '）</div>' +
                 '<div><strong>解压后大小：</strong>' + humanSize(data.totalBytes) + '</div>' +
                 '<div><strong>耗时：</strong>' + data.durationMs + ' ms</div>' +
-                '<div style="color:#4c4c4c;margin-top:6px;">💡 提示：下载「合并文件（可导入）」后，在 <b>代码分析 → 代码导入</b> 中粘贴/上传，即可完整还原（含二进制）</div>';
+                '<div style="color:#1a1a1a;margin-top:6px;">💡 提示：下载「合并文件（可导入）」后，在 <b>代码分析 → 代码导入</b> 中粘贴/上传，即可完整还原（含二进制）</div>';
             renderTree(data.entries || []);
             previewTitleEl.textContent = '📄 文件预览';
             previewMetaEl.textContent = '';
@@ -92,14 +92,14 @@
     }
 
     function buildTree(entries) {
-        const root = { name: '', type: 'dir', children: {}, files: [] };
+        const root = { name:'', type: 'dir', children: {}, files:[] };
         for (const e of entries) {
             if (e.directory) continue;
             const parts = e.path.split('/');
             let node = root;
             for (let i = 0; i < parts.length - 1; i++) {
                 const seg = parts[i];
-                if (!node.children[seg]) node.children[seg] = { name: seg, type: 'dir', children: {}, files: [] };
+                if (!node.children[seg]) node.children[seg] = { name:seg, type: 'dir', children: {}, files:[] };
                 node = node.children[seg];
             }
             node.files.push(e);

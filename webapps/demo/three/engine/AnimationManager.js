@@ -13,7 +13,7 @@ export class AnimationManager {
             if (a.type === 'rotate') {
                 this.entries.push({
                     obj,
-                    type: 'rotate',
+                    type:'rotate',
                     axis: a.axis || 'y',
                     speed: a.speed || 0.01
                 });
@@ -21,7 +21,7 @@ export class AnimationManager {
                 const baseY = obj.position.y;
                 this.entries.push({
                     obj,
-                    type: 'float',
+                    type:'float',
                     baseY,
                     amplitude: a.amplitude || 0.3,
                     speed: a.speed || 1.5,
@@ -34,7 +34,7 @@ export class AnimationManager {
                 if (clip) {
                     const mixer = new THREE.AnimationMixer(obj);
                     const action = mixer.clipAction(clip);
-                    action.setLoop(a.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+                    action.setLoop(a.loop ? THREE.LoopRepeat:THREE.LoopOnce, Infinity);
                     action.play();
                     this.mixers.push(mixer);
                 }

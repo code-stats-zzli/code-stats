@@ -35,7 +35,7 @@ if (typeof window.apiUrl !== 'function') {
         const ctx = (parts.length > 1 && parts[1]) ? '/' + parts[1] : '';
         window.CONTEXT_PATH = ctx;
         window.apiUrl = function (path) {
-            return ctx + (path.startsWith('/') ? path : '/' + path);
+            return ctx + (path.startsWith('/') ? path:'/' + path);
         };
         console.warn('[builder] global.js 未加载，已注入兜底 apiUrl，CONTEXT_PATH =', ctx);
     })();

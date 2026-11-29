@@ -234,7 +234,7 @@
     document.querySelectorAll('.dir-picker-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const target = btn.dataset.target;
-            setPickerTarget(activePicker === target ? null : target);
+            setPickerTarget(activePicker === target ? null:target);
         });
     });
 
@@ -434,13 +434,13 @@
         }
         depStatsDiv.innerHTML = `
             <h3>📊 依赖统计</h3>
-            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div style="display:flex; gap:20px; flex-wrap:wrap;">
                 <div><strong>总类数:</strong> ${data.totalClasses || 0}</div>
                 <div><strong>平均出向依赖数:</strong> ${(data.averageOutgoingDependencies || 0).toFixed(2)}</div>
                 <div><strong>最大出向依赖数:</strong> ${data.maxOutgoingDependencies || 0} (类: ${(data.maxOutgoingClasses || []).join(', ') || '无'})</div>
                 <div><strong>循环依赖组数:</strong> ${cycles.length}</div>
             </div>
-            <div style="font-size:12px;color:#595959;margin-top:4px;">
+            <div style="font-size:12px;color:#333333;margin-top:4px;">
                 💡 依赖分析仅支持 Java 源码；其他语言的统计请查看「文件列表」页签
             </div>
             ${cycles.length ? `<details><summary>🔍 查看循环依赖组</summary><pre>${escapeHtml(JSON.stringify(cycles, null, 2))}</pre></details>` : ''}
@@ -533,7 +533,7 @@
             }
             csvRows.push(rowData.join(','));
         }
-        const blob = new Blob(["\uFEFF" + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(["\uFEFF" + csvRows.join('\n')], { type:'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.href = url;
@@ -738,9 +738,9 @@
         const content = localFileEditor.value;
         try {
             const res = await fetch(`${API_FILES}/save`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootType: 'local', path: localCurrentEditPath, content })
+                body:JSON.stringify({ rootType: 'local', path: localCurrentEditPath, content })
             });
             const data = await res.json();
             if (data.success) { showMsg('保存成功'); navigateLocalTo(localCurrentPath); loadLocalDirectoryTree(); }
@@ -753,9 +753,9 @@
         if (!newName) return;
         try {
             const res = await fetch(`${API_FILES}/rename`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootType: 'local', path: oldPath, newName })
+                body:JSON.stringify({ rootType: 'local', path: oldPath, newName })
             });
             const data = await res.json();
             if (data.success) { showMsg('重命名成功'); await navigateLocalTo(localCurrentPath); await loadLocalDirectoryTree(); }
@@ -767,9 +767,9 @@
         if (!confirm(`确定删除 ${path} 吗？`)) return;
         try {
             const res = await fetch(`${API_FILES}/delete`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootType: 'local', path })
+                body:JSON.stringify({ rootType: 'local', path })
             });
             const data = await res.json();
             if (data.success) { showMsg('删除成功'); await navigateLocalTo(localCurrentPath); await loadLocalDirectoryTree(); }
@@ -787,9 +787,9 @@
         if (!folderName) return;
         try {
             const res = await fetch(`${API_FILES}/mkdir`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootType: 'local', parentPath: localCurrentPath, name: folderName })
+                body:JSON.stringify({ rootType: 'local', parentPath: localCurrentPath, name: folderName })
             });
             const data = await res.json();
             if (data.success) { showMsg('目录创建成功'); await navigateLocalTo(localCurrentPath); await loadLocalDirectoryTree(); }
@@ -802,9 +802,9 @@
         if (!fileName) return;
         try {
             const res = await fetch(`${API_FILES}/createFile`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootType: 'local', parentPath: localCurrentPath, fileName })
+                body:JSON.stringify({ rootType: 'local', parentPath: localCurrentPath, fileName })
             });
             const data = await res.json();
             if (data.success) { showMsg('文件创建成功'); await navigateLocalTo(localCurrentPath); await loadLocalDirectoryTree(); }
@@ -827,9 +827,9 @@
                 const base64 = btoa(binary);
                 try {
                     const res = await fetch(`${API_FILES}/upload`, {
-                        method: 'POST',
+                        method:'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
+                        body:JSON.stringify({
                             rootType: 'local', parentPath: localCurrentPath,
                             fileName: file.name, content: base64
                         })

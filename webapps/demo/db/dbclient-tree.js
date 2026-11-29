@@ -185,12 +185,12 @@ const TreeModule = (function() {
     }
 
     return {
-        init: function() {
+        init:function() {
             treeRoot = document.getElementById('treeRoot');
             if (treeRoot) {
                 initConnections();
             } else {
-                console.error('TreeModule: cannot find treeRoot element');
+                console.error('TreeModule:cannot find treeRoot element');
             }
         }
     };

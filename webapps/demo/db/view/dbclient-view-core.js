@@ -11,7 +11,7 @@ const ViewCore = (function() {
     let nextJoinId = 1;
 
     // 选中状态
-    let selectedNode = null;               // { type: 'table'|'join', id }
+    let selectedNode = null;               // { type:'table'|'join', id }
     let multiSelected = new Set();         // Set<string>，如 'table:t1' / 'join:1'
 
     let diagramContainer = null;
@@ -33,7 +33,7 @@ const ViewCore = (function() {
         marker.setAttribute('orient', 'auto');
         const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         polygon.setAttribute('points', '0 0, 10 3.5, 0 7');
-        polygon.setAttribute('fill', '#4c4c4c');
+        polygon.setAttribute('fill', '#1a1a1a');
         marker.appendChild(polygon);
         defs.appendChild(marker);
 
@@ -71,7 +71,7 @@ const ViewCore = (function() {
     // 选中状态
     function getSelectedNode() { return selectedNode; }
     function setSelectedNode(type, id) {
-        selectedNode = type ? { type: type, id: id } : null;
+        selectedNode = type ? { type:type, id: id } : null;
     }
     function getMultiSelected() { return multiSelected; }
     function toggleMultiSelect(type, id) {
@@ -88,7 +88,7 @@ const ViewCore = (function() {
         const table = tables.get(name);
         if (table) {
             return {
-                type: 'table',
+                type:'table',
                 name: table.name,
                 dbName: table.dbName,
                 x: table.x,
@@ -100,7 +100,7 @@ const ViewCore = (function() {
         for (let j of joinNodes.values()) {
             if (j.name === name) {
                 return {
-                    type: 'join',
+                    type:'join',
                     name: j.name,
                     dbName: j.dbName,
                     x: j.x,

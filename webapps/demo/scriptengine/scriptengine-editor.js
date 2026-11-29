@@ -7,7 +7,7 @@
 
     function sendState() {
         window.parent.postMessage({
-            type: 'editorState',
+            type:'editorState',
             data: { content: editor.value }
         }, '*');
     }
@@ -25,7 +25,7 @@
     editor.addEventListener('click keyup', updateStats);
 
     exampleBtn.addEventListener('click', function() {
-        window.parent.postMessage({ type: 'requestExample' }, '*');
+        window.parent.postMessage({ type:'requestExample' }, '*');
     });
 
     clearBtn.addEventListener('click', function() {
@@ -47,9 +47,9 @@
     });
 
     function notifyReady() {
-        window.parent.postMessage({ type: 'editorReady' }, '*');
+        window.parent.postMessage({ type:'editorReady' }, '*');
         setTimeout(function() {
-            window.parent.postMessage({ type: 'requestEditorContent' }, '*');
+            window.parent.postMessage({ type:'requestEditorContent' }, '*');
         }, 100);
     }
 

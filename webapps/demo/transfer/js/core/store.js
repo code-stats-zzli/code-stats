@@ -4,7 +4,7 @@
     var TR = global.TR;
 
     var state = {
-        view: 'files',
+        view:'files',
         config: null,
         configPath: '',
         dirs: [],
@@ -15,8 +15,8 @@
     };
 
     TR.store = {
-        get: function (k) { return state[k]; },
-        set: function (k, v) { state[k] = v; },
-        state: state
+        get:function (k) { return state[k]; },
+        set:function (k, v) { state[k] = v; },
+        state:state
     };
 })(window);

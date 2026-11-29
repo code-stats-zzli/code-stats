@@ -90,8 +90,8 @@ const ViewJoin = (function() {
             const t = core.getTables().get(input.tableName);
             if (!t) return [];
             return (t.fields || []).map(f => ({
-                display: `${input.tableName}.${f.columnName}`,
-                ownerName: input.tableName,
+                display:`${input.tableName}.${f.columnName}`,
+                ownerName:input.tableName,
                 sourceField: f.columnName,
                 typeName: f.typeName
             }));
@@ -99,8 +99,8 @@ const ViewJoin = (function() {
         const j = core.getJoinNodes().get(input.joinId);
         if (!j) return [];
         return (j.outputFields || []).map(f => ({
-            display: `${j.name}.${f.name}`,
-            ownerName: j.name,
+            display:`${j.name}.${f.name}`,
+            ownerName:j.name,
             sourceField: f.name,
             typeName: f.typeName
         }));
@@ -120,11 +120,11 @@ const ViewJoin = (function() {
             const idRaw = parts.slice(1).join(':');
             if (type === 'table') {
                 const n = core.findNodeByName(idRaw);
-                if (n) nodes.push({ kind: 'table', name: n.name, node: n.node });
+                if (n) nodes.push({ kind:'table', name: n.name, node: n.node });
             } else if (type === 'join') {
                 const jid = parseInt(idRaw);
                 const j = core.getJoinNodes().get(jid);
-                if (j) nodes.push({ kind: 'join', name: j.name, node: j });
+                if (j) nodes.push({ kind:'join', name: j.name, node: j });
             }
         });
 
@@ -132,11 +132,11 @@ const ViewJoin = (function() {
         const [leftNode, rightNode] = nodes;
 
         const leftInput = leftNode.kind === 'table'
-            ? { kind: 'table', dbName: leftNode.node.dbName, tableName: leftNode.node.name }
-            : { kind: 'join', joinId: leftNode.node.id };
+            ? { kind:'table', dbName: leftNode.node.dbName, tableName: leftNode.node.name }
+            : { kind:'join', joinId: leftNode.node.id };
         const rightInput = rightNode.kind === 'table'
-            ? { kind: 'table', dbName: rightNode.node.dbName, tableName: rightNode.node.name }
-            : { kind: 'join', joinId: rightNode.node.id };
+            ? { kind:'table', dbName: rightNode.node.dbName, tableName: rightNode.node.name }
+            : { kind:'join', joinId: rightNode.node.id };
 
         const leftFields = getInputFields(leftInput);
         const rightFields = getInputFields(rightInput);
@@ -230,12 +230,12 @@ const ViewJoin = (function() {
         document.querySelectorAll('#outputFieldsContainer input.output-field-cb:checked').forEach(cb => {
             const source = cb.dataset.source;
             const fieldIdx = parseInt(cb.dataset.fieldIdx);
-            const fields = source === 'left' ? leftFields : rightFields;
+            const fields = source === 'left' ? leftFields:rightFields;
             const f = fields[fieldIdx];
             const alias = source === 'left' ? LEFT_ALIAS : RIGHT_ALIAS;
             const newName = alias + '_' + f.sourceField;
             outputFields.push({
-                name: newName,
+                name:newName,
                 typeName: f.typeName,
                 source: source,
                 sourceField: f.sourceField,
@@ -249,7 +249,7 @@ const ViewJoin = (function() {
 
         const jid = core.getNextJoinId();
         const jNode = {
-            id: jid,
+            id:jid,
             name: name,
             dbName: leftInput.kind === 'table' ? leftInput.dbName : (leftNode.node.dbName || ''),
             leftInput: leftInput,
@@ -260,7 +260,7 @@ const ViewJoin = (function() {
             joinType: joinType,
             alias: aliasInput,
             fields: outputFields.map(f => ({ name: f.name, typeName: f.typeName })),
-            outputFields: outputFields,
+            outputFields:outputFields,
             leftTable: leftNode.name,
             rightTable: rightNode.name,
             x: Math.max(leftNode.node.x, rightNode.node.x) + 300,

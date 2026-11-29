@@ -85,9 +85,9 @@
             <div class="ds-item ${currentEditId === ds.id ? 'active' : ''}" data-id="${escapeHtml(ds.id)}">
                 <div class="ds-name">${escapeHtml(ds.name)}</div>
                 <div class="ds-type">${escapeHtml(ds.dbType)} | ${escapeHtml(ds.host)}:${escapeHtml(String(ds.port || ''))}/${escapeHtml(ds.databaseName)}</div>
-                <div style="margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end;">
-                    <button class="btn-secondary edit-ds" data-id="${escapeHtml(ds.id)}" style="padding: 2px 12px;">编辑</button>
-                    <button class="btn-secondary delete-ds" data-id="${escapeHtml(ds.id)}" style="padding: 2px 12px;">删除</button>
+                <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+                    <button class="btn-secondary edit-ds" data-id="${escapeHtml(ds.id)}" style="padding:2px 12px;">编辑</button>
+                    <button class="btn-secondary delete-ds" data-id="${escapeHtml(ds.id)}" style="padding:2px 12px;">删除</button>
                 </div>
             </div>
         `).join('');
@@ -134,7 +134,7 @@
         driverJarInput.value = ds.driverJar || '';
         connPropsInput.value = ds.connectionProperties || '';
         versionInput.value = ds.version || '';
-        statusSelect.value = ds.status != null ? ds.status : 1;
+        statusSelect.value = ds.status != null ? ds.status:1;
         formTitle.innerText = '✏️ 编辑数据源';
         showMessage('');
         renderDsList();
@@ -167,7 +167,7 @@
     async function saveDataSource() {
         const portRaw = portInput.value.trim();
         const config = {
-            id: editId.value || null,
+            id:editId.value || null,
             name: nameInput.value.trim(),
             dbType: dbTypeSelect.value,
             host: hostInput.value.trim(),
@@ -192,9 +192,9 @@
 
         try {
             const resp = await fetch(API + '/save', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body:JSON.stringify(config)
             });
 
             // ★ parseResponse 内部会判断 content-type，非 JSON 会抛出可读错误
@@ -222,7 +222,7 @@
 
     async function deleteDataSource(id) {
         try {
-            const resp = await fetch(API + '/delete?id=' + encodeURIComponent(id), { method: 'POST' });
+            const resp = await fetch(API + '/delete?id=' + encodeURIComponent(id), { method:'POST' });
             const data = await parseResponse(resp);
             if (data.success) {
                 if (currentEditId === id) clearForm();
@@ -243,7 +243,7 @@
     async function testConnection() {
         const portRaw = portInput.value.trim();
         const config = {
-            name: nameInput.value.trim() || 'test',
+            name:nameInput.value.trim() || 'test',
             dbType: dbTypeSelect.value,
             host: hostInput.value.trim(),
             port: portRaw === '' ? null : parseInt(portRaw),
@@ -261,9 +261,9 @@
         }
         try {
             const resp = await fetch(API + '/test', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body:JSON.stringify(config)
             });
             const data = await parseResponse(resp);
             alert(data.message || (data.success ? '连接成功' : '连接失败'));
@@ -369,9 +369,9 @@
             <div class="ds-item ${currentEditId === ds.id ? 'active' : ''}" data-id="${escapeHtml(ds.id)}">
                 <div class="ds-name">${escapeHtml(ds.name)}</div>
                 <div class="ds-type">${escapeHtml(ds.dbType)} | ${escapeHtml(ds.host)}:${escapeHtml(String(ds.port || ''))}/${escapeHtml(ds.databaseName)}</div>
-                <div style="margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end;">
-                    <button class="btn-secondary edit-ds" data-id="${escapeHtml(ds.id)}" style="padding: 2px 12px;">编辑</button>
-                    <button class="btn-secondary delete-ds" data-id="${escapeHtml(ds.id)}" style="padding: 2px 12px;">删除</button>
+                <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+                    <button class="btn-secondary edit-ds" data-id="${escapeHtml(ds.id)}" style="padding:2px 12px;">编辑</button>
+                    <button class="btn-secondary delete-ds" data-id="${escapeHtml(ds.id)}" style="padding:2px 12px;">删除</button>
                 </div>
             </div>
         `).join('');
@@ -418,7 +418,7 @@
         driverJarInput.value = ds.driverJar || '';
         connPropsInput.value = ds.connectionProperties || '';
         versionInput.value = ds.version || '';
-        statusSelect.value = ds.status != null ? ds.status : 1;
+        statusSelect.value = ds.status != null ? ds.status:1;
         formTitle.innerText = '✏️ 编辑数据源';
         showMessage('');
         renderDsList();
@@ -451,7 +451,7 @@
     async function saveDataSource() {
         const portRaw = portInput.value.trim();
         const config = {
-            id: editId.value || null,
+            id:editId.value || null,
             name: nameInput.value.trim(),
             dbType: dbTypeSelect.value,
             host: hostInput.value.trim(),
@@ -476,9 +476,9 @@
 
         try {
             const resp = await fetch(API + '/save', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body:JSON.stringify(config)
             });
 
             // ★ parseResponse 内部会判断 content-type，非 JSON 会抛出可读错误
@@ -506,7 +506,7 @@
 
     async function deleteDataSource(id) {
         try {
-            const resp = await fetch(API + '/delete?id=' + encodeURIComponent(id), { method: 'POST' });
+            const resp = await fetch(API + '/delete?id=' + encodeURIComponent(id), { method:'POST' });
             const data = await parseResponse(resp);
             if (data.success) {
                 if (currentEditId === id) clearForm();
@@ -527,7 +527,7 @@
     async function testConnection() {
         const portRaw = portInput.value.trim();
         const config = {
-            name: nameInput.value.trim() || 'test',
+            name:nameInput.value.trim() || 'test',
             dbType: dbTypeSelect.value,
             host: hostInput.value.trim(),
             port: portRaw === '' ? null : parseInt(portRaw),
@@ -545,9 +545,9 @@
         }
         try {
             const resp = await fetch(API + '/test', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
+                body:JSON.stringify(config)
             });
             const data = await parseResponse(resp);
             alert(data.message || (data.success ? '连接成功' : '连接失败'));

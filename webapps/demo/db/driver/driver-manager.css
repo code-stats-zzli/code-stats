@@ -59,7 +59,7 @@ th, td {
 .close {
     font-size:28px;
     cursor:pointer;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 .modal-body {
     padding:24px;
@@ -71,7 +71,7 @@ th, td {
     display:block;
     margin-bottom:6px;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 .form-group input {
     width:100%;

@@ -96,17 +96,17 @@
     }
 
     DM.controllers.scan = {
-        init: function () {
+        init:function () {
             U.$('dmScanBtn').addEventListener('click', this.run.bind(this));
             bindBatchActions();
             syncSelectionInfo();
         },
 
-        run: function () {
+        run:function () {
             var rootType = DM.store.get('scanDisk') || DM.store.get('selectedDisk');
             if (!rootType) { U.toast('请先选择一个磁盘'); return; }
             var body = {
-                rootType: rootType,
+                rootType:rootType,
                 largeThreshold: (Number(U.$('dmLargeThreshold').value) || 100) * 1024 * 1024,
                 scanLarge: U.$('dmScanLarge').checked,
                 scanGarbage: U.$('dmScanGarbage').checked,

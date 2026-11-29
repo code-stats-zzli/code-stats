@@ -12,7 +12,7 @@
     let selectedApiId = null;
     let editingMode = false;
     let currentApiType = 'table';
-    let metaCache = { datasources: null, systemModules: null };
+    let metaCache = { datasources:null, systemModules: null };
     let tmp = {};
 
     let els = {};
@@ -20,7 +20,7 @@
 
     function bindDom() {
         els = {
-            apiList: $('customApiList'),
+            apiList:$('customApiList'),
             main: $('customMain'),
             newBtn: $('newApiBtn')
         };
@@ -41,7 +41,7 @@
         if (!els.apiList) return;
         els.apiList.innerHTML = '<div class="loading">加载中...</div>';
         try {
-            const resp = await fetch(API_PUBLISH + '/list', { cache: 'no-store' });
+            const resp = await fetch(API_PUBLISH + '/list', { cache:'no-store' });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '加载失败');
             apiList = data.items || [];
@@ -52,9 +52,9 @@
     }
 
     const TYPE_META = {
-        custom: { icon: '🔌', label: '自定义' },
-        table:  { icon: '📦', label: '数据库' },
-        system: { icon: '⚙️', label: '系统' }
+        custom:{ icon: '🔌', label: '自定义' },
+        table:{ icon: '📦', label: '数据库' },
+        system:{ icon: '⚙️', label: '系统' }
     };
 
     function renderApiList() {
@@ -191,9 +191,9 @@
         const next = api.status === 1 ? 0 : 1;
         try {
             const r = await (await fetch(API_PUBLISH + '/toggle', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: api.id, status: next })
+                body:JSON.stringify({ id: api.id, status: next })
             })).json();
             if (!r.success) { alert(r.error || '操作失败'); return; }
             await loadApiList();
@@ -205,9 +205,9 @@
         if (!confirm(`确定删除 API「${api.name}」？`)) return;
         try {
             const r = await (await fetch(API_PUBLISH + '/delete', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: api.id })
+                body:JSON.stringify({ id: api.id })
             })).json();
             if (!r.success) { alert(r.error || '删除失败'); return; }
             selectedApiId = null;
@@ -226,7 +226,7 @@
         if (!metaCache.datasources) {
             try {
                 const r = await (await fetch(API_CUBE + '/datasources')).json();
-                metaCache.datasources = Array.isArray(r) ? r : [];
+                metaCache.datasources = Array.isArray(r) ? r:[];
             } catch (e) { metaCache.datasources = []; }
         }
         if (!metaCache.systemModules) {
@@ -240,14 +240,14 @@
     // ========== 发布/编辑表单 ==========
     async function showPublishForm(api) {
         editingMode = true;
-        selectedApiId = api ? api.id : null;
+        selectedApiId = api ? api.id:null;
         currentApiType = api ? (api.apiType || 'table') : 'table';
         renderApiList();
         await ensureMeta();
 
         const isEdit = !!api;
         const data = api || {
-            name: '', path: '', method: 'POST', description: '',
+            name:'', path: '', method: 'POST', description: '',
             apiType: 'table',
             inputs: [], outputs: [],
             pageEnabled: 0, pageSize: 20, status: 1
@@ -278,7 +278,7 @@
             `<option value="${m}" ${data.method === m ? 'selected' : ''}>${m}</option>`).join('')}
                             </select>
                         </div>
-                        <div class="form-field" style="grid-column: span 2;">
+                        <div class="form-field" style="grid-column:span 2;">
                             <label>描述</label>
                             <input id="fDesc" type="text" value="${escapeAttr(data.description || '')}" placeholder="可选">
                         </div>
@@ -365,7 +365,7 @@
 
         $('addInputBtn').addEventListener('click', () => {
             data.inputs = collectInputs();
-            data.inputs.push({ name: '', type: 'string', in: 'query', required: false, defaultValue: '', description: '' });
+            data.inputs.push({ name:'', type: 'string', in: 'query', required: false, defaultValue: '', description: '' });
             renderInputTable(data.inputs);
         });
 
@@ -582,7 +582,7 @@
                     data.systemMethod = api.method;
                     // 自动提取入参
                     data.inputs = (api.parameters || []).map(p => ({
-                        name: p.name,
+                        name:p.name,
                         type: p.type || 'string',
                         in: p.in || 'query',
                         required: !!p.required,
@@ -657,7 +657,7 @@
         const tbody = $('inputTableBody');
         if (!tbody) return [];
         return Array.from(tbody.querySelectorAll('tr')).map(tr => ({
-            name: tr.querySelector('.in-name').value.trim(),
+            name:tr.querySelector('.in-name').value.trim(),
             type: tr.querySelector('.in-type').value,
             in: tr.querySelector('.in-in').value,
             required: tr.querySelector('.in-required').checked,
@@ -677,7 +677,7 @@
         if (!path.startsWith('/')) { alert('API 路径必须以 / 开头'); return; }
 
         const def = {
-            id: isEdit ? (data.id || null) : null,
+            id:isEdit ? (data.id || null) : null,
             name: name,
             path: path,
             method: method,
@@ -714,9 +714,9 @@
 
         try {
             const r = await (await fetch(API_PUBLISH + '/save', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify(def)
+                body:JSON.stringify(def)
             })).json();
             if (r.success) {
                 alert(saveDraftOnly ? '✅ 草稿已保存' : '✅ 发布成功');
@@ -870,9 +870,9 @@
         const t0 = Date.now();
         try {
             const resp = await fetch(window.apiUrl('/api/gateway/execute'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify({ apiId: currentTestApiId, params })
+                body:JSON.stringify({ apiId: currentTestApiId, params })
             });
             const text = await resp.text();
             let pretty = text;
@@ -912,7 +912,7 @@
 
     // ========== 对外 API ==========
     window.CustomApi = {
-        onShow: () => {
+        onShow:() => {
             if (!els.apiList) bindDom();
             loadApiList();
         },

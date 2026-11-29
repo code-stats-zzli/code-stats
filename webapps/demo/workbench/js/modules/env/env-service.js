@@ -8,21 +8,21 @@
 
     OC.services.env = {
         /** 扫描环境（结果缓存在 store.envScan） */
-        scan: function (root, force) {
+        scan:function (root, force) {
             var cached = store.get('envScan');
             if (cached && !force) return Promise.resolve(cached);
-            return http.post('/workbench/api/env/scan', { root: root || '' }).then(function (d) {
-                if (!d || d.success === false) return { jdks: [], mavens: [], project: {} };
+            return http.post('/workbench/api/env/scan', { root:root || '' }).then(function (d) {
+                if (!d || d.success === false) return { jdks:[], mavens: [], project: {} };
                 store.set('envScan', d, true);
                 bus.emit(E.ENV_SCANNED, d);
                 return d;
             }).catch(function () {
-                return { jdks: [], mavens: [], project: {} };
+                return { jdks:[], mavens: [], project: {} };
             });
         },
 
         /** 挑选最合适的 JDK：优先当前运行环境 */
-        bestJdk: function (data) {
+        bestJdk:function (data) {
             var list = (data && data.jdks) || [];
             var current = data && data.current ? (data.current.javaHome || '') : '';
             var hit = list.filter(function (j) {
@@ -32,7 +32,7 @@
         },
 
         /** 挑选最合适的 Maven：优先环境变量，其次最新扫描结果 */
-        bestMaven: function (data) {
+        bestMaven:function (data) {
             var list = (data && data.mavens) || [];
             var env = data && data.current ? (data.current.envMavenHome || '') : '';
             var hit = list.filter(function (m) {

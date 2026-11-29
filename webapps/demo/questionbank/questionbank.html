@@ -46,7 +46,7 @@
     </div>
 
     <!-- 合并结果卡片（初始隐藏） -->
-    <div id="mergeResultCard" class="qb-result card" style="display: none;">
+    <div id="mergeResultCard" class="qb-result card" style="display:none;">
         <div class="result-header">
             <h3><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 合并结果</h3>
             <button id="downloadMergedBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
@@ -57,7 +57,7 @@
     </div>
 
     <!-- Tab 容器 -->
-    <div class="tab-container" style="margin-top: 20px;">
+    <div class="tab-container" style="margin-top:20px;">
         <div class="tab-bar">
             <button class="tab-btn active" data-tab="result"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 合并结果</button>
             <button class="tab-btn" data-tab="preview"><img class="ico" src="../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 数据预览</button>
@@ -70,16 +70,16 @@
                 <div class="qb-preview card">
                     <div class="result-header">
                         <h3><img class="ico" src="../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 数据预览（支持模糊搜索）</h3>
-                        <div style="display: flex; gap: 12px; align-items: center;">
-                            <button id="exportExcelBtn" class="btn-secondary" style="background: #10b981; color: white;"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 导出 Excel</button>
-                            <div class="search-row" style="margin: 0;">
+                        <div style="display:flex; gap:12px; align-items:center;">
+                            <button id="exportExcelBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 导出 Excel</button>
+                            <div class="search-row" style="margin:0;">
                                 <input type="text" id="tableSearchInput" placeholder="输入关键词模糊匹配任意列...">
                                 <button id="searchTableBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 筛选</button>
                                 <button id="resetTableBtn" class="btn-secondary">重置</button>
                             </div>
                         </div>
                     </div>
-                    <div id="dataTableWrapper" style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+                    <div id="dataTableWrapper" style="overflow-x:auto; max-height:400px; overflow-y:auto;">
                         <table class="data-table" id="previewTable">
                             <thead id="previewTableHead"></thead>
                             <tbody id="previewTableBody"></tbody>
@@ -103,7 +103,7 @@
 
 <!-- ========== 屏幕识别浮窗（与智能助手风格一致） ========== -->
 <div id="screenOcrFab" class="ocr-fab"><img class="ico" src="../assets/icons/common/camera-ink.svg" alt="" aria-hidden="true"></div>
-<div id="screenOcrWidget" class="ocr-widget" style="display: none;">
+<div id="screenOcrWidget" class="ocr-widget" style="display:none;">
     <div class="ocr-header">
         <span><img class="ico" src="../assets/icons/common/camera-ink.svg" alt="" aria-hidden="true"> 屏幕识别助手</span>
         <button class="close-btn" id="closeOcrWidgetBtn"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button>
@@ -112,10 +112,10 @@
         <p>点击下方按钮，在屏幕上拖拽选取包含文字的区域</p>
         <button id="startOcrSelectBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/target-ink.svg" alt="" aria-hidden="true"> 开始选区识别</button>
         <div id="ocrStatus" class="ocr-status"></div>
-        <div id="ocrResult" class="ocr-result" style="display: none;">
+        <div id="ocrResult" class="ocr-result" style="display:none;">
             <strong>识别结果：</strong>
             <div id="ocrRecognizedText"></div>
-            <button id="ocrSearchBtn" class="btn-secondary" style="margin-top: 8px;"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 立即搜索</button>
+            <button id="ocrSearchBtn" class="btn-secondary" style="margin-top:8px;"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 立即搜索</button>
         </div>
     </div>
 </div>

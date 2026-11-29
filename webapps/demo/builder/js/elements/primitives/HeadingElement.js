@@ -2,14 +2,14 @@ import { BaseElement } from '../../core/BaseElement.js';
 
 export class HeadingElement extends BaseElement {
     static meta = {
-        label: '标题',
+        label:'标题',
         icon: '🅷',
         category: 'primitive',
         defaultProps: {
             text: '标题文字',
             level: 2,
             x: 40, y: 40,
-            color: '#4c4c4c'
+            color: '#1a1a1a'
         }
     };
     createDOM() {

@@ -18,7 +18,7 @@
 
     const ALLOWED_DB_TYPES = ['mysql', 'oracle', 'sqlserver', 'postgresql'];
     const DB_TYPE_LABELS = {
-        mysql: 'MySQL',
+        mysql:'MySQL',
         oracle: 'Oracle',
         sqlserver: 'SQL Server',
         postgresql: 'PostgreSQL'
@@ -99,7 +99,7 @@
     // ==================== ★ 核心改动：使用 entry/list 合并视图 ====================
     async function loadDrivers() {
         try {
-            const type = filterDbType ? filterDbType.value : '';
+            const type = filterDbType ? filterDbType.value:'';
             const resp = await fetch(API_BASE + '/entry/list');
             if (!resp.ok) throw new Error('HTTP ' + resp.status);
             const data = await resp.json();
@@ -135,7 +135,7 @@
                     <td><span class="badge ${escapeAttr(d.dbType || 'default')}">${escapeHtml(d.dbType || '-')}</span></td>
                     <td>${escapeHtml(d.version || '-')}</td>
                     <td title="${escapeAttr(d.fileName)}">${escapeHtml(d.fileName)}</td>
-                    <td title="${escapeAttr(storageName)}" style="font-family:monospace;font-size:12px;color:#595959;">${escapeHtml(storageName)}</td>
+                    <td title="${escapeAttr(storageName)}" style="font-family:monospace;font-size:12px;color:#333333;">${escapeHtml(storageName)}</td>
                     <td><span class="src-badge ${sourceClass}">${sourceLabel}</span></td>
                     <td class="action-btns">
                         ${hasDb ? `
@@ -188,9 +188,9 @@
                 if (!confirm(`确定删除驱动 ${DB_TYPE_LABELS[d.dbType] || d.dbType} ${d.version} 吗？\n（数据库记录 + resources/drivers 目录文件都会删除）`)) return;
                 try {
                     const resp = await fetch(API_BASE + '/entry/delete', {
-                        method: 'POST',
+                        method:'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ key: d.key, dbType: d.dbType, version: d.version })
+                        body:JSON.stringify({ key: d.key, dbType: d.dbType, version: d.version })
                     });
                     const data = await resp.json();
                     if (data.success) loadDrivers();
@@ -312,7 +312,7 @@
                 formData.append('fileName', file.name);
             }
             const url = isEditMode ? (API_BASE + '/update') : (API_BASE + '/upload');
-            const resp = await fetch(url, { method: 'POST', body: formData });
+            const resp = await fetch(url, { method:'POST', body: formData });
             const data = await resp.json();
             if (data.success) {
                 closeModal();
@@ -346,12 +346,12 @@
             }
             resourceDirInfo.innerHTML =
                 '📁 目录：<code>' + escapeHtml(data.dir || '') + '</code>' +
-                ' · 共发现 <b>' + (data.items ? data.items.length : 0) + '</b> 个驱动 jar' +
+                ' · 共发现 <b>' + (data.items ? data.items.length:0) + '</b> 个驱动 jar' +
                 '<br><span style="color:#838383;font-size:11px;">命名规范：{类型}_{版本}_{原始文件名}.jar</span>';
 
             if (!data.items || data.items.length === 0) {
                 resourceDirList.innerHTML =
-                    '<div style="text-align:center;padding:30px;color:#595959;">目录为空，或文件名不符合 {类型}_{版本}_{文件名}.jar 规范</div>';
+                    '<div style="text-align:center;padding:30px;color:#333333;">目录为空，或文件名不符合 {类型}_{版本}_{文件名}.jar 规范</div>';
                 syncResourceDirBtn.disabled = true;
                 return;
             }
@@ -381,7 +381,7 @@
         syncResourceDirBtn.disabled = true;
         syncResourceDirBtn.textContent = '⏳ 导入中...';
         try {
-            const resp = await fetch(API_BASE + '/resource/sync', { method: 'POST' });
+            const resp = await fetch(API_BASE + '/resource/sync', { method:'POST' });
             const data = await resp.json();
             if (data.success) {
                 if (!silent) alert('✅ 导入完成，新增 ' + data.imported + ' 条');

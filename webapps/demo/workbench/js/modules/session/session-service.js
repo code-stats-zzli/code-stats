@@ -7,13 +7,13 @@
     var http = OC.http, E = OC.Events, store = OC.store;
 
     OC.services.session = {
-        bootstrap: function () {
+        bootstrap:function () {
             return http.get('/workbench/api/bootstrap').then(function (d) {
                 if (d.success === false) throw new Error(d.error || '初始化失败');
                 store.patch({
-                    models: d.models || [],
+                    models:d.models || [],
                     usage: d.usage || {},
-                    config: d.config || {}
+                    config:d.config || {}
                 }, true);
                 // 项目列表 & 会话：从项目接口加载
                 return OC.services.project.list().then(function (projects) {
@@ -25,7 +25,7 @@
                     if (!cur && projects.length) cur = projects[0];
                     if (cur) {
                         return OC.services.project.select(cur).then(function (sessions) {
-                            store.patch({ sessions: sessions || [], currentProject: cur }, true);
+                            store.patch({ sessions:sessions || [], currentProject: cur }, true);
                             OC.bus.emit(E.BOOTSTRAP_OK, d);
                             return d;
                         });
@@ -37,7 +37,7 @@
             });
         },
 
-        list: function () {
+        list:function () {
             var p = OC.services.project.current() || {};
             return http.get('/workbench/api/session/list?projectId=' + encodeURIComponent(p.id || ''))
                 .then(function (d) {
@@ -49,14 +49,14 @@
                 });
         },
 
-        save: function (session) {
+        save:function (session) {
             // 强制挂到当前项目
             var p = OC.services.project.current();
             if (!p) return Promise.reject(new Error('请先选择项目'));
             var copy = {};
             for (var k in session) copy[k] = session[k];
             copy.projectId = p.id;
-            return http.post('/workbench/api/session/save', { session: copy }).then(function (d) {
+            return http.post('/workbench/api/session/save', { session:copy }).then(function (d) {
                 if (d.success && d.session) {
                     var list = store.get('sessions').slice();
                     var idx = list.findIndex(function (s) { return s.id === d.session.id; });
@@ -70,9 +70,9 @@
             });
         },
 
-        remove: function (id) {
+        remove:function (id) {
             var p = OC.services.project.current();
-            return http.post('/workbench/api/session/delete', { id: id, projectId: p && p.id })
+            return http.post('/workbench/api/session/delete', { id:id, projectId: p && p.id })
                 .then(function (d) {
                     var list = store.get('sessions').filter(function (s) { return s.id !== id; });
                     store.set('sessions', list);
@@ -81,9 +81,9 @@
                 });
         },
 
-        rename: function (id, title) {
+        rename:function (id, title) {
             var p = OC.services.project.current();
-            return http.post('/workbench/api/session/rename', { id: id, title: title, projectId: p && p.id })
+            return http.post('/workbench/api/session/rename', { id:id, title: title, projectId: p && p.id })
                 .then(function (d) {
                     var list = store.get('sessions').map(function (s) {
                         if (s.id === id) { s.title = title; }

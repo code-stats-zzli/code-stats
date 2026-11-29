@@ -4,7 +4,7 @@
     var OS = global.OS;
 
     OS.services.parse = {
-        parseFile: function (file, source) {
+        parseFile:function (file, source) {
             return OS.http.upload('/parse', file, { source: source || '' });
         }
     };

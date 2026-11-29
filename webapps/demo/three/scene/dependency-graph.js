@@ -68,8 +68,8 @@ function generateMockData() {
     ];
     const nodeSet = new Set();
     edges.forEach(([src, tgt]) => { nodeSet.add(src); nodeSet.add(tgt); });
-    const nodes = Array.from(nodeSet).map(id => ({ id, type: 'class' }));
-    return { nodes, links: edges.map(([src, tgt]) => ({ source: src, target: tgt })) };
+    const nodes = Array.from(nodeSet).map(id => ({ id, type:'class' }));
+    return { nodes, links:edges.map(([src, tgt]) => ({ source: src, target: tgt })) };
 }
 
 // ---------- 数据转换 ----------
@@ -77,9 +77,9 @@ function transformData(raw) {
     console.log('原始数据 keys:', Object.keys(raw));
     // 标准格式
     if (raw.nodes && raw.links) {
-        const nodes = raw.nodes.map(n => ({ id: String(n.id), type: n.type || 'class' }));
+        const nodes = raw.nodes.map(n => ({ id:String(n.id), type: n.type || 'class' }));
         const links = raw.links.map(l => ({
-            source: String(l.source),
+            source:String(l.source),
             target: String(l.target)
         }));
         return { nodes, links };
@@ -99,7 +99,7 @@ function transformData(raw) {
         const adj = raw.graph.adjacencyMap || {};
         for (const [src, deps] of Object.entries(adj)) {
             if (Array.isArray(deps)) {
-                deps.forEach(tgt => links.push({ source: src, target: tgt }));
+                deps.forEach(tgt => links.push({ source:src, target: tgt }));
             }
         }
         return { nodes, links };
@@ -167,7 +167,7 @@ function renderGraph(data) {
         });
 
     const cameraDist = Math.max(30, Math.log10(data.nodes.length) * 15);
-    forceGraph.cameraPosition({ x: cameraDist, y: cameraDist * 0.8, z: cameraDist });
+    forceGraph.cameraPosition({ x:cameraDist, y: cameraDist * 0.8, z: cameraDist });
 
     nodeCountSpan.textContent = data.nodes.length;
     edgeCountSpan.textContent = data.links.length;
@@ -183,7 +183,7 @@ async function init() {
     try {
         loadingText.textContent = '正在获取依赖数据...';
         const raw = await fetchDependencyData();
-        console.log('📦 原始数据:', { nodes: raw.nodes?.length, links: raw.links?.length });
+        console.log('📦 原始数据:', { nodes:raw.nodes?.length, links: raw.links?.length });
         const graphData = transformData(raw);
         renderGraph(graphData);
     } catch (err) {

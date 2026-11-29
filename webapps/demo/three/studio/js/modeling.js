@@ -1,9 +1,9 @@
 export const TYPE_LABELS = {
-    box: '立方体', sphere: '球体', cylinder: '圆柱',
+    box:'立方体', sphere: '球体', cylinder: '圆柱',
     cone: '圆锥', torus: '圆环', plane: '平面'
 };
 
-const COLORS = ['#6d6d6d', '#22c55e', '#f59e0b', '#a855f7', '#737373', '#ef4444'];
+const COLORS = ['#6d6d6d', '#22c55e', '#f59e0b', '#a855f7', '#333333', '#ef4444'];
 let counter = 0;
 
 export function uid(prefix) {
@@ -13,18 +13,18 @@ export function uid(prefix) {
 
 export function geometryFor(type) {
     switch (type) {
-        case 'sphere': return { type: 'sphere', radius: 0.7, segments: 28 };
-        case 'cylinder': return { type: 'cylinder', radiusTop: 0.6, radiusBottom: 0.6, height: 1.6, segments: 28 };
-        case 'cone': return { type: 'cone', radius: 0.7, height: 1.6, segments: 28 };
-        case 'torus': return { type: 'torus', radius: 0.7, tube: 0.22, segments: 28 };
-        case 'plane': return { type: 'plane', width: 1.8, height: 1.8 };
-        default: return { type: 'box', width: 1.2, height: 1.2, depth: 1.2 };
+        case 'sphere': return { type:'sphere', radius: 0.7, segments: 28 };
+        case 'cylinder': return { type:'cylinder', radiusTop: 0.6, radiusBottom: 0.6, height: 1.6, segments: 28 };
+        case 'cone': return { type:'cone', radius: 0.7, height: 1.6, segments: 28 };
+        case 'torus': return { type:'torus', radius: 0.7, tube: 0.22, segments: 28 };
+        case 'plane': return { type:'plane', width: 1.8, height: 1.8 };
+        default:return { type: 'box', width: 1.2, height: 1.2, depth: 1.2 };
     }
 }
 
 export function primitiveConfig(type, id, name, position) {
     return {
-        id: id || uid(type),
+        id:id || uid(type),
         type: 'primitive',
         geometry: geometryFor(type),
         material: {
@@ -34,18 +34,18 @@ export function primitiveConfig(type, id, name, position) {
             roughness: 0.42,
             opacity: 1
         },
-        position: position || [0, 0.6, 0],
+        position:position || [0, 0.6, 0],
         label: { text: name || TYPE_LABELS[type] || '对象', offset: [0, 1.1, 0] },
-        data: { name: name || TYPE_LABELS[type] || '对象', kind: 'primitive', primitive: type }
+        data:{ name: name || TYPE_LABELS[type] || '对象', kind: 'primitive', primitive: type }
     };
 }
 
 export function defaultModelObjects() {
     return [
-        { ...primitiveConfig('box', 'demo-core', '核心引擎', [0, 0.8, 0]), material: { type: 'standard', color: '#6d6d6d', metalness: 0.5, roughness: 0.3, opacity: 1 } },
-        { ...primitiveConfig('sphere', 'demo-web', 'Web 渲染', [-3.5, 0.9, 1.5]), material: { type: 'standard', color: '#22c55e', metalness: 0.3, roughness: 0.4, opacity: 1 } },
-        { ...primitiveConfig('cylinder', 'demo-data', '数据服务', [3.6, 0.9, 1.2]), material: { type: 'standard', color: '#f59e0b', metalness: 0.3, roughness: 0.4, opacity: 1 } },
-        { ...primitiveConfig('torus', 'demo-link', '统一入口', [0.8, 1.0, -4.2]), material: { type: 'standard', color: '#a855f7', metalness: 0.4, roughness: 0.4, opacity: 1 } }
+        { ...primitiveConfig('box', 'demo-core', '核心引擎', [0, 0.8, 0]), material:{ type: 'standard', color: '#6d6d6d', metalness: 0.5, roughness: 0.3, opacity: 1 } },
+        { ...primitiveConfig('sphere', 'demo-web', 'Web 渲染', [-3.5, 0.9, 1.5]), material:{ type: 'standard', color: '#22c55e', metalness: 0.3, roughness: 0.4, opacity: 1 } },
+        { ...primitiveConfig('cylinder', 'demo-data', '数据服务', [3.6, 0.9, 1.2]), material:{ type: 'standard', color: '#f59e0b', metalness: 0.3, roughness: 0.4, opacity: 1 } },
+        { ...primitiveConfig('torus', 'demo-link', '统一入口', [0.8, 1.0, -4.2]), material:{ type: 'standard', color: '#a855f7', metalness: 0.4, roughness: 0.4, opacity: 1 } }
     ];
 }
 
@@ -67,7 +67,7 @@ export function bindPalette(viewport, onAdd) {
         e.preventDefault();
         const rect = viewport.getBoundingClientRect();
         const ndc = {
-            x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            x:((e.clientX - rect.left) / rect.width) * 2 - 1,
             y: -((e.clientY - rect.top) / rect.height) * 2 + 1
         };
         onAdd(type, ndc);
@@ -98,7 +98,7 @@ export function fillProps(obj) {
     const rotY = Array.isArray(obj.rotation) ? (obj.rotation[1] || 0) : (obj.rotation?.y || 0);
     $('propRotY').value = Math.round(rotY * 180 / Math.PI);
     const scale = obj.scale;
-    $('propScale').value = Array.isArray(scale) ? scale[0] : (typeof scale === 'number' ? scale : 1);
+    $('propScale').value = Array.isArray(scale) ? scale[0] : (typeof scale === 'number' ? scale:1);
 }
 
 function normalizeColor(value, fallback) {
@@ -114,19 +114,19 @@ export function readProps(obj) {
     const geometryChanged = geometryType !== (obj.geometry?.type || 'box');
     const geometry = geometryChanged ? geometryFor(geometryType) : { ...(obj.geometry || {}) };
     material.color = $('propColor').value;
-    material.emissive = $('propEmissive').value === '#000000' ? undefined : $('propEmissive').value;
+    material.emissive = $('propEmissive').value === '#000000' ? undefined:$('propEmissive').value;
     material.opacity = Number($('propOpacity').value) / 100;
     material.wireframe = $('propWireframe').checked;
     const patch = {
         geometry,
         material,
-        position: [Number($('propX').value) || 0, Number($('propY').value) || 0, Number($('propZ').value) || 0],
+        position:[Number($('propX').value) || 0, Number($('propY').value) || 0, Number($('propZ').value) || 0],
         rotation: { y: (Number($('propRotY').value) || 0) * Math.PI / 180 },
-        scale: Number($('propScale').value) || 1,
+        scale:Number($('propScale').value) || 1,
         labelText: name,
         data: { ...(obj.data || {}), name }
     };
-    patch.label = { ...(obj.label || {}), text: name };
+    patch.label = { ...(obj.label || {}), text:name };
     return { patch, geometryChanged };
 }
 

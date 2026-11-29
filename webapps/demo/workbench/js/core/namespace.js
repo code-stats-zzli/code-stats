@@ -46,17 +46,17 @@
     // 领域常量
     OC.Const = {
         PERMISSION_LABEL: {
-            default: '权限:默认',
+            default:'权限:默认',
             auto: '权限:自动',
             readonly: '权限:只读'
         },
         MODES: [
-            { key: 'chat', label: '对话' },
-            { key: 'ide', label: '开发' },
-            { key: 'connector', label: '连接器' }
+            { key:'chat', label: '对话' },
+            { key:'ide', label: '开发' },
+            { key:'connector', label: '连接器' }
         ],
         WORKFLOW_PROMPT: {
-            review: '请梳理当前项目的结构、核心模块与依赖关系，并给出阅读入口。',
+            review:'请梳理当前项目的结构、核心模块与依赖关系，并给出阅读入口。',
             code: '请帮我编写/修改代码。我会把相关文件和需求一并提供，先给出实现方案，再给出完整代码。',
             database: '请帮我完成数据库相关操作：设计表结构或编写 SQL。我会提供已配置的数据源信息。',
             run: '请给出运行当前项目的完整步骤与命令，说明需要的前置条件。',
@@ -69,26 +69,26 @@
 
         /** 左栏「快捷功能」三入口：项目 / 对话 / 开发 */
         LAUNCH: [
-            { key: 'project', label: '项目', ico: '▦', desc: '选择服务器目录并读取项目结构' },
-            { key: 'chat', label: '对话', ico: '✦', desc: '带着工作区上下文与 Agent 编排需求' },
-            { key: 'dev', label: '开发', ico: '▶', desc: '编辑文件 · Maven 构建 · 启动运行' }
+            { key:'project', label: '项目', ico: '▦', desc: '选择服务器目录并读取项目结构' },
+            { key:'chat', label: '对话', ico: '✦', desc: '带着工作区上下文与 Agent 编排需求' },
+            { key:'dev', label: '开发', ico: '▶', desc: '编辑文件 · Maven 构建 · 启动运行' }
         ],
 
         /** Agent 可执行工具（右栏展示，同时用于前端校验） */
         AGENT_TOOLS: [
-            { key: 'tree', label: '项目目录树', desc: '列出项目文件结构' },
-            { key: 'search', label: '代码搜索', desc: '关键字 / 扩展名过滤' },
-            { key: 'read', label: '读取文件', desc: '读单个项目文件' },
-            { key: 'readmany', label: '多文件读取', desc: '一次读多个文件带行号' },
-            { key: 'exec', label: '服务器命令', desc: '本地命令 / 系统信息状态' },
-            { key: 'sysinfo', label: '系统信息', desc: 'OS/CPU/内存/磁盘/网络/进程' },
-            { key: 'conn', label: '列出连接', desc: '数据库 / SSH 连接清单' },
-            { key: 'conntest', label: '测试连接', desc: '测试数据库 / SSH 可用性' },
-            { key: 'sql', label: '数据库 SQL', desc: '选择数据源执行查询' },
-            { key: 'ssh', label: 'SSH 远程命令', desc: '连接远程服务器后执行' },
-            { key: 'api', label: '项目 API 清单', desc: '扫描已有接口能力' },
-            { key: 'maven', label: 'Maven 构建', desc: '编译 / 打包 / 安装' },
-            { key: 'write', label: '代码落盘', desc: '按目录结构写入文件' }
+            { key:'tree', label: '项目目录树', desc: '列出项目文件结构' },
+            { key:'search', label: '代码搜索', desc: '关键字 / 扩展名过滤' },
+            { key:'read', label: '读取文件', desc: '读单个项目文件' },
+            { key:'readmany', label: '多文件读取', desc: '一次读多个文件带行号' },
+            { key:'exec', label: '服务器命令', desc: '本地命令 / 系统信息状态' },
+            { key:'sysinfo', label: '系统信息', desc: 'OS/CPU/内存/磁盘/网络/进程' },
+            { key:'conn', label: '列出连接', desc: '数据库 / SSH 连接清单' },
+            { key:'conntest', label: '测试连接', desc: '测试数据库 / SSH 可用性' },
+            { key:'sql', label: '数据库 SQL', desc: '选择数据源执行查询' },
+            { key:'ssh', label: 'SSH 远程命令', desc: '连接远程服务器后执行' },
+            { key:'api', label: '项目 API 清单', desc: '扫描已有接口能力' },
+            { key:'maven', label: 'Maven 构建', desc: '编译 / 打包 / 安装' },
+            { key:'write', label: '代码落盘', desc: '按目录结构写入文件' }
         ]
     };
 

@@ -59,12 +59,12 @@ const ViewDrag = (function() {
                     DB.apiBase + `/columns?db=${encodeURIComponent(db)}&table=${encodeURIComponent(table)}`
                 );
                 const fields = columns.map(c => ({
-                    columnName: c.columnName,
+                    columnName:c.columnName,
                     typeName: c.typeName
                 }));
                 const id = core.getNextTableId();
                 const tableObj = {
-                    id: id,
+                    id:id,
                     name: table,
                     dbName: db,
                     x: x,

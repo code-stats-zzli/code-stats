@@ -99,7 +99,7 @@
         updateStatus('就绪', true);
     }
 
-    window.Platform = { switchTab, showToast, updateStatus, getActiveTab: () => activeTab };
+    window.Platform = { switchTab, showToast, updateStatus, getActiveTab:() => activeTab };
     init().catch(err => {
         console.error('初始化失败', err);
         updateStatus('启动失败', false);

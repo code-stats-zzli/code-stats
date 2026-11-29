@@ -8,7 +8,7 @@
         : '/omni/discover/api';
 
     var state = {
-        mode: 'preset',
+        mode:'preset',
         sessionId: '',
         timer: null,
         ports: [],
@@ -16,11 +16,11 @@
         savingIdx: -1,
         // 预置目录
         presets: {},        // id -> preset
-        groups: [],         // [{id,name,icon,desc,items:[]}]
-        counts: {},
-        selected: {},       // id -> true
-        collapsed: {},      // catId -> true 表示折叠
-        keyword: '',
+        groups:[],         // [{id,name,icon,desc,items:[]}]
+        counts:{},
+        selected:{},       // id -> true
+        collapsed:{},      // catId -> true 表示折叠
+        keyword:'',
         // 端口表过滤 / 排序
         portFilter: '',
         portType: '',
@@ -37,14 +37,14 @@
     function $(id) { return document.getElementById(id); }
 
     function get(path) {
-        return fetch(BASE + path, { credentials: 'same-origin' }).then(function (r) { return r.json(); });
+        return fetch(BASE + path, { credentials:'same-origin' }).then(function (r) { return r.json(); });
     }
 
     function post(path, body) {
         return fetch(BASE + path, {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify(body || {})
         }).then(function (r) { return r.json(); });
     }
@@ -216,7 +216,7 @@
             gEl.classList.add('open');
             if (scroll) {
                 var it = gEl.querySelector('.dv-tree-item[data-id="' + id + '"]');
-                if (it) it.scrollIntoView({ block: 'nearest' });
+                if (it) it.scrollIntoView({ block:'nearest' });
             }
         }
         syncSelection();
@@ -241,7 +241,7 @@
 
     function renderLocal() {
         var r = state.local || {};
-        var addrs = r.addresses || [{ ip: '127.0.0.1', label: '本机回环 127.0.0.1' }];
+        var addrs = r.addresses || [{ ip:'127.0.0.1', label: '本机回环 127.0.0.1' }];
         var html = '';
         addrs.forEach(function (a) {
             html += '<option value="' + esc(a.ip) + '">' + esc(a.label || a.ip) + '</option>';
@@ -289,7 +289,7 @@
     function start() {
         if (!$('dvAuthorized').checked) { alert('请先勾选授权确认'); return; }
 
-        var body = { mode: state.mode, authorized: true };
+        var body = { mode:state.mode, authorized: true };
         if (state.mode !== 'preset') body.portPolicy = $('dvPortPolicy').value;
         if (state.mode === 'preset') {
             var ids = selectedIds();
@@ -325,7 +325,7 @@
         post('/session', body).then(function (r) {
             if (!r.success) throw new Error(r.error || '创建会话失败');
             state.sessionId = r.sessionId;
-            return post('/scan', { sessionId: r.sessionId });
+            return post('/scan', { sessionId:r.sessionId });
         }).then(function () {
             poll();
         }).catch(function (e) {
@@ -424,7 +424,7 @@
 
     function probePorts(ports) {
         if (!state.sessionId) return;
-        post('/probe', { sessionId: state.sessionId, ports: ports || [] }).then(function (r) {
+        post('/probe', { sessionId:state.sessionId, ports: ports || [] }).then(function (r) {
             if (!r.success) { alert(r.error || '识别失败'); return; }
             loadPorts();
         });
@@ -525,7 +525,7 @@
     function formBody() {
         var p = state.ports[state.savingIdx];
         if (!p) return null;
-        var body = { sessionId: state.sessionId, host: p.host, port: p.port };
+        var body = { sessionId:state.sessionId, host: p.host, port: p.port };
         Array.prototype.forEach.call($('dvModalBody').querySelectorAll('[data-field]'), function (el) {
             body[el.getAttribute('data-field')] = el.value;
         });
@@ -541,7 +541,7 @@
         state.savingIdx = idx;
         var type = (p.serviceType || 'CUSTOM').toUpperCase();
         var body = {
-            sessionId: state.sessionId, host: p.host, port: p.port, type: type,
+            sessionId:state.sessionId, host: p.host, port: p.port, type: type,
             homeUrl: defaultHomeUrl(p),
             loginUrl: type === 'WEB' ? defaultLoginUrl(p) : '',
             username: '', password: ''
@@ -561,7 +561,7 @@
         post('/test-connector', body).then(function (r) {
             done(r);
         }).catch(function (e) {
-            done({ success: false, error: '测试请求失败：' + e.message });
+            done({ success:false, error: '测试请求失败：' + e.message });
         });
     }
 
@@ -585,7 +585,7 @@
     function submitSave() {
         var p = state.ports[state.savingIdx];
         if (!p) { $('dvModal').hidden = true; return; }
-        var body = { sessionId: state.sessionId, host: p.host, port: p.port };
+        var body = { sessionId:state.sessionId, host: p.host, port: p.port };
         Array.prototype.forEach.call($('dvModalBody').querySelectorAll('[data-field]'), function (el) {
             body[el.getAttribute('data-field')] = el.value;
         });
@@ -598,11 +598,11 @@
             var name = body.name || '';
             if (String(body.type).toUpperCase() === 'WEB' && r.connector && r.connector.id) {
                 var startUrl = (r.connector.homeUrl && r.connector.homeUrl.trim())
-                    ? r.connector.homeUrl : defaultHomeUrl(p);
+                    ? r.connector.homeUrl:defaultHomeUrl(p);
                 var go = confirm('已保存 Web 连接器：' + name + '\n\n是否立即从该站点开始爬取？');
                 if (go) {
                     post('/crawl', {
-                        connectorId: r.connector.id,
+                        connectorId:r.connector.id,
                         startUrl: startUrl,
                         loginFirst: !!(body.username),
                         maxDepth: 3,
@@ -702,7 +702,7 @@
 
         $('dvStop').addEventListener('click', function () {
             if (!state.sessionId) return;
-            post('/cancel', { sessionId: state.sessionId }).then(function () {
+            post('/cancel', { sessionId:state.sessionId }).then(function () {
                 $('dvStop').hidden = true;
             });
         });

@@ -48,12 +48,12 @@
     }
 
     DM.controllers.disk = {
-        init: function () {
+        init:function () {
             U.$('dmRefreshDisks').addEventListener('click', this.load.bind(this));
             this.load();
         },
 
-        load: function () {
+        load:function () {
             DM.services.disk.volumes().then(function (resp) {
                 if (!resp || !resp.success) { U.toast('磁盘列表加载失败'); return; }
                 var disks = resp.volumes || [];

@@ -5,56 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>配置化 3D 场景 - CodeStats</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body { height: 100%; overflow: hidden; background: #0a0f1a; font-family: 'Inter', sans-serif; color: #e2e8f0; }
-        #app { display: flex; flex-direction: column; height: 100vh; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body { height:100%; overflow:hidden; background:#e7f3ff; font-family:'Inter', sans-serif; color:#e2e8f0; }
+        #app { display:flex; flex-direction:column; height:100vh; }
         .header {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 24px;
-            background: rgba(31, 31, 31, 0.85);
-            backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(76, 76, 76, 0.3);
-            flex-shrink: 0; z-index: 10;
+            display:flex; justify-content:space-between; align-items:center;
+            padding:12px 24px;
+            background:rgba(31, 31, 31, 0.85);
+            backdrop-filter:blur(8px);
+            border-bottom:1px solid rgba(76, 76, 76, 0.3);
+            flex-shrink:0; z-index:10;
         }
-        .header h1 { font-size: 18px; color: #7d7d7d; }
-        .controls { display: flex; gap: 12px; align-items: center; }
+        .header h1 { font-size:18px; color:#7d7d7d; }
+        .controls { display:flex; gap:12px; align-items:center; }
         .btn {
-            background: rgba(76, 76, 76, 0.2);
-            border: 1px solid rgba(76, 76, 76, 0.4);
-            color: #e2e8f0;
-            padding: 6px 16px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 13px;
-            transition: 0.2s;
+            background:rgba(76, 76, 76, 0.2);
+            border:1px solid rgba(76, 76, 76, 0.4);
+            color:#e2e8f0;
+            padding:6px 16px;
+            border-radius:20px;
+            cursor:pointer;
+            font-size:13px;
+            transition:0.2s;
         }
         .btn:hover { background: rgba(76, 76, 76, 0.4); }
-        .btn.active { background: #4c4c4c; color: white; }
-        #canvas-container { flex: 1; position: relative; overflow: hidden; }
+        .btn.active { background:#2f80c9; color:white; }
+        #canvas-container { flex:1; position:relative; overflow:hidden; }
         #loading-overlay {
-            position: absolute; top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(10,15,26,0.9);
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            z-index: 20; transition: opacity 0.5s;
+            position:absolute; top:0; left:0;
+            width:100%; height:100%;
+            background:rgba(10,15,26,0.9);
+            display:flex; flex-direction:column;
+            align-items:center; justify-content:center;
+            z-index:20; transition:opacity 0.5s;
         }
-        #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+        #loading-overlay.hidden { opacity:0; pointer-events:none; }
         .spinner {
-            width: 48px; height: 48px;
-            border: 4px solid rgba(255,255,255,0.1);
-            border-top: 4px solid #7d7d7d;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 16px;
+            width:48px; height:48px;
+            border:4px solid rgba(255,255,255,0.1);
+            border-top:4px solid #7d7d7d;
+            border-radius:50%;
+            animation:spin 1s linear infinite;
+            margin-bottom:16px;
         }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes spin { to { transform:rotate(360deg); } }
         .hint {
-            position: absolute; bottom: 20px; right: 20px;
-            color: rgba(255,255,255,0.3); font-size: 12px;
-            background: rgba(0,0,0,0.4);
-            padding: 6px 14px; border-radius: 20px;
-            pointer-events: none;
+            position:absolute; bottom:20px; right:20px;
+            color:rgba(255,255,255,0.3); font-size:12px;
+            background:rgba(0,0,0,0.4);
+            padding:6px 14px; border-radius:20px;
+            pointer-events:none;
         }
     </style>
     <script type="importmap">

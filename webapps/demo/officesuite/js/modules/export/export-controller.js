@@ -4,7 +4,7 @@
     var OS = global.OS, U = OS.util, S = OS.services;
 
     var TYPES = {
-        title: '标题', heading: '小标题', paragraph: '段落',
+        title:'标题', heading: '小标题', paragraph: '段落',
         list: '列表', table: '表格', code: '代码块', quote: '引用'
     };
 
@@ -40,7 +40,7 @@
     };
 
     ExportController.prototype.addBlock = function (type) {
-        var b = { type: type, text: '', level: 2, items: [], rows: [['列1', '列2'], ['', '']], headerRow: true };
+        var b = { type:type, text: '', level: 2, items: [], rows: [['列1', '列2'], ['', '']], headerRow: true };
         if (type === 'heading') b.text = '小标题';
         if (type === 'list') b.items = ['第一项', '第二项'];
         if (type === 'paragraph') b.text = '在这里输入段落内容。';
@@ -117,7 +117,7 @@
             addRow.textContent = '+ 添加行';
             addRow.style.marginTop = '4px';
             addRow.addEventListener('click', function () {
-                var cols = b.rows[0] ? b.rows[0].length : 2;
+                var cols = b.rows[0] ? b.rows[0].length:2;
                 b.rows.push(new Array(cols).fill(''));
                 self.renderBlocks();
             });
@@ -142,7 +142,7 @@
         var self = this;
         var target = U.$('osExportTarget').value || 'html';
         var payload = {
-            target: target,
+            target:target,
             title: U.$('osDocTitle').value || '文档',
             fileName: U.$('osFileName').value || '',
             blocks: OS.store.get('blocks'),

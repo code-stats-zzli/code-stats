@@ -6,12 +6,12 @@
     const ROOT_KEY  = 'ide_project_root';
 
     let cfg = {
-        projectRoot: '',
+        projectRoot:'',
         jdkPath: '',
         mvnPath: 'mvn',
         mainClass: 'com.omni.Bootstrap',
         classPath: 'target/classes;lib/*',
-        externalLibraries: [],
+        externalLibraries:[],
         mavenDependencies: []
     };
 
@@ -82,7 +82,7 @@
     }
 
     /* ==================== 控制台折叠 + 拖拽 ==================== */
-    let consoleState = { height: 240, collapsed: false };
+    let consoleState = { height:240, collapsed: false };
     try {
         const raw = localStorage.getItem(CON_KEY);
         if (raw) consoleState = JSON.parse(raw);
@@ -152,9 +152,9 @@
         if (!cfg.projectRoot) return;
         try {
             await fetch(`${API}/config/save`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rootDir: cfg.projectRoot, config: cfg })
+                body:JSON.stringify({ rootDir: cfg.projectRoot, config: cfg })
             });
         } catch (e) {
             console.error('保存项目配置失败', e);
@@ -209,7 +209,7 @@
             libDirTree.innerHTML = '';
 
             const rootLi = createTreeNode(
-                { name: path, path: '', isDir: true, hasChildren: true, children: data },
+                { name:path, path: '', isDir: true, hasChildren: true, children: data },
                 0,
                 (n) => { if (!n.isDir) libPathInput.value = n.path; },
                 null
@@ -242,9 +242,9 @@
         appendConsole('> 正在扫描 Maven 依赖...');
         try {
             const resp = await fetch(API + '/maven/scan', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     rootDir: cfg.projectRoot,
                     mvnPath: cfg.mvnPath,
                     javaHome: cfg.jdkPath
@@ -290,7 +290,7 @@
             const data = await resp.json();
             if (!Array.isArray(data)) return;
 
-            const rootNode = { name: cfg.projectRoot, path: '', isDir: true, hasChildren: true, children: data };
+            const rootNode = { name:cfg.projectRoot, path: '', isDir: true, hasChildren: true, children: data };
             projectTree.innerHTML = '';
             const rootLi = createTreeNode(
                 rootNode, 0,
@@ -318,7 +318,7 @@
             if (!Array.isArray(data)) throw new Error('加载失败');
 
             const rootNode = {
-                name: '服务器工作目录（点击目录设为项目根）',
+                name:'服务器工作目录（点击目录设为项目根）',
                 path: '',
                 isDir: true,
                 hasChildren: true,
@@ -449,7 +449,7 @@
             projectDirTree.innerHTML = '';
 
             const rootName = path || '服务器工作目录';
-            const rootNode = { name: rootName, path: '', isDir: true, hasChildren: true, children: data };
+            const rootNode = { name:rootName, path: '', isDir: true, hasChildren: true, children: data };
             const rootLi = createTreeNode(
                 rootNode, 0,
                 (n) => { if (n.path) projectPathInput.value = n.path; },
@@ -483,7 +483,7 @@
         try {
             const resp = await fetch(`${API}/file/read?path=${encodeURIComponent(path)}`);
             const data = await resp.json();
-            codeEditor.value = data.success ? data.content : '// 读取失败';
+            codeEditor.value = data.success ? data.content:'// 读取失败';
         } catch (e) { codeEditor.value = '// 读取失败'; }
     }
 
@@ -491,9 +491,9 @@
         if (!currentEditingPath) return;
         try {
             const resp = await fetch(API + '/file/save', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ path: currentEditingPath, content: codeEditor.value })
+                body:JSON.stringify({ path: currentEditingPath, content: codeEditor.value })
             });
             const data = await resp.json();
             if (data.success) {
@@ -514,9 +514,9 @@
         runJavaBtn.disabled = true;
         try {
             const resp = await fetch(API + '/java/run', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     rootDir: cfg.projectRoot,
                     classPath: cfg.classPath,
                     mainClass: mainClass,
@@ -538,9 +538,9 @@
         runJavaBtn.disabled = true;
         try {
             const resp = await fetch(API + '/maven/run', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     rootDir: cfg.projectRoot,
                     command: command,
                     javaHome: cfg.jdkPath

@@ -14,7 +14,7 @@
     <div class="db-toolbar">
         <div class="db-selector">
             <label>数据源：</label>
-            <select id="dataSourceSelect" style="min-width: 180px;"></select>
+            <select id="dataSourceSelect" style="min-width:180px;"></select>
             <div class="dropdown" id="manageDropdown">
                 <button class="btn-secondary dropdown-toggle"><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 管理</button>
                 <div class="dropdown-menu">
@@ -24,10 +24,10 @@
             </div>
         </div>
         <!-- ★ 新增：连接管理入口 -->
-        <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
             <a href="connection-manager.html" target="_blank"
                class="btn-secondary"
-               style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 20px;">
+               style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:6px 16px; border-radius:20px;">
                 <img class="ico" src="../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"> 连接管理
             </a>
         </div>
@@ -60,7 +60,7 @@
                 <div class="tab-pane" id="tab-data">
                     <div id="dataContent">
                         <div id="dataTableWrapper"></div>
-                        <div id="paginationBar" style="margin-top: 16px;"></div>
+                        <div id="paginationBar" style="margin-top:16px;"></div>
                     </div>
                 </div>
                 <div class="tab-pane" id="tab-diagram">
@@ -75,7 +75,7 @@
                                 <div id="diagramPlaceholder" class="canvas-placeholder">拖拽左侧表至此处生成视图</div>
                             </div>
                         </div>
-                        <div id="sqlViewPanel" class="sql-preview-panel" style="display: none;">
+                        <div id="sqlViewPanel" class="sql-preview-panel" style="display:none;">
                             <div class="sql-header">
                                 <strong><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 当前视图 SQL</strong>
                                 <div>
@@ -89,14 +89,14 @@
                 </div>
                 <div class="tab-pane" id="tab-sql">
                     <div class="sql-editor">
-                        <div style="margin-bottom: 8px; display: flex; gap: 8px;">
+                        <div style="margin-bottom:8px; display:flex; gap:8px;">
                             <button id="exampleSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 示例SQL</button>
                             <button id="executeSqlBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 执行查询</button>
                             <button id="formatSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/sparkle-brand.svg" alt="" aria-hidden="true"> 格式化</button>
                             <button id="clearSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                         </div>
                         <textarea id="sqlEditor" rows="6" placeholder="输入SQL查询语句..."></textarea>
-                        <div id="sqlResultArea" style="margin-top: 16px; overflow-x: auto;"></div>
+                        <div id="sqlResultArea" style="margin-top:16px; overflow-x:auto;"></div>
                     </div>
                 </div>
             </div>
@@ -106,7 +106,7 @@
 
 <!-- 右键菜单 -->
 <div id="contextMenu" class="context-menu" style="display:none;">
-    <ul style="list-style: none; margin: 0; padding: 4px 0;">
+    <ul style="list-style:none; margin:0; padding:4px 0;">
         <li data-action="createJoin" class="context-item" style="display:none;color:#d97706;font-weight:600;"><img class="ico" src="../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"> 创建关联视图</li>
         <li data-action="viewData" class="context-item"><img class="ico" src="../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 查看数据</li>
         <li data-action="viewStructure" class="context-item"><img class="ico" src="../assets/icons/common/ruler-ink.svg" alt="" aria-hidden="true"> 查看结构</li>
@@ -117,23 +117,23 @@
 
 <!-- 字段转换弹窗 -->
 <div id="transformModal" class="modal" style="display:none;">
-    <div class="modal-content" style="width: 80%; max-width: 1000px;">
+    <div class="modal-content" style="width:80%; max-width:1000px;">
         <div class="modal-header">
             <span><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 字段转换配置</span>
             <span class="close-modal" id="closeModalBtn">&times;</span>
         </div>
-        <div class="modal-body" style="display: flex; gap: 20px; min-height: 400px;">
-            <div style="flex:1; border-right: 1px solid #e2e8f0; padding-right: 16px;">
+        <div class="modal-body" style="display:flex; gap:20px; min-height:400px;">
+            <div style="flex:1; border-right:1px solid #e2e8f0; padding-right:16px;">
                 <h4><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 源字段（可拖拽）</h4>
-                <div id="modalSourceFields" class="source-fields-list" style="max-height: 400px; overflow-y: auto;"></div>
+                <div id="modalSourceFields" class="source-fields-list" style="max-height:400px; overflow-y:auto;"></div>
             </div>
             <div style="flex:2;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
                     <h4><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 转换规则</h4>
                     <button id="addModalRuleBtn" class="icon-btn">+ 添加规则</button>
                 </div>
-                <div id="modalTransformList" class="transform-fields-list" style="max-height: 400px; overflow-y: auto;"></div>
-                <div class="function-bar" style="margin-top: 16px;">
+                <div id="modalTransformList" class="transform-fields-list" style="max-height:400px; overflow-y:auto;"></div>
+                <div class="function-bar" style="margin-top:16px;">
                     <span>常用函数：</span>
                     <button data-func="UPPER({field})">UPPER</button>
                     <button data-func="LOWER({field})">LOWER</button>
@@ -154,7 +154,7 @@
 
 <!-- 创建关联视图弹窗 -->
 <div id="joinModal" class="modal" style="display:none;">
-    <div class="modal-content" style="width: 720px;">
+    <div class="modal-content" style="width:720px;">
         <div class="modal-header">
             <span><img class="ico" src="../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"> 创建关联视图</span>
             <span class="close-modal" id="closeJoinModalBtn">&times;</span>
@@ -199,7 +199,7 @@
                     <div style="margin-bottom:6px; display:flex; align-items:center; gap:8px;">
                         <button type="button" id="selectAllOutputBtn" class="mini-btn"><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 全选</button>
                         <button type="button" id="selectNoneOutputBtn" class="mini-btn"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"> 全不选</button>
-                        <span style="font-size:12px; color:#595959;">
+                        <span style="font-size:12px; color:#333333;">
                             勾选字段会出现在 SELECT 中（自动带别名 a / b / c 前缀）
                         </span>
                     </div>

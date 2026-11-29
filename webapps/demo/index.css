@@ -30,8 +30,8 @@ body { padding:0; }
     display:grid;
     place-items:center;
     border-radius:10px;
-    background:linear-gradient(145deg, #4a6fa5, #3a587f);
-    box-shadow:0 4px 12px rgba(74, 111, 165, .24);
+    background:linear-gradient(145deg, #2f80c9, #2369a8);
+    box-shadow:0 4px 12px rgba(47, 128, 201, .24);
 }
 .brand-icon img { width:22px; height:22px; }
 .brand-text { font-size:17px; font-weight:750; letter-spacing:-.4px; color:var(--ui-heading); }
@@ -71,7 +71,7 @@ body { padding:0; }
     background:var(--ui-brand);
     color:#fff;
     border-color:var(--ui-brand);
-    box-shadow:0 3px 10px rgba(74, 111, 165, .18);
+    box-shadow:0 3px 10px rgba(47, 128, 201, .18);
 }
 .topbar-tab.active img.ico { filter:brightness(0) invert(1); }
 

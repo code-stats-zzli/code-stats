@@ -25,7 +25,7 @@ export function initThreadFlow(container) {
     camera.lookAt(0, 0, 0);
 
     // ---------- WebGL渲染器 ----------
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -72,21 +72,21 @@ export function initThreadFlow(container) {
     // ---------- 鼠标悬浮提示 ----------
     const tooltip = document.createElement('div');
     tooltip.style.cssText = `
-        position: absolute;
-        background: rgba(0,0,0,0.85);
-        backdrop-filter: blur(8px);
-        color: #e2e8f0;
-        padding: 10px 16px;
-        border-radius: 12px;
-        border: 1px solid rgba(76, 76, 76, 0.6);
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.2s;
-        z-index: 100;
-        max-width: 280px;
-        font-size: 12px;
-        line-height: 1.4;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        position:absolute;
+        background:rgba(0,0,0,0.85);
+        backdrop-filter:blur(8px);
+        color:#e2e8f0;
+        padding:10px 16px;
+        border-radius:12px;
+        border:1px solid rgba(76, 76, 76, 0.6);
+        pointer-events:none;
+        opacity:0;
+        transition:opacity 0.2s;
+        z-index:100;
+        max-width:280px;
+        font-size:12px;
+        line-height:1.4;
+        box-shadow:0 4px 20px rgba(0,0,0,0.5);
     `;
     container.style.position = 'relative';
     container.appendChild(tooltip);
@@ -238,7 +238,7 @@ export function initThreadFlow(container) {
 
         const status = firstThread.status || 'IDLE';
         const isRunning = status === 'RUNNING';
-        const color = isRunning ? 0x22c55e : (status === 'BLOCKED' ? 0xef4444 : 0xf59e0b);
+        const color = isRunning ? 0x22c55e:(status === 'BLOCKED' ? 0xef4444 : 0xf59e0b);
 
         // 水平布局
         const nodeCount = nodeNames.length;
@@ -251,7 +251,7 @@ export function initThreadFlow(container) {
             const name = nodeNames[i];
 
             const material = new THREE.MeshPhongMaterial({
-                color: color,
+                color:color,
                 emissive: new THREE.Color(color).multiplyScalar(0.1),
                 shininess: 40,
                 transparent: true,
@@ -260,7 +260,7 @@ export function initThreadFlow(container) {
             const sphere = new THREE.Mesh(sphereGeo, material);
             sphere.position.copy(pos);
             sphere.userData = {
-                nodeName: name,
+                nodeName:name,
                 status: status,
                 index: i
             };
@@ -287,7 +287,7 @@ export function initThreadFlow(container) {
         // ----- 创建连线（只有多于1个节点时才绘制） -----
         if (nodeCount > 1) {
             const lineMat = new THREE.LineBasicMaterial({
-                color: color,
+                color:color,
                 transparent: true,
                 opacity: 0.4
             });
@@ -316,7 +316,7 @@ export function initThreadFlow(container) {
             const particleGeo = new THREE.BufferGeometry();
             particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
             const particleMat = new THREE.PointsMaterial({
-                color: 0xff6b6b,
+                color:0xff6b6b,
                 size: 0.2,
                 transparent: true,
                 opacity: 0.7,
@@ -326,7 +326,7 @@ export function initThreadFlow(container) {
             });
             const particleSystem = new THREE.Points(particleGeo, particleMat);
             particleSystem.userData = {
-                curve: curve,
+                curve:curve,
                 progresses: progresses,
                 speed: 0.008,
                 offset: Math.random()

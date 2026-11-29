@@ -53,7 +53,7 @@ export class DiagramEngine extends EventBus {
     load(json) {
         if (!validate(json)) {
             console.warn('[diagram] invalid json, reset to empty');
-            json = { version: 1, nodes: [] };
+            json = { version:1, nodes: [] };
         }
         this.diagram = deserialize(json);
         this.selection.clear();
@@ -64,7 +64,7 @@ export class DiagramEngine extends EventBus {
     }
 
     clear() {
-        this.load({ version: 1, nodes: [] });
+        this.load({ version:1, nodes: [] });
     }
 
     /* ============ 撤销 / 重做 ============ */
@@ -157,7 +157,7 @@ export class DiagramEngine extends EventBus {
 
     async exportPng() {
         const svgStr = this.exportSvg();
-        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const blob = new Blob([svgStr], { type:'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         return new Promise((resolve, reject) => {
             const img = new Image();

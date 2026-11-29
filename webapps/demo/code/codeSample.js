@@ -54,7 +54,7 @@
         var input = document.getElementById('importMdInput');
         if (!input) { alert('找不到 #importMdInput，请先切换到「代码导入」页签'); return; }
         input.value = SAMPLE_CONTENT;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('input', { bubbles:true }));
         console.log('[codeSample] 已填入 ' + SAMPLE_CONTENT.length + ' 字符');
         var parseBtn = document.getElementById('importParseBtn');
         if (parseBtn) {
@@ -88,5 +88,5 @@
         }, 100);
     }
 
-    window.__codeSample = { content: SAMPLE_CONTENT, fill: fill, bind: bind };
+    window.__codeSample = { content:SAMPLE_CONTENT, fill: fill, bind: bind };
 })();

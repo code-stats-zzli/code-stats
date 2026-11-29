@@ -2,13 +2,13 @@ import { BaseElement, escapeHtml } from '../../core/BaseElement.js';
 
 export class TableComponent extends BaseElement {
     static meta = {
-        label: '表格',
+        label:'表格',
         icon: '📊',
         category: 'component',
         defaultProps: {
             columns: '姓名,年龄,城市',
             rows: '张三,25,北京;李四,30,上海;王五,28,广州',
-            x: 40, y: 40
+            x:40, y: 40
         }
     };
     createDOM() {
@@ -17,7 +17,7 @@ export class TableComponent extends BaseElement {
         const rows = (this.props.rows || '').split(';').map(r => r.split(',').map(s => s.trim()));
         let html = '<thead><tr>';
         cols.forEach(c => {
-            html += `<th style="background:rgba(76, 76, 76, 0.1);color:#4c4c4c;padding:8px 12px;text-align:left;font-size:13px;">${escapeHtml(c)}</th>`;
+            html += `<th style="background:rgba(76, 76, 76, 0.1);color:#1a1a1a;padding:8px 12px;text-align:left;font-size:13px;">${escapeHtml(c)}</th>`;
         });
         html += '</tr></thead><tbody>';
         rows.forEach(r => {

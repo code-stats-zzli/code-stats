@@ -91,7 +91,7 @@
 
     function currentMode() {
         var checked = U.qsa('input[name="upMode"]').filter(function (r) { return r.checked; })[0];
-        return checked ? checked.value : 'HTTP';
+        return checked ? checked.value:'HTTP';
     }
 
     // ---------- 请求参数（默认写入请求体）----------
@@ -125,7 +125,7 @@
             if (!name) return;
             var valEl = row.querySelector('.param-value');
             out.push({
-                enabled: !!row.querySelector('.param-enabled').checked,
+                enabled:!!row.querySelector('.param-enabled').checked,
                 name: name,
                 value: valEl ? valEl.value : ''
             });
@@ -164,7 +164,7 @@
             if (!name) return;
             var valEl = row.querySelector('.header-value');
             out.push({
-                enabled: !!row.querySelector('.header-enabled').checked,
+                enabled:!!row.querySelector('.header-enabled').checked,
                 name: name,
                 value: valEl ? valEl.value : ''
             });
@@ -180,7 +180,7 @@
             var patterns = row.querySelector('.rule-patterns');
             var recursive = row.querySelector('.rule-recursive');
             rules.push({
-                enabled: !!(enabled && enabled.checked),
+                enabled:!!(enabled && enabled.checked),
                 dir: dir ? dir.value.trim() : '',
                 patterns: patterns ? patterns.value.trim() : '*',
                 recursive: !!(recursive && recursive.checked)
@@ -199,7 +199,7 @@
         cfg.connectorId = U.val('cfgConnector') || '';
         cfg.workDirs = cfg.workDirs || [];
         cfg.download = {
-            url: U.val('dlUrl'),
+            url:U.val('dlUrl'),
             method: (U.val('dlMethod') || 'GET').toUpperCase(),
             paramPlacement: U.val('dlParamPlacement') || 'body',
             params: collectParams('dlParams'),
@@ -221,7 +221,7 @@
             bodyRaw: U.raw('dlBodyRaw')
         };
         cfg.upload = {
-            mode: currentMode(),
+            mode:currentMode(),
             url: U.val('upUrl'),
             method: (U.val('upMethod') || 'POST').toUpperCase(),
             paramPlacement: U.val('upParamPlacement') || 'body',
@@ -251,13 +251,13 @@
                 from: U.val('emFrom'),
                 to: U.val('emTo'),
                 subject: U.val('emSubject') || '文件传输 {name}',
-                body: U.val('emBody'),
+                body:U.val('emBody'),
                 maxAttachmentMb: U.num('emMaxMb', 20),
                 mergeBeforeSend: U.checked('emMerge')
             }
         };
         cfg.schedule = {
-            enabled: U.checked('schEnabled'),
+            enabled:U.checked('schEnabled'),
             intervalMinutes: U.num('schInterval', 30),
             action: U.val('schAction') || 'BOTH',
             requireConfirm: U.checked('schConfirm')
@@ -269,7 +269,7 @@
         var host = U.$('trRuleList');
         if (!host) return;
         host.innerHTML = '';
-        if (!rules.length) rules = [{ enabled: true, dir: '', patterns: '*', recursive: true }];
+        if (!rules.length) rules = [{ enabled:true, dir: '', patterns: '*', recursive: true }];
         rules.forEach(addRuleRow);
     }
 
@@ -292,7 +292,7 @@
     }
 
     TR.controllers.config = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('trSaveBtn').addEventListener('click', function () { self.save(); });
             U.$('trAddDirBtn').addEventListener('click', function () {
@@ -311,7 +311,7 @@
                 if (e.key === 'Enter') U.$('trAddDirBtn').click();
             });
             U.$('trAddRule').addEventListener('click', function () {
-                addRuleRow({ enabled: true, dir: '', patterns: '*', recursive: true });
+                addRuleRow({ enabled:true, dir: '', patterns: '*', recursive: true });
             });
             U.qsa('input[name="upMode"]').forEach(function (r) {
                 r.addEventListener('change', function () { setMode(currentMode()); });
@@ -319,7 +319,7 @@
             U.qsa('.tr-param-add').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var host = U.$(btn.getAttribute('data-host'));
-                    if (host) addParamRow(host, { enabled: true, name: '', value: '' });
+                    if (host) addParamRow(host, { enabled:true, name: '', value: '' });
                 });
             });
             U.qsa('.tr-header-add').forEach(function (btn) {
@@ -327,12 +327,12 @@
                     var key = btn.getAttribute('data-host');
                     if (key !== 'dlHeaders' && key !== 'upHeaders') return;
                     var host = U.$(key);
-                    if (host) addHeaderRow(host, { enabled: true, name: '', value: '' });
+                    if (host) addHeaderRow(host, { enabled:true, name: '', value: '' });
                 });
             });
         },
 
-        load: function () {
+        load:function () {
             // 由配置管理模块统一加载多套配置；此处仅把当前配置填入表单
             var cfg = TR.store.get('config');
             if (cfg) {
@@ -342,13 +342,13 @@
             return Promise.resolve(cfg);
         },
 
-        removeDir: function (dir) {
+        removeDir:function (dir) {
             var cfg = TR.store.get('config');
             cfg.workDirs = (cfg.workDirs || []).filter(function (d) { return d !== dir; });
             TR.controllers.files.renderDirs();
         },
 
-        save: function () {
+        save:function () {
             var cfg = collect();
             TR.store.set('config', cfg);
             var btn = U.$('trSaveBtn');
@@ -374,7 +374,7 @@
             });
         },
 
-        fill: fill,
+        fill:fill,
         collect: collect,
         setMode: setMode,
         renderParams: renderParams,

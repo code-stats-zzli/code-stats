@@ -69,7 +69,7 @@
 }
 .ssh-conn-status { font-size:14px; flex-shrink:0; }
 .ssh-conn-status.ok  { color:#22c55e; }
-.ssh-conn-status.unk { color:#5b6672; }
+.ssh-conn-status.unk { color:#1a1a1a; }
 .ssh-conn-meta {
     font-size:11px;
     color:var(--text-muted);
@@ -230,8 +230,8 @@
     padding:10px 12px;
     border:1px solid rgba(76, 76, 76, 0.3);
     border-radius:10px;
-    background:#eaf1f8;
-    color:#5b6672;
+    background:#e7f3ff;
+    color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     font-size:12.5px;
     resize:vertical;
@@ -250,7 +250,7 @@
     flex:1;
     margin:0;
     padding:12px 14px;
-    background:#eaf1f8;
+    background:#e7f3ff;
     color:#22c55e;
     font-family:'JetBrains Mono', monospace;
     font-size:12.5px;
@@ -288,7 +288,7 @@
     border:1px solid rgba(76, 76, 76, 0.25);
     border-radius:10px;
     background:#f8fafc;
-    color:#5b6672;
+    color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     font-size:12.5px;
     line-height:1.5;

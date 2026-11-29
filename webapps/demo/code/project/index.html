@@ -38,7 +38,7 @@
                 <div class="ide-empty">请先点击「<img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目」</div>
             </div>
             
-            <div class="ide-sidebar-header" style="border-top: 1px solid #f1f5f9; margin-top: 10px;">
+            <div class="ide-sidebar-header" style="border-top:1px solid #f1f5f9; margin-top:10px;">
                 <span><img class="ico" src="../../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 外部库 (External Libraries)</span>
                 <div>
                     <button id="scanMvnBtn" class="ide-icon-btn" title="扫描 Maven 依赖"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 扫描 Maven</button>
@@ -154,18 +154,18 @@
 
 <!-- ============ 选择本地 Jar 弹窗 ============ -->
 <div id="libModal" class="ide-modal" style="display:none;">
-    <div class="ide-modal-content" style="width: 600px;">
+    <div class="ide-modal-content" style="width:600px;">
         <div class="ide-modal-header">
             <span><img class="ico" src="../../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 添加外部库</span>
             <span class="ide-modal-close" id="libModalClose"><img class="ico" src="../../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></span>
         </div>
         <div class="ide-modal-body">
-            <p style="font-size:13px;color:#595959;margin-bottom:10px;">输入服务器上的 Jar 绝对路径，或从下方浏览。</p>
+            <p style="font-size:13px;color:#333333;margin-bottom:10px;">输入服务器上的 Jar 绝对路径，或从下方浏览。</p>
             <div class="ide-path-bar">
                 <input type="text" id="libPathInput" placeholder="例如 D:\libs\mysql-connector-java.jar">
                 <button id="libPathLoadBtn" class="ide-btn ide-btn-secondary"><img class="ico" src="../../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 加载</button>
             </div>
-            <div id="libDirTree" class="ide-dir-tree" style="height: 300px;"></div>
+            <div id="libDirTree" class="ide-dir-tree" style="height:300px;"></div>
         </div>
         <div class="ide-modal-footer">
             <button id="libConfirmBtn" class="ide-btn ide-btn-success">添加</button>

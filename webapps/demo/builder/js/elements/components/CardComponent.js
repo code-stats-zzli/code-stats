@@ -2,7 +2,7 @@ import { BaseElement, escapeHtml } from '../../core/BaseElement.js';
 
 export class CardComponent extends BaseElement {
     static meta = {
-        label: '卡片',
+        label:'卡片',
         icon: '🗂️',
         category: 'component',
         defaultProps: {
@@ -19,11 +19,11 @@ export class CardComponent extends BaseElement {
     createDOM() {
         const el = document.createElement('div');
         el.innerHTML = `
-            <div style="font-weight:600;color:#4c4c4c;margin-bottom:8px;">${escapeHtml(this.props.title)}</div>
-            <div style="font-size:13px;color:#565656;line-height:1.5;">${escapeHtml(this.props.content)}</div>
+            <div style="font-weight:600;color:#1a1a1a;margin-bottom:8px;">${escapeHtml(this.props.title)}</div>
+            <div style="font-size:13px;color:#1a1a1a;line-height:1.5;">${escapeHtml(this.props.content)}</div>
         `;
         Object.assign(el.style, {
-            background: this.props.bgColor,
+            background:this.props.bgColor,
             border: '1px solid ' + this.props.borderColor,
             borderRadius: this.props.borderRadius,
             padding: this.props.padding,

@@ -2,7 +2,7 @@ import { BaseElement } from '../../core/BaseElement.js';
 
 export class ImageElement extends BaseElement {
     static meta = {
-        label: '图片',
+        label:'图片',
         icon: '🖼️',
         category: 'primitive',
         defaultProps: {

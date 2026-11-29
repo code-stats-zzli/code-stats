@@ -4,7 +4,7 @@
     var OS = global.OS;
 
     var state = {
-        capabilities: [],
+        capabilities:[],
         formats: [],
         parseable: [],
         exportable: [],
@@ -14,8 +14,8 @@
     };
 
     OS.store = {
-        get: function (key) { return state[key]; },
-        set: function (key, value) { state[key] = value; },
-        state: state
+        get:function (key) { return state[key]; },
+        set:function (key, value) { state[key] = value; },
+        state:state
     };
 })(window);

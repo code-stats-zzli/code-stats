@@ -4,12 +4,12 @@
 
     var STORE_KEY = 'omni.previewHub.view';
     var VIEWS = {
-        file: {
+        file:{
             title: '文件预览',
             desc: '按目录浏览文档，统一转换为 HTML 后在右侧预览',
             src: '../officesuite/preview.html'
         },
-        web: {
+        web:{
             title: '网页预览',
             desc: '嵌套访问 · 伪造来源 IP · 目标地址替换 · 资源全代理',
             src: '../webpreview/index.html'
@@ -25,7 +25,7 @@
 
     function hashView() {
         var h = (window.location.hash || '').replace(/^#\/?/, '');
-        return VIEWS[h] ? h : null;
+        return VIEWS[h] ? h:null;
     }
 
     function savedView() {
@@ -81,7 +81,7 @@
     switchView(hashView() || savedView(), false);
 
     window.PreviewHub = {
-        switch: switchView,
+        switch:switchView,
         getView: function () { return active; }
     };
 })();

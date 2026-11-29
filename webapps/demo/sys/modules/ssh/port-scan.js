@@ -30,51 +30,51 @@
         const style = document.createElement('style');
         style.id = 'ps-style';
         style.textContent = `
-            .ps-wrap { flex: 1; display: flex; flex-direction: column; gap: 12px;
-                       padding: 14px 16px; min-height: 0; overflow: hidden; box-sizing: border-box; }
-            .ps-toolbar { display: flex; align-items: center; gap: 12px;
-                          flex-wrap: wrap; flex-shrink: 0; }
-            .ps-toolbar .ps-hint { font-size: 12px; color: #838383; }
-            .ps-toolbar input.ps-filter { width: 220px; padding: 6px 12px;
-                border: 1px solid rgba(76, 76, 76, 0.3); border-radius: 10px;
-                font-family: 'JetBrains Mono', monospace; font-size: 12px;
-                background: white; outline: none; }
-            .ps-toolbar input.ps-filter:focus { border-color: var(--accent-primary, #4c4c4c); }
-            .ps-summary { flex-shrink: 0; background: rgba(76, 76, 76, 0.04);
-                          border: 1px solid rgba(76, 76, 76, 0.15);
-                          border-radius: 10px; padding: 10px 14px;
-                          display: flex; flex-direction: column; gap: 6px; }
-            .ps-summary-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-            .ps-summary-label { font-size: 12px; color: var(--text-muted, #595959); }
-            .ps-chip { display: inline-block; padding: 2px 10px;
-                       border-radius: 12px; font-size: 11.5px;
-                       background: rgba(76, 76, 76, 0.1);
-                       color: var(--accent-primary, #4c4c4c);
-                       border: 1px solid rgba(76, 76, 76, 0.2);
-                       font-family: 'JetBrains Mono', monospace; }
-            .ps-chip-primary { background: var(--accent-primary, #4c4c4c); color: #fff; }
-            .ps-table-wrap { flex: 1; min-height: 0; overflow: auto;
-                             border: 1px solid rgba(76, 76, 76, 0.15);
-                             border-radius: 10px; background: rgba(255,255,255,0.65); }
-            .ps-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-            .ps-table th { position: sticky; top: 0; z-index: 2;
-                           background: rgba(76, 76, 76, 0.1); color: var(--accent-primary, #4c4c4c);
-                           padding: 8px 12px; text-align: left; font-weight: 600;
-                           white-space: nowrap; }
-            .ps-table td { padding: 6px 12px;
-                           border-bottom: 1px solid rgba(0,0,0,0.05);
-                           font-family: 'JetBrains Mono', monospace;
-                           font-size: 12px; vertical-align: middle; }
+            .ps-wrap { flex:1; display:flex; flex-direction:column; gap:12px;
+                       padding:14px 16px; min-height:0; overflow:hidden; box-sizing:border-box; }
+            .ps-toolbar { display:flex; align-items:center; gap:12px;
+                          flex-wrap:wrap; flex-shrink:0; }
+            .ps-toolbar .ps-hint { font-size:12px; color:#838383; }
+            .ps-toolbar input.ps-filter { width:220px; padding:6px 12px;
+                border:1px solid rgba(76, 76, 76, 0.3); border-radius:10px;
+                font-family:'JetBrains Mono', monospace; font-size:12px;
+                background:white; outline:none; }
+            .ps-toolbar input.ps-filter:focus { border-color: var(--accent-primary, #1a1a1a); }
+            .ps-summary { flex-shrink:0; background:rgba(76, 76, 76, 0.04);
+                          border:1px solid rgba(76, 76, 76, 0.15);
+                          border-radius:10px; padding:10px 14px;
+                          display:flex; flex-direction:column; gap:6px; }
+            .ps-summary-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+            .ps-summary-label { font-size:12px; color:var(--text-muted, #333333); }
+            .ps-chip { display:inline-block; padding:2px 10px;
+                       border-radius:12px; font-size:11.5px;
+                       background:rgba(76, 76, 76, 0.1);
+                       color:var(--accent-primary, #1a1a1a);
+                       border:1px solid rgba(76, 76, 76, 0.2);
+                       font-family:'JetBrains Mono', monospace; }
+            .ps-chip-primary { background:var(--accent-primary, #2f80c9); color:#fff; }
+            .ps-table-wrap { flex:1; min-height:0; overflow:auto;
+                             border:1px solid rgba(76, 76, 76, 0.15);
+                             border-radius:10px; background:rgba(255,255,255,0.65); }
+            .ps-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+            .ps-table th { position:sticky; top:0; z-index:2;
+                           background:rgba(76, 76, 76, 0.1); color:var(--accent-primary, #1a1a1a);
+                           padding:8px 12px; text-align:left; font-weight:600;
+                           white-space:nowrap; }
+            .ps-table td { padding:6px 12px;
+                           border-bottom:1px solid rgba(0,0,0,0.05);
+                           font-family:'JetBrains Mono', monospace;
+                           font-size:12px; vertical-align:middle; }
             .ps-table tr:hover td { background: rgba(76, 76, 76, 0.04); }
-            .ps-port { font-weight: 700; color: var(--accent-primary, #4c4c4c); }
-            .ps-addr { color: #595959; }
-            .ps-cat { display: inline-block; padding: 1px 8px; border-radius: 10px;
-                      font-size: 11px; background: rgba(124,58,237,0.1);
-                      color: #7c3aed; border: 1px solid rgba(124,58,237,0.25); }
-            .ps-error { color: #dc2626; padding: 20px; font-size: 13px; text-align: center; }
-            .ps-table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+            .ps-port { font-weight:700; color:var(--accent-primary, #1a1a1a); }
+            .ps-addr { color:#333333; }
+            .ps-cat { display:inline-block; padding:1px 8px; border-radius:10px;
+                      font-size:11px; background:rgba(124,58,237,0.1);
+                      color:#7c3aed; border:1px solid rgba(124,58,237,0.25); }
+            .ps-error { color:#dc2626; padding:20px; font-size:13px; text-align:center; }
+            .ps-table-wrap::-webkit-scrollbar { width: 6px; height:6px; }
             .ps-table-wrap::-webkit-scrollbar-thumb {
-                background: rgba(76, 76, 76, 0.3); border-radius: 4px; }
+                background: rgba(76, 76, 76, 0.3); border-radius:4px; }
         `;
         document.head.appendChild(style);
     }
@@ -120,9 +120,9 @@
 
         try {
             const resp = await fetch(apiUrl('/sys/api/ssh/port-scan'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify({ connectionId: connId })
+                body:JSON.stringify({ connectionId: connId })
             });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '扫描失败');
@@ -186,7 +186,7 @@
                 + `<td>${escapeHtml(p.state || '')}</td>`
                 + `<td class="ps-addr">${escapeHtml(p.address || '')}</td>`
                 + `<td>${escapeHtml(p.processName || '-')}</td>`
-                + `<td>${p.processPid != null ? p.processPid : '-'}</td>`
+                + `<td>${p.processPid != null ? p.processPid:'-'}</td>`
                 + `<td>${escapeHtml(p.serviceName || '未知')}</td>`
                 + `<td><span class="ps-cat">${escapeHtml(p.serviceCategory || '其他')}</span></td>`
                 + '</tr>';

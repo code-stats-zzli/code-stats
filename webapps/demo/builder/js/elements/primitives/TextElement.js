@@ -2,14 +2,14 @@ import { BaseElement, escapeHtml } from '../../core/BaseElement.js';
 
 export class TextElement extends BaseElement {
     static meta = {
-        label: '文本',
+        label:'文本',
         icon: '📝',
         category: 'primitive',
         defaultProps: {
             text: '这是一段文本',
             x: 40, y: 40,
             fontSize: 14,
-            color: '#222222',
+            color: '#1a1a1a',
             fontWeight: 'normal'
         }
     };

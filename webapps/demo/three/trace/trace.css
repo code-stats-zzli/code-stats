@@ -7,9 +7,9 @@
 html, body {
     height:100%;
     overflow:hidden;
-    background:#eaf1f8;
+    background:#e7f3ff;
     font-family:'Inter', 'Segoe UI', sans-serif;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 #app {
@@ -33,7 +33,7 @@ html, body {
 .header h1 {
     font-size:20px;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 .controls {
     display:flex;
@@ -41,7 +41,7 @@ html, body {
     gap:16px;
 }
 .btn-primary {
-    background:#f5f9fd;
+    background:#f2f9ff;
     color:white;
     border:none;
     padding:8px 24px;
@@ -52,7 +52,7 @@ html, body {
     transition:all 0.2s;
 }
 .btn-primary:hover {
-    background: #5b6672;
+    background: #1a1a1a;
     transform:translateY(-2px);
     box-shadow:0 4px 12px rgba(76, 76, 76, 0.4);
 }
@@ -61,7 +61,7 @@ html, body {
 }
 .status {
     font-size:14px;
-    color:#5b6672;
+    color:#1a1a1a;
     min-width:80px;
     text-align:right;
 }

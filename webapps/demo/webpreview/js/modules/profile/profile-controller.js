@@ -5,9 +5,9 @@
 
     function blank() {
         return {
-            id: '', name: '新预览', url: '',
+            id:'', name: '新预览', url: '',
             spoofEnabled: false, fakeIp: '', spoofHeaders: 'X-Forwarded-For,X-Real-IP', forwardedFor: '',
-            replaceRules: [], headers: {}, rewrite: true, passCookie: true,
+            replaceRules: [], headers: {}, rewrite:true, passCookie: true,
             timeoutSeconds: 20, maxBodyMb: 20
         };
     }
@@ -87,7 +87,7 @@
     function collectRules() {
         return U.qsa('#wpRules .wp-rule-row').map(function (row) {
             return {
-                enabled: row.querySelector('.wp-rule-on').checked,
+                enabled:row.querySelector('.wp-rule-on').checked,
                 from: row.querySelector('.wp-rule-from').value.trim(),
                 to: row.querySelector('.wp-rule-to').value.trim(),
                 keepHost: row.querySelector('.wp-rule-host').checked
@@ -153,7 +153,7 @@
     }
 
     WP.controllers.profile = {
-        init: function () {
+        init:function () {
             U.$('wpNewBtn').addEventListener('click', function () { fill(blank()); U.$('wpName').focus(); });
             U.$('wpSaveBtn').addEventListener('click', save);
             U.$('wpDeleteBtn').addEventListener('click', function () {
@@ -165,7 +165,7 @@
                 }).catch(function (e) { U.toast('删除失败: ' + e.message); });
             });
             U.$('wpAddRule').addEventListener('click', function () {
-                renderRules((collectRules()).concat([{ enabled: true, from: '', to: '', keepHost: true }]));
+                renderRules((collectRules()).concat([{ enabled:true, from: '', to: '', keepHost: true }]));
             });
             U.$('wpAddHeader').addEventListener('click', function () {
                 var h = collectHeaders(); h[''] = ''; renderHeaders(h);
@@ -183,7 +183,7 @@
             this.save = save;
             load();
         },
-        load: load,
+        load:load,
         collect: collect,
         save: save,
         fill: fill,

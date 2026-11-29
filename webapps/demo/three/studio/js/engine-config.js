@@ -4,25 +4,25 @@ const LOCAL_KEY = 'omni3d.engine.default.v1';
 
 export function defaultEngineConfig() {
     return {
-        version: 1,
+        version:1,
         scene: {
             background: '#1c1c1c',
             fog: { enabled: true, color: '#1c1c1c', near: 22, far: 70 }
         },
-        camera: {
+        camera:{
             type: 'perspective', fov: 48, near: 0.1, far: 1000,
             position: [14, 10, 18], lookAt: [0, 0, 0],
             controls: { damping: 0.08, autoRotate: false, autoRotateSpeed: 1.2 }
         },
-        render: { antialias: true, shadow: false, pixelRatioCap: 2, fpsCap: 60 },
-        helpers: {
+        render:{ antialias: true, shadow: false, pixelRatioCap: 2, fpsCap: 60 },
+        helpers:{
             grid: { enabled: true, size: 40, divisions: 20, color: '#6d6d6d', color2: '#3b3b3b', y: -3 },
-            axes: { enabled: false, size: 5 }
+            axes:{ enabled: false, size: 5 }
         },
-        lights: [
+        lights:[
             { type: 'ambient', color: '#818181', intensity: 0.9 },
-            { type: 'directional', color: '#ffffff', intensity: 1.3, position: [8, 14, 10], castShadow: true },
-            { type: 'point', color: '#7d7d7d', intensity: 0.9, position: [-8, 6, -8] }
+            { type:'directional', color: '#ffffff', intensity: 1.3, position: [8, 14, 10], castShadow: true },
+            { type:'point', color: '#7d7d7d', intensity: 0.9, position: [-8, 6, -8] }
         ]
     };
 }
@@ -44,24 +44,24 @@ export function deepMerge(base, patch) {
 export async function loadEngineConfig() {
     try {
         const res = await getJson('/3d/api/engine/config?name=' + q('default'));
-        if (res.config) return { config: deepMerge(defaultEngineConfig(), res.config), source: 'server' };
+        if (res.config) return { config:deepMerge(defaultEngineConfig(), res.config), source: 'server' };
         throw new Error('配置响应为空');
     } catch (e) {
         try {
             const local = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
-            if (local) return { config: deepMerge(defaultEngineConfig(), local), source: 'local', error: e.message };
+            if (local) return { config:deepMerge(defaultEngineConfig(), local), source: 'local', error: e.message };
         } catch (_) { /* ignore */ }
-        return { config: defaultEngineConfig(), source: 'default', error: e.message };
+        return { config:defaultEngineConfig(), source: 'default', error: e.message };
     }
 }
 
 export async function saveEngineConfig(config) {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(config));
     try {
-        await postJson('/3d/api/engine/config/save', { name: 'default', config });
-        return { source: 'server' };
+        await postJson('/3d/api/engine/config/save', { name:'default', config });
+        return { source:'server' };
     } catch (e) {
-        return { source: 'local', error: e.message };
+        return { source:'local', error: e.message };
     }
 }
 
@@ -76,7 +76,7 @@ function set(id, value) {
 
 function setNumber(id, value, fallback) {
     const n = Number(value);
-    set(id, Number.isFinite(n) ? n : fallback);
+    set(id, Number.isFinite(n) ? n:fallback);
 }
 
 export function fillEngineForm(config) {
@@ -118,7 +118,7 @@ export function fillEngineForm(config) {
 
 function num(id, fallback) {
     const v = Number($(id).value);
-    return Number.isFinite(v) ? v : fallback;
+    return Number.isFinite(v) ? v:fallback;
 }
 function color(id, fallback) { return $(id).value || fallback; }
 function checked(id) { return $(id).checked; }
@@ -127,7 +127,7 @@ export function readEngineForm() {
     const cfg = defaultEngineConfig();
     cfg.scene.background = color('cfgBackground', '#1c1c1c');
     cfg.scene.fog = {
-        enabled: checked('cfgFogEnabled'),
+        enabled:checked('cfgFogEnabled'),
         color: color('cfgFogColor', '#1c1c1c'),
         near: num('cfgFogNear', 22),
         far: num('cfgFogFar', 70)
@@ -135,18 +135,18 @@ export function readEngineForm() {
     cfg.camera.fov = num('cfgFov', 48);
     cfg.camera.position = [num('cfgCamX', 14), num('cfgCamY', 10), num('cfgCamZ', 18)];
     cfg.camera.controls = {
-        damping: num('cfgDamping', 0.08),
+        damping:num('cfgDamping', 0.08),
         autoRotate: checked('cfgAutoRotate'),
         autoRotateSpeed: num('cfgAutoRotateSpeed', 1.2)
     };
     cfg.render = {
-        antialias: checked('cfgAntialias'),
+        antialias:checked('cfgAntialias'),
         shadow: checked('cfgShadow'),
         pixelRatioCap: num('cfgPixelRatio', 2),
         fpsCap: num('cfgFpsCap', 60)
     };
     cfg.helpers = {
-        grid: {
+        grid:{
             enabled: checked('cfgGridEnabled'),
             size: num('cfgGridSize', 40),
             divisions: num('cfgGridDivisions', 20),
@@ -154,15 +154,15 @@ export function readEngineForm() {
             color2: '#3b3b3b',
             y: num('cfgGridY', -3)
         },
-        axes: { enabled: checked('cfgAxesEnabled'), size: 5 }
+        axes:{ enabled: checked('cfgAxesEnabled'), size: 5 }
     };
     cfg.lights = [
-        { type: 'ambient', color: color('cfgAmbientColor', '#818181'), intensity: num('cfgAmbientIntensity', 0.9) },
+        { type:'ambient', color: color('cfgAmbientColor', '#818181'), intensity: num('cfgAmbientIntensity', 0.9) },
         {
-            type: 'directional', color: color('cfgDirColor', '#ffffff'), intensity: num('cfgDirIntensity', 1.3),
+            type:'directional', color: color('cfgDirColor', '#ffffff'), intensity: num('cfgDirIntensity', 1.3),
             position: [num('cfgDirX', 8), num('cfgDirY', 14), num('cfgDirZ', 10)], castShadow: checked('cfgShadow')
         },
-        { type: 'point', color: color('cfgPointColor', '#7d7d7d'), intensity: num('cfgPointIntensity', 0.9), position: [-8, 6, -8] }
+        { type:'point', color: color('cfgPointColor', '#7d7d7d'), intensity: num('cfgPointIntensity', 0.9), position: [-8, 6, -8] }
     ];
     return cfg;
 }
@@ -180,7 +180,7 @@ export function applyPreset(preset, config) {
         cfg.scene.background = '#e8eef7';
         cfg.scene.fog.color = '#e8eef7';
         cfg.scene.fog.enabled = false;
-        cfg.helpers.grid.color = '#595959';
+        cfg.helpers.grid.color = '#333333';
         cfg.helpers.grid.color2 = '#c9c9c9';
         cfg.lights.find(l => l.type === 'ambient').intensity = 1.4;
         cfg.lights.find(l => l.type === 'directional').intensity = 1.8;

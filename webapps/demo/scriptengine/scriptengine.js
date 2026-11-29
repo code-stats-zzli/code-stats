@@ -6,17 +6,17 @@
     var copyBtn = document.getElementById('copyResultBtn');
 
     var currentTab = 'config';
-    var configState = { language: 'python', mode: 'source', params: {} };
+    var configState = { language:'python', mode: 'source', params: {} };
     var editorContent = '';
     var isExecuting = false;
 
     // 语言示例映射（全部 UTF-8 文本，无需额外处理）
     var examples = {
-        python: '# Python 示例\nimport sys, json\nparams = json.loads(sys.argv[1])\nprint("Hello, CodeStats!")\nprint("参数:", params)\nif \'a\' in params and \'b\' in params:\n    print(f"a + b = {params[\'a\'] + params[\'b\']}")',
-        java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, CodeStats!");\n        for (String arg : args) System.out.println("arg: " + arg);\n    }\n}',
-        c: '#include <stdio.h>\nint main(int argc, char *argv[]) {\n    printf("Hello, CodeStats!\\n");\n    for (int i=0;i<argc;i++) printf("arg[%d]=%s\\n", i, argv[i]);\n    return 0;\n}',
-        cpp: '#include <iostream>\nusing namespace std;\nint main(int argc, char *argv[]) {\n    cout << "Hello, CodeStats!" << endl;\n    for (int i=0;i<argc;i++) cout << "arg[" << i << "]=" << argv[i] << endl;\n    return 0;\n}',
-        rest: 'https://httpbin.org/get'
+        python:'# Python 示例\nimport sys, json\nparams = json.loads(sys.argv[1])\nprint("Hello, CodeStats!")\nprint("参数:", params)\nif \'a\' in params and \'b\' in params:\n    print(f"a + b = {params[\'a\'] + params[\'b\']}")',
+        java:'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, CodeStats!");\n        for (String arg:args) System.out.println("arg: " + arg);\n    }\n}',
+        c:'#include <stdio.h>\nint main(int argc, char *argv[]) {\n    printf("Hello, CodeStats!\\n");\n    for (int i=0;i<argc;i++) printf("arg[%d]=%s\\n", i, argv[i]);\n    return 0;\n}',
+        cpp:'#include <iostream>\nusing namespace std;\nint main(int argc, char *argv[]) {\n    cout << "Hello, CodeStats!" << endl;\n    for (int i=0;i<argc;i++) cout << "arg[" << i << "]=" << argv[i] << endl;\n    return 0;\n}',
+        rest:'https://httpbin.org/get'
     };
 
     function getExample(lang) { return examples[lang] || examples.python; }
@@ -46,28 +46,28 @@
         if (data.type === 'configState') {
             configState = data.data || {};
             if (currentTab === 'editor' && iframe.contentWindow) {
-                sendToFrame({ type: 'setEditorContent', content: getExample(configState.language) });
+                sendToFrame({ type:'setEditorContent', content: getExample(configState.language) });
             }
         } else if (data.type === 'editorState') {
             editorContent = data.data.content || '';
         } else if (data.type === 'uploadFileContent') {
             editorContent = data.content || '';
-            sendToFrame({ type: 'setEditorContent', content: data.content || '' });
+            sendToFrame({ type:'setEditorContent', content: data.content || '' });
             doExecute();
         } else if (data.type === 'executeRequest') {
             doExecute();
         } else if (data.type === 'requestExample') {
-            sendToFrame({ type: 'setEditorContent', content: getExample(configState.language) });
+            sendToFrame({ type:'setEditorContent', content: getExample(configState.language) });
         } else if (data.type === 'editorReady') {
-            sendToFrame({ type: 'setEditorContent', content: getExample(configState.language) });
+            sendToFrame({ type:'setEditorContent', content: getExample(configState.language) });
         } else if (data.type === 'requestEditorContent') {
-            sendToFrame({ type: 'setEditorContent', content: getExample(configState.language) });
+            sendToFrame({ type:'setEditorContent', content: getExample(configState.language) });
         }
     });
 
     iframe.addEventListener('load', function() {
         if (currentTab === 'editor') {
-            sendToFrame({ type: 'setEditorContent', content: getExample(configState.language) });
+            sendToFrame({ type:'setEditorContent', content: getExample(configState.language) });
         }
     });
 
@@ -83,7 +83,7 @@
         resultArea.innerHTML = '<div class="loading">⏳ 执行中...</div>';
 
         var payload = {
-            scriptContent: script,
+            scriptContent:script,
             language: configState.language || 'python',
             executionMode: configState.mode || 'source',
             params: configState.params || {}
@@ -95,11 +95,11 @@
 
         try {
             var resp = await fetch(window.apiUrl('/script/api/execute'), {
-                method: 'POST',
+                method:'POST',
                 headers: {
                     'Content-Type': 'application/json; charset=UTF-8'   // ★ 明确指定 UTF-8
                 },
-                body: JSON.stringify(payload)
+                body:JSON.stringify(payload)
             });
             var data = await resp.json();
             if (data.success) {

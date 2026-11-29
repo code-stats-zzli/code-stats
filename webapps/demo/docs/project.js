@@ -55,7 +55,7 @@
             container,
             NodeFilter.SHOW_TEXT,
             {
-                acceptNode: function(node) {
+                acceptNode:function(node) {
                     if (node.parentElement && (node.parentElement.tagName === 'SCRIPT' || node.parentElement.tagName === 'STYLE')) {
                         return NodeFilter.FILTER_REJECT;
                     }
@@ -100,7 +100,7 @@
         }
         if (window.parent && window.parent !== window) {
             window.parent.postMessage({
-                type: 'askProjectAssistant',
+                type:'askProjectAssistant',
                 question: question
             }, '*');
         } else {
@@ -144,7 +144,7 @@
                     const question = askBtn.getAttribute('data-question');
                     if (window.parent && window.parent !== window) {
                         window.parent.postMessage({
-                            type: 'askProjectAssistant',
+                            type:'askProjectAssistant',
                             question: question
                         }, '*');
                     } else {

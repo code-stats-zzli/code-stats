@@ -270,7 +270,7 @@ body { overflow:hidden; }
 }
 .progress-fill {
     height:100%;
-    background:linear-gradient(90deg, #f5f9fd, #7c3aed);
+    background:linear-gradient(90deg, #f2f9ff, #7c3aed);
     border-radius:4px;
     transition:width 0.4s ease;
 }
@@ -306,7 +306,7 @@ body { overflow:hidden; }
 .run-module .mod-time {
     font-size:12px;
     font-family:'JetBrains Mono', monospace;
-    color:#5b6672;
+    color:#1a1a1a;
     flex-shrink:0;
 }
 .run-module.state-RUNNING { border-color:var(--accent-primary); box-shadow:0 0 0 2px rgba(76, 76, 76, 0.1); }
@@ -317,7 +317,7 @@ body { overflow:hidden; }
 /* ★ 本次新增：当前检查文件样式 */
 .run-module .mod-file {
     font-size:11px;
-    color:#5b6672;
+    color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     padding-left:30px;
     line-height:1.4;
@@ -357,8 +357,8 @@ body { overflow:hidden; }
 .sys-summary-stats .ok .num   { color:#1a7f37; }
 .sys-summary-stats .bad .num  { color:#c62828; }
 .sys-summary-stats .warn .num { color:#b26a00; }
-.sys-summary-stats .info .num { color:#5b6672; }
-.sys-summary-stats .time .num { color:#5b6672; }
+.sys-summary-stats .info .num { color:#1a1a1a; }
+.sys-summary-stats .time .num { color:#1a1a1a; }
 
 .sys-export-btns { display:flex; gap:8px; flex-wrap:wrap; }
 .sys-export-btns button { padding:6px 14px; font-size:12px; }
@@ -417,11 +417,11 @@ body { overflow:hidden; }
 .status-合规   { background:#d4f4dd; color:#1a7f37; }
 .status-不合规 { background:#fee2e2; color:#c62828; }
 .status-警告   { background:#fef3c7; color:#b26a00; }
-.status-信息   { background:#e2e8f0; color:#5b6672; }
+.status-信息   { background:#e2e8f0; color:#1a1a1a; }
 .sys-finding-row .body { flex:1; word-break:break-all; }
 .sys-finding-row .item-name { font-weight:600; margin-bottom:2px; }
 .sys-finding-row .detail { font-family:monospace; font-size:12px; }
-.sys-finding-row .suggestion { color:#5b6672; font-size:12px; margin-top:4px; }
+.sys-finding-row .suggestion { color:#1a1a1a; font-size:12px; margin-top:4px; }
 
 .sys-empty, .sys-error, .loading {
     text-align:center;

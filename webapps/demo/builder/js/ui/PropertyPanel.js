@@ -11,10 +11,10 @@ export class PropertyPanel {
 
         // 元数据缓存
         this._meta = {
-            datasources: null,
+            datasources:null,
             databases: {},
-            tables: {},
-            columns: {}
+            tables:{},
+            columns:{}
         };
 
         this.canvasManager.onSelect = (el) => this.render(el);
@@ -161,7 +161,7 @@ export class PropertyPanel {
             <label>字段映射（可选）</label>
             <div id="dc-fields" style="background:#f8fafc;border-radius:8px;
                 padding:8px;font-size:12px;max-height:160px;overflow:auto;
-                color:#595959;">选择表后展示字段</div>
+                color:#333333;">选择表后展示字段</div>
         </div>`;
 
         // 应用按钮
@@ -169,7 +169,7 @@ export class PropertyPanel {
             <button id="dc-apply" class="btn-primary" style="flex:1;">✅ 应用绑定</button>
             <button id="dc-clear" class="btn-secondary" style="flex:1;">清空</button>
         </div>`;
-        html += `<div id="dc-status" style="margin-top:8px;font-size:12px;color:#595959;"></div>`;
+        html += `<div id="dc-status" style="margin-top:8px;font-size:12px;color:#333333;"></div>`;
 
         container.innerHTML = html;
 
@@ -182,7 +182,7 @@ export class PropertyPanel {
 
         const setStatus = (msg, isErr = false) => {
             statusDiv.textContent = msg;
-            statusDiv.style.color = isErr ? '#dc2626' : '#4c4c4c';
+            statusDiv.style.color = isErr ? '#dc2626' : '#1a1a1a';
         };
 
         // 数据源变化
@@ -262,7 +262,7 @@ export class PropertyPanel {
             const checked = Array.from(fieldsDiv.querySelectorAll('.dc-field-cb:checked'))
                 .map(cb => cb.dataset.field);
             element.dataBinding = {
-                datasourceId: dsId,
+                datasourceId:dsId,
                 database: db,
                 table: table,
                 columns: checked.length ? checked : null,

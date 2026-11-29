@@ -4,7 +4,7 @@
     var TR = global.TR;
 
     TR.services.importReq = {
-        parse: function (text) {
+        parse:function (text) {
             return TR.http.postJson('/parse', { text: text });
         }
     };

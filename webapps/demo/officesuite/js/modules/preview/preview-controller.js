@@ -21,7 +21,7 @@
         U.$('pvOpenBtn').addEventListener('click', function () {
             var html = OS.store.get('previewHtml');
             if (!html) return;
-            var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            var blob = new Blob([html], { type:'text/html;charset=utf-8' });
             window.open(URL.createObjectURL(blob), '_blank');
         });
 

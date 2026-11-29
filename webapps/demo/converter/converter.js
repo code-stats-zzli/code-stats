@@ -30,7 +30,7 @@
 
     async function loadSupported() {
         try {
-            const resp = await fetch(API + '/supported', { cache: 'no-store' });
+            const resp = await fetch(API + '/supported', { cache:'no-store' });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '加载失败');
             const targetSet = new Set();
@@ -84,14 +84,14 @@
             if (textMode) {
                 if (!sourceText.value.trim()) { alert('请输入文本内容'); return; }
                 const payload = {
-                    source: sourceText.value,
+                    source:sourceText.value,
                     target: target,
                     sourceType: source || null
                 };
                 const resp = await fetch(API + '/text', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                    body: JSON.stringify(payload)
+                    body:JSON.stringify(payload)
                 });
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || '转换失败');
@@ -104,7 +104,7 @@
                 fd.append('target', target);
                 if (source) fd.append('sourceType', source);
                 if (asyncMode.checked) fd.append('async', 'true');
-                const resp = await fetch(API + '/upload', { method: 'POST', body: fd });
+                const resp = await fetch(API + '/upload', { method:'POST', body: fd });
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || '转换失败');
                 if (data.async && data.taskId) {

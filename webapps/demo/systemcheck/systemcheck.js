@@ -11,12 +11,12 @@
     let initialFieldValues = {};
 
     const DOM = {
-        tabs:           document.querySelectorAll('.sys-tab'),
+        tabs:document.querySelectorAll('.sys-tab'),
         panes: {
             config: document.getElementById('configPane'),
             result: document.getElementById('resultPane')
         },
-        threadCount:    document.getElementById('threadCount'),
+        threadCount:document.getElementById('threadCount'),
         moduleList:     document.getElementById('moduleList'),
         estimatedTotal: document.getElementById('estimatedTotal'),
         selectedCount:  document.getElementById('selectedCount'),
@@ -64,7 +64,7 @@
     async function loadConfig() {
         if (DOM.moduleList) DOM.moduleList.innerHTML = '<div class="loading">加载配置中...</div>';
         try {
-            const resp = await fetch(API + '/config', { cache: 'no-store' });
+            const resp = await fetch(API + '/config', { cache:'no-store' });
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const cfg = await resp.json();
             if (cfg.error) throw new Error(cfg.error);
@@ -147,7 +147,7 @@
         }
         if (f.type === 'number') {
             return `<div class="config-field"><label>${escapeHtml(f.label)}</label>
-                <input type="number" class="field-input" ${attrs} value="${value != null ? value : ''}">${hint}</div>`;
+                <input type="number" class="field-input" ${attrs} value="${value != null ? value:''}">${hint}</div>`;
         }
         if (f.type === 'textarea') {
             return `<div class="config-field"><label>${escapeHtml(f.label)}</label>
@@ -207,7 +207,7 @@
             });
             if (Object.keys(fields).length) moduleConfig[moduleId] = fields;
         });
-        return { checks, threadCount: parseInt(DOM.threadCount.value) || 4, moduleConfig };
+        return { checks, threadCount:parseInt(DOM.threadCount.value) || 4, moduleConfig };
     }
 
     // ==================== 开始检查 ====================
@@ -250,9 +250,9 @@
 
         try {
             const resp = await fetch(API + '/run', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body:JSON.stringify(payload)
             });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '启动失败');
@@ -491,7 +491,7 @@
         DOM.cancelBtn.disabled = true;
         DOM.cancelBtn.textContent = '⏳ 停止中...';
         try {
-            const resp = await fetch(API + '/cancel?taskId=' + encodeURIComponent(currentTaskId), { method: 'POST' });
+            const resp = await fetch(API + '/cancel?taskId=' + encodeURIComponent(currentTaskId), { method:'POST' });
             const data = await resp.json();
             if (!data.success) alert('取消失败：' + (data.message || '未知'));
         } catch (e) {

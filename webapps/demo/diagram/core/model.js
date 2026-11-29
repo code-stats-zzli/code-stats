@@ -6,7 +6,7 @@ import { genId } from './base.js';
 
 /** 创建一个节点 */
 export function createNode({ type, x, y, w, h, props = {} }) {
-    return { id: genId(type), type, x, y, w, h, props };
+    return { id:genId(type), type, x, y, w, h, props };
 }
 
 /** 文档对象 */
@@ -23,7 +23,7 @@ export class Diagram {
 
     /** 全图包围盒（世界坐标），空图返回一个默认大小 */
     getBounds() {
-        if (this.nodes.size === 0) return { x: 0, y: 0, w: 800, h: 600 };
+        if (this.nodes.size === 0) return { x:0, y: 0, w: 800, h: 600 };
         let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
         for (const n of this.nodes.values()) {
             const r = nodeBounds(n);
@@ -32,14 +32,14 @@ export class Diagram {
             if (r.x + r.w > x2) x2 = r.x + r.w;
             if (r.y + r.h > y2) y2 = r.y + r.h;
         }
-        return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+        return { x:x1, y: y1, w: x2 - x1, h: y2 - y1 };
     }
 }
 
 /** 节点的世界坐标包围盒（兼容 w/h 为负） */
 export function nodeBounds(n) {
     return {
-        x: Math.min(n.x, n.x + n.w),
+        x:Math.min(n.x, n.x + n.w),
         y: Math.min(n.y, n.y + n.h),
         w: Math.abs(n.w),
         h: Math.abs(n.h)
@@ -48,7 +48,7 @@ export function nodeBounds(n) {
 
 /** 序列化为可 JSON 化的对象 */
 export function serialize(diagram) {
-    return { version: diagram.version, nodes: diagram.allNodes() };
+    return { version:diagram.version, nodes: diagram.allNodes() };
 }
 
 /** 反序列化为 Diagram 实例（深拷贝，避免外部引用污染） */

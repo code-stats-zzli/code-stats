@@ -4,7 +4,7 @@
     var CY = global.CY, U = CY.util;
 
     CY.controllers.keys = {
-        load: function () {
+        load:function () {
             CY.services.keys.list().then(function (resp) {
                 if (!resp || !resp.success) return;
                 CY.store.set('keys', resp.keys || []);
@@ -14,10 +14,10 @@
                 render(resp.keys || [], resp.activeId);
             }).catch(function (e) { U.set('cyKeyPath', '加载失败: ' + e.message); });
         },
-        init: function () {
+        init:function () {
             U.$('cyKeyGen').onclick = function () {
                 var btn = this; btn.disabled = true;
-                CY.services.keys.gen({ algorithm: 'SM4', note: '界面生成' }).then(function (resp) {
+                CY.services.keys.gen({ algorithm:'SM4', note: '界面生成' }).then(function (resp) {
                     btn.disabled = false;
                     if (!resp || !resp.success) { U.toast('生成失败: ' + ((resp && resp.error) || '')); return; }
                     U.toast('已生成 ' + resp.key.id + '，请点击「设为当前」生效');
@@ -49,7 +49,7 @@
             btn.onclick = function () {
                 var id = btn.getAttribute('data-activate');
                 if (!window.confirm('切换当前密钥为 ' + id + '？\n注意：切换后用旧密钥加密的数据需要用旧密钥解密。')) return;
-                CY.services.keys.activate({ id: id }).then(function (resp) {
+                CY.services.keys.activate({ id:id }).then(function (resp) {
                     if (!resp || !resp.success) { U.toast('切换失败: ' + ((resp && resp.error) || '')); return; }
                     U.toast('已切换当前密钥');
                     CY.controllers.keys.load();
@@ -61,7 +61,7 @@
         U.qsa('#cyKeyBody [data-viewkey]').forEach(function (btn) {
             btn.onclick = function () {
                 var id = btn.getAttribute('data-viewkey');
-                CY.services.keys.full({ id: id }).then(function (resp) {
+                CY.services.keys.full({ id:id }).then(function (resp) {
                     if (!resp || !resp.success) { U.toast('读取失败'); return; }
                     window.prompt('密钥 ' + id + '（请勿外泄）', resp.keyHex || '');
                 });

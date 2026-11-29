@@ -11,7 +11,7 @@
     }
 
     function parse(r) {
-        return r.json().catch(function () { return { success: false, error: '响应不是合法 JSON' }; });
+        return r.json().catch(function () { return { success:false, error: '响应不是合法 JSON' }; });
     }
 
     /**
@@ -26,7 +26,7 @@
      *   onEvent(evt)           —— 所有事件的透传通道（agent 用）；
      *   onOpen()               —— 连接建立。
      * }
-     * @returns {{abort: Function, promise: Promise}}
+     * @returns {{abort:Function, promise: Promise}}
      */
     function postStream(path, body, handlers) {
         handlers = handlers || {};
@@ -34,10 +34,10 @@
         var aborted = false;
 
         var promise = fetch(apiUrl(path), {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body || {}),
-            signal: controller ? controller.signal : undefined
+            body:JSON.stringify(body || {}),
+            signal:controller ? controller.signal : undefined
         }).then(function (resp) {
             if (!resp.ok && !resp.body) {
                 throw new Error('HTTP ' + resp.status);
@@ -75,20 +75,19 @@
                 }
                 // --- 流式文本事件：content / reasoning / delta 统一归一到 onDelta ---
                 if (evt.type === 'delta' || evt.type === 'content') {
-                    var txt = evt.text != null ? evt.text : (evt.chunk || '');
+                    var txt = evt.text != null ? evt.text:(evt.chunk || '');
                     full += txt;
                     if (handlers.onDelta) handlers.onDelta(txt, full);
                 } else if (evt.type === 'reasoning') {
-                    var rTxt = evt.text != null ? evt.text : (evt.chunk || '');
+                    var rTxt = evt.text != null ? evt.text:(evt.chunk || '');
                     full += rTxt;
                     if (handlers.onReasoning) handlers.onReasoning(rTxt, full);
                     if (handlers.onDelta) handlers.onDelta(rTxt, full);
                 } else if (evt.type === 'done') {
                     doneCalled = true;
-                    var finalText = (typeof evt.text === 'string' && evt.text.length) ? evt.text
-                        : (typeof evt.conclusion === 'string' && evt.conclusion.length) ? evt.conclusion
+                    var finalText = (typeof evt.text === 'string' && evt.text.length) ? evt.text:(typeof evt.conclusion === 'string' && evt.conclusion.length) ? evt.conclusion
                         : full;
-                    if (handlers.onDone) handlers.onDone(finalText, evt.durationMs != null ? evt.durationMs : evt.totalMs);
+                    if (handlers.onDone) handlers.onDone(finalText, evt.durationMs != null ? evt.durationMs:evt.totalMs);
                 } else if (evt.type === 'error') {
                     if (handlers.onError) handlers.onError(evt.message || evt.msg || evt.error || '流式响应错误');
                 }
@@ -108,7 +107,7 @@
                         if (!doneCalled && handlers.onDone) handlers.onDone(full, undefined);
                         return full;
                     }
-                    buffer += decoder.decode(result.value, { stream: true });
+                    buffer += decoder.decode(result.value, { stream:true });
                     var idx;
                     while ((idx = buffer.indexOf('\n')) >= 0) {
                         var line = buffer.slice(0, idx).replace(/\r$/, '');
@@ -129,27 +128,27 @@
         });
 
         return {
-            promise: promise,
+            promise:promise,
             abort: function () { aborted = true; if (controller) controller.abort(); }
         };
     }
 
     var Http = {
-        get: function (path) {
+        get:function (path) {
             return fetch(apiUrl(path)).then(parse).catch(function (e) {
                 return { success: false, error: e.message || '网络错误' };
             });
         },
-        post: function (path, body) {
+        post:function (path, body) {
             return fetch(apiUrl(path), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body || {})
+                body:JSON.stringify(body || {})
             }).then(parse).catch(function (e) {
-                return { success: false, error: e.message || '网络错误' };
+                return { success:false, error: e.message || '网络错误' };
             });
         },
-        postStream: postStream,
+        postStream:postStream,
         full: apiUrl
     };
 

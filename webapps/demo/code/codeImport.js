@@ -19,7 +19,7 @@
 
     function bindDom() {
         d = {
-            workspace:         $('importWorkspace'),
+            workspace:$('importWorkspace'),
             dirPanel:          $('importDirPanel'),
             dirTree:           $('importDirTree'),
             refreshTree:       $('importRefreshTreeBtn'),
@@ -223,7 +223,7 @@
             const rootNode = await res.json();
             d.dirTree.innerHTML = '';
             const onDirClick = (node) => {
-                const rel = node.path ? '/' + node.path : '';
+                const rel = node.path ? '/' + node.path:'';
                 d.targetRoot.value = absolute + rel;
                 d.dirTip.textContent = '已选择：' + d.targetRoot.value;
             };
@@ -240,12 +240,12 @@
         const text = d.mdInput.value;
         if (!text.trim()) { setStatus('⚠️ 内容为空', '#dc2626'); return; }
         d.parseBtn.disabled = true;
-        setStatus('⏳ 解析中...', '#4c4c4c');
+        setStatus('⏳ 解析中...', '#1a1a1a');
         try {
             const resp = await fetch(API + '/parse', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify({ content: text, format: d.formatSel.value })
+                body:JSON.stringify({ content: text, format: d.formatSel.value })
             });
             const data = await resp.json();
             if (!data.success) { setStatus('❌ ' + (data.error || '解析失败'), '#dc2626'); return; }
@@ -283,13 +283,13 @@
 
     // ==================== 文件树渲染 ====================
     function buildTree(files) {
-        const root = { name: '', type: 'dir', children: {}, files: [] };
+        const root = { name:'', type: 'dir', children: {}, files:[] };
         files.forEach(f => {
             const parts = f.path.split('/');
             let node = root;
             for (let i = 0; i < parts.length - 1; i++) {
                 const dir = parts[i];
-                if (!node.children[dir]) node.children[dir] = { name: dir, type: 'dir', children: {}, files: [] };
+                if (!node.children[dir]) node.children[dir] = { name:dir, type: 'dir', children: {}, files:[] };
                 node = node.children[dir];
             }
             node.files.push(f);
@@ -388,9 +388,9 @@
         d.execBtn.textContent = '⏳ 导入中...';
         try {
             const resp = await fetch(API + '/import', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     content: d.mdInput.value,
                     format: d.formatSel.value,
                     targetRoot, conflict,
@@ -479,7 +479,7 @@
 
     function downloadFormatSpec() {
         const md = getFormatSpecMarkdown();
-        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const blob = new Blob([md], { type:'text/markdown;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = 'CodeStats-格式说明.md';

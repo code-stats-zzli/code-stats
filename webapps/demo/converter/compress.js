@@ -90,7 +90,7 @@
             fd.append('encoding', 'UTF-8');
 
             setProgress(40, '正在压缩并生成 merge-file...');
-            const resp = await fetch(API + '/upload', { method: 'POST', body: fd });
+            const resp = await fetch(API + '/upload', { method:'POST', body: fd });
             const data = await resp.json();
             if (!data.success) throw new Error(data.error || '压缩失败');
 
@@ -112,7 +112,7 @@
                 (data.mergedFileCount != null
                     ? '<div><strong>合并文件：</strong>' + data.mergedFileCount + ' 个（文本 ' +
                     data.mergedTextFiles + ' / 二进制 ' + data.mergedBinaryFiles + '）</div>' : '') +
-                '<div style="color:#4c4c4c;margin-top:6px;">💡 提示：下载「合并文件」后，到 <b>代码分析 → 代码导入</b> 粘贴/上传即可完整还原（含二进制 base64）</div>';
+                '<div style="color:#1a1a1a;margin-top:6px;">💡 提示：下载「合并文件」后，到 <b>代码分析 → 代码导入</b> 粘贴/上传即可完整还原（含二进制 base64）</div>';
         } catch (err) {
             setProgress(0, '压缩失败');
             showMsg('❌ ' + err.message, true);

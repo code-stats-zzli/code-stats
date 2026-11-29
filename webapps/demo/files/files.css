@@ -26,12 +26,12 @@
 .sidebar-header h3 {
     font-size:16px;
     font-weight:600;
-    color:var(--accent-primary, #5b6672);
+    color:var(--accent-primary, #1a1a1a);
     margin-bottom:4px;
 }
 .sidebar-desc {
     font-size:11px;
-    color:var(--text-muted, #5b6672);
+    color:var(--text-muted, #1a1a1a);
     font-family:monospace;
 }
 
@@ -50,12 +50,12 @@
     border-radius:14px;
     cursor:pointer;
     transition:0.2s;
-    color:var(--text-dark, #5b6672);
+    color:var(--text-dark, #1a1a1a);
     font-size:14px;
 }
 .resource-type-item:hover { background: rgba(76, 76, 76, 0.1); }
 .resource-type-item.active {
-    background:var(--accent-primary, #f5f9fd);
+    background:var(--accent-primary, #f2f9ff);
     color:white;
     box-shadow:0 2px 12px rgba(76, 76, 76, 0.3);
 }
@@ -105,7 +105,7 @@
 .resource-title {
     font-size:16px;
     font-weight:600;
-    color:var(--accent-primary, #5b6672);
+    color:var(--accent-primary, #1a1a1a);
 }
 .resource-actions {
     display:flex;
@@ -120,19 +120,19 @@
     flex-wrap:wrap;
     gap:2px;
     font-size:12px;
-    color:var(--text-muted, #5b6672);
+    color:var(--text-muted, #1a1a1a);
 }
 .breadcrumb .bc-item {
     cursor:pointer;
     padding:2px 8px;
     border-radius:8px;
     transition:0.15s;
-    color:var(--accent-primary, #5b6672);
+    color:var(--accent-primary, #1a1a1a);
     font-family:monospace;
 }
 .breadcrumb .bc-item:hover { background: rgba(76, 76, 76, 0.1); }
 .breadcrumb .bc-item.bc-type { font-weight:600; }
-.breadcrumb .bc-sep { color:#5b6672; }
+.breadcrumb .bc-sep { color:#1a1a1a; }
 
 /* ==================== 资源列表 ==================== */
 .resource-list-panel {
@@ -165,7 +165,7 @@
 .resource-card:hover {
     transform: translateY(-2px);
     box-shadow:0 8px 20px rgba(76, 76, 76, 0.15);
-    border-color:var(--accent-primary, #dbe5ef);
+    border-color:var(--accent-primary, #cfe3f7);
     cursor:pointer;
 }
 .resource-card.is-dir { border-style:dashed; }
@@ -191,7 +191,7 @@
     align-items:center;
     justify-content:center;
     font-size:40px;
-    color:var(--accent-primary, #5b6672);
+    color:var(--accent-primary, #1a1a1a);
 }
 .res-thumb-fallback.folder-icon { color:#f59e0b; }
 .res-thumb-fallback.sql-icon    { color:#7c3aed; }
@@ -204,14 +204,14 @@
 .res-name {
     font-weight:600;
     font-size:13px;
-    color:var(--text-dark, #5b6672);
+    color:var(--text-dark, #1a1a1a);
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
 }
 .res-meta {
     font-size:11px;
-    color:var(--text-muted, #5b6672);
+    color:var(--text-muted, #1a1a1a);
     margin-top:4px;
 }
 
@@ -231,9 +231,9 @@
     transition:0.2s;
 }
 .res-action-btn:hover {
-    background: var(--accent-primary, #5b6672);
+    background: var(--accent-primary, #1a1a1a);
     color:white;
-    border-color:var(--accent-primary, #dbe5ef);
+    border-color:var(--accent-primary, #cfe3f7);
 }
 .res-action-btn.res-delete:hover {
     background: #ef4444;
@@ -244,7 +244,7 @@
 .loading, .empty-tip, .error-tip {
     padding:40px 20px;
     text-align:center;
-    color:var(--text-muted, #5b6672);
+    color:var(--text-muted, #1a1a1a);
     font-size:14px;
 }
 .error-tip { color:#dc2626; }
@@ -281,13 +281,13 @@
     flex-shrink:0;
 }
 #driverUploadModal .modal-header h3 {
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:16px;
 }
 #driverUploadModal .modal-header .close {
     font-size:26px;
     cursor:pointer;
-    color:#5b6672;
+    color:#1a1a1a;
     line-height:1;
 }
 #driverUploadModal .modal-header .close:hover { color:#ef4444; }
@@ -311,7 +311,7 @@
     display:block;
     margin-bottom:6px;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:13px;
 }
 #driverUploadModal .form-group input,
@@ -328,12 +328,12 @@
 #driverUploadModal .form-group input:focus,
 #driverUploadModal .form-group select:focus {
     outline: none;
-    border-color:#dbe5ef;
+    border-color:#cfe3f7;
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.15);
 }
 #driverUploadModal .hint {
     font-size:12px;
-    color:#5b6672;
+    color:#1a1a1a;
     margin-top:4px;
 }
 #driverUploadModal .error-text {
@@ -354,7 +354,7 @@
     background:#f8fafc;
 }
 .file-picker:hover {
-    border-color: #5b6672;
+    border-color: #1a1a1a;
     background:#eef6ff;
 }
 .file-picker.has-file {
@@ -364,12 +364,12 @@
 }
 .file-picker-name {
     font-size:13px;
-    color:#5b6672;
+    color:#1a1a1a;
     font-weight:600;
 }
 .file-picker-hint {
     font-size:11px;
-    color:#5b6672;
+    color:#1a1a1a;
     margin-top:4px;
 }
 
@@ -393,6 +393,6 @@
 }
 .detect-banner.info {
     background:#e2e8f0;
-    color:#5b6672;
+    color:#1a1a1a;
     border:1px solid #c9c9c9;
 }

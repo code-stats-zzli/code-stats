@@ -29,9 +29,9 @@
         return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
     };
 
-    U.toast = function (msg) { OC.bus.emit(OC.Events.TOAST, { msg: msg }); };
+    U.toast = function (msg) { OC.bus.emit(OC.Events.TOAST, { msg:msg }); };
 
-    U.setStatus = function (text, ok) { OC.bus.emit(OC.Events.STATUS, { text: text, ok: ok }); };
+    U.setStatus = function (text, ok) { OC.bus.emit(OC.Events.STATUS, { text:text, ok: ok }); };
 
     /** 轻量 Markdown：代码块 / 行内代码 / 粗体（先转义再替换，防注入）
      *  代码块保留语言标记 data-lang，供「运行」按钮识别 bash / sql 等。 */
@@ -97,7 +97,7 @@
         if (!path) return '';
         if (/^https?:\/\//i.test(path)) return path;
         var rel = window.apiUrl ? window.apiUrl(path) : path;
-        return window.location.origin + (rel.charAt(0) === '/' ? rel : '/' + rel);
+        return window.location.origin + (rel.charAt(0) === '/' ? rel:'/' + rel);
     };
 
     /**
@@ -125,7 +125,7 @@
         if (!url) return null;
         var base = (obj.fileName || obj.filename || obj.storedName || '').replace(/^["']|["']$/g, '');
         var size = obj.size;
-        return { url: url, name: base, size: size, raw: obj };
+        return { url:url, name: base, size: size, raw: obj };
     };
 
     /** 渲染「下载卡片」HTML：全路径 + 复制链接 + 内置下载按钮（不跳出对话） */
@@ -151,7 +151,7 @@
     U.bindDownloadCard = function (container) {
         U.qsa('.oc-download-card', container).forEach(function (card) {
             var urlEl = card.querySelector('.oc-dl-url');
-            var abs = urlEl ? urlEl.textContent : '';
+            var abs = urlEl ? urlEl.textContent:'';
             card.querySelector('.oc-dl-copy').addEventListener('click', function () {
                 U.copyText(abs);
             });

@@ -21,9 +21,9 @@ export class Exporter {
 <meta charset="UTF-8">
 <title>${title}</title>
 <style>
-    * { box-sizing: border-box; }
+    * { box-sizing:border-box; }
     body { margin:0; padding:0; min-height:100vh; position:relative;
-           font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; }
+           font-family:system-ui, -apple-system, 'PingFang SC', sans-serif; }
 </style>
 </head>
 <body>
@@ -43,7 +43,7 @@ ${bodyContent}
 
     static toJSON(canvasManager) {
         return {
-            version: '1.1',
+            version:'1.1',
             exportedAt: new Date().toISOString(),
             elements: canvasManager.getAll().map(el => el.toJSON())
         };
@@ -96,7 +96,7 @@ ${bodyContent}
     }
 
     static _download(content, filename, mime) {
-        const blob = new Blob([content], { type: mime });
+        const blob = new Blob([content], { type:mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = filename;

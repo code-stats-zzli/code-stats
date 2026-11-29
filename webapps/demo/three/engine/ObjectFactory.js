@@ -48,8 +48,7 @@ export class ObjectFactory {
             case 'model': return this._createModel(cfg);
             case 'group': return new THREE.Group();
             case 'sprite': return this._createSprite(cfg);
-            default:
-                console.warn('未知对象类型:', cfg.type);
+            default:console.warn('未知对象类型:', cfg.type);
                 return new THREE.Group();
         }
     }
@@ -77,15 +76,14 @@ export class ObjectFactory {
                 return new THREE.PlaneGeometry(g.width || 1, g.height || 1);
             case 'ring':
                 return new THREE.RingGeometry(g.innerRadius || 0.3, g.outerRadius || 0.5, g.segments || 32);
-            default:
-                return new THREE.BoxGeometry(1, 1, 1);
+            default:return new THREE.BoxGeometry(1, 1, 1);
         }
     }
 
     _createMaterial(m = {}) {
         const type = m.type || 'phong';
         const params = {
-            color: m.color || '#7d7d7d',
+            color:m.color || '#7d7d7d',
             transparent: m.opacity !== undefined && m.opacity < 1,
             opacity: m.opacity !== undefined ? m.opacity : 1,
             side: m.side === 'double' ? THREE.DoubleSide : THREE.FrontSide,
@@ -102,12 +100,11 @@ export class ObjectFactory {
             case 'standard':
                 return new THREE.MeshStandardMaterial({
                     ...params,
-                    metalness: m.metalness !== undefined ? m.metalness : 0.5,
+                    metalness:m.metalness !== undefined ? m.metalness : 0.5,
                     roughness: m.roughness !== undefined ? m.roughness : 0.5
                 });
             case 'phong':
-            default:
-                return new THREE.MeshPhongMaterial({
+            default:return new THREE.MeshPhongMaterial({
                     ...params,
                     shininess: m.shininess !== undefined ? m.shininess : 40
                 });
@@ -137,7 +134,7 @@ export class ObjectFactory {
 
     _createSprite(cfg) {
         const tex = cfg.texture ? this.rm.getTexture(cfg.texture) : null;
-        const mat = new THREE.SpriteMaterial({ map: tex, color: cfg.color || '#ffffff' });
+        const mat = new THREE.SpriteMaterial({ map:tex, color: cfg.color || '#ffffff' });
         const sprite = new THREE.Sprite(mat);
         sprite.scale.set(...(cfg.scale || [1, 1, 1]));
         return sprite;
@@ -147,16 +144,16 @@ export class ObjectFactory {
         const div = document.createElement('div');
         div.textContent = labelCfg.text || '';
         div.style.cssText = `
-            color: ${labelCfg.color || '#e2e8f0'};
-            font-size: ${labelCfg.fontSize || '12px'};
-            font-weight: 500;
-            text-shadow: 0 0 8px rgba(0,0,0,0.9);
-            background: ${labelCfg.background || 'rgba(0,0,0,0.6)'};
-            padding: 2px 10px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.15);
-            white-space: nowrap;
-            pointer-events: none;
+            color:${labelCfg.color || '#e2e8f0'};
+            font-size:${labelCfg.fontSize || '12px'};
+            font-weight:500;
+            text-shadow:0 0 8px rgba(0,0,0,0.9);
+            background:${labelCfg.background || 'rgba(0,0,0,0.6)'};
+            padding:2px 10px;
+            border-radius:12px;
+            border:1px solid rgba(255,255,255,0.15);
+            white-space:nowrap;
+            pointer-events:none;
         `;
         const label = new CSS2DObject(div);
         label.position.set(...(labelCfg.offset || [0, 1, 0]));

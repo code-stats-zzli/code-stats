@@ -6,7 +6,7 @@
     'use strict';
     function url(path) {
         var ctx = window.CONTEXT_PATH || '';
-        return ctx + (path.charAt(0) === '/' ? path : '/' + path);
+        return ctx + (path.charAt(0) === '/' ? path:'/' + path);
     }
 
     async function request(path, options) {
@@ -21,23 +21,23 @@
     }
 
     RA.http = {
-        getJson: function (path) { return request(path, { method: 'GET' }); },
-        postJson: function (path, obj) {
+        getJson:function (path) { return request(path, { method: 'GET' }); },
+        postJson:function (path, obj) {
             return request(path, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json; charset=utf-8' },
-                body: JSON.stringify(obj || {})
+                body:JSON.stringify(obj || {})
             });
         }
     };
 
     RA.util = {
-        escapeHtml: function (s) {
+        escapeHtml:function (s) {
             return String(s == null ? '' : s)
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         },
-        toast: function (msg) {
+        toast:function (msg) {
             var el = document.getElementById('raToast');
             if (!el) return;
             el.textContent = msg;
@@ -45,13 +45,13 @@
             clearTimeout(el._t);
             el._t = setTimeout(function () { el.classList.remove('is-show'); }, 2200);
         },
-        setStatus: function (text, state) {
+        setStatus:function (text, state) {
             var el = document.getElementById('raStatus');
             if (!el) return;
-            el.className = 'ra-status' + (state ? ' is-' + state : '');
+            el.className = 'ra-status' + (state ? ' is-' + state:'');
             el.querySelector('span').textContent = text;
         },
-        download: function (filename, content, mime) {
+        download:function (filename, content, mime) {
             var blob = new Blob([content], { type: (mime || 'text/plain') + ';charset=utf-8' });
             var a = document.createElement('a');
             a.href = URL.createObjectURL(blob);

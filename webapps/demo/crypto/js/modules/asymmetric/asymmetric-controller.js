@@ -4,14 +4,14 @@
     var CY = global.CY, U = CY.util;
 
     CY.controllers.asymmetric = {
-        init: function () {
+        init:function () {
             U.$('cyAsymAlgo').onchange = function () {
                 U.$('cyAsymBits').disabled = (U.val('cyAsymAlgo') === 'SM2');
             };
             U.$('cyAsymGen').onclick = function () {
                 var btn = U.$('cyAsymGen'); btn.disabled = true; U.setStatus('生成密钥对中…');
                 CY.services.asymmetric.gen({
-                    algorithm: U.val('cyAsymAlgo'), bits: U.val('cyAsymBits')
+                    algorithm:U.val('cyAsymAlgo'), bits: U.val('cyAsymBits')
                 }).then(function (resp) {
                     btn.disabled = false; U.setStatus('就绪');
                     if (!resp || !resp.success) { U.toast('生成失败: ' + ((resp && resp.error) || '')); return; }
@@ -29,7 +29,7 @@
             U.$('cyAsymRun').onclick = function () {
                 var btn = U.$('cyAsymRun'); btn.disabled = true; U.setStatus('处理中…');
                 CY.services.asymmetric.run({
-                    algorithm: U.val('cyAsymAlgo'), operation: U.val('cyAsymOp'),
+                    algorithm:U.val('cyAsymAlgo'), operation: U.val('cyAsymOp'),
                     bits: U.val('cyAsymBits'), text: U.raw('cyAsymText'),
                     publicKey: U.raw('cyAsymPub'), privateKey: U.raw('cyAsymPri'),
                     signature: U.raw('cyAsymSig'), inputFormat: U.val('cyAsymInFormat'),

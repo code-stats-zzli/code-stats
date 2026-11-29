@@ -1,8 +1,8 @@
 import { getJson, q } from './studio-api.js';
 
 const TYPE_COLORS = {
-    controller: '#7f7f7f', service: '#22c55e', mapper: '#f59e0b', repository: '#f59e0b',
-    entity: '#a855f7', model: '#a855f7', util: '#737373', config: '#ec4899',
+    controller:'#7f7f7f', service: '#22c55e', mapper: '#f59e0b', repository: '#f59e0b',
+    entity: '#a855f7', model: '#a855f7', util: '#333333', config: '#ec4899',
     component: '#14b8a6', framework: '#ef4444', other: '#838383'
 };
 
@@ -12,7 +12,7 @@ export function typeColor(type) {
     for (const k of Object.keys(TYPE_COLORS)) if (key.includes(k)) return TYPE_COLORS[k];
     let hash = 0;
     for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-    return ['#7f7f7f', '#22c55e', '#f59e0b', '#a855f7', '#737373', '#ec4899'][hash % 6];
+    return ['#7f7f7f', '#22c55e', '#f59e0b', '#a855f7', '#333333', '#ec4899'][hash % 6];
 }
 
 export function classLabel(fullName) {
@@ -22,7 +22,7 @@ export function classLabel(fullName) {
 
 export async function loadClasses(rootDir) {
     const res = await getJson('/3d/api/classes?rootDir=' + q(rootDir || ''));
-    return Array.isArray(res.classes) ? res.classes : [];
+    return Array.isArray(res.classes) ? res.classes:[];
 }
 
 export async function loadGraph({ rootDir, className, limit }) {
@@ -36,7 +36,7 @@ export async function loadGraph({ rootDir, className, limit }) {
 /** 将真实依赖分析结果转换为统一引擎可渲染的 objects / edges。 */
 export function buildGraphScene(graph) {
     const nodes = Array.isArray(graph?.nodes) ? graph.nodes.slice() : [];
-    const links = Array.isArray(graph?.links) ? graph.links : [];
+    const links = Array.isArray(graph?.links) ? graph.links:[];
     const degree = new Map();
     const deps = new Map();
     const callers = new Map();
@@ -63,7 +63,7 @@ export function buildGraphScene(graph) {
         classToNode.set(classId, nodeId);
         const deg = degree.get(classId) || 0;
         return {
-            id: nodeId,
+            id:nodeId,
             type: 'primitive',
             geometry: {
                 type: deg > 12 ? 'cylinder' : 'sphere',
@@ -71,7 +71,7 @@ export function buildGraphScene(graph) {
                 height: 1.4,
                 segments: 22
             },
-            material: {
+            material:{
                 type: 'standard',
                 color: typeColor(node.type),
                 emissive: deg > 12 ? typeColor(node.type) : undefined,
@@ -79,9 +79,9 @@ export function buildGraphScene(graph) {
                 roughness: 0.42,
                 opacity: 0.95
             },
-            position: layoutPosition(i, nodes.length),
+            position:layoutPosition(i, nodes.length),
             label: { text: classLabel(classId), offset: [0, 1, 0] },
-            data: {
+            data:{
                 name: classLabel(classId),
                 classId,
                 type: node.type || 'other',
@@ -99,13 +99,13 @@ export function buildGraphScene(graph) {
     for (const link of links) {
         const s = classToNode.get(String(link.source));
         const t = classToNode.get(String(link.target));
-        if (s && t && s !== t) edges.push({ source: s, target: t });
+        if (s && t && s !== t) edges.push({ source:s, target: t });
     }
 
     return {
         objects,
         edges,
-        nodeMap: classToNode,
+        nodeMap:classToNode,
         stats: {
             totalClasses: graph.totalClasses ?? nodes.length,
             totalEdges: graph.totalEdges ?? links.length,
@@ -136,7 +136,7 @@ export function graphInfoHtml(data) {
     const list = arr => arr.length ? arr.map(x => '<li>' + escapeHtml(x) + '</li>').join('') : '<li>无</li>';
     return `
         <div style="font-size:15px;font-weight:700;color:#cccccc;margin-bottom:4px">${escapeHtml(data.name)}</div>
-        <div style="color:#595959;word-break:break-all;margin-bottom:10px;font-size:11px">${escapeHtml(data.classId)}</div>
+        <div style="color:#333333;word-break:break-all;margin-bottom:10px;font-size:11px">${escapeHtml(data.classId)}</div>
         <div class="graph-stat">
             <div><b>${data.degree}</b><span>关联度</span></div>
             <div><b>${data.dependencyCount}</b><span>依赖数</span></div>

@@ -2,14 +2,14 @@ import { BaseElement } from '../../core/BaseElement.js';
 
 export class LinkElement extends BaseElement {
     static meta = {
-        label: '链接',
+        label:'链接',
         icon: '🔗',
         category: 'primitive',
         defaultProps: {
             text: '点击跳转',
             href: '#',
             x: 40, y: 40,
-            color: '#4c4c4c',
+            color: '#1a1a1a',
             fontSize: 14
         }
     };

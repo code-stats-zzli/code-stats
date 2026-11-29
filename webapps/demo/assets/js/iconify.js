@@ -65,7 +65,7 @@
     function scan(root) {
         if (!root || !root.getElementsByTagName) return;
         var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-            acceptNode: function (node) {
+            acceptNode:function (node) {
                 return shouldSkip(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
             }
         });
@@ -94,7 +94,7 @@
                 });
             });
         });
-        observer.observe(document.documentElement, { childList: true, subtree: true });
+        observer.observe(document.documentElement, { childList:true, subtree: true });
         window.CS_ICONIFY_READY = true;
     }
 

@@ -13,16 +13,16 @@
 
     function ConnectorController() {
         this.current = 'database';       // 配置弹层当前 tab
-        this.selected = { database: null, ssh: null }; // 编辑中的配置
+        this.selected = { database:null, ssh: null }; // 编辑中的配置
         this.active = null;              // 当前操作连接 {type, conn}
-        this._treeOpen = { database: true, ssh: true }; // 连接树分组默认展开
+        this._treeOpen = { database:true, ssh: true }; // 连接树分组默认展开
     }
 
     ConnectorController.prototype.init = function () {
         var self = this;
 
         // ---- 配置弹层事件 ----
-        bus.on(E.CONNECTOR_OPEN, function (p) { self.openConfig(p && p.type ? p.type : 'database'); });
+        bus.on(E.CONNECTOR_OPEN, function (p) { self.openConfig(p && p.type ? p.type:'database'); });
         U.qsa('[data-close="ocConnectorOverlay"]').forEach(function (b) {
             b.addEventListener('click', function () { U.$('ocConnectorOverlay').hidden = true; });
         });
@@ -177,7 +177,7 @@
                 : ((c.username || '') + '@' + (c.host || ''));
             return '<div class="oc-ctree-leaf" data-type="' + type + '" data-id="' + U.escapeHtml(String(c.id)) + '">' +
                 '<span class="oc-ctree-ico">' + (type === 'database' ? '▤' : '▣') + '</span>' +
-                '<span class="oc-ctree-text"><b>' + U.escapeHtml(c.name || (type === 'database' ? c.databaseName : 'SSH') || '连接') + '</b>' +
+                '<span class="oc-ctree-text"><b>' + U.escapeHtml(c.name || (type === 'database' ? c.databaseName:'SSH') || '连接') + '</b>' +
                 '<small>' + U.escapeHtml(sub) + '</small></span></div>';
         }).join('');
         return '<div class="oc-ctree-group">' +
@@ -201,7 +201,7 @@
         var target = this.active.type === 'database' ? ('db:' + id) : ('ssh:' + id);
         store.set('agentTarget', target, true);
         if (OC.controllers.agent) OC.controllers.agent.renderTargetInfo();
-        bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+        bus.emit(E.MODE_CHANGED, { mode:'chat', fromBus: true });
         U.toast('已设为 Agent 执行目标：' +
             (this.active.conn.name || this.active.conn.databaseName || this.active.conn.host || id));
         S.config.save();
@@ -209,14 +209,14 @@
 
     /** 选中连接 → 中栏操作台显示对应操作界面 */
     ConnectorController.prototype.pick = function (type, conn) {
-        this.active = { type: type, conn: conn };
+        this.active = { type:type, conn: conn };
         store.set('activeConn', this.active, true);
 
         U.$('ocConnPlaceholder').hidden = true;
         U.$('ocConnWorkspace').hidden = false;
         U.$('ocConnDetailName').textContent = conn.name || conn.databaseName || (type === 'database' ? '数据库' : 'SSH');
         U.$('ocConnDetailMeta').textContent = type === 'database'
-            ? (conn.dbType || '数据库') + ' · ' + (conn.host || '') + (conn.databaseName ? ' / ' + conn.databaseName : '')
+            ? (conn.dbType || '数据库') + ' · ' + (conn.host || '') + (conn.databaseName ? ' / ' + conn.databaseName:'')
             : (conn.username || '') + '@' + (conn.host || '') + ':' + (conn.port || '22');
 
         U.$('ocOpDatabase').hidden = type !== 'database';
@@ -266,7 +266,7 @@
     ConnectorController.prototype._renderSqlResult = function (d) {
         var table = U.$('ocSqlResult');
         if (!table) return;
-        var rows = Array.isArray(d) ? d : (d && d.data) || [];
+        var rows = Array.isArray(d) ? d:(d && d.data) || [];
         var err = d && d.error;
         var tbody = table.querySelector('tbody');
         if (!tbody) return;

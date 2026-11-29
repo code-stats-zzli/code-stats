@@ -4,7 +4,7 @@
     var CY = global.CY, U = CY.util;
 
     CY.controllers.app = {
-        show: function (view) {
+        show:function (view) {
             U.qsa('#cyNav .cy-nav-item').forEach(function (b) {
                 b.classList.toggle('active', b.getAttribute('data-view') === view);
             });
@@ -13,7 +13,7 @@
             });
             if (view === 'keys' && CY.controllers.keys.load) CY.controllers.keys.load();
         },
-        init: function () {
+        init:function () {
             // 导航
             U.qsa('#cyNav .cy-nav-item').forEach(function (b) {
                 b.onclick = function () { CY.controllers.app.show(b.getAttribute('data-view')); };

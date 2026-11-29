@@ -2,7 +2,7 @@
 :root {
     --tr-bg:#f5f6fa;
     --tr-panel:#ffffff;
-    --tr-ink:#5b6672;
+    --tr-ink:#1a1a1a;
     --tr-ink-2: #515151;
     --tr-ink-3: #808080;
     --tr-line:#e5e8f0;
@@ -102,14 +102,14 @@ body { margin:0; background:var(--tr-bg); color:var(--tr-ink); font-family:-appl
 .tr-job-items li { padding:3px 0; border-top:1px dashed #eef0f5; word-break:break-all; }
 .tr-job-actions { margin-left:auto; display:flex; gap:6px; }
 .tr-badge { font-size:10px; padding:2px 8px; border-radius:20px; background:#eef0f5; color:var(--tr-ink-2); }
-.tr-badge.RUNNING { background:#ececec; color:#5b6672; }
+.tr-badge.RUNNING { background:#ececec; color:#1a1a1a; }
 .tr-badge.SUCCESS { background:#e7f6f0; color:var(--tr-ok); }
 .tr-badge.PARTIAL, .tr-badge.PENDING { background:#fdf3e5; color:var(--tr-warn); }
 .tr-badge.FAILED { background:#fdeeee; color:var(--tr-err); }
 .tr-badge.CANCELED, .tr-badge.SKIPPED { background:#eef0f5; color:var(--tr-ink-3); }
 .tr-schedule-meta { margin-top:10px; font-size:11px; color:var(--tr-ink-3); }
 
-.tr-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#eaf1f8; color:#fff; padding:10px 18px; border-radius:8px; font-size:12px; z-index:100; box-shadow:0 4px 18px rgba(0,0,0,.15); }
+.tr-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#e7f3ff; color:#fff; padding:10px 18px; border-radius:8px; font-size:12px; z-index:100; box-shadow:0 4px 18px rgba(0,0,0,.15); }
 
 @media (max-width:900px) {
     .tr-grid, .tr-rule { grid-template-columns: 1fr; }

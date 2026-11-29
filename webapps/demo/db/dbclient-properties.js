@@ -55,7 +55,7 @@ const PropertiesModule = (function() {
     function init() {
         propertiesContent = document.getElementById('propertiesContent');
         if (!propertiesContent) {
-            console.error('PropertiesModule: propertiesContent not found');
+            console.error('PropertiesModule:propertiesContent not found');
         }
     }
 

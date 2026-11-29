@@ -78,9 +78,9 @@ const SqlModule = (function() {
         sqlResultArea.innerHTML = '<div class="loading">执行中...</div>';
         try {
             const resp = await fetch(DB.apiBase + '/sqlQuery', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ db: currentDbHint, sql: sql })
+                body:JSON.stringify({ db: currentDbHint, sql: sql })
             });
             const data = await resp.json();
             if (data.error) {
@@ -113,7 +113,7 @@ const SqlModule = (function() {
     }
 
     return {
-        init: function() {
+        init:function() {
             sqlEditor = document.getElementById('sqlEditor');
             sqlResultArea = document.getElementById('sqlResultArea');
             exampleSqlBtn = document.getElementById('exampleSqlBtn');
@@ -129,6 +129,6 @@ const SqlModule = (function() {
                 sqlEditor.value = 'SELECT 1 AS test;\n-- 点击"示例SQL"按钮可获取当前表的示例查询';
             }
         },
-        updateCurrentTableHint: updateCurrentTableHint
+        updateCurrentTableHint:updateCurrentTableHint
     };
 })();

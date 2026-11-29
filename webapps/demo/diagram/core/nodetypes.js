@@ -31,87 +31,87 @@ function pointsToPath(points) {
 }
 
 export const NodeTypes = {
-    rect: {
+    rect:{
         type: 'rect',
         label: '矩形',
         icon: '▭',
         defaultSize: { w: 120, h: 80 },
-        defaultProps: { fill: '#ffffff', stroke: '#222222', strokeWidth: 2, rx: 0 },
+        defaultProps:{ fill: '#ffffff', stroke: '#1a1a1a', strokeWidth: 2, rx: 0 },
         render(node) {
             return svg('rect', {
-                width: Math.abs(node.w),
+                width:Math.abs(node.w),
                 height: Math.abs(node.h),
                 rx: node.props.rx || 0,
                 fill: node.props.fill || '#ffffff',
-                stroke: node.props.stroke || '#222222',
+                stroke: node.props.stroke || '#1a1a1a',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
     },
 
-    ellipse: {
+    ellipse:{
         type: 'ellipse',
         label: '椭圆',
         icon: '◯',
         defaultSize: { w: 100, h: 100 },
-        defaultProps: { fill: '#ffffff', stroke: '#222222', strokeWidth: 2 },
+        defaultProps:{ fill: '#ffffff', stroke: '#1a1a1a', strokeWidth: 2 },
         render(node) {
             return svg('ellipse', {
-                cx: Math.abs(node.w) / 2,
+                cx:Math.abs(node.w) / 2,
                 cy: Math.abs(node.h) / 2,
                 rx: Math.abs(node.w) / 2,
                 ry: Math.abs(node.h) / 2,
                 fill: node.props.fill || '#ffffff',
-                stroke: node.props.stroke || '#222222',
+                stroke: node.props.stroke || '#1a1a1a',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
     },
 
-    line: {
+    line:{
         type: 'line',
         label: '直线',
         icon: '／',
         defaultSize: { w: 100, h: 0 },
-        defaultProps: { stroke: '#222222', strokeWidth: 2 },
+        defaultProps:{ stroke: '#1a1a1a', strokeWidth: 2 },
         render(node) {
             return svg('line', {
                 x1: 0, y1: 0, x2: node.w, y2: node.h,
-                stroke: node.props.stroke || '#222222',
+                stroke:node.props.stroke || '#1a1a1a',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
     },
 
-    arrow: {
+    arrow:{
         type: 'arrow',
         label: '箭头',
         icon: '→',
         defaultSize: { w: 100, h: 0 },
-        defaultProps: { stroke: '#222222', strokeWidth: 2 },
+        defaultProps:{ stroke: '#1a1a1a', strokeWidth: 2 },
         render(node) {
             return svg('line', {
                 x1: 0, y1: 0, x2: node.w, y2: node.h,
-                stroke: node.props.stroke || '#222222',
+                stroke:node.props.stroke || '#1a1a1a',
                 'stroke-width': node.props.strokeWidth || 2,
                 'marker-end': 'url(#dg-arrow)'
             });
         }
     },
 
-    text: {
+    text:{
         type: 'text',
         label: '文本',
         icon: 'T',
         defaultSize: { w: 120, h: 24 },
-        defaultProps: { text: '文本', fill: '#222222', fontSize: 16, fontWeight: 'normal' },
+        defaultProps:{ text: '文本', fill: '#1a1a1a', fontSize: 16, fontWeight: 'normal' },
         render(node) {
             const t = svg('text', {
-                x: 4,
+                x:4,
                 y: (node.props.fontSize || 16) + 2,
                 'font-size': node.props.fontSize || 16,
                 'font-weight': node.props.fontWeight || 'normal',
-                fill: node.props.fill || '#222222',
+                fill: node.props.fill || '#1a1a1a',
                 'font-family': 'Inter, sans-serif'
             });
             t.textContent = node.props.text || '';
@@ -119,17 +119,17 @@ export const NodeTypes = {
         }
     },
 
-    pen: {
+    pen:{
         type: 'pen',
         label: '自由笔',
         icon: '✎',
         defaultSize: { w: 100, h: 100 },
-        defaultProps: { stroke: '#222222', strokeWidth: 2, points: [] },
+        defaultProps:{ stroke: '#1a1a1a', strokeWidth: 2, points: [] },
         render(node) {
             return svg('path', {
-                d: pointsToPath(node.props.points || []),
+                d:pointsToPath(node.props.points || []),
                 fill: 'none',
-                stroke: node.props.stroke || '#222222',
+                stroke: node.props.stroke || '#1a1a1a',
                 'stroke-width': node.props.strokeWidth || 2,
                 'stroke-linecap': 'round',
                 'stroke-linejoin': 'round'

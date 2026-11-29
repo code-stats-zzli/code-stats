@@ -10,20 +10,20 @@
     }
 
     function get(path) {
-        return fetch(BASE + path, { credentials: 'same-origin' }).then(parse);
+        return fetch(BASE + path, { credentials:'same-origin' }).then(parse);
     }
 
     function post(path, body) {
         return fetch(BASE + path, {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify(body || {})
         }).then(parse);
     }
 
     function loadConnectors() {
-        return fetch(CONNECTORS_BASE + '/connectors', { credentials: 'same-origin' }).then(parse);
+        return fetch(CONNECTORS_BASE + '/connectors', { credentials:'same-origin' }).then(parse);
     }
 
     function exportUrl(taskId, format) {
@@ -51,7 +51,7 @@
     window.PA_API = {
         BASE: BASE,
         CONNECTORS_BASE: CONNECTORS_BASE,
-        get: get,
+        get:get,
         post: post,
         loadConnectors: loadConnectors,
         exportUrl: exportUrl,

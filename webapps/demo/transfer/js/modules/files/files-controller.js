@@ -26,8 +26,8 @@
             var data = dirData(raw);
             var card = document.createElement('div');
             card.className = 'tr-dir-card' + (data && !data.exists ? ' missing' : '');
-            var count = data ? data.fileCount : 0;
-            var size = data ? data.totalSize : 0;
+            var count = data ? data.fileCount:0;
+            var size = data ? data.totalSize:0;
             card.innerHTML =
                 '<div class="p">' + U.esc(raw) + '</div>' +
                 '<div class="m"><span>' + (data && !data.exists ? '<span style="color:var(--tr-err)">目录不存在</span>'
@@ -51,7 +51,7 @@
             (d.files || []).forEach(function (f) {
                 if (keyword && f.name.toLowerCase().indexOf(keyword) < 0
                         && (f.relPath || '').toLowerCase().indexOf(keyword) < 0) return;
-                rows.push({ dir: d.configured, f: f });
+                rows.push({ dir:d.configured, f: f });
             });
         });
         rows.sort(function (a, b) { return (b.f.modified || 0) - (a.f.modified || 0); });
@@ -79,13 +79,13 @@
     }
 
     TR.controllers.files = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('trRefreshFiles').addEventListener('click', function () { self.load(); });
             U.$('trFileFilter').addEventListener('input', renderTable);
         },
 
-        load: function () {
+        load:function () {
             return TR.services.files.load().then(function (resp) {
                 if (!resp || !resp.success) {
                     U.toast('文件清单加载失败: ' + ((resp && resp.error) || '未知错误'));
@@ -100,7 +100,7 @@
             });
         },
 
-        renderDirs: renderDirs,
+        renderDirs:renderDirs,
         renderTable: renderTable
     };
 })(window);

@@ -7,7 +7,7 @@ const svg = document.getElementById('dg-svg');
 const engine = new DiagramEngine(svg);
 
 // 空画布初始化
-engine.load({ version: 1, nodes: [] });
+engine.load({ version:1, nodes: [] });
 
 /* ============ 工具栏 ============ */
 function bindToolButtons() {
@@ -86,7 +86,7 @@ function refreshInspector() {
     const node = engine.diagram.getNode(ids[0]);
     if (!node) { inspector.innerHTML = ''; return; }
     const type = engine.getNodeTypes().find(t => t.type === node.type);
-    let html = `<h3>${type ? type.label : node.type}</h3>`;
+    let html = `<h3>${type ? type.label:node.type}</h3>`;
     html += field('X', 'x', node.x, 'number');
     html += field('Y', 'y', node.y, 'number');
     if (!['line', 'arrow', 'pen'].includes(node.type)) {
@@ -176,7 +176,7 @@ function switchToolByKey(tool) {
 }
 
 function downloadText(text, filename, mime) {
-    const blob = new Blob([text], { type: mime });
+    const blob = new Blob([text], { type:mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

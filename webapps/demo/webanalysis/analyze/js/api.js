@@ -3,16 +3,16 @@
     var BASE = window.apiUrl ? window.apiUrl('/webanalysis/api') : '/omni/webanalysis/api';
 
     function get(path) {
-        return fetch(BASE + path, { credentials: 'same-origin' }).then(function (r) {
+        return fetch(BASE + path, { credentials:'same-origin' }).then(function (r) {
             return r.json();
         });
     }
 
     function post(path, body) {
         return fetch(BASE + path, {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify(body || {})
         }).then(function (r) {
             return r.json();
@@ -24,6 +24,6 @@
     }
 
     window.WA_API = {
-        BASE: BASE, get: get, post: post, exportUrl: exportUrl
+        BASE: BASE, get:get, post: post, exportUrl: exportUrl
     };
 })();

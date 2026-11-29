@@ -2,7 +2,7 @@ import { BaseElement } from '../../core/BaseElement.js';
 
 export class InputElement extends BaseElement {
     static meta = {
-        label: '输入框',
+        label:'输入框',
         icon: '⌨️',
         category: 'primitive',
         defaultProps: {
@@ -18,14 +18,14 @@ export class InputElement extends BaseElement {
         el.type = 'text';
         el.placeholder = this.props.placeholder;
         Object.assign(el.style, {
-            padding: this.props.padding,
+            padding:this.props.padding,
             border: '1px solid #c9c9c9',
             borderRadius: this.props.borderRadius,
             fontSize: '14px',
             fontFamily: 'inherit',
             outline: 'none'
         });
-        el.addEventListener('focus', () => el.style.borderColor = '#4c4c4c');
+        el.addEventListener('focus', () => el.style.borderColor = '#1a1a1a');
         el.addEventListener('blur', () => el.style.borderColor = '#c9c9c9');
         return el;
     }

@@ -79,7 +79,7 @@
 }
 
 .message.assistant .message-avatar {
-    background:linear-gradient(135deg, #f5f9fd, #7c3aed);
+    background:linear-gradient(135deg, #f2f9ff, #7c3aed);
     color:white;
 }
 
@@ -93,14 +93,14 @@
 }
 
 .message.user .message-content {
-    background:#f5f9fd;
+    background:#f2f9ff;
     color:white;
     border-radius:20px 20px 4px 20px;
 }
 
 .message.assistant .message-content {
     background:#f1f5f9;
-    color:#5b6672;
+    color:#1a1a1a;
     border-radius:20px 20px 20px 4px;
 }
 

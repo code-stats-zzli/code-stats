@@ -58,5 +58,5 @@
 
     global.WP = global.WP || {};
     global.WP.controllers = global.WP.controllers || {};
-    global.WP.controllers.fold = { init: init };
+    global.WP.controllers.fold = { init:init };
 })(window);

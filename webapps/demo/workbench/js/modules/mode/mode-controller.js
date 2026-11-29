@@ -9,11 +9,11 @@
     'use strict';
     var store = OC.store, U = OC.util, E = OC.Events, bus = OC.bus;
 
-    var VIEWS = { chat: 'ocViewChat', ide: 'ocViewIde', connector: 'ocViewConnector' };
+    var VIEWS = { chat:'ocViewChat', ide: 'ocViewIde', connector: 'ocViewConnector' };
     // 右栏 pane：对话=上下文，开发=项目与构建，连接器=命令操作
-    var PANES = { chat: 'ocPaneChat', ide: 'ocPaneIde', connector: 'ocPaneConnector' };
+    var PANES = { chat:'ocPaneChat', ide: 'ocPaneIde', connector: 'ocPaneConnector' };
     // 左栏内容：对话/开发=功能面板（项目+目录树），连接器=连接树
-    var SIDE = { chat: 'panel', ide: 'panel', connector: 'connector' };
+    var SIDE = { chat:'panel', ide: 'panel', connector: 'connector' };
 
     function ModeController() {}
 
@@ -36,7 +36,7 @@
     ModeController.prototype.switchTo = function (mode) {
         if (!VIEWS[mode]) return;
         this._apply(mode);
-        bus.emit(E.MODE_CHANGED, { mode: mode });
+        bus.emit(E.MODE_CHANGED, { mode:mode });
     };
 
     /** 内部：应用模式到 DOM */

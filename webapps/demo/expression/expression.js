@@ -2,9 +2,9 @@
     'use strict';
 
     const varGroups = [
-        { id: 'g1', name: '默认变量', collapsed: false, vars: [
+        { id:'g1', name: '默认变量', collapsed: false, vars: [
                 { id: 'v1', name: 'name', raw: 'World' },
-                { id: 'v2', name: 'age',  raw: '18' }
+                { id:'v2', name: 'age',  raw: '18' }
             ]}
     ];
     let functionMeta = [];
@@ -153,20 +153,20 @@
         }
         const raw = prompt(`变量 $${cleanName} 的值`, '');
         if (raw === null) return;
-        g.vars.push({ id: nextId('v'), name: cleanName, raw });
+        g.vars.push({ id:nextId('v'), name: cleanName, raw });
         renderVarTree();
     }
 
     addGroupBtn.addEventListener('click', () => {
         const name = prompt('新分组名称', '变量组');
         if (!name || !name.trim()) return;
-        varGroups.push({ id: nextId('g'), name: name.trim(), collapsed: false, vars: [] });
+        varGroups.push({ id:nextId('g'), name: name.trim(), collapsed: false, vars: [] });
         renderVarTree();
     });
 
     addVarBtn.addEventListener('click', () => {
         if (!varGroups.length) {
-            varGroups.push({ id: nextId('g'), name: '默认变量', collapsed: false, vars: [] });
+            varGroups.push({ id:nextId('g'), name: '默认变量', collapsed: false, vars: [] });
         }
         addVariableToGroup(varGroups[varGroups.length - 1].id);
     });
@@ -174,15 +174,15 @@
     /* ==================== 运算符 ==================== */
 
     const OPERATORS = [
-        { label: '+', insert: ' + ' }, { label: '-', insert: ' - ' },
-        { label: '*', insert: ' * ' }, { label: '/', insert: ' / ' },
-        { label: '%', insert: ' % ' }, { label: '(', insert: '(' },
-        { label: ')', insert: ')' },   { label: '==', insert: ' == ' },
-        { label: '!=', insert: ' != ' }, { label: '>', insert: ' > ' },
-        { label: '<', insert: ' < ' }, { label: '>=', insert: ' >= ' },
-        { label: '<=', insert: ' <= ' }, { label: '&&', insert: ' && ' },
-        { label: '||', insert: ' || ' }, { label: '!', insert: '!' },
-        { label: '?:', insert: ' ?  :  ' }, { label: ',', insert: ', ' }
+        { label:'+', insert: ' + ' }, { label:'-', insert: ' - ' },
+        { label:'*', insert: ' * ' }, { label:'/', insert: ' / ' },
+        { label:'%', insert: ' % ' }, { label:'(', insert: '(' },
+        { label:')', insert: ')' },   { label:'==', insert: ' == ' },
+        { label:'!=', insert: ' != ' }, { label:'>', insert: ' > ' },
+        { label:'<', insert: ' < ' }, { label:'>=', insert: ' >= ' },
+        { label:'<=', insert: ' <= ' }, { label:'&&', insert: ' && ' },
+        { label:'||', insert: ' || ' }, { label:'!', insert: '!' },
+        { label:'?:', insert: ' ?  :  ' }, { label:',', insert: ', ' }
     ];
     opGroup.innerHTML = OPERATORS.map(op =>
         `<button data-insert="${escapeHtml(op.insert)}">${escapeHtml(op.label)}</button>`).join('');
@@ -254,9 +254,9 @@
 
         try {
             const resp = await fetch(window.apiUrl('/expression/api/evaluate'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify({ expression, variables: collectVariables() })
+                body:JSON.stringify({ expression, variables: collectVariables() })
             });
             const data = await resp.json();
             if (data.success) {

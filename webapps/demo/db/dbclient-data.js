@@ -45,7 +45,7 @@ const DataModule = (function() {
             return;
         }
         const columns = Object.keys(records[0]);
-        let html = '<div style="overflow-x: auto;"><table class="data-table"><thead><tr>';
+        let html = '<div style="overflow-x:auto;"><table class="data-table"><thead><tr>';
         columns.forEach(col => html += `<th>${DB.escapeHtml(col)}</th>`);
         html += '</tr></thead><tbody>';
 
@@ -104,8 +104,8 @@ const DataModule = (function() {
     function init() {
         dataContent = document.getElementById('dataContent');
         paginationBar = document.getElementById('paginationBar');
-        if (!dataContent) console.error('DataModule: dataContent not found');
-        if (!paginationBar) console.error('DataModule: paginationBar not found');
+        if (!dataContent) console.error('DataModule:dataContent not found');
+        if (!paginationBar) console.error('DataModule:paginationBar not found');
     }
 
     return { init, loadTableData, resetAndLoad };

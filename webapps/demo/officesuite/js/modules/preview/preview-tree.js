@@ -241,7 +241,7 @@
     PreviewTree.prototype._extIcon = function (name) {
         var dot = name.lastIndexOf('.');
         var ext = dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
-        var map = { docx: 'W', xlsx: 'X', pptx: 'P', pdf: 'F', html: 'H', md: 'M', txt: 'T' };
+        var map = { docx:'W', xlsx: 'X', pptx: 'P', pdf: 'F', html: 'H', md: 'M', txt: 'T' };
         return map[ext] || '·';
     };
 

@@ -2,7 +2,7 @@
     'use strict';
 
     SysCenter.register({
-        id: 'ssh',
+        id:'ssh',
         name: '远程 SSH',
         icon: '🖥️',
         desc: 'SSH 远程服务器管理：连接测试 / 命令执行 / 目录浏览 / 文件上传下载与编辑 / 服务探测 / 常用命令文档（密码不入库，仅内存缓存）',
@@ -14,7 +14,7 @@
     // ============================================================
     const DOC_STEPS = [
         {
-            title: '打开终端 / 建立 SSH 连接',
+            title:'打开终端 / 建立 SSH 连接',
             icon: '🖥️',
             blocks: [
                 {
@@ -22,31 +22,31 @@
                     desc: '任选一种方式',
                     commands: [
                         { label: '直接启动',              cmd: 'powershell' },
-                        { label: '推荐（跳过配置文件加载）', cmd: 'powershell -NoProfile' },
-                        { label: '快捷键',                cmd: 'Win + X → Windows PowerShell，或 Win + R 输入 powershell' }
+                        { label:'推荐（跳过配置文件加载）', cmd: 'powershell -NoProfile' },
+                        { label:'快捷键',                cmd: 'Win + X → Windows PowerShell，或 Win + R 输入 powershell' }
                     ]
                 },
                 {
-                    title: 'Linux / macOS · 打开 Shell',
+                    title:'Linux / macOS · 打开 Shell',
                     desc: '',
                     commands: [
                         { label: 'Bash', cmd: 'bash' },
-                        { label: 'sh',   cmd: 'sh' }
+                        { label:'sh',   cmd: 'sh' }
                     ]
                 },
                 {
-                    title: 'SSH 连接目标主机',
+                    title:'SSH 连接目标主机',
                     desc: '默认端口 22；非标准端口用 -p 指定',
                     commands: [
                         { label: '默认端口',   cmd: 'ssh user@host' },
-                        { label: '自定义端口', cmd: 'ssh user@host -p 2222' },
-                        { label: '指定私钥',   cmd: 'ssh -i /path/to/private_key user@host' }
+                        { label:'自定义端口', cmd: 'ssh user@host -p 2222' },
+                        { label:'指定私钥',   cmd: 'ssh -i /path/to/private_key user@host' }
                     ]
                 }
             ]
         },
         {
-            title: '探测 SSH 连接服务是否可用',
+            title:'探测 SSH 连接服务是否可用',
             icon: '🔌',
             blocks: [
                 {
@@ -54,48 +54,48 @@
                     desc: '没有 sshd / OpenSSH Server 时后续探测命令都会失败，请先按第 3 步安装或改用其他通道',
                     commands: [
                         { label: 'Windows 查服务', cmd: 'Get-Service sshd -ErrorAction SilentlyContinue' },
-                        { label: 'Linux 查 sshd', cmd: 'command -v sshd || ls /usr/sbin/sshd 2>/dev/null' },
-                        { label: '通用',          cmd: 'ssh -V   # 仅确认客户端存在，不代表服务端已装' }
+                        { label:'Linux 查 sshd', cmd: 'command -v sshd || ls /usr/sbin/sshd 2>/dev/null' },
+                        { label:'通用',          cmd: 'ssh -V   # 仅确认客户端存在，不代表服务端已装' }
                     ]
                 },
                 {
-                    title: 'Windows · PowerShell（推荐）',
+                    title:'Windows · PowerShell（推荐）',
                     desc: 'Test-NetConnection 是 PowerShell 内置能力，不依赖 telnet',
                     commands: [
                         { label: '探测 22 端口',              cmd: 'Test-NetConnection -ComputerName <host> -Port 22' },
-                        { label: '静默模式（只返回 True/False）', cmd: 'Test-NetConnection -ComputerName 192.168.1.10 -Port 22 -InformationLevel Quiet' }
+                        { label:'静默模式（只返回 True/False）', cmd: 'Test-NetConnection -ComputerName 192.168.1.10 -Port 22 -InformationLevel Quiet' }
                     ]
                 },
                 {
-                    title: 'Windows · CMD',
+                    title:'Windows · CMD',
                     desc: 'CMD 不支持内建 TCP 探测，可调用 PowerShell 或 telnet',
                     commands: [
                         { label: '调用 PowerShell 探测', cmd: 'powershell "Test-NetConnection -ComputerName <host> -Port 22"' },
-                        { label: 'telnet（需先启用 telnet 客户端）', cmd: 'telnet <host> 22' }
+                        { label:'telnet（需先启用 telnet 客户端）', cmd: 'telnet <host> 22' }
                     ]
                 },
                 {
-                    title: 'Linux / macOS',
+                    title:'Linux / macOS',
                     desc: '',
                     commands: [
                         { label: 'nc 探测',              cmd: 'nc -zv <host> 22' },
-                        { label: 'bash /dev/tcp 探测',   cmd: 'timeout 3 bash -c "</dev/tcp/<host>/22" && echo OK' },
-                        { label: 'ssh 详细日志',         cmd: 'ssh -v user@host' }
+                        { label:'bash /dev/tcp 探测',   cmd: 'timeout 3 bash -c "</dev/tcp/<host>/22" && echo OK' },
+                        { label:'ssh 详细日志',         cmd: 'ssh -v user@host' }
                     ]
                 },
                 {
-                    title: '查看本机 SSH 端口监听状态',
+                    title:'查看本机 SSH 端口监听状态',
                     desc: '确认目标机 sshd 是否正在监听',
                     commands: [
                         { label: 'Windows',      cmd: 'netstat -ano | findstr :22' },
-                        { label: 'Linux',        cmd: 'ss -tlnp | grep :22' },
-                        { label: 'Linux（旧版）', cmd: 'netstat -tlnp | grep :22' }
+                        { label:'Linux',        cmd: 'ss -tlnp | grep :22' },
+                        { label:'Linux（旧版）', cmd: 'netstat -tlnp | grep :22' }
                     ]
                 }
             ]
         },
         {
-            title: '启动 / 关闭服务',
+            title:'启动 / 关闭服务',
             icon: '⚙️',
             blocks: [
                 {
@@ -103,63 +103,63 @@
                     desc: '用 Get-Service 确认服务名，再 Start/Stop',
                     commands: [
                         { label: '查看状态',      cmd: 'Get-Service MySQL80' },
-                        { label: '启动',          cmd: 'Start-Service MySQL80' },
-                        { label: '停止',          cmd: 'Stop-Service MySQL80' },
-                        { label: '重启',          cmd: 'Restart-Service MySQL80' },
-                        { label: '设为自动启动',  cmd: 'Set-Service MySQL80 -StartupType Automatic' }
+                        { label:'启动',          cmd: 'Start-Service MySQL80' },
+                        { label:'停止',          cmd: 'Stop-Service MySQL80' },
+                        { label:'重启',          cmd: 'Restart-Service MySQL80' },
+                        { label:'设为自动启动',  cmd: 'Set-Service MySQL80 -StartupType Automatic' }
                     ]
                 },
                 {
-                    title: 'Windows · CMD',
+                    title:'Windows · CMD',
                     desc: 'sc 与 net 命令在旧系统上更通用',
                     commands: [
                         { label: '查询状态',      cmd: 'sc query MySQL80' },
-                        { label: '启动',          cmd: 'sc start MySQL80' },
-                        { label: '停止',          cmd: 'sc stop MySQL80' },
-                        { label: '启动（net）',   cmd: 'net start MySQL80' },
-                        { label: '停止（net）',   cmd: 'net stop MySQL80' }
+                        { label:'启动',          cmd: 'sc start MySQL80' },
+                        { label:'停止',          cmd: 'sc stop MySQL80' },
+                        { label:'启动（net）',   cmd: 'net start MySQL80' },
+                        { label:'停止（net）',   cmd: 'net stop MySQL80' }
                     ]
                 },
                 {
-                    title: 'Linux · systemctl（systemd 系统）',
+                    title:'Linux · systemctl（systemd 系统）',
                     desc: '示例服务 nginx',
                     commands: [
                         { label: '查看状态', cmd: 'systemctl status nginx' },
-                        { label: '启动',     cmd: 'systemctl start nginx' },
-                        { label: '停止',     cmd: 'systemctl stop nginx' },
-                        { label: '重启',     cmd: 'systemctl restart nginx' },
-                        { label: '开机自启', cmd: 'systemctl enable nginx' }
+                        { label:'启动',     cmd: 'systemctl start nginx' },
+                        { label:'停止',     cmd: 'systemctl stop nginx' },
+                        { label:'重启',     cmd: 'systemctl restart nginx' },
+                        { label:'开机自启', cmd: 'systemctl enable nginx' }
                     ]
                 },
                 {
-                    title: 'Linux · service（SysV / 兼容层）',
+                    title:'Linux · service（SysV / 兼容层）',
                     desc: '',
                     commands: [
                         { label: '查看状态', cmd: 'service nginx status' },
-                        { label: '启动',     cmd: 'service nginx start' },
-                        { label: '停止',     cmd: 'service nginx stop' }
+                        { label:'启动',     cmd: 'service nginx start' },
+                        { label:'停止',     cmd: 'service nginx stop' }
                     ]
                 },
                 {
-                    title: '没有 sshd 时：确认 / 安装 / 兜底',
+                    title:'没有 sshd 时：确认 / 安装 / 兜底',
                     desc: '如果目标机没有 SSH Server，SSH 推送通道不可用，需要装服务或改用其他通道',
                     commands: [
                         { label: 'Windows 查服务',     cmd: 'Get-Service sshd -ErrorAction SilentlyContinue' },
-                        { label: 'Windows 查端口',     cmd: 'Test-NetConnection -ComputerName localhost -Port 22' },
-                        { label: 'Linux 查服务',       cmd: 'systemctl status sshd 2>/dev/null || systemctl status ssh 2>/dev/null' },
-                        { label: 'Linux 查包',         cmd: 'dpkg -l | grep openssh-server || rpm -qa | grep openssh-server' },
-                        { label: 'Windows 装 OpenSSH', cmd: 'Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0' },
-                        { label: 'Windows 启动+自启',  cmd: 'Start-Service sshd; Set-Service sshd -StartupType Automatic' },
-                        { label: 'Debian/Ubuntu',     cmd: 'sudo apt-get install -y openssh-server && sudo systemctl enable --now ssh' },
-                        { label: 'CentOS/RHEL',       cmd: 'sudo yum install -y openssh-server && sudo systemctl enable --now sshd' },
-                        { label: '兜底：用本机通道',   cmd: '集群管理 → 通道选择「💻 本机」，部署到主服务所在机器，无需 sshd' },
-                        { label: '兜底：用手动通道',   cmd: '集群管理 → 通道选择「📥 手动下载」，生成下载地址+启动命令，用户自行拷贝执行' }
+                        { label:'Windows 查端口',     cmd: 'Test-NetConnection -ComputerName localhost -Port 22' },
+                        { label:'Linux 查服务',       cmd: 'systemctl status sshd 2>/dev/null || systemctl status ssh 2>/dev/null' },
+                        { label:'Linux 查包',         cmd: 'dpkg -l | grep openssh-server || rpm -qa | grep openssh-server' },
+                        { label:'Windows 装 OpenSSH', cmd: 'Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0' },
+                        { label:'Windows 启动+自启',  cmd: 'Start-Service sshd; Set-Service sshd -StartupType Automatic' },
+                        { label:'Debian/Ubuntu',     cmd: 'sudo apt-get install -y openssh-server && sudo systemctl enable --now ssh' },
+                        { label:'CentOS/RHEL',       cmd: 'sudo yum install -y openssh-server && sudo systemctl enable --now sshd' },
+                        { label:'兜底：用本机通道',   cmd: '集群管理 → 通道选择「💻 本机」，部署到主服务所在机器，无需 sshd' },
+                        { label:'兜底：用手动通道',   cmd: '集群管理 → 通道选择「📥 手动下载」，生成下载地址+启动命令，用户自行拷贝执行' }
                     ]
                 }
             ]
         },
         {
-            title: '端口探测',
+            title:'端口探测',
             icon: '🔍',
             blocks: [
                 {
@@ -167,20 +167,20 @@
                     desc: '',
                     commands: [
                         { label: '探测端口', cmd: 'Test-NetConnection -ComputerName <host> -Port <port>' },
-                        { label: '静默模式', cmd: 'Test-NetConnection -ComputerName 192.168.1.10 -Port 8080 -InformationLevel Quiet' }
+                        { label:'静默模式', cmd: 'Test-NetConnection -ComputerName 192.168.1.10 -Port 8080 -InformationLevel Quiet' }
                     ]
                 },
                 {
-                    title: 'Linux',
+                    title:'Linux',
                     desc: '',
                     commands: [
                         { label: 'nc 探测',       cmd: 'nc -zv <host> <port>' },
-                        { label: '查看监听端口', cmd: 'ss -tlnp | grep :<port>' },
-                        { label: '查占用进程',   cmd: 'lsof -i :<port>' }
+                        { label:'查看监听端口', cmd: 'ss -tlnp | grep :<port>' },
+                        { label:'查占用进程',   cmd: 'lsof -i :<port>' }
                     ]
                 },
                 {
-                    title: '跨平台 · curl',
+                    title:'跨平台 · curl',
                     desc: 'curl 支持 telnet:// 协议探测 TCP 端口',
                     commands: [
                         { label: 'telnet 探测', cmd: 'curl -v telnet://<host>:<port>' }
@@ -358,9 +358,9 @@
 
         async function jpost(url, body) {
             const resp = await fetch(url, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify(body || {})
+                body:JSON.stringify(body || {})
             });
             return await resp.json();
         }
@@ -432,7 +432,7 @@
         // ============================================================
         async function loadConnections() {
             try {
-                const r = await fetch(API + '/connections', { cache: 'no-store' }).then(x => x.json());
+                const r = await fetch(API + '/connections', { cache:'no-store' }).then(x => x.json());
                 if (!r.success) throw new Error(r.error || '加载失败');
                 connections = r.data || [];
                 renderConnList();
@@ -451,7 +451,7 @@
             $('sshConnList').innerHTML = connections.map(c => {
                 const statusCls = c.lastTestOk ? 'ok' : 'unk';
                 const statusDot = c.lastTestOk ? '●' : '○';
-                const osText = (c.osType && c.osType !== 'auto') ? ' · ' + c.osType : '';
+                const osText = (c.osType && c.osType !== 'auto') ? ' · ' + c.osType:'';
                 return `
                 <div class="ssh-conn-item ${c.id === currentId ? 'active' : ''}"
                      data-id="${escapeAttr(c.id)}">
@@ -516,10 +516,10 @@
         // ============================================================
         function openConnModal(c) {
             $('sshModalTitle').textContent = c ? '编辑服务器' : '新增服务器';
-            $('sshConnId').value = c ? c.id : '';
+            $('sshConnId').value = c ? c.id:'';
             $('sshName').value = c ? (c.name || '') : '';
             $('sshHost').value = c ? (c.host || '') : '';
-            $('sshPort').value = c ? c.port : 22;
+            $('sshPort').value = c ? c.port:22;
             $('sshUsername').value = c ? (c.username || '') : '';
             $('sshKeyPath').value = c ? (c.keyPath || '') : '';
             $('sshPassword').value = '';
@@ -535,7 +535,7 @@
         }
         async function saveConnection() {
             const body = {
-                id: $('sshConnId').value || null,
+                id:$('sshConnId').value || null,
                 name: $('sshName').value.trim(),
                 host: $('sshHost').value.trim(),
                 port: parseInt($('sshPort').value, 10) || 22,
@@ -595,7 +595,7 @@
             container.querySelectorAll('.ssh-tab').forEach(t =>
                 t.classList.toggle('active', t.dataset.tab === tabId));
             const map = {
-                files:    'sshPaneFiles',
+                files:'sshPaneFiles',
                 cmd:      'sshPaneCmd',
                 editor:   'sshPaneEditor',
                 portscan: 'sshPanePortScan',
@@ -617,7 +617,7 @@
             if (!currentId) return;
             $('sshFileList').innerHTML = '<div class="loading">加载中...</div>';
             try {
-                const r = await jpost(API + '/list', { id: currentId, path: currentPath });
+                const r = await jpost(API + '/list', { id:currentId, path: currentPath });
                 if (!r.success) throw new Error(r.error || '加载失败');
                 renderFileList(r.data || []);
             } catch (e) {
@@ -696,7 +696,7 @@
             }
             const to = parent ? (parent + sep + newName) : newName;
             try {
-                const r = await jpost(API + '/rename', { id: currentId, from: p, to: to });
+                const r = await jpost(API + '/rename', { id:currentId, from: p, to: to });
                 if (!r.success) throw new Error(r.error || '重命名失败');
                 refreshFileList();
             } catch (e) { alert('重命名失败：' + e.message); }
@@ -705,7 +705,7 @@
         async function deleteFile(p) {
             if (!confirm('确定删除 ' + p + ' ？')) return;
             try {
-                const r = await jpost(API + '/delete', { id: currentId, path: p });
+                const r = await jpost(API + '/delete', { id:currentId, path: p });
                 if (!r.success) throw new Error(r.error || '删除失败');
                 refreshFileList();
             } catch (e) { alert('删除失败：' + e.message); }
@@ -716,7 +716,7 @@
             if (!name || !name.trim()) return;
             try {
                 const r = await jpost(API + '/mkdir', {
-                    id: currentId, parent: currentPath, name: name.trim()
+                    id:currentId, parent: currentPath, name: name.trim()
                 });
                 if (!r.success) throw new Error(r.error || '创建失败');
                 refreshFileList();
@@ -730,7 +730,7 @@
             fd.append('id', currentId);
             fd.append('path', currentPath);
             try {
-                const resp = await fetch(API + '/upload', { method: 'POST', body: fd });
+                const resp = await fetch(API + '/upload', { method:'POST', body: fd });
                 const r = await resp.json();
                 if (!r.success) throw new Error(r.error || '上传失败');
                 await refreshFileList();
@@ -749,7 +749,7 @@
             $('sshCmdMeta').textContent = '';
             const t0 = Date.now();
             try {
-                const r = await jpost(API + '/exec', { id: currentId, cmd: cmd });
+                const r = await jpost(API + '/exec', { id:currentId, cmd: cmd });
                 if (!r.success) throw new Error(r.error || '执行失败');
                 const d = r.data || {};
                 let text = '';
@@ -774,7 +774,7 @@
             $('sshEditorContent').value = '加载中...';
             switchTab('editor');
             try {
-                const r = await jpost(API + '/read', { id: currentId, path: p });
+                const r = await jpost(API + '/read', { id:currentId, path: p });
                 if (!r.success) throw new Error(r.error || '读取失败');
                 $('sshEditorContent').value = (r.data && r.data.content) || '';
             } catch (e) {
@@ -788,7 +788,7 @@
             const content = $('sshEditorContent').value;
             const b64 = btoa(unescape(encodeURIComponent(content)));
             try {
-                const r = await jpost(API + '/write', { id: currentId, path: p, content: b64 });
+                const r = await jpost(API + '/write', { id:currentId, path: p, content: b64 });
                 if (!r.success) throw new Error(r.error || '保存失败');
                 alert('✅ 已保存');
             } catch (e) { alert('保存失败：' + e.message); }
@@ -905,117 +905,117 @@
         style.id = 'ssh-doc-style';
         style.textContent = `
             .ssh-doc-wrap {
-                flex: 1;
-                overflow-y: auto;
-                padding: 14px 18px 20px 18px;
-                min-height: 0;
+                flex:1;
+                overflow-y:auto;
+                padding:14px 18px 20px 18px;
+                min-height:0;
             }
             .ssh-doc-intro {
-                font-size: 12.5px;
-                color: var(--text-muted);
-                background: rgba(76, 76, 76, 0.06);
-                border-left: 3px solid var(--accent-primary);
-                padding: 10px 14px;
-                border-radius: 8px;
-                margin-bottom: 16px;
-                line-height: 1.7;
+                font-size:12.5px;
+                color:var(--text-muted);
+                background:rgba(76, 76, 76, 0.06);
+                border-left:3px solid var(--accent-primary);
+                padding:10px 14px;
+                border-radius:8px;
+                margin-bottom:16px;
+                line-height:1.7;
             }
             .ssh-doc-step {
-                margin-bottom: 20px;
-                background: rgba(255, 255, 255, 0.55);
-                border: 1px solid rgba(76, 76, 76, 0.15);
-                border-radius: 12px;
-                overflow: hidden;
+                margin-bottom:20px;
+                background:rgba(255, 255, 255, 0.55);
+                border:1px solid rgba(76, 76, 76, 0.15);
+                border-radius:12px;
+                overflow:hidden;
             }
             .ssh-doc-step-header {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                padding: 12px 16px;
-                background: rgba(76, 76, 76, 0.07);
-                border-bottom: 1px solid rgba(76, 76, 76, 0.15);
+                display:flex;
+                align-items:center;
+                gap:10px;
+                padding:12px 16px;
+                background:rgba(76, 76, 76, 0.07);
+                border-bottom:1px solid rgba(76, 76, 76, 0.15);
             }
             .ssh-doc-step-num {
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                background: var(--accent-primary);
-                color: #fff;
-                font-size: 12px;
-                font-weight: 700;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                flex-shrink: 0;
+                width:24px;
+                height:24px;
+                border-radius:50%;
+                background:var(--accent-primary);
+                color:#fff;
+                font-size:12px;
+                font-weight:700;
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                flex-shrink:0;
             }
             .ssh-doc-step-title {
-                font-size: 14px;
-                font-weight: 600;
-                color: var(--accent-primary);
+                font-size:14px;
+                font-weight:600;
+                color:var(--accent-primary);
             }
             .ssh-doc-block {
-                padding: 10px 16px 14px 16px;
-                border-top: 1px dashed rgba(76, 76, 76, 0.12);
+                padding:10px 16px 14px 16px;
+                border-top:1px dashed rgba(76, 76, 76, 0.12);
             }
             .ssh-doc-block:first-child { border-top: none; }
             .ssh-doc-block-title {
-                font-size: 13px;
-                font-weight: 600;
-                color: var(--text-dark);
-                margin: 4px 0 6px 0;
+                font-size:13px;
+                font-weight:600;
+                color:var(--text-dark);
+                margin:4px 0 6px 0;
             }
             .ssh-doc-block-desc {
-                font-size: 11.5px;
-                color: var(--text-muted);
-                margin-bottom: 6px;
-                line-height: 1.5;
+                font-size:11.5px;
+                color:var(--text-muted);
+                margin-bottom:6px;
+                line-height:1.5;
             }
             .ssh-doc-cmd {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                padding: 6px 10px;
-                background: #0a0f1a;
-                border-radius: 8px;
-                margin: 5px 0;
-                border: 1px solid rgba(76, 76, 76, 0.15);
+                display:flex;
+                align-items:center;
+                gap:8px;
+                padding:6px 10px;
+                background:#e7f3ff;
+                border-radius:8px;
+                margin:5px 0;
+                border:1px solid rgba(76, 76, 76, 0.15);
             }
             .ssh-doc-cmd-label {
-                font-size: 11px;
-                color: #838383;
-                flex-shrink: 0;
-                min-width: 76px;
-                font-family: 'Inter', sans-serif;
+                font-size:11px;
+                color:#838383;
+                flex-shrink:0;
+                min-width:76px;
+                font-family:'Inter', sans-serif;
             }
             .ssh-doc-cmd-code {
-                flex: 1;
-                color: #c3c3c3;
-                font-family: 'JetBrains Mono', monospace;
-                font-size: 12px;
-                word-break: break-all;
-                white-space: pre-wrap;
-                line-height: 1.5;
+                flex:1;
+                color:#c3c3c3;
+                font-family:'JetBrains Mono', monospace;
+                font-size:12px;
+                word-break:break-all;
+                white-space:pre-wrap;
+                line-height:1.5;
             }
             .ssh-doc-copy {
-                flex-shrink: 0;
-                background: rgba(76, 76, 76, 0.15);
-                border: 1px solid rgba(76, 76, 76, 0.35);
-                color: #c3c3c3;
-                border-radius: 6px;
-                padding: 2px 8px;
-                cursor: pointer;
-                font-size: 12px;
-                transition: 0.15s;
+                flex-shrink:0;
+                background:rgba(76, 76, 76, 0.15);
+                border:1px solid rgba(76, 76, 76, 0.35);
+                color:#c3c3c3;
+                border-radius:6px;
+                padding:2px 8px;
+                cursor:pointer;
+                font-size:12px;
+                transition:0.15s;
             }
             .ssh-doc-copy:hover {
                 background: var(--accent-primary);
-                color: #fff;
-                border-color: var(--accent-primary);
+                color:#fff;
+                border-color:var(--accent-primary);
             }
             .ssh-doc-wrap::-webkit-scrollbar { width: 6px; }
             .ssh-doc-wrap::-webkit-scrollbar-thumb {
                 background: rgba(76, 76, 76, 0.3);
-                border-radius: 4px;
+                border-radius:4px;
             }
         `;
         document.head.appendChild(style);

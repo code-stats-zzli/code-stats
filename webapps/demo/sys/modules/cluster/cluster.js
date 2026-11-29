@@ -3,7 +3,7 @@
     'use strict';
 
     SysCenter.register({
-        id: 'cluster', name: '集群管理', icon: '🖧',
+        id:'cluster', name: '集群管理', icon: '🖧',
         desc: '主节点 / Worker 节点 / 部署包 / 端口探测 / 部署（SSH 推送 或 手动下载）',
         mount: mountCluster
     });
@@ -72,7 +72,7 @@
                     </div>
 
                     <div class="form-row" id="clientIpHintRow" style="display:none;">
-                        <span style="font-size:12px;color:#4c4c4c;">
+                        <span style="font-size:12px;color:#1a1a1a;">
                             🖥️ 当前浏览器所在主机 IP：<b id="clientIpText">-</b>
                             （可修改下方目标机 IP 后再部署到本机）
                         </span>
@@ -127,7 +127,7 @@
         // ============== ★ 新增：加载服务器 / 客户端网络信息 ==============
         async function loadServerInfo() {
             try {
-                const r = await fetch(API + '/server-info', { cache: 'no-store' })
+                const r = await fetch(API + '/server-info', { cache:'no-store' })
                     .then(x => x.json());
                 if (!r.success) return null;
                 serverInfo = r.data || {};
@@ -143,13 +143,13 @@
             try {
                 // ★ 并行拉 master + server-info，一次渲染
                 const [masterResp, si] = await Promise.all([
-                    fetch(API + '/master', { cache: 'no-store' }).then(x => x.json()),
+                    fetch(API + '/master', { cache:'no-store' }).then(x => x.json()),
                     loadServerInfo()
                 ]);
                 if (!masterResp.success) throw new Error(masterResp.error);
                 const m = masterResp.data || {};
-                const clientIp = si && si.clientIp ? si.clientIp : '-';
-                const candidateIps = si && si.candidateIps ? si.candidateIps : [];
+                const clientIp = si && si.clientIp ? si.clientIp:'-';
+                const candidateIps = si && si.candidateIps ? si.candidateIps:[];
 
                 // ★ 主节点卡片额外展示：真实服务器 IP + 客户端 IP + 候选网卡
                 const items = [
@@ -208,7 +208,7 @@
         let pollTimer = null;
         async function loadNodes() {
             try {
-                const r = await fetch(API + '/nodes', { cache: 'no-store' }).then(x => x.json());
+                const r = await fetch(API + '/nodes', { cache:'no-store' }).then(x => x.json());
                 if (!r.success) throw new Error(r.error);
                 const nodes = r.nodes || [];
                 if (nodes.length === 0) {
@@ -257,9 +257,9 @@
             if (!confirm('确定停止节点 ' + nodeId.substring(0, 8) + ' 吗？')) return;
             try {
                 const r = await fetch(API + '/stop', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nodeId })
+                    body:JSON.stringify({ nodeId })
                 }).then(x => x.json());
                 if (r.manualOnly && r.stopCommand) {
                     alert('手动停止命令：\n\n' + r.stopCommand);
@@ -273,7 +273,7 @@
         // ============== 部署包列表 ==============
         async function loadPackages() {
             try {
-                const r = await fetch(API + '/packages', { cache: 'no-store' }).then(x => x.json());
+                const r = await fetch(API + '/packages', { cache:'no-store' }).then(x => x.json());
                 if (!r.success) throw new Error(r.error);
                 cachedPackages = r.packages || [];
                 const sel = $('jarSelect');
@@ -335,9 +335,9 @@
             }
             try {
                 const r = await fetch(API + '/check-jdk', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
+                    body:JSON.stringify(body)
                 }).then(x => x.json());
                 if (!r.success) throw new Error(r.error);
                 const info = r.jdk || {};
@@ -378,7 +378,7 @@
 
         // ============== 端口探测 ==============
         $('probePortBtn').addEventListener('click', async () => {
-            const body = { channel: currentChannel };
+            const body = { channel:currentChannel };
             if (currentChannel === 'ssh') {
                 body.host = $('sshHost').value.trim();
                 body.sshUser = $('sshUser').value.trim();
@@ -394,9 +394,9 @@
             $('probeHint').textContent = '探测中...';
             try {
                 const r = await fetch(API + '/probe-port', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
+                    body:JSON.stringify(body)
                 }).then(x => x.json());
                 if (r.success) {
                     $('portInput').value = r.port;
@@ -413,7 +413,7 @@
         // ============== 部署 ==============
         $('deployBtn').addEventListener('click', async () => {
             const body = {
-                channel: currentChannel,
+                channel:currentChannel,
                 jarName: $('jarSelect').value,
                 port: parseInt($('portInput').value) || 0,
                 javaPath: selectedJavaPath || ''
@@ -431,30 +431,30 @@
             $('deployResult').innerHTML = '<div class="result-info result-box">⏳ 部署中...</div>';
             try {
                 const r = await fetch(API + '/deploy', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
+                    body:JSON.stringify(body)
                 }).then(x => x.json());
                 if (r.success) {
                     if (r.manualOnly) {
                         $('deployResult').innerHTML = `
                             <div class="result-ok result-box">
                                 ✅ 手动部署已就绪，请到目标机执行下面两步：
-                                <div style="margin-top:8px;font-size:11px;color:#595959;">
+                                <div style="margin-top:8px;font-size:11px;color:#333333;">
                                     下载地址：
                                 </div>
                                 <div class="manual-block">
                                     <button class="copy-btn" data-copy="${escapeHtml(r.downloadUrl)}">📋 复制</button>
                                     ${escapeHtml(r.downloadUrl)}
                                 </div>
-                                <div style="margin-top:8px;font-size:11px;color:#595959;">
+                                <div style="margin-top:8px;font-size:11px;color:#333333;">
                                     启动命令：
                                 </div>
                                 <div class="manual-block">
                                     <button class="copy-btn" data-copy="${escapeHtml(r.startCommand)}">📋 复制</button>
                                     ${escapeHtml(r.startCommand)}
                                 </div>
-                                <div style="margin-top:8px;color:#4c4c4c;">
+                                <div style="margin-top:8px;color:#1a1a1a;">
                                     💡 Worker 启动后会通过注册接口自动出现到节点列表
                                 </div>
                             </div>`;
@@ -462,7 +462,7 @@
                         $('deployResult').innerHTML = `
                             <div class="result-ok result-box">
                                 ✅ 部署成功：nodeId=${escapeHtml(r.nodeId || '')}
-                                ${r.pid ? ' pid=' + r.pid : ''}
+                                ${r.pid ? ' pid=' + r.pid:''}
                             </div>`;
                     }
                     bindCopyButtons();

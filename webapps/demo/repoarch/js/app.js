@@ -15,7 +15,7 @@
 
     App.prototype._bindInspectorTabs = function () {
         var tabs = document.querySelectorAll('#raInspectorTabs .ra-tab');
-        var panes = { rank: 'raPaneRank', detail: 'raPaneDetail', export: 'raPaneExport' };
+        var panes = { rank:'raPaneRank', detail: 'raPaneDetail', export: 'raPaneExport' };
         Array.prototype.forEach.call(tabs, function (tab) {
             tab.addEventListener('click', function () {
                 var view = tab.getAttribute('data-view');

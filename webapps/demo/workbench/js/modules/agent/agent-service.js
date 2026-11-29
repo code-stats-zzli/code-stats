@@ -9,7 +9,7 @@
 
     OC.services.agent = {
         /** 生成执行计划（不执行） */
-        plan: function (question, context) {
+        plan:function (question, context) {
             return http.post('/workbench/api/agent/plan', {
                 question: question || '',
                 context: context || OC.services.agent.buildContext()
@@ -17,18 +17,18 @@
         },
 
         /** 服务端真实能力上下文（项目 / SSH / 数据库 / JDK / Maven） */
-        context: function () {
+        context:function () {
             return http.post('/workbench/api/agent/context', {});
         },
 
         /** 统一工具清单（与 system prompt 同源），成功则刷新本地常量 */
-        tools: function () {
+        tools:function () {
             var self = this;
             return http.post('/workbench/api/agent/tools', {}).then(function (res) {
-                var list = res && res.data ? res.data.tools : (res && res.tools ? res.tools : null);
+                var list = res && res.data ? res.data.tools:(res && res.tools ? res.tools : null);
                 if (list && list.length && OC.Const) {
                     OC.Const.AGENT_TOOLS = list.map(function (t) {
-                        return { key: t.type, label: t.label, desc: t.desc, group: t.group, fields: t.fields };
+                        return { key:t.type, label: t.label, desc: t.desc, group: t.group, fields: t.fields };
                     });
                     if (OC.controllers.agent && OC.controllers.agent.renderToolList) {
                         OC.controllers.agent.renderToolList();
@@ -42,10 +42,10 @@
          * 多轮 Agent 循环（Function-Calling）：调用后端 FunctionCallAgentService，事件
          * status/thinking/tool_call/tool_result/round/answer_delta/done/error。
          */
-        loop: function (question, handlers) {
+        loop:function (question, handlers) {
             var ctx = OC.services.agent.buildContext();
             var opt = {
-                question: question || '',
+                question:question || '',
                 sessionId: store.get('currentSession') ? store.get('currentSession').id : '',
                 workspace: ctx.root || '',
                 allowWrite: !!ctx.allowWrite
@@ -59,11 +59,11 @@
             opt.messages = (store.get('messages') || []).slice(-30).map(function (m) {
                 // 回传 user 提问 + assistant 结论（含 agent 最终答案），供后端压缩成"历史任务摘要"
                 if (m && m.role === 'user' && m.content && String(m.content).trim()) {
-                    return { role: 'user', content: String(m.content).substring(0, 1200) };
+                    return { role:'user', content: String(m.content).substring(0, 1200) };
                 }
                 if (m && m.role === 'assistant' && m.content && String(m.content).trim()) {
                     // 取最终结论文本（agent 消息 content 已是 evt.text 最终答案），截断限制
-                    return { role: 'assistant', content: String(m.content).substring(0, 2000) };
+                    return { role:'assistant', content: String(m.content).substring(0, 2000) };
                 }
                 return null;
             }).filter(Boolean).slice(-12);
@@ -71,12 +71,12 @@
         },
 
         /** 分层路由结构：顶层类别 / chat 子类 / 模块家族（内置能力 + swag 真实模块）/ 每跳 JSON 契约 */
-        routeSchema: function () {
+        routeSchema:function () {
             return http.post('/workbench/api/agent/route/schema', {});
         },
 
         /** 只做路由决策、不执行工具：用于确认"这个问题会被分到哪个类别/模块" */
-        routeDecide: function (question) {
+        routeDecide:function (question) {
             var opt = { question: question || '' };
             var sel = OC.util.$('ocModelSelect');
             var chosen = sel && sel.options[sel.selectedIndex];
@@ -88,7 +88,7 @@
         },
 
         /** 流式执行计划：handlers.onEvent(evt) 处理 plan/step/step_delta/done */
-        run: function (steps, handlers) {
+        run:function (steps, handlers) {
             return http.postStream('/workbench/api/agent/stream', {
                 steps: steps || [],
                 context: OC.services.agent.buildContext()
@@ -108,7 +108,7 @@
             var proj = store.get('currentProject');
             var target = store.get('agentTarget') || 'auto';
             var ctx = {
-                execTarget: 'local',
+                execTarget:'local',
                 dsId: '',
                 db: '',
                 // 工作目录：当前选中项目优先 → 工作区 → ide 兜底
@@ -130,7 +130,7 @@
         },
 
         /** 把一条命令包装成显式步骤（代码块「运行」按钮使用） */
-        buildCommandSteps: function (cmd, lang) {
+        buildCommandSteps:function (cmd, lang) {
             var ctx = this.buildContext();
             var type = 'exec';
             if (/^(sql|mysql|postgresql|pgsql|sqlite|oracle)$/.test(lang)) {
@@ -142,7 +142,7 @@
                 ctx.execTarget = 'local';
             }
             var step = {
-                id: 's1',
+                id:'s1',
                 type: type,
                 title: type === 'ssh' ? 'SSH 命令' : (type === 'sql' ? 'SQL 查询' : '服务器命令'),
                 detail: String(cmd).split('\n')[0],

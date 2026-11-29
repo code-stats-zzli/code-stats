@@ -16,7 +16,7 @@
     }
 
     CY.controllers.hash = {
-        init: function () {
+        init:function () {
             U.$('cyHashMode').onchange = syncAlgos;
             syncAlgos();
             U.$('cyHashFill').onclick = function () {
@@ -27,12 +27,12 @@
                 var btn = U.$('cyHashRun');
                 btn.disabled = true; U.setStatus('计算中…');
                 CY.services.hash.run({
-                    mode: U.val('cyHashMode'), algorithm: U.val('cyHashAlgo'),
+                    mode:U.val('cyHashMode'), algorithm: U.val('cyHashAlgo'),
                     text: U.raw('cyHashText'), key: U.val('cyHashKey'),
                     keyFormat: U.val('cyHashKeyFormat'), outputFormat: U.val('cyHashOutFormat')
                 }).then(function (resp) {
                     btn.disabled = false; U.setStatus('就绪');
-                    U.set('cyHashResult', resp && resp.success ? resp.result : ('失败: ' + ((resp && resp.error) || '未知')));
+                    U.set('cyHashResult', resp && resp.success ? resp.result:('失败: ' + ((resp && resp.error) || '未知')));
                 }).catch(function (e) {
                     btn.disabled = false; U.setStatus('就绪'); U.set('cyHashResult', '异常: ' + e.message);
                 });

@@ -14,7 +14,7 @@ function apiUrl(path) {
 // ==================== 全局状态 ====================
 let autoRefresh = true;
 let intervalId = null;
-let historyData = { gc: [], heap: [], classLoad: [] };
+let historyData = { gc:[], heap: [], classLoad: [] };
 const MAX_HISTORY = 60;
 
 // ==================== ECharts 初始化 ====================
@@ -25,12 +25,12 @@ const regionChart = echarts.init(document.getElementById('regionChart'));
 
 function createLineOption(title, unit = '') {
     return {
-        grid: { top: 28, bottom: 20, left: 40, right: 10 },
-        xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
-        yAxis: { type: 'value', name: unit, nameTextStyle: { color: '#838383' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
-        series: [{ type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2 } }],
-        tooltip: { trigger: 'axis' },
-        backgroundColor: 'transparent'
+        grid:{ top: 28, bottom: 20, left: 40, right: 10 },
+        xAxis:{ type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
+        yAxis:{ type: 'value', name: unit, nameTextStyle: { color: '#838383' }, splitLine:{ lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+        series:[{ type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2 } }],
+        tooltip:{ trigger: 'axis' },
+        backgroundColor:'transparent'
     };
 }
 
@@ -50,15 +50,15 @@ classOption.series[0].name = '已加载类数';
 classChart.setOption(classOption);
 
 const regionOption = {
-    grid: { top: 28, bottom: 20, left: 50, right: 10 },
-    xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
-    yAxis: { type: 'value', name: 'MB', nameTextStyle: { color: '#838383' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
-    series: [
+    grid:{ top: 28, bottom: 20, left: 50, right: 10 },
+    xAxis:{ type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
+    yAxis:{ type: 'value', name: 'MB', nameTextStyle: { color: '#838383' }, splitLine:{ lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+    series:[
         { name: '已用', type: 'bar', stack: 'total', color: '#7d7d7d' },
-        { name: '剩余', type: 'bar', stack: 'total', color: '#222222' }
+        { name:'剩余', type: 'bar', stack: 'total', color: '#1a1a1a' }
     ],
-    tooltip: { trigger: 'axis' },
-    backgroundColor: 'transparent'
+    tooltip:{ trigger: 'axis' },
+    backgroundColor:'transparent'
 };
 regionChart.setOption(regionOption);
 
@@ -79,7 +79,7 @@ function initThree() {
     camera.position.set(8, 6, 12);
     camera.lookAt(0, 0, 0);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(window.devicePixelRatio);
     container.appendChild(renderer.domElement);
@@ -140,13 +140,13 @@ function createBars(data) {
     }
 
     const hasData = data && data.length === regions.length;
-    const defaultData = hasData ? data : regions.map(() => ({ used: 0, max: 100 }));
+    const defaultData = hasData ? data:regions.map(() => ({ used: 0, max: 100 }));
 
     const spacing = 2.2;
     const startX = -(regions.length - 1) * spacing / 2;
 
     regions.forEach((name, idx) => {
-        const info = hasData ? data[idx] : { used: 0, max: 100 };
+        const info = hasData ? data[idx] : { used:0, max: 100 };
         const used = Math.min(info.used, info.max);
         const total = Math.max(info.max, 1);
         const usedRatio = used / total;
@@ -156,7 +156,7 @@ function createBars(data) {
 
         const geo = new THREE.BoxGeometry(1.2, totalHeight, 1.2);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0xd6e4f0,
+            color:0xd6e4f0,
             transparent: true,
             opacity: 0.3,
             wireframe: false
@@ -166,9 +166,9 @@ function createBars(data) {
         barGroup.add(box);
 
         const usedGeo = new THREE.BoxGeometry(1.0, usedHeight, 1.0);
-        const color = usedRatio < 0.6 ? 0x22c55e : (usedRatio < 0.85 ? 0xf59e0b : 0xef4444);
+        const color = usedRatio < 0.6 ? 0x22c55e:(usedRatio < 0.85 ? 0xf59e0b : 0xef4444);
         const usedMat = new THREE.MeshPhongMaterial({
-            color: color,
+            color:color,
             emissive: new THREE.Color(color).multiplyScalar(0.2)
         });
         const usedBox = new THREE.Mesh(usedGeo, usedMat);
@@ -252,11 +252,11 @@ function updateUI(data) {
     const timeLabel = new Date(now).toLocaleTimeString();
 
     const gct = gc.gct || 0;
-    historyData.gc.push({ time: timeLabel, value: gct });
+    historyData.gc.push({ time:timeLabel, value: gct });
     if (historyData.gc.length > MAX_HISTORY) historyData.gc.shift();
     gcChart.setOption({
-        xAxis: { data: historyData.gc.map(d => d.time) },
-        series: [{ data: historyData.gc.map(d => d.value) }]
+        xAxis:{ data: historyData.gc.map(d => d.time) },
+        series:[{ data: historyData.gc.map(d => d.value) }]
     });
 
     let heapUsed = 0;
@@ -265,19 +265,19 @@ function updateUI(data) {
         heapUsed = (gcData.ou || 0) + (gcData.eu || 0) + (gcData.s0u || 0) + (gcData.s1u || 0);
         heapUsed = heapUsed / (1024 * 1024);
     }
-    historyData.heap.push({ time: timeLabel, value: heapUsed });
+    historyData.heap.push({ time:timeLabel, value: heapUsed });
     if (historyData.heap.length > MAX_HISTORY) historyData.heap.shift();
     heapChart.setOption({
-        xAxis: { data: historyData.heap.map(d => d.time) },
-        series: [{ data: historyData.heap.map(d => d.value) }]
+        xAxis:{ data: historyData.heap.map(d => d.time) },
+        series:[{ data: historyData.heap.map(d => d.value) }]
     });
 
     const loaded = cls.loadedCount || 0;
-    historyData.classLoad.push({ time: timeLabel, value: loaded });
+    historyData.classLoad.push({ time:timeLabel, value: loaded });
     if (historyData.classLoad.length > MAX_HISTORY) historyData.classLoad.shift();
     classChart.setOption({
-        xAxis: { data: historyData.classLoad.map(d => d.time) },
-        series: [{ data: historyData.classLoad.map(d => d.value) }]
+        xAxis:{ data: historyData.classLoad.map(d => d.time) },
+        series:[{ data: historyData.classLoad.map(d => d.value) }]
     });
 
     const gcData = data.gc || {};
@@ -296,14 +296,14 @@ function updateUI(data) {
         gcData.mc || 1
     ];
     const regionData = regions.map((name, idx) => ({
-        used: regionUsed[idx] / (1024 * 1024),
+        used:regionUsed[idx] / (1024 * 1024),
         max: regionMax[idx] / (1024 * 1024)
     }));
     regionChart.setOption({
-        xAxis: { data: regions },
-        series: [
+        xAxis:{ data: regions },
+        series:[
             { data: regionData.map(d => d.used) },
-            { data: regionData.map(d => Math.max(0, d.max - d.used)) }
+            { data:regionData.map(d => Math.max(0, d.max - d.used)) }
         ]
     });
 

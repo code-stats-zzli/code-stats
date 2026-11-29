@@ -6,11 +6,11 @@
     DM.controllers = DM.controllers || {};
 
     DM.bus = {
-        _handlers: {},
-        on: function (evt, fn) {
+        _handlers:{},
+        on:function (evt, fn) {
             (this._handlers[evt] = this._handlers[evt] || []).push(fn);
         },
-        emit: function (evt, payload) {
+        emit:function (evt, payload) {
             (this._handlers[evt] || []).forEach(function (fn) {
                 try { fn(payload); } catch (e) { console.error('[DM bus]', evt, e); }
             });

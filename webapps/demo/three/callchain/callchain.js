@@ -48,7 +48,7 @@ function initScene() {
     camera.position.set(15, 10, 20);
     camera.lookAt(0, 0, 0);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -139,7 +139,7 @@ function clearGraph() {
  */
 function computeNodePositions(nodes) {
     // 按类型分组
-    const groups = { controller: [], service: [], mapper: [], class: [] };
+    const groups = { controller:[], service: [], mapper: [], class: [] };
     nodes.forEach(n => {
         const type = n.type || 'class';
         if (!groups[type]) groups[type] = [];
@@ -148,7 +148,7 @@ function computeNodePositions(nodes) {
 
     // 各组的 y 坐标
     const layerY = {
-        controller: 5,
+        controller:5,
         service: 0,
         mapper: -5,
         class: 0
@@ -181,7 +181,7 @@ function computeNodePositions(nodes) {
         const width = (count - 1) * spacingX;
         const startPos = offsetX;
         // 记录该组的起始位置和间距
-        groupRanges[type] = { start: startPos, spacing: spacingX, count: count };
+        groupRanges[type] = { start:startPos, spacing: spacingX, count: count };
         offsetX += width + groupGap;
     }
 
@@ -217,7 +217,7 @@ function renderCallChain(data) {
 
     // 颜色映射
     const typeColor = {
-        controller: 0x8faac4,
+        controller:0x8faac4,
         service: 0x22c55e,
         mapper: 0xf59e0b,
         class: 0x8faac4
@@ -233,7 +233,7 @@ function renderCallChain(data) {
         if (!pos) return;
         const color = typeColor[n.type] || 0x8faac4;
         const material = new THREE.MeshPhongMaterial({
-            color: color,
+            color:color,
             emissive: new THREE.Color(color).multiplyScalar(0.2),
             shininess: 40
         });
@@ -241,7 +241,7 @@ function renderCallChain(data) {
         const size = Math.max(0.6, Math.min(1.8, (n.size || 1) * 0.25 + 0.5));
         sphere.scale.set(size, size, size);
         sphere.position.set(pos.x, pos.y, pos.z);
-        sphere.userData = { nodeId: n.id, label: n.label || n.id };
+        sphere.userData = { nodeId:n.id, label: n.label || n.id };
         nodesGroup.add(sphere);
 
         // 标签
@@ -275,7 +275,7 @@ function renderCallChain(data) {
         // 主线条
         const points = [start, end];
         const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-        const lineMat = new THREE.LineBasicMaterial({ color: arrowColor, transparent: true, opacity: 0.5 });
+        const lineMat = new THREE.LineBasicMaterial({ color:arrowColor, transparent: true, opacity: 0.5 });
         const line = new THREE.Line(lineGeo, lineMat);
         edgesGroup.add(line);
 

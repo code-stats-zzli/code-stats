@@ -4,16 +4,16 @@
     var API = window.WA_API;
 
     var state = {
-        taskId: null,
+        taskId:null,
         status: null,
         result: null,
         items: [],
         groups: [],
         connectors: [],
         filter: { kind: 'all', category: '', group: '', q: '' },
-        selected: null,
+        selected:null,
         collapsedCats: {},
-        timer: null,
+        timer:null,
         tick: 0,
         busy: false,
         startedAt: 0
@@ -49,7 +49,7 @@
     } catch (e) { /* ignore */ }
 
     function notifyCatalogChanged(connectorId, taskId) {
-        var msg = { type: 'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
+        var msg = { type:'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
         try { if (catalogChannel) catalogChannel.postMessage(msg); } catch (e) { /* ignore */ }
         try { localStorage.setItem('omni_catalog_changed', JSON.stringify(msg)); } catch (e) { /* ignore */ }
         try { window.parent && window.parent.postMessage(msg, '*'); } catch (e) { /* ignore */ }
@@ -78,14 +78,14 @@
     function setStateLabel(text, cls) {
         var el = $('anState');
         el.textContent = text;
-        el.className = 'an-state' + (cls ? ' ' + cls : '');
+        el.className = 'an-state' + (cls ? ' ' + cls:'');
     }
 
     // ==================== 配置 ====================
 
     function readConfig() {
         return {
-            startUrl: $('anStartUrl').value.trim(),
+            startUrl:$('anStartUrl').value.trim(),
             name: $('anName').value.trim(),
             connectorId: $('anConnector').value,
             loginFirst: $('anLoginFirst').checked,
@@ -146,7 +146,7 @@
             if (!t) return;
             var idx = t.indexOf(':');
             if (idx <= 0) return;
-            out.push({ enabled: true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
+            out.push({ enabled:true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
         });
         return out;
     }
@@ -208,7 +208,7 @@
             state.connectors.forEach(function (c) {
                 var opt = document.createElement('option');
                 opt.value = c.id;
-                opt.textContent = (c.name || c.id) + (c.loginUrl ? ' · ' + c.loginUrl : '');
+                opt.textContent = (c.name || c.id) + (c.loginUrl ? ' · ' + c.loginUrl:'');
                 sel.appendChild(opt);
             });
             if (keep) sel.value = keep;
@@ -233,7 +233,7 @@
                     String(when.getHours()).padStart(2, '0') + ':' +
                     String(when.getMinutes()).padStart(2, '0')) : '';
                 opt.textContent = (t.name || t.startUrl) + ' · ' + (STATE_LABEL[t.state] || t.state) +
-                    (time ? ' · ' + time : '');
+                    (time ? ' · ' + time:'');
                 sel.appendChild(opt);
             });
             if (keep) sel.value = keep;
@@ -259,7 +259,7 @@
         API.post('/start', cfg).then(function (data) {
             if (!data || !data.success) {
                 setStateLabel('失败', 'err');
-                setCurrent(data && data.error ? data.error : '启动失败');
+                setCurrent(data && data.error ? data.error:'启动失败');
                 $('anStartBtn').disabled = false;
                 $('anStopBtn').disabled = true;
                 return;
@@ -285,7 +285,7 @@
         if (!state.taskId) return;
         $('anStopBtn').disabled = true;
         setCurrent('正在停止…');
-        API.post('/stop', { taskId: state.taskId }).catch(function () {});
+        API.post('/stop', { taskId:state.taskId }).catch(function () {});
     }
 
     function startPolling() {
@@ -364,7 +364,7 @@
         state.items = [];
         state.groups = [];
         state.selected = null;
-        state.filter = { kind: 'all', category: '', group: '', q: '' };
+        state.filter = { kind:'all', category: '', group: '', q: '' };
         $('anSearch').value = '';
         document.querySelectorAll('#anKindFilter button').forEach(function (b) {
             b.classList.toggle('active', b.getAttribute('data-kind') === 'all');
@@ -428,7 +428,7 @@
         var order = [];
         state.groups.forEach(function (g) {
             if (!byCat[g.category]) {
-                byCat[g.category] = { total: 0, groups: [], kind: g.kind };
+                byCat[g.category] = { total:0, groups: [], kind: g.kind };
                 order.push(g.category);
             }
             byCat[g.category].total += g.total || 0;
@@ -465,7 +465,7 @@
         return {
             '页面': '#2f7d6d', '接口': '#535353', '表单': '#d97706', '实时通信': '#8b5cf6',
             '脚本': '#707070', '样式': '#14b8a6', '静态资源': '#838383',
-            '文件下载': '#595959', '外部链接': '#a16207'
+            '文件下载': '#333333', '外部链接': '#a16207'
         }[cat] || '#838383';
     }
 
@@ -629,7 +629,7 @@
         });
 
         $('anClearFilter').addEventListener('click', function () {
-            state.filter = { kind: 'all', category: '', group: '', q: '' };
+            state.filter = { kind:'all', category: '', group: '', q: '' };
             $('anSearch').value = '';
             document.querySelectorAll('#anKindFilter button').forEach(function (b) {
                 b.classList.toggle('active', b.getAttribute('data-kind') === 'all');
@@ -713,7 +713,7 @@
                 state.items = res.items || [];
                 state.groups = res.groups || [];
                 state.selected = null;
-                state.filter = { kind: 'all', category: '', group: '', q: '' };
+                state.filter = { kind:'all', category: '', group: '', q: '' };
                 renderGroups();
                 renderTable();
                 renderSummary();
@@ -724,7 +724,7 @@
                     ' · 接口 ' + (s.apis || 0) + ' · 参数 ' + (s.params || 0);
                 $('anElapsed').textContent = fmtElapsed(s.elapsedMs);
                 $('anBarFill').style.width = '100%';
-                setCurrent(res.startUrl + (res.loginMessage ? ' · ' + res.loginMessage : ''));
+                setCurrent(res.startUrl + (res.loginMessage ? ' · ' + res.loginMessage:''));
                 $('anStartUrl').value = res.startUrl || $('anStartUrl').value;
                 $('anStartBtn').disabled = false;
                 $('anStopBtn').disabled = true;

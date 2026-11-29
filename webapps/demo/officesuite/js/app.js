@@ -13,7 +13,7 @@
             el.appendChild(o);
         }
         items.forEach(function (it) {
-            var value = typeof it === 'string' ? it : it.ext;
+            var value = typeof it === 'string' ? it:it.ext;
             var label = typeof it === 'string' ? it.toUpperCase() : (it.label + ' (' + it.ext + ')');
             var opt = document.createElement('option');
             opt.value = value;

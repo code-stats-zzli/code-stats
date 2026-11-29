@@ -5,7 +5,7 @@
 
     function renderGroups(groups) {
         var box = U.$('cyOverviewGroups');
-        var target = { hash: 'hash', symmetric: 'symmetric', asymmetric: 'asymmetric',
+        var target = { hash:'hash', symmetric: 'symmetric', asymmetric: 'asymmetric',
                        encode: 'encode', sm4: 'sm4' };
         box.innerHTML = (groups || []).map(function (g) {
             var items = (g.items || []).map(function (it) {
@@ -22,7 +22,7 @@
     }
 
     CY.controllers.overview = {
-        init: function () {
+        init:function () {
             CY.bus.on(CY.Events.DEFAULTS, function () {
                 var groups = CY.store.get('groups');
                 if (groups) renderGroups(groups);

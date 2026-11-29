@@ -7,7 +7,7 @@ function genId() {
 
 export class BaseElement {
     static meta = {
-        label: '未定义元素',
+        label:'未定义元素',
         icon: '📦',
         category: 'primitive',
         defaultProps: {}
@@ -104,7 +104,7 @@ export class BaseElement {
 
     toJSON() {
         return {
-            type: this.type,
+            type:this.type,
             props: JSON.parse(JSON.stringify(this.props)),
             dataBinding: this.dataBinding
                 ? JSON.parse(JSON.stringify(this.dataBinding)) : null

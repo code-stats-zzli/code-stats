@@ -3,7 +3,7 @@
     'use strict';
     var DM = global.DM;
     DM.services.search = {
-        query: function (params) {
+        query:function (params) {
             var qs = [];
             Object.keys(params).forEach(function (k) {
                 if (params[k] !== undefined && params[k] !== null && params[k] !== '') {

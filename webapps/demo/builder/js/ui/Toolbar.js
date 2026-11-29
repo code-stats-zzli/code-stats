@@ -62,8 +62,8 @@ export class Toolbar {
 
         const safeName = name.trim().replace(/[\\/:*?"<>|]/g, '_');
         const html = Exporter.toHTML(this.canvasManager, safeName);
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const file = new File([blob], safeName + '.html', { type: 'text/html' });
+        const blob = new Blob([html], { type:'text/html;charset=utf-8' });
+        const file = new File([blob], safeName + '.html', { type:'text/html' });
 
         const fd = new FormData();
         fd.append('file', file);
@@ -74,10 +74,10 @@ export class Toolbar {
             const apiUrl = (typeof window.apiUrl === 'function')
                 ? window.apiUrl('/files/api/resources/upload')
                 : '/files/api/resources/upload';
-            const resp = await fetch(apiUrl, { method: 'POST', body: fd });
+            const resp = await fetch(apiUrl, { method:'POST', body: fd });
             const data = await resp.json();
             if (data.success) {
-                const displayName = data.data && data.data.displayName ? data.data.displayName : safeName + '.html';
+                const displayName = data.data && data.data.displayName ? data.data.displayName:safeName + '.html';
                 alert('✅ 已保存到资源库（导出页面）：' + displayName);
             } else {
                 alert('❌ 保存失败：' + (data.error || '未知错误'));

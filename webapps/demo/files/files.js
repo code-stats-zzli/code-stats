@@ -5,7 +5,7 @@
 
     const ALLOWED_DB_TYPES = ['mysql', 'oracle', 'sqlserver', 'postgresql'];
     const DB_TYPE_LABELS = {
-        mysql: 'MySQL',
+        mysql:'MySQL',
         oracle: 'Oracle',
         sqlserver: 'SQL Server',
         postgresql: 'PostgreSQL'
@@ -13,7 +13,7 @@
     const VERSION_PATTERN = /(\d+(?:\.\d+){1,3})/;
 
     const TYPE_ICONS = {
-        images: '🖼️',
+        images:'🖼️',
         pages: '📄',
         sql: '🗃️',
         attachments: '📎',
@@ -221,7 +221,7 @@
             let metaLine;
             if (currentType === 'drivers' && !isDir && item.dbType) {
                 const typeLabel = DB_TYPE_LABELS[item.dbType] || item.dbType;
-                metaLine = `<span style="color:#4c4c4c;font-weight:600;">${escapeHtml(typeLabel)}</span> · `
+                metaLine = `<span style="color:#1a1a1a;font-weight:600;">${escapeHtml(typeLabel)}</span> · `
                     + `<span style="font-family:monospace;">${escapeHtml(item.version || '')}</span> · `
                     + `${formatSize(item.size)}`;
             } else if (currentType === 'deploy' && !isDir) {
@@ -326,9 +326,9 @@
         if (!confirm(`确定删除「${name}」吗？如果是目录会递归删除其内所有文件。`)) return;
         try {
             const resp = await fetch(`${API_BASE}/resources/delete`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type: currentType, path: fullPath })
+                body:JSON.stringify({ type: currentType, path: fullPath })
             });
             const data = await resp.json();
             if (data.success) {
@@ -347,9 +347,9 @@
         if (!name || !name.trim()) return;
         try {
             const resp = await fetch(`${API_BASE}/resources/mkdir`, {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type: currentType, path: currentSubPath, name: name.trim() })
+                body:JSON.stringify({ type: currentType, path: currentSubPath, name: name.trim() })
             });
             const data = await resp.json();
             if (data.success) {
@@ -381,7 +381,7 @@
                 fd.append('file', file);
                 fd.append('type', currentType);
                 fd.append('path', currentSubPath);
-                const resp = await fetch(`${API_BASE}/resources/upload`, { method: 'POST', body: fd });
+                const resp = await fetch(`${API_BASE}/resources/upload`, { method:'POST', body: fd });
                 const data = await resp.json();
                 if (data.success) ok++;
                 else { fail++; console.error('[files.js] 上传失败:', file.name, data.error); }
@@ -456,7 +456,7 @@
             fd.append('dbType', dbType);
             fd.append('version', version);
 
-            const resp = await fetch(`${API_BASE}/resources/upload`, { method: 'POST', body: fd });
+            const resp = await fetch(`${API_BASE}/resources/upload`, { method:'POST', body: fd });
             const data = await resp.json();
             if (data.success) {
                 closeDriverUploadModalFn();

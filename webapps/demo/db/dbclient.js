@@ -208,7 +208,7 @@
                 loadTableData();
             }
         } catch (err) {
-            propertiesContent.innerHTML = `<div class="error">Failed to load: ${err.message}</div>`;
+            propertiesContent.innerHTML = `<div class="error">Failed to load:${err.message}</div>`;
         }
     }
 
@@ -241,7 +241,7 @@
             return;
         }
         const columns = Object.keys(records[0]);
-        let html = '<div style="overflow-x: auto;"><table class="data-table"><thead><tr>';
+        let html = '<div style="overflow-x:auto;"><table class="data-table"><thead><tr>';
         columns.forEach(col => html += `<th>${escapeHtml(col)}</th>`);
         html += '</tr></thead><tbody>';
         records.forEach(row => {
@@ -301,9 +301,9 @@
         sqlResultArea.innerHTML = '<div class="loading">执行中...</div>';
         try {
             const resp = await fetch(API_BASE + '/sqlQuery', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ db: currentDb, sql: sql })
+                body:JSON.stringify({ db: currentDb, sql: sql })
             });
             const data = await resp.json();
             if (data.error) {

@@ -76,7 +76,7 @@
             var label = p.name || p.artifactId || '未命名项目';
             var coord = [p.groupId, p.artifactId, p.version].filter(Boolean).join(':');
             if (nameEl) {
-                nameEl.textContent = label + (coord ? '  ·  ' + coord : '');
+                nameEl.textContent = label + (coord ? '  ·  ' + coord:'');
                 nameEl.title = coord || label;
             }
             if (modEl) {
@@ -237,7 +237,7 @@
         U.$('ocBuildStatus').textContent = ok ? '成功' : '结束/失败';
         U.$('ocBuildStatus').className = 'oc-console-status ' + (ok ? 'is-ok' : 'is-fail');
         U.setStatus(ok ? '执行完成' : '执行结束', ok);
-        bus.emit(E.BUILD_DONE, { success: ok });
+        bus.emit(E.BUILD_DONE, { success:ok });
     };
 
     IdeController.prototype._appendOutput = function (text) {
@@ -351,9 +351,9 @@
     IdeController.prototype.saveConfig = function () {
         var ide = store.get('ide') || {};
         ide.rootDir = (U.$('ocMavenRootDir').value || '').trim() || this._defaultRoot();
-        ide.mavenDir = (U.$('ocMavenDir') ? U.$('ocMavenDir').value : '').trim();
-        ide.jdkDir = (U.$('ocJdkDir') ? U.$('ocJdkDir').value : '').trim();
-        ide.mainClass = (U.$('ocMainClass') ? U.$('ocMainClass').value : '').trim() || 'com.omni.Bootstrap';
+        ide.mavenDir = (U.$('ocMavenDir') ? U.$('ocMavenDir').value:'').trim();
+        ide.jdkDir = (U.$('ocJdkDir') ? U.$('ocJdkDir').value:'').trim();
+        ide.mainClass = (U.$('ocMainClass') ? U.$('ocMainClass').value:'').trim() || 'com.omni.Bootstrap';
         store.set('ide', ide, true);
         this._renderRunBar();
         S.config.save();
@@ -390,7 +390,7 @@
         var ide = store.get('ide') || {};
         var mainClass = ide.mainClass || 'com.omni.Bootstrap';
         el.textContent = mainClass;
-        el.title = '项目根：' + (ide.rootDir || '') + (ide.jdkDir ? ' · JDK：' + ide.jdkDir : '') +
+        el.title = '项目根：' + (ide.rootDir || '') + (ide.jdkDir ? ' · JDK：' + ide.jdkDir:'') +
                    (ide.mavenDir ? ' · Maven：' + ide.mavenDir : '');
         this.renderEnvChip();
     };

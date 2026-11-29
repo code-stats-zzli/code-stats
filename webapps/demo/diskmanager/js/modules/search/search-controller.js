@@ -39,7 +39,7 @@
     }
 
     DM.controllers.search = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('dmSearchBtn').addEventListener('click', function () { self.search(); });
             U.$('dmKeyword').addEventListener('keydown', function (e) {
@@ -60,7 +60,7 @@
             });
         },
 
-        search: function () {
+        search:function () {
             var rootType = DM.store.get('selectedDisk');
             if (!rootType) { U.toast('请先选择一个磁盘'); return; }
             var keyword = U.$('dmKeyword').value.trim();
@@ -72,7 +72,7 @@
                 return;
             }
             var params = {
-                rootType: rootType,
+                rootType:rootType,
                 keyword: keyword,
                 ext: ext,
                 minSize: minSize,
@@ -111,6 +111,6 @@
             });
         },
 
-        renderTable: renderTable
+        renderTable:renderTable
     };
 })(window);

@@ -18,11 +18,11 @@ export class Viewport {
     }
 
     screenToWorld(p) {
-        return { x: (p.x - this.x) / this.scale, y: (p.y - this.y) / this.scale };
+        return { x:(p.x - this.x) / this.scale, y: (p.y - this.y) / this.scale };
     }
 
     worldToScreen(p) {
-        return { x: p.x * this.scale + this.x, y: p.y * this.scale + this.y };
+        return { x:p.x * this.scale + this.x, y: p.y * this.scale + this.y };
     }
 
     getTransform() {
@@ -65,11 +65,11 @@ export class SvgRenderer {
         defs.innerHTML = `
             <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="#222222"/>
+                <path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
             </marker>
             <marker id="dg-arrow-selected" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="#4c4c4c"/>
+                <path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
             </marker>
         `;
         this.svg.appendChild(defs);
@@ -124,7 +124,7 @@ export class SvgRenderer {
             sel.setAttribute('width', b.w + 4);
             sel.setAttribute('height', b.h + 4);
             sel.setAttribute('fill', 'none');
-            sel.setAttribute('stroke', '#4c4c4c');
+            sel.setAttribute('stroke', '#1a1a1a');
             sel.setAttribute('stroke-width', '1.5');
             sel.setAttribute('stroke-dasharray', '4 3');
             sel.setAttribute('pointer-events', 'none');

@@ -13,19 +13,19 @@
 
     RA.services.graph = {
         /** 环形布局：返回 {name -> {x,y}} */
-        layout: function (nodes, w, h) {
+        layout:function (nodes, w, h) {
             var pos = {}, n = nodes.length;
             var cx = w / 2, cy = h / 2;
             var r = Math.max(60, Math.min(w, h) * 0.37);
             nodes.forEach(function (node, i) {
                 var a = 2 * Math.PI * i / n - Math.PI / 2;
-                pos[node.name] = { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+                pos[node.name] = { x:cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
             });
             return pos;
         },
 
         /** 渲染依赖图到 svg；返回节点 DOM 映射，供 controller 绑定点击 */
-        render: function (svg, graph) {
+        render:function (svg, graph) {
             svg.innerHTML = '';
             var w = svg.clientWidth || 800, h = svg.clientHeight || 600;
             svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -35,7 +35,7 @@
                 '<path d="M0,0 L10,5 L0,10 z" fill="#c5c5c5"/></marker>';
             svg.appendChild(defs);
 
-            var root = el('g', { id: 'raGraphRoot' });
+            var root = el('g', { id:'raGraphRoot' });
             svg.appendChild(root);
 
             var nodes = graph.components || [], edges = graph.edges || [];
@@ -67,14 +67,14 @@
                 var top = (c.rank || 99) <= 3;
                 var g = el('g', { 'class': 'ra-node' + (top ? ' is-top' : ''), 'data-name': c.name });
                 g.appendChild(el('rect', {
-                    x: p.x - 48, y: p.y - 18, width: 96, height: 36, rx: 9,
+                    x:p.x - 48, y: p.y - 18, width: 96, height: 36, rx: 9,
                     'class': 'ra-node-box' + (top ? ' is-top' : '')
                 }));
-                var t1 = el('text', { x: p.x, y: p.y - 1, 'text-anchor': 'middle', 'class': 'ra-node-label' });
+                var t1 = el('text', { x:p.x, y: p.y - 1, 'text-anchor': 'middle', 'class': 'ra-node-label' });
                 var nm = c.name || '';
                 t1.textContent = nm.length > 12 ? nm.slice(0, 11) + '…' : nm;
                 g.appendChild(t1);
-                var t2 = el('text', { x: p.x, y: p.y + 12, 'text-anchor': 'middle', 'class': 'ra-node-sub' });
+                var t2 = el('text', { x:p.x, y: p.y + 12, 'text-anchor': 'middle', 'class': 'ra-node-sub' });
                 t2.textContent = (c.files || 0) + ' files · ' + c.score + '分';
                 g.appendChild(t2);
                 ng.appendChild(g);

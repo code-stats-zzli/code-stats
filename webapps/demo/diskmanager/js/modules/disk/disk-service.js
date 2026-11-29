@@ -3,6 +3,6 @@
     'use strict';
     var DM = global.DM;
     DM.services.disk = {
-        volumes: function () { return DM.http.getJson('/volumes'); }
+        volumes:function () { return DM.http.getJson('/volumes'); }
     };
 })(window);

@@ -41,7 +41,7 @@ function initScene() {
     camera.position.set(18, 12, 22);
     camera.lookAt(0, 0, 0);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -133,7 +133,7 @@ function renderThreads(data) {
         const height = Math.max(0.5, (count / maxCount) * maxHeight);
         const geometry = new THREE.BoxGeometry(barWidth * 0.9, height, barWidth * 0.9);
         const material = new THREE.MeshPhongMaterial({
-            color: colors[idx],
+            color:colors[idx],
             emissive: new THREE.Color(colors[idx]).multiplyScalar(0.2),
             transparent: true,
             opacity: 0.85
@@ -179,7 +179,7 @@ function renderMemory(data) {
         const h = 0.3 + (i / segments) * heightScale;
         const geo = new THREE.BoxGeometry(0.25, h, 0.25);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0x8faac4,
+            color:0x8faac4,
             emissive: new THREE.Color(0x8faac4).multiplyScalar(0.2)
         });
         const cube = new THREE.Mesh(geo, mat);
@@ -195,7 +195,7 @@ function renderMemory(data) {
         const h = 0.3 + (i / segments) * heightScale * 0.6;
         const geo = new THREE.BoxGeometry(0.25, h, 0.25);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0xa78bfa,
+            color:0xa78bfa,
             emissive: new THREE.Color(0xa78bfa).multiplyScalar(0.2)
         });
         const cube = new THREE.Mesh(geo, mat);
@@ -223,7 +223,7 @@ function renderMemory(data) {
                 const z = poolRadius * Math.sin(angle);
                 const h = 0.2 + ratio * 1.5;
                 const geo = new THREE.BoxGeometry(0.2, h, 0.2);
-                const mat = new THREE.MeshPhongMaterial({ color: color, emissive: new THREE.Color(color).multiplyScalar(0.2) });
+                const mat = new THREE.MeshPhongMaterial({ color:color, emissive: new THREE.Color(color).multiplyScalar(0.2) });
                 const cube = new THREE.Mesh(geo, mat);
                 cube.position.set(x, h / 2 - 1.5, z);
                 memoryGroup.add(cube);
@@ -261,10 +261,10 @@ function renderMemoryRegions(pools) {
     const oldMax = (pools['Tenured Gen.max'] || 1) / (1024 * 1024);
 
     const regionData = [
-        { name: 'Eden', used: edenUsed, max: edenMax, color: 0x9ab2c9, y: 2 },
-        { name: 'S0', used: s0Used, max: s0Max, color: 0x9ab2c9, y: 0 },
-        { name: 'S1', used: s1Used, max: s1Max, color: 0x9ab2c9, y: -2 },
-        { name: 'Old', used: oldUsed, max: oldMax, color: 0xb9cee0, y: -4 }
+        { name:'Eden', used: edenUsed, max: edenMax, color: 0x9ab2c9, y: 2 },
+        { name:'S0', used: s0Used, max: s0Max, color: 0x9ab2c9, y: 0 },
+        { name:'S1', used: s1Used, max: s1Max, color: 0x9ab2c9, y: -2 },
+        { name:'Old', used: oldUsed, max: oldMax, color: 0xb9cee0, y: -4 }
     ];
 
     const width = 2.0;
@@ -276,7 +276,7 @@ function renderMemoryRegions(pools) {
         const height = Math.max(0.2, ratio * maxHeight);
         const geo = new THREE.BoxGeometry(width, height, depth);
         const mat = new THREE.MeshPhongMaterial({
-            color: r.color,
+            color:r.color,
             transparent: true,
             opacity: 0.8,
             emissive: new THREE.Color(r.color).multiplyScalar(0.2)
@@ -287,7 +287,7 @@ function renderMemoryRegions(pools) {
         memoryRegionGroup.add(mesh);
 
         const edges = new THREE.EdgesGeometry(geo);
-        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 }));
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color:0xffffff, transparent: true, opacity: 0.3 }));
         line.position.copy(mesh.position);
         memoryRegionGroup.add(line);
 
@@ -331,7 +331,7 @@ function renderPool(data) {
     const waterHeight = poolHeight * (activeRatio + idleRatio * 0.3);
     const geo = new THREE.CylinderGeometry(poolRadius, poolRadius, poolHeight, 32);
     const mat = new THREE.MeshPhongMaterial({
-        color: 0xd6e4f0,
+        color:0xd6e4f0,
         transparent: true,
         opacity: 0.4,
         wireframe: false,
@@ -344,7 +344,7 @@ function renderPool(data) {
     if (waterHeight > 0.1) {
         const waterGeo = new THREE.CylinderGeometry(poolRadius * 0.9, poolRadius * 0.9, waterHeight, 32);
         const waterMat = new THREE.MeshPhongMaterial({
-            color: 0x22c55e,
+            color:0x22c55e,
             transparent: true,
             opacity: 0.6,
             emissive: new THREE.Color(0x22c55e).multiplyScalar(0.2)
@@ -362,7 +362,7 @@ function renderPool(data) {
         const z = r * Math.sin(angle);
         const dot = new THREE.Mesh(
             new THREE.SphereGeometry(0.15, 8, 8),
-            new THREE.MeshPhongMaterial({ color: 0x8faac4 })
+            new THREE.MeshPhongMaterial({ color:0x8faac4 })
         );
         dot.position.set(x, -poolHeight/2 + 0.2, z);
         poolGroup.add(dot);
@@ -392,16 +392,16 @@ function renderRequestStats(data) {
 
     const div = document.createElement('div');
     div.style.cssText = `
-        color: #e2e8f0;
-        font-size: 13px;
-        background: rgba(0,0,0,0.7);
-        backdrop-filter: blur(8px);
-        padding: 16px 20px;
-        border-radius: 16px;
-        border: 1px solid rgba(76, 76, 76, 0.6);
-        box-shadow: 0 0 20px rgba(76, 76, 76, 0.2);
-        min-width: 220px;
-        pointer-events: none;
+        color:#e2e8f0;
+        font-size:13px;
+        background:rgba(0,0,0,0.7);
+        backdrop-filter:blur(8px);
+        padding:16px 20px;
+        border-radius:16px;
+        border:1px solid rgba(76, 76, 76, 0.6);
+        box-shadow:0 0 20px rgba(76, 76, 76, 0.2);
+        min-width:220px;
+        pointer-events:none;
     `;
     div.innerHTML = `
         <div style="font-weight:600;color:#7d7d7d;margin-bottom:10px;font-size:14px;">📊 请求统计</div>
@@ -411,7 +411,7 @@ function renderRequestStats(data) {
             <span>错误</span><span style="color:#ef4444;font-weight:600;">${errors}</span>
             <span>平均响应</span><span style="color:#fbbf24;font-weight:600;">${avgResponseTime}ms</span>
         </div>
-        <div style="margin-top:8px;height:4px;background:#222222;border-radius:4px;overflow:hidden;">
+        <div style="margin-top:8px;height:4px;background:#2f80c9;border-radius:4px;overflow:hidden;">
             <div style="width:${errorRate}%;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);"></div>
         </div>
         <div style="font-size:11px;color:#838383;margin-top:4px;text-align:right;">错误率 ${errorRate}%</div>
@@ -546,11 +546,11 @@ async function fetchMonitorData() {
 function generateMockData() {
     const now = Date.now();
     return {
-        threads: {
+        threads:{
             count: 30,
             states: { RUNNABLE: 18, WAITING: 5, TIMED_WAITING: 4, BLOCKED: 2, NEW: 1, TERMINATED: 0 }
         },
-        memory: {
+        memory:{
             heapUsed: 512 * 1024 * 1024,
             heapMax: 1024 * 1024 * 1024,
             nonHeapUsed: 120 * 1024 * 1024,
@@ -565,23 +565,23 @@ function generateMockData() {
                 "Metaspace.max": 200 * 1024 * 1024
             }
         },
-        pool: { active: 8, idle: 5, max: 30 },
-        requests: {
+        pool:{ active: 8, idle: 5, max: 30 },
+        requests:{
             total: 1250,
             running: 3,
             errors: 12,
             avgResponseTime: 45,
             recent: [
                 { uri: '/agent/api/chat', duration: 120, error: false },
-                { uri: '/code/api/analyze', duration: 350, error: false },
-                { uri: '/dbclient/api/tables', duration: 80, error: true },
+                { uri:'/code/api/analyze', duration: 350, error: false },
+                { uri:'/dbclient/api/tables', duration: 80, error: true },
             ]
         },
-        threadDetails: [
+        threadDetails:[
             { threadId: 1, threadName: 'main', status: 'RUNNING', lastActiveTime: now - 100, callChain: 'TestController.execute → TestService.step1 → TestService.step1_1', nodes: ['TestController.execute', 'TestService.step1', 'TestService.step1_1'] },
-            { threadId: 2, threadName: 'http-nio-8080-exec-1', status: 'IDLE', lastActiveTime: now - 5000, callChain: '' },
-            { threadId: 3, threadName: 'pool-1-thread-1', status: 'COMPLETED', lastActiveTime: now - 2000, callChain: 'TestMapper.query → JdbcTemplate.execute', nodes: [] },
-            { threadId: 4, threadName: 'blocked-thread', status: 'BLOCKED', lastActiveTime: now - 50, callChain: 'synchronized-block', nodes: ['Lock.wait', 'synchronized'] },
+            { threadId:2, threadName: 'http-nio-8080-exec-1', status: 'IDLE', lastActiveTime: now - 5000, callChain: '' },
+            { threadId:3, threadName: 'pool-1-thread-1', status: 'COMPLETED', lastActiveTime: now - 2000, callChain: 'TestMapper.query → JdbcTemplate.execute', nodes: [] },
+            { threadId:4, threadName: 'blocked-thread', status: 'BLOCKED', lastActiveTime: now - 50, callChain: 'synchronized-block', nodes: ['Lock.wait', 'synchronized'] },
         ]
     };
 }

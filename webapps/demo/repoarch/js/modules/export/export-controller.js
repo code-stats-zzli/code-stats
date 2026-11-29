@@ -3,14 +3,14 @@
  */
 (function (RA) {
     'use strict';
-    var MIME = { json: 'application/json', mermaid: 'text/plain', graphviz: 'text/plain', html: 'text/html' };
+    var MIME = { json:'application/json', mermaid: 'text/plain', graphviz: 'text/plain', html: 'text/html' };
 
     function ExportController() {
         this.formats = [
-            { key: 'html', ico: 'H', name: '自包含 HTML（单文件，可直接打开）' },
-            { key: 'mermaid', ico: 'M', name: 'Mermaid 图（graph LR）' },
-            { key: 'graphviz', ico: 'G', name: 'Graphviz DOT' },
-            { key: 'json', ico: 'J', name: 'JSON 数据' }
+            { key:'html', ico: 'H', name: '自包含 HTML（单文件，可直接打开）' },
+            { key:'mermaid', ico: 'M', name: 'Mermaid 图（graph LR）' },
+            { key:'graphviz', ico: 'G', name: 'Graphviz DOT' },
+            { key:'json', ico: 'J', name: 'JSON 数据' }
         ];
     }
 

@@ -3,7 +3,7 @@ import { BaseElement, escapeHtml } from '../../core/BaseElement.js';
 /** 数据表格 — 消费 Cube 数据 */
 export class DataTableElement extends BaseElement {
     static meta = {
-        label: '数据表格',
+        label:'数据表格',
         icon: '📋',
         category: 'data',
         defaultProps: {
@@ -14,7 +14,7 @@ export class DataTableElement extends BaseElement {
             stripe: true,
             borderColor: '#e2e8f0',
             headerBg: '#f0f4fa',
-            headerColor: '#4c4c4c'
+            headerColor: '#1a1a1a'
         }
     };
 
@@ -22,12 +22,12 @@ export class DataTableElement extends BaseElement {
         const el = document.createElement('div');
         el.className = 'dc-table-wrapper';
         el.style.cssText = `
-            overflow: auto;
-            background: #fff;
-            border: 1px solid ${this.props.borderColor};
-            border-radius: 8px;
-            font-size: ${this.props.fontSize}px;
-            font-family: 'Inter','Segoe UI',sans-serif;
+            overflow:auto;
+            background:#fff;
+            border:1px solid ${this.props.borderColor};
+            border-radius:8px;
+            font-size:${this.props.fontSize}px;
+            font-family:'Inter','Segoe UI',sans-serif;
         `;
         if (!this.dataBinding) {
             el.innerHTML = `<div class="dc-placeholder" style="padding:24px;
@@ -73,7 +73,7 @@ export class DataTableElement extends BaseElement {
         });
         html += '</tbody></table>';
         if (result.meta && result.meta.total != null) {
-            html += `<div style="padding:6px 12px;background:#f8fafc;color:#595959;
+            html += `<div style="padding:6px 12px;background:#f8fafc;color:#333333;
                 font-size:11px;border-top:1px solid ${this.props.borderColor};">
                 共 ${result.meta.total} 行 · 耗时 ${result.meta.durationMs || 0} ms
             </div>`;

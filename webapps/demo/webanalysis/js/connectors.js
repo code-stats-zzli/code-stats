@@ -21,7 +21,7 @@
 
     function setStatus(text, kind) {
         statusEl.textContent = text || '';
-        statusEl.className = 'wc-status' + (kind ? ' ' + kind : '');
+        statusEl.className = 'wc-status' + (kind ? ' ' + kind:'');
     }
 
     function baseUrlOf(c) {
@@ -57,10 +57,10 @@
 
     function fill(c) {
         current = c || null;
-        el('wcId').value = c ? c.id : '';
+        el('wcId').value = c ? c.id:'';
         el('wcName').value = c ? (c.name || '') : '';
         el('wcIp').value = c ? (c.ip || '') : '';
-        el('wcPort').value = c && c.port ? c.port : '';
+        el('wcPort').value = c && c.port ? c.port:'';
         el('wcAddress').value = c ? (c.address || '') : '';
         el('wcLoginUrl').value = c ? (c.loginUrl || '') : '';
         el('wcUsername').value = c ? (c.loginUsername || '') : '';
@@ -84,14 +84,14 @@
             if (!t) return;
             var idx = t.indexOf(':');
             if (idx <= 0) return;
-            out.push({ enabled: true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
+            out.push({ enabled:true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
         });
         return out;
     }
 
     function collect() {
         var body = {
-            name: el('wcName').value.trim(),
+            name:el('wcName').value.trim(),
             ip: el('wcIp').value.trim(),
             port: parseInt(el('wcPort').value, 10) || 0,
             address: el('wcAddress').value.trim(),
@@ -116,7 +116,7 @@
     }
 
     function load() {
-        fetch(API + '/connectors', { credentials: 'same-origin' })
+        fetch(API + '/connectors', { credentials:'same-origin' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 connectors = (data && data.connectors) || [];
@@ -135,9 +135,9 @@
         var body = collect();
         if (!body.name) { setStatus('请填写连接器名称', 'err'); return Promise.resolve(false); }
         return fetch(API + '/connectors/save', {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify(body)
         }).then(function (r) { return r.json(); }).then(function (data) {
             if (!data.success) {
@@ -147,7 +147,7 @@
             current = data.connector;
             if (!silent) setStatus('已保存', 'ok');
             load();
-            try { window.parent.postMessage({ type: 'wa-connector-changed' }, '*'); } catch (e) {}
+            try { window.parent.postMessage({ type:'wa-connector-changed' }, '*'); } catch (e) {}
             return true;
         }).catch(function (e) {
             setStatus('保存失败：' + e.message, 'err');
@@ -163,9 +163,9 @@
         }
         setStatus('测试中…');
         fetch(API + '/connectors/test', {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify(body)
         }).then(function (r) { return r.json(); }).then(function (data) {
             if (data.success) {
@@ -194,9 +194,9 @@
         if (!current || !current.id) return;
         if (!confirm('确定删除连接器「' + (current.name || current.id) + '」？')) return;
         fetch(API + '/connectors/delete', {
-            method: 'POST',
+            method:'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin',
+            credentials:'same-origin',
             body: JSON.stringify({ id: current.id })
         }).then(function (r) { return r.json(); }).then(function () {
             fill(null);

@@ -7,7 +7,7 @@
  *
  * 模块契约：
  *   {
- *     id:   'log',              // 唯一标识
+ *     id:'log',              // 唯一标识
  *     name: '系统日志',          // 菜单显示名
  *     icon: '📋',               // 菜单图标
  *     desc: '实时查看日志...',   // 内容区副标题
@@ -18,7 +18,7 @@
     'use strict';
 
     const SysCenter = {
-        modules: [],
+        modules:[],
         currentId: null,
         _inited: false,
 

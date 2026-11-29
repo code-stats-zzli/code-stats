@@ -2,6 +2,6 @@
 (function (RA) {
     'use strict';
     RA.services.config = {
-        load: function () { return RA.http.getJson('/repoarch/api/config'); }
+        load:function () { return RA.http.getJson('/repoarch/api/config'); }
     };
 })(window.RA);

@@ -266,7 +266,7 @@
         if (!el) return;
         el.hidden = false;
         U.$('ocProjectDirPicked').textContent = '未选择';
-        this._projState = { path: '' };
+        this._projState = { path:'' };
         this._loadDrives();
     };
 

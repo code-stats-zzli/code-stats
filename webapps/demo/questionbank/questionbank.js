@@ -167,7 +167,7 @@
 
                 // 直接截取目标区域（文档坐标），不进行二次裁剪
                 const canvas = await html2canvas(document.body, {
-                    scale: 2,
+                    scale:2,
                     logging: false,
                     useCORS: true,
                     x: docX,
@@ -184,7 +184,7 @@
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 const formData = new FormData();
                 formData.append('image', blob, 'screenshot.png');
-                const resp = await fetch(API_BASE + '/ocr', { method: 'POST', body: formData });
+                const resp = await fetch(API_BASE + '/ocr', { method:'POST', body: formData });
                 const result = await resp.json();
                 loadingMask.remove();
                 if (result.error) {
@@ -246,7 +246,7 @@
         function highlightKeyword(text, keyword) {
             if (!text || !keyword) return escapeHtml(text);
             const regex = new RegExp(`(${escapeRegex(keyword)})`, 'gi');
-            return escapeHtml(text).replace(regex, '<mark style="background: #ffeb3b; color: #222222; padding: 0 2px; border-radius: 4px;">$1</mark>');
+            return escapeHtml(text).replace(regex, '<mark style="background:#ffeb3b; color:#1a1a1a; padding:0 2px; border-radius:4px;">$1</mark>');
         }
 
         function escapeRegex(str) {
@@ -441,9 +441,9 @@
             setProgress(10, '正在扫描文件...');
             try {
                 const resp = await fetch(API_BASE + '/merge', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ rootDir, keyword, namePrefixes, outputFile })
+                    body:JSON.stringify({ rootDir, keyword, namePrefixes, outputFile })
                 });
                 const data = await resp.json();
                 if (data.success) {

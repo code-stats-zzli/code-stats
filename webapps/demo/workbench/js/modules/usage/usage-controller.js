@@ -47,7 +47,7 @@
         var prompt = u.totalPromptChars || 0;
         var reply = u.totalReplyChars || 0;
         return {
-            usage: u,
+            usage:u,
             req: u.totalRequests || 0,
             prompt: prompt,
             reply: reply,

@@ -4,7 +4,7 @@
     var TR = global.TR, U = TR.util;
 
     var state = {
-        connectors: [],
+        connectors:[],
         pages: [],
         apis: [],       // 当前视图的全部 API（单页来自 catalog/page；全部页面来自 catalog）
         selected: null,
@@ -67,11 +67,11 @@
         list.forEach(function (c) {
             var opt = document.createElement('option');
             opt.value = c.id;
-            opt.textContent = (c.name || c.id) + (c.ip ? ' · ' + c.ip : '');
+            opt.textContent = (c.name || c.id) + (c.ip ? ' · ' + c.ip:'');
             sel.appendChild(opt);
         });
         var exists = list.some(function (c) { return c.id === keep; });
-        sel.value = exists ? keep : '';
+        sel.value = exists ? keep:'';
         if (sel.value) loadPages();
         else resetPages();
     }
@@ -125,7 +125,7 @@
             if (sel.value) loadPageDetail();
             else resetTree();
         }).catch(function (e) {
-            el('pcInfo').textContent = '目录加载失败：' + (e && e.message ? e.message : '网络错误');
+            el('pcInfo').textContent = '目录加载失败：' + (e && e.message ? e.message:'网络错误');
         });
     }
 
@@ -163,12 +163,12 @@
                 el('pcInfo').textContent = '全部页面共 ' + pages.length + ' 个页面 · ' + apis.length
                     + ' 个 API（按页面分组，点选即可填充下载配置）';
             }).catch(function (e) {
-                el('pcInfo').textContent = '目录加载失败：' + (e && e.message ? e.message : '');
+                el('pcInfo').textContent = '目录加载失败：' + (e && e.message ? e.message:'');
             });
             return;
         }
         TR.services.pageCatalog.page(cid, pid).then(function (r) {
-            var page = (r && r.success) ? r.page : null;
+            var page = (r && r.success) ? r.page:null;
             state.apis = page ? (page.apis || []) : [];
             renderTree();
             el('pcDetail').innerHTML = '<div class="tr-empty">选择左侧 API 查看详情并填充</div>';
@@ -176,7 +176,7 @@
             el('pcInfo').textContent = '页面 ' + (page ? (page.name || page.path) : '')
                 + ' · ' + state.apis.length + ' 个 API';
         }).catch(function (e) {
-            el('pcInfo').textContent = '页面详情加载失败：' + (e && e.message ? e.message : '');
+            el('pcInfo').textContent = '页面详情加载失败：' + (e && e.message ? e.message:'');
         });
     }
 
@@ -295,7 +295,7 @@
         var bodyParams = [], queryParams = [];
         params.forEach(function (p) {
             var row = {
-                enabled: true,
+                enabled:true,
                 name: p.name,
                 value: pickSample(p)
             };
@@ -305,14 +305,14 @@
         var useQuery = queryParams.length > 0 && bodyParams.length === 0 && method === 'GET';
         var placement = el('dlParamPlacement');
         if (placement) placement.value = useQuery ? 'query' : 'body';
-        TR.controllers.config.renderParams('dlParams', useQuery ? queryParams : (bodyParams.length ? bodyParams : queryParams));
+        TR.controllers.config.renderParams('dlParams', useQuery ? queryParams:(bodyParams.length ? bodyParams : queryParams));
 
         // 请求头
         var headers = (a.headers || []).filter(function (h) {
             var n = (h.name || '').toLowerCase();
             return n !== 'authorization' && n !== 'cookie';
         }).map(function (h) {
-            return { enabled: true, name: h.name, value: truncate(h.value || '', 300) };
+            return { enabled:true, name: h.name, value: truncate(h.value || '', 300) };
         });
         TR.controllers.config.renderHeaders('dlHeaders', headers);
 
@@ -331,7 +331,7 @@
     }
 
     TR.controllers.pageCatalog = {
-        init: init,
+        init:init,
         reload: function () { loadConnectors(true); }
     };
 })(window);

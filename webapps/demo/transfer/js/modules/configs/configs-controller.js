@@ -53,7 +53,7 @@
             return '<tr data-id="' + U.esc(c.id) + '" class="' + (c.id === activeId() ? 'tr-row-active' : '') + '">' +
                 '<td><b>' + U.esc(c.name || '(未命名)') + '</b></td>' +
                 '<td class="tr-ink-3">' + U.esc(c.id) + '</td>' +
-                '<td>' + U.esc(cn ? cn.name : (c.connectorId ? c.connectorId : '—')) + '</td>' +
+                '<td>' + U.esc(cn ? cn.name:(c.connectorId ? c.connectorId : '—')) + '</td>' +
                 '<td class="tr-ink-3">' + U.esc(dirs) + '</td>' +
                 '<td>' + U.time(c.updatedAt) + '</td>' +
                 '<td><button class="tr-btn tr-btn-ghost tr-btn-sm cfg-edit">编辑</button> ' +
@@ -110,7 +110,7 @@
     }
 
     TR.controllers.configs = {
-        init: function () {
+        init:function () {
             var self = this;
             var sel = U.$('trActiveConfig');
             if (sel) sel.addEventListener('change', function () { self.switchTo(sel.value); });
@@ -153,7 +153,7 @@
             U.$('cfgExport').addEventListener('click', function () {
                 TR.services.configs.export(selectedId(), false).then(function (r) {
                     if (!r.success) return;
-                    var blob = new Blob([r.json], { type: 'application/json;charset=utf-8' });
+                    var blob = new Blob([r.json], { type:'application/json;charset=utf-8' });
                     var a = document.createElement('a');
                     a.href = URL.createObjectURL(blob);
                     a.download = 'transfer-config-' + (selectedId() || 'all') + '.json';
@@ -185,7 +185,7 @@
             TR.bus.on('connectors-loaded', function () { renderConnectorOptions(); });
         },
 
-        load: function () {
+        load:function () {
             return TR.services.configs.list().then(function (r) {
                 var configs = (r && r.success) ? (r.configs || []) : [];
                 TR.store.set('configs', configs);
@@ -199,7 +199,7 @@
             });
         },
 
-        switchTo: function (id) {
+        switchTo:function (id) {
             setActive(id);
             TR.controllers.config.fill(TR.store.get('config'));
             var connectors = TR.store.get('connectors') || [];
@@ -210,7 +210,7 @@
             fillMeta();
         },
 
-        activeId: activeId,
+        activeId:activeId,
         setActive: setActive
     };
 })(window);

@@ -11,7 +11,7 @@
     var store = OC.store, U = OC.util, E = OC.Events, bus = OC.bus, S = OC.services;
 
     var STATUS_TEXT = {
-        pending: '待执行', running: '执行中', done: '完成', error: '失败', skip: '已跳过'
+        pending:'待执行', running: '执行中', done: '完成', error: '失败', skip: '已跳过'
     };
 
     function fmtMs(ms) {
@@ -122,7 +122,7 @@
 
     /** 只读重放（会话恢复） */
     AgentController.prototype.renderPlanReadonly = function (container, meta) {
-        var plan = meta.plan || { title: '执行计划', steps: meta.steps || [] };
+        var plan = meta.plan || { title:'执行计划', steps: meta.steps || [] };
         var card = document.createElement('div');
         card.className = 'oc-agent-card is-readonly';
         var base = plan.steps || [];
@@ -130,7 +130,7 @@
             ? meta.steps.map(function (s) {
                 var b = base.filter(function (x) { return x.id === s.id; })[0] || {};
                 return {
-                    id: s.id, type: b.type, title: s.title || b.title,
+                    id:s.id, type: b.type, title: s.title || b.title,
                     detail: b.detail || b.cmd || b.sql || b.path,
                     status: s.status, output: s.output
                 };
@@ -168,7 +168,7 @@
         var finalSteps = [];
 
         var stream = S.agent.run(plan.steps || [], {
-            onEvent: function (evt) {
+            onEvent:function (evt) {
                 if (evt.type === 'step_delta') { self._appendDelta(card, evt); return; }
                 if (evt.type !== 'step') return;
                 var row = card.querySelector('.oc-agent-step[data-id="' + evt.id + '"]');
@@ -187,15 +187,15 @@
                 row.classList.remove('is-running');
                 card.classList.toggle('has-error', evt.status === 'error');
             },
-            onDone: function (text) {
+            onDone:function (text) {
                 if (finished) return;
                 finished = true;
                 card.classList.remove('is-running');
                 U.qsa('.oc-agent-step', card).forEach(function (row) {
                     finalSteps.push({
-                        id: row.getAttribute('data-id'),
+                        id:row.getAttribute('data-id'),
                         title: (row.querySelector('.oc-agent-step-title') || {}).textContent || '',
-                        status: row.getAttribute('data-status') || 'done',
+                        status:row.getAttribute('data-status') || 'done',
                         output: (row.querySelector('.oc-agent-step-output') || {}).textContent || ''
                     });
                 });
@@ -209,7 +209,7 @@
                 self._active = null;
                 if (opts.onFinish) opts.onFinish(text, finalSteps);
             },
-            onError: function (msg) {
+            onError:function (msg) {
                 if (finished) return;
                 finished = true;
                 card.classList.remove('is-running');
@@ -231,7 +231,7 @@
                 if (opts.onError) opts.onError('已停止执行');
             });
         }
-        this._active = { stream: stream, card: card };
+        this._active = { stream:stream, card: card };
         return stream;
     };
 
@@ -300,7 +300,7 @@
     AgentController.prototype._startClock = function (card) {
         var self = this;
         this._stopClock();
-        this._clock = { start: Date.now(), estimated: 0, card: card };
+        this._clock = { start:Date.now(), estimated: 0, card: card };
         var clockEl = card.querySelector('.oc-loop-clock');
         if (clockEl) clockEl.hidden = false;
         this._timer = setInterval(function () {
@@ -308,7 +308,7 @@
             var c = self._clock;
             var elapsed = Date.now() - c.start;
             var est = c.estimated || 0;
-            var left = est > elapsed ? est - elapsed : 0;
+            var left = est > elapsed ? est - elapsed:0;
             var b = c.card.querySelectorAll('.oc-loop-clock b');
             if (b.length >= 2) {
                 b[0].textContent = fmtMs(elapsed);
@@ -430,7 +430,7 @@
             vEl.hidden = false;
             vEl.className = 'oc-loop-validate ' + (evt.ok ? 'is-ok' : (evt.hard ? 'is-hard' : 'is-warn'));
             vEl.textContent = (evt.ok ? '✓ L2 校验通过' : (evt.hard ? '✗ L2 硬违规终止' : '↻ L2 拒绝并回灌')) +
-                (evt.note ? ' · ' + evt.note : '');
+                (evt.note ? ' · ' + evt.note:'');
             return;
         }
         if (evt.type === 'escalate') {
@@ -563,7 +563,7 @@
             } catch (e) { if (argsText) display2 += ' (' + argsText + ')'; }
             callRow.innerHTML = '<span class="oc-tool-ico">' + icon2 + '</span>' +
                 '<span class="oc-tool-name">' + U.escapeHtml(evt.label || evt.name || '工具') + '</span>' +
-                '<span class="oc-tool-args">' + U.escapeHtml(display2.substring(evt.name ? evt.name.length : 0)) + '</span>';
+                '<span class="oc-tool-args">' + U.escapeHtml(display2.substring(evt.name ? evt.name.length:0)) + '</span>';
             body2.appendChild(callRow);
             this._scrollLoop(card);
             return;
@@ -723,7 +723,7 @@
                     body.appendChild(fb);
                 }
                 fb.textContent = '↳ ' + (evt.from || '接口') + ' 未成功 → 命令兜底' +
-                    (evt.cmd ? '：' + evt.cmd : '') + (evt.reason ? '（' + evt.reason + '）' : '');
+                    (evt.cmd ? '：' + evt.cmd:'') + (evt.reason ? '（' + evt.reason + '）' : '');
                 fb.title = evt.reason || evt.cmd || '';
             }
             if (statusEl) statusEl.textContent = '接口未成功，正在用服务器命令兜底…';
@@ -772,9 +772,9 @@
             var steps = [];
             U.qsa('.oc-agent-step', card).forEach(function (row) {
                 steps.push({
-                    id: row.getAttribute('data-id'),
+                    id:row.getAttribute('data-id'),
                     title: (row.querySelector('.oc-agent-step-title') || {}).textContent || '',
-                    status: row.getAttribute('data-status') || 'done',
+                    status:row.getAttribute('data-status') || 'done',
                     output: (row.querySelector('.oc-agent-step-output') || {}).textContent || ''
                 });
             });
@@ -824,7 +824,7 @@
                 if (!seen[norm]) { seen[norm] = true; links.push(norm); }
             });
             var d = U.extractDownload(s);
-            if (d && !seen[d.url]) { seen[d.url] = true; links.push({ d: d }); }
+            if (d && !seen[d.url]) { seen[d.url] = true; links.push({ d:d }); }
         }
         // 优先用完整 tool 输出（未被展示截断），再兜底扫描页面文本
         (card._toolOutputs || []).forEach(addFromText);
@@ -834,8 +834,8 @@
         if (!links.length) return;
         var wrap = document.createElement('div');
         links.forEach(function (l) {
-            var url = l && l.d ? l.d.url : l;
-            var d = l && l.d ? l.d : { url: url, name: '', size: null };
+            var url = l && l.d ? l.d.url:l;
+            var d = l && l.d ? l.d:{ url: url, name: '', size: null };
             wrap.insertAdjacentHTML('beforeend', U.buildDownloadCard(d) + '<br>');
         });
         answerEl.appendChild(wrap);
@@ -848,7 +848,7 @@
     function stepHtml(step, i) {
         var type = step.type || 'exec';
         var ICONS = {
-            exec: '⌘', tree: '▦', search: '⌕', read: '▤', readmany: '▤',
+            exec:'⌘', tree: '▦', search: '⌕', read: '▤', readmany: '▤',
             sysinfo: '◉', conn: '⊞', conntest: '◈', sql: '▤', ssh: '▣',
             maven: '⬡', api: '◫', write: '✎', skip: '⊘'
         };
@@ -870,7 +870,7 @@
 
     function toolIcon(name) {
         var map = {
-            exec_command: '⌘', read_file: '▤', write_file: '✎', list_directory: '▦',
+            exec_command:'⌘', read_file: '▤', write_file: '✎', list_directory: '▦',
             search_code: '⌕', ssh_exec: '▣', maven_build: '⬡', api_search: '◫',
             system_info: '◉'
         };

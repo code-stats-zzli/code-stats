@@ -1,12 +1,12 @@
 * { margin:0; padding:0; box-sizing:border-box; }
 
 :root {
-    --accent:#5b6672;
+    --accent:#1a1a1a;
     --accent-glow:rgba(76, 76, 76, 0.3);
     --bg:#eef2f7;
     --card:rgba(255, 255, 255, 0.85);
     --border:rgba(76, 76, 76, 0.25);
-    --text:#5b6672;
+    --text:#1a1a1a;
     --muted:#595959;
 }
 

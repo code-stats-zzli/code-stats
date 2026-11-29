@@ -114,8 +114,7 @@ function onDataSourceChange() {
     // 从缓存的数据源对象中取出 databaseName（数据源自带，不可修改）
     currentDataSource = dataSourceList.find(d => d.id == newId) || null;
     const dbName = currentDataSource && currentDataSource.databaseName
-        ? currentDataSource.databaseName
-        : null;
+        ? currentDataSource.databaseName:null;
 
     if (!dbName) {
         const container = document.getElementById('tableListContainer');
@@ -188,9 +187,9 @@ DB.postJSON = async function(url, body) {
         finalUrl += `${separator}dsId=${currentDataSourceId}`;
     }
     const res = await fetch(finalUrl, {
-        method: 'POST',
+        method:'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        body:JSON.stringify(body)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();

@@ -33,7 +33,7 @@
     switchView('chat');
 
     function showStatus(container, message, isError = false) {
-        container.innerHTML = `<span style="color: ${isError ? '#dc2626' : '#4c4c4c'}">${message}</span>`;
+        container.innerHTML = `<span style="color:${isError ? '#dc2626' : '#1a1a1a'}">${message}</span>`;
     }
 
     async function checkOllamaStatus() {
@@ -60,9 +60,9 @@
         document.querySelector('#pullProgress .progress-fill').style.width = '0%';
         try {
             const resp = await fetch(window.apiUrl('/agent/api/ollama/pull'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ model: model })
+                body:JSON.stringify({ model: model })
             });
             const data = await resp.json();
             if (data.success) {
@@ -84,9 +84,9 @@
         showStatus(runResult, '🔄 正在启动模型服务...');
         try {
             const resp = await fetch(window.apiUrl('/agent/api/ollama/run'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ model: model })
+                body:JSON.stringify({ model: model })
             });
             const data = await resp.json();
             if (data.success) {
@@ -152,14 +152,14 @@
         if (!message) return;
         userInput.value = '';
         appendMessage('user', message);
-        conversationHistory.push({ role: 'user', content: message });
+        conversationHistory.push({ role:'user', content: message });
         showLoading();
         try {
             const model = chatModelSelect.value;
             const temperature = parseFloat(temperatureInput.value);
             const backend = backendTypeSelect.value;
             let requestBody = {
-                model: model,
+                model:model,
                 messages: conversationHistory,
                 temperature: temperature,
                 stream: false,
@@ -170,9 +170,9 @@
                 requestBody.customKey = customApiKey.value.trim();
             }
             const response = await fetch(window.apiUrl('/agent/api/chat'), {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestBody)
+                body:JSON.stringify(requestBody)
             });
             const data = await response.json();
             hideLoading();
@@ -181,7 +181,7 @@
             } else {
                 const reply = data.response || data.message || '无回复';
                 appendMessage('assistant', reply);
-                conversationHistory.push({ role: 'assistant', content: reply });
+                conversationHistory.push({ role:'assistant', content: reply });
                 if (conversationHistory.length > 20) conversationHistory = conversationHistory.slice(-20);
             }
         } catch (err) {

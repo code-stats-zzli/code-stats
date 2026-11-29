@@ -8,14 +8,14 @@
 
     function Store(initial) {
         this.state = Object.assign({
-            sessions: [],
+            sessions:[],
             currentSession: null,
             currentProject: null,
             messages: [],
             models: [],
             usage: null,
             config: {},
-            attachments: [],
+            attachments:[],
             projects: [],
             projectList: [],
             permission: 'default',
@@ -25,7 +25,7 @@
             temperature: 0.7,
             connectors: { database: [], ssh: [] },
             // 工作模式：chat / ide / connector
-            mode: 'chat',
+            mode:'chat',
             inspectorOpen: false,
             // IDE 编辑器状态
             ide: {
@@ -33,7 +33,7 @@
                 rootDir: '', mavenDir: '', jdkDir: '', mainClass: 'com.omni.Bootstrap'
             },
             // 连接器操作台当前选中的连接
-            activeConn: null
+            activeConn:null
         }, initial || {});
         this._subs = [];
     }

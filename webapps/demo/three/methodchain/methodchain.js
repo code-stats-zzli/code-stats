@@ -9,7 +9,7 @@ function getContextPath() {
 }
 function apiUrl(p) {
     const ctx = getContextPath();
-    return ctx + (p.startsWith('/') ? p : '/' + p);
+    return ctx + (p.startsWith('/') ? p:'/' + p);
 }
 const API = apiUrl('/code/api/method');
 
@@ -42,7 +42,7 @@ function initScene() {
     camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
     camera.position.set(0, 0, 25);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     graphArea.appendChild(renderer.domElement);
@@ -116,11 +116,11 @@ function renderTree(root) {
             node.children.forEach(c => {
                 const cy = layoutNode(c, depth + 1);
                 childrenY.push(cy);
-                edges.push({ from: node, to: c });
+                edges.push({ from:node, to: c });
             });
             y = (Math.min(...childrenY) + Math.max(...childrenY)) / 2;
         }
-        layout[node.id] = { x: depth * SPACING_X - 8, y, depth };
+        layout[node.id] = { x:depth * SPACING_X - 8, y, depth };
         return y;
     }
     layoutNode(root, 0);
@@ -146,7 +146,7 @@ function renderTree(root) {
 
         const mat = new THREE.MeshPhongMaterial({
             color,
-            emissive: new THREE.Color(color).multiplyScalar(0.25),
+            emissive:new THREE.Color(color).multiplyScalar(0.25),
             shininess: 40
         });
         const mesh = new THREE.Mesh(sphereGeo, mat);
@@ -172,7 +172,7 @@ function renderTree(root) {
 
     // 绘制边
     const lineMat = new THREE.LineBasicMaterial({
-        color: 0x8faac4, transparent: true, opacity: 0.4
+        color:0x8faac4, transparent: true, opacity: 0.4
     });
     edges.forEach(({ from, to }) => {
         const p1 = layout[from.id], p2 = layout[to.id];

@@ -11,7 +11,7 @@
     'use strict';
 
     SysCenter.register({
-        id: 'params',
+        id:'params',
         name: '系统参数',
         icon: '⚙️',
         desc: '查看 / 修改 src/main/resources/application.properties（属性配置）；可修改 Key 只读、值可编辑；支持 omni-pack / file-block / merge-file / 纯 JSON 导出与导入',
@@ -132,7 +132,7 @@
         const importDetectedFormat = $('paramsImportDetectedFormat');
         const importPreviewBody = $('paramsImportPreviewBody');
 
-        let data = { modifiable: [], immutable: [], jsonFile: '', jsonFileExists: false, paramsRelPath: '' };
+        let data = { modifiable:[], immutable: [], jsonFile: '', jsonFileExists: false, paramsRelPath: '' };
         let activeTab = 'modifiable';
         let keyword = '';
         let importMode = 'file';
@@ -165,11 +165,11 @@
         async function load() {
             tableWrap.innerHTML = '<div class="params-empty">加载中...</div>';
             try {
-                const resp = await fetch(API + '/list', { cache: 'no-store' });
+                const resp = await fetch(API + '/list', { cache:'no-store' });
                 const json = await resp.json();
                 if (!json.success) throw new Error(json.error || '加载失败');
                 data = {
-                    modifiable: json.modifiable || [],
+                    modifiable:json.modifiable || [],
                     immutable: json.immutable || [],
                     jsonFile: json.jsonFile || '',
                     jsonFileExists: !!json.jsonFileExists,
@@ -191,7 +191,7 @@
             container.querySelectorAll('.params-tab').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.tab === activeTab);
             });
-            const list = activeTab === 'modifiable' ? data.modifiable : data.immutable;
+            const list = activeTab === 'modifiable' ? data.modifiable:data.immutable;
             const kw = keyword.trim().toLowerCase();
             const filtered = kw
                 ? list.filter(it =>
@@ -279,7 +279,7 @@
 
         function getValue(key) {
             const el = tableWrap.querySelector(`[data-value="${cssEscape(key)}"]`);
-            return el ? el.value : '';
+            return el ? el.value:'';
         }
 
         async function saveOne(key, btn) {
@@ -295,9 +295,9 @@
             }
             try {
                 const resp = await fetch(API + '/update', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                    body: JSON.stringify({ key: key, value: value })
+                    body:JSON.stringify({ key: key, value: value })
                 });
                 const json = await resp.json();
                 if (!json.success) throw new Error(json.error || '保存失败');
@@ -317,7 +317,7 @@
             const format = exportFormatSel.value || 'omni-pack';
             try {
                 const url = API + '/export?format=' + encodeURIComponent(format);
-                const resp = await fetch(url, { cache: 'no-store' });
+                const resp = await fetch(url, { cache:'no-store' });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const text = await resp.text();
 
@@ -329,7 +329,7 @@
                 const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
                 const fileName = 'application-properties-' + format + '-' + ts + '.' + ext;
 
-                const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                const blob = new Blob([text], { type:'text/plain;charset=utf-8' });
                 const url2 = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url2;
@@ -407,9 +407,9 @@
             importParseBtn.textContent = '解析中...';
             try {
                 const resp = await fetch(API + '/import', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                    body: JSON.stringify({ json: content, format: format })
+                    body:JSON.stringify({ json: content, format: format })
                 });
                 const r = await resp.json();
                 renderPreview(r);
@@ -427,7 +427,7 @@
 
         function renderPreview(r) {
             importPreview.style.display = 'block';
-            importDetectedFormat.textContent = r.detectedFormat ? '格式：' + r.detectedFormat : '';
+            importDetectedFormat.textContent = r.detectedFormat ? '格式：' + r.detectedFormat:'';
 
             if (!r.success) {
                 importPreviewBody.innerHTML =
@@ -488,9 +488,9 @@
             importApplyBtn.textContent = '导入中...';
             try {
                 const resp = await fetch(API + '/import', {
-                    method: 'POST',
+                    method:'POST',
                     headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                    body: JSON.stringify({ json: content, format: format })
+                    body:JSON.stringify({ json: content, format: format })
                 });
                 const r = await resp.json();
                 if (!r.success) {
@@ -523,7 +523,7 @@
         refreshBtn.addEventListener('click', load);
         reloadBtn.addEventListener('click', async () => {
             try {
-                const r = await (await fetch(API + '/reload', { method: 'POST' })).json();
+                const r = await (await fetch(API + '/reload', { method:'POST' })).json();
                 toast(r.success ? (r.message || '已重新加载') : (r.error || '重新加载失败'), !r.success);
                 if (r.success) await load();
             } catch (e) {

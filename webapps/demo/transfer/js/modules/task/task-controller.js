@@ -108,7 +108,7 @@
     }
 
     function run(kind) {
-        var fn = kind === 'download' ? TR.services.task.download : TR.services.task.upload;
+        var fn = kind === 'download' ? TR.services.task.download:TR.services.task.upload;
         var btn = U.$(kind === 'download' ? 'trDownloadBtn' : 'trUploadBtn');
         var old = btn.textContent;
         btn.disabled = true;
@@ -139,7 +139,7 @@
     }
 
     TR.controllers.task = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('trDownloadBtn').addEventListener('click', function () { run('download'); });
             U.$('trUploadBtn').addEventListener('click', function () { run('upload'); });
@@ -157,7 +157,7 @@
             }, 5000);
         },
 
-        loadJobs: loadJobs,
+        loadJobs:loadJobs,
         renderJobs: renderJobs
     };
 })(window);

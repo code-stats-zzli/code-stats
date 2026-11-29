@@ -40,11 +40,11 @@
 
         // 上下文按钮：切回对话模式并展开右栏，定位到上下文面板
         U.$('ocToolContext').addEventListener('click', function () {
-            bus.emit(E.MODE_CHANGED, { mode: 'chat', fromBus: true });
+            bus.emit(E.MODE_CHANGED, { mode:'chat', fromBus: true });
             OC.controllers.mode.setInspector(true);
             setTimeout(function () {
                 var info = U.$('ocContextInfo');
-                if (info) info.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (info) info.scrollIntoView({ behavior:'smooth', block: 'center' });
             }, 60);
         });
 
@@ -91,7 +91,7 @@
         if (store.get('sending')) { U.toast('正在生成，请稍候…'); return; }
         input.value = '';
         input.focus();
-        bus.emit(E.SEND_REQUEST, { text: text });
+        bus.emit(E.SEND_REQUEST, { text:text });
     };
 
     /** 供工作流动作调用：把文本写入输入框并聚焦（不直接发送） */

@@ -6,7 +6,7 @@
 }
 body {
     overflow:hidden;
-    background:#eaf1f8;
+    background:#e7f3ff;
     font-family:'Inter', 'Segoe UI', sans-serif;
 }
 #graph-container {
@@ -20,7 +20,7 @@ body {
     position:absolute;
     top:20px;
     left:20px;
-    color:#5b6672;
+    color:#1a1a1a;
     background:rgba(0, 0, 0, 0.6);
     backdrop-filter:blur(8px);
     padding:10px 20px;
@@ -32,7 +32,7 @@ body {
     box-shadow:0 4px 12px rgba(0, 0, 0, 0.3);
 }
 .info-bar strong {
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 /* ---------- 图例 ---------- */
@@ -40,7 +40,7 @@ body {
     position:absolute;
     bottom:30px;
     left:30px;
-    color:#5b6672;
+    color:#1a1a1a;
     background:rgba(0, 0, 0, 0.7);
     backdrop-filter:blur(8px);
     padding:12px 20px;

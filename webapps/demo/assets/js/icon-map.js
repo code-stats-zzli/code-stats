@@ -90,7 +90,7 @@ window.CS_ICON_MAP = {
   ],
   "⚡": [
     "zap",
-    "warn"
+    "brand"
   ],
   "🧠": [
     "brain",
@@ -249,8 +249,8 @@ window.CS_ICON_MAP = {
     "ink"
   ],
   "👁": [
-    "eye",
-    "ink"
+    "monitor",
+    "brand"
   ],
   "🧰": [
     "toolbox",
@@ -350,7 +350,7 @@ window.CS_ICON_MAP = {
   ],
   "📈": [
     "chart",
-    "success"
+    "brand"
   ],
   "🏗": [
     "building",
@@ -410,7 +410,7 @@ window.CS_ICON_MAP = {
   ],
   "🧪": [
     "beaker",
-    "ink"
+    "brand"
   ],
   "🌀": [
     "spinner",
@@ -466,7 +466,7 @@ window.CS_ICON_MAP = {
   ],
   "🐬": [
     "database",
-    "ink"
+    "brand"
   ],
   "🔴": [
     "circle",
@@ -478,7 +478,7 @@ window.CS_ICON_MAP = {
   ],
   "🐘": [
     "database",
-    "ink"
+    "brand"
   ],
   "😞": [
     "alert",
@@ -489,8 +489,8 @@ window.CS_ICON_MAP = {
     "warn"
   ],
   "👀": [
-    "eye",
-    "ink"
+    "monitor",
+    "brand"
   ],
   "✍": [
     "edit",

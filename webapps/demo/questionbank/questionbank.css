@@ -197,7 +197,7 @@ html, body {
     width:56px;
     height:56px;
     border-radius:50%;
-    background:linear-gradient(135deg, #f5f9fd, #7c3aed);
+    background:linear-gradient(135deg, #f2f9ff, #7c3aed);
     box-shadow:0 4px 15px rgba(76, 76, 76, 0.5);
     cursor:pointer;
     display:flex;
@@ -311,7 +311,7 @@ html, body {
 }
 .selection-rect {
     position:fixed;
-    border:2px solid #dbe5ef;
+    border:2px solid #cfe3f7;
     background:rgba(76, 76, 76, 0.2);
     pointer-events:none;
     z-index:10001;

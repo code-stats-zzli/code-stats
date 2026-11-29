@@ -6,21 +6,21 @@
     OS.services = OS.services || {};
     OS.services.preview = {
         /** 加载支持预览的格式清单 */
-        capabilities: function () {
+        capabilities:function () {
             return fetch(window.apiUrl('/officesuite/api/preview-capabilities'), { cache: 'no-store' })
                 .then(function (r) { return r.json(); });
         },
 
         /** 读取项目目录树节点（复用文件管理 API） */
-        tree: function (rootType, path) {
+        tree:function (rootType, path) {
             var q = '?rootType=' + encodeURIComponent(rootType) +
                     '&path=' + encodeURIComponent(path || '');
-            return fetch(window.apiUrl('/files/api/tree') + q, { cache: 'no-store' })
+            return fetch(window.apiUrl('/files/api/tree') + q, { cache:'no-store' })
                 .then(function (r) { return r.json(); });
         },
 
         /** 列出本机所有磁盘根 */
-        diskRoots: function () {
+        diskRoots:function () {
             return fetch(window.apiUrl('/officesuite/api/disk-roots'), { cache: 'no-store' })
                 .then(function (r) { return r.json(); });
         },
@@ -29,15 +29,15 @@
         diskTree: function (rootType, path) {
             var q = '?rootType=' + encodeURIComponent(rootType) +
                     '&path=' + encodeURIComponent(path || '');
-            return fetch(window.apiUrl('/officesuite/api/disk-tree') + q, { cache: 'no-store' })
+            return fetch(window.apiUrl('/officesuite/api/disk-tree') + q, { cache:'no-store' })
                 .then(function (r) { return r.json(); });
         },
 
         /** 按 rootType + path 生成预览（后端统一用 SuiteDoc → HTML） */
-        render: function (rootType, path) {
+        render:function (rootType, path) {
             var q = '?rootType=' + encodeURIComponent(rootType) +
                     '&path=' + encodeURIComponent(path);
-            return fetch(window.apiUrl('/officesuite/api/preview') + q, { cache: 'no-store' })
+            return fetch(window.apiUrl('/officesuite/api/preview') + q, { cache:'no-store' })
                 .then(function (r) { return r.json(); });
         }
     };

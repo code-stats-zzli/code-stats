@@ -20,7 +20,7 @@
             U.$('wpAddress').value = target;
             U.$('wpGatewayUrl').textContent = url;
             U.$('wpStatus').textContent = '已加载 · ' + target;
-            U.toast('正在通过代理加载（伪造IP=' + (p.spoofEnabled ? p.fakeIp : '关闭') + '）');
+            U.toast('正在通过代理加载（伪造IP=' + (p.spoofEnabled ? p.fakeIp:'关闭') + '）');
         });
     }
 
@@ -35,7 +35,7 @@
             var lines = [
                 '原始地址      : ' + resp.originalUrl,
                 '替换后请求    : ' + resp.replacedUrl,
-                '实际连接 Host : ' + resp.hostAfterReplace,
+                '实际连接 Host:' + resp.hostAfterReplace,
                 '网关地址      : ' + resp.gatewayUrl,
                 '伪造 IP 头    : ' + (Object.keys(resp.spoofHeaders || {}).length
                     ? Object.keys(resp.spoofHeaders).map(function (k) { return k + ': ' + resp.spoofHeaders[k]; }).join('\n                ')
@@ -54,7 +54,7 @@
     }
 
     WP.controllers.viewer = {
-        init: function () {
+        init:function () {
             U.$('wpOpenBtn').addEventListener('click', open);
             U.$('wpGoBtn').addEventListener('click', navigate);
             U.$('wpAddress').addEventListener('keydown', function (e) { if (e.key === 'Enter') navigate(); });

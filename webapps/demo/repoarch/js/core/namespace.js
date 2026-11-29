@@ -12,10 +12,10 @@
 
     var handlers = {};
     RA.bus = {
-        on: function (evt, fn) {
+        on:function (evt, fn) {
             (handlers[evt] = handlers[evt] || []).push(fn);
         },
-        emit: function (evt, payload) {
+        emit:function (evt, payload) {
             (handlers[evt] || []).forEach(function (fn) { fn(payload); });
         }
     };

@@ -4,9 +4,9 @@
     var TR = global.TR, U = TR.util;
 
     var SPECS = [
-        { prefix: 'impDl', target: 'download', label: '下载配置' },
-        { prefix: 'impUp', target: 'upload', label: '上传配置' },
-        { prefix: 'impCn', target: 'connector', label: '连接器' }
+        { prefix:'impDl', target: 'download', label: '下载配置' },
+        { prefix:'impUp', target: 'upload', label: '上传配置' },
+        { prefix:'impCn', target: 'connector', label: '连接器' }
     ];
 
     function stateKey(prefix) { return 'importResult.' + prefix; }
@@ -57,7 +57,7 @@
         var result = U.$(s.prefix + 'Result');
         var fillBtn = U.$(s.prefix + 'Fill');
         if (!resp || !resp.success) {
-            if (info) info.textContent = resp && resp.error ? resp.error : '未识别到有效请求';
+            if (info) info.textContent = resp && resp.error ? resp.error:'未识别到有效请求';
             if (result) result.innerHTML = '';
             if (fillBtn) fillBtn.disabled = true;
             return;
@@ -67,7 +67,7 @@
         if (fillBtn) fillBtn.disabled = false;
         if (!result) return;
 
-        var count = resp.requests ? resp.requests.length : 0;
+        var count = resp.requests ? resp.requests.length:0;
         var html = '<div class="tr-import-pick">选择请求：';
         if (count > 1) {
             html += '<select class="tr-input" id="' + s.prefix + 'Pick">' + resp.requests.map(function (r, i) {
@@ -104,7 +104,7 @@
             }).catch(function (e) {
                 parseBtn.disabled = false;
                 parseBtn.textContent = '识别请求';
-                render(s, { success: false, error: e.message || '请求异常' });
+                render(s, { success:false, error: e.message || '请求异常' });
                 U.toast('识别异常：' + (e.message || '请求异常'), true);
             });
         });
@@ -131,7 +131,7 @@
     }
 
     TR.controllers.importReq = {
-        init: function () {
+        init:function () {
             SPECS.forEach(bind);
         }
     };

@@ -5,7 +5,7 @@
 (function (RA) {
     'use strict';
     RA.store = {
-        config: null,       // 默认配置（来自 /config）
+        config:null,       // 默认配置（来自 /config）
         graph: null,        // 最近一次分析结果 ArchGraph
         selected: null,     // 选中的组件名
         format: 'html',     // 当前导出格式

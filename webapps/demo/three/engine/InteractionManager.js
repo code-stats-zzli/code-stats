@@ -52,7 +52,7 @@ export class InteractionManager {
                 this.dragging.position.z = point.z;
                 if (this.onMove) {
                     this.onMove(this.dragging.userData.id, {
-                        position: [point.x, this.dragging.position.y, point.z]
+                        position:[point.x, this.dragging.position.y, point.z]
                     });
                 }
             }
@@ -73,7 +73,7 @@ export class InteractionManager {
         const hit = this.pick(e.clientX, e.clientY);
         this.selected = hit;
         window.dispatchEvent(new CustomEvent('scene:select', {
-            detail: hit ? { id: hit.userData.id, data: hit.userData.data || {}, object: hit } : null
+            detail: hit ? { id: hit.userData.id, data: hit.userData.data || {}, object:hit } : null
         }));
         if (!hit || !this.handlers.click) return;
         const cfg = this.handlers.click;
@@ -82,7 +82,7 @@ export class InteractionManager {
             const content = String(cfg.content || '').replace(/\{(\w+)\}/g, (_, k) => data[k] ?? '');
             this._showPanel(cfg.title || hit.userData.id, content);
         } else if (cfg.type === 'emit') {
-            window.dispatchEvent(new CustomEvent(cfg.event, { detail: hit.userData }));
+            window.dispatchEvent(new CustomEvent(cfg.event, { detail:hit.userData }));
         }
     }
 
@@ -98,7 +98,7 @@ export class InteractionManager {
 
     _onPointerUp() {
         if (!this.dragging) return;
-        const moved = { id: this.dragging.userData.id, object: this.dragging };
+        const moved = { id:this.dragging.userData.id, object: this.dragging };
         this.dragging = null;
         if (this.controls) this.controls.enabled = true;
         this.domElement.style.cursor = '';
@@ -115,7 +115,7 @@ export class InteractionManager {
         if (!intersects.length) return null;
         let node = intersects[0].object;
         while (node.parent && !node.userData.id) node = node.parent;
-        return node.userData.id ? node : null;
+        return node.userData.id ? node:null;
     }
 
     _planePoint(e) {
@@ -124,7 +124,7 @@ export class InteractionManager {
         this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const point = new THREE.Vector3();
-        return this.raycaster.ray.intersectPlane(this.plane, point) ? point : null;
+        return this.raycaster.ray.intersectPlane(this.plane, point) ? point:null;
     }
 
     _setEmissive(obj, color) {
@@ -148,11 +148,11 @@ export class InteractionManager {
             panel = document.createElement('div');
             panel.id = '__scene_panel__';
             panel.style.cssText = `
-                position: absolute; right: 20px; top: 20px; min-width: 240px; max-width: 340px;
-                background: rgba(28, 28, 28, .94); backdrop-filter: blur(12px);
-                border: 1px solid rgba(109, 109, 109, .5); border-radius: 14px; padding: 14px 16px;
-                color: #ececec; font-size: 13px; z-index: 60;
-                box-shadow: 0 12px 32px rgba(0,0,0,.45);
+                position:absolute; right:20px; top:20px; min-width:240px; max-width:340px;
+                background:rgba(28, 28, 28, .94); backdrop-filter:blur(12px);
+                border:1px solid rgba(109, 109, 109, .5); border-radius:14px; padding:14px 16px;
+                color:#ececec; font-size:13px; z-index:60;
+                box-shadow:0 12px 32px rgba(0,0,0,.45);
             `;
             this.container.appendChild(panel);
         }

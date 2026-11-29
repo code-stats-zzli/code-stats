@@ -107,7 +107,7 @@ const ViewSql = (function() {
     }
 
     function executeCurrentViewSql() {
-        const sql = sqlTextarea ? sqlTextarea.value : '';
+        const sql = sqlTextarea ? sqlTextarea.value:'';
         if (!sql || sql.startsWith('--')) { alert('没有有效的 SQL 语句'); return; }
         const sqlTabBtn = document.querySelector('.tab-btn[data-tab="sql"]');
         if (sqlTabBtn) sqlTabBtn.click();

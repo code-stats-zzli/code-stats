@@ -25,7 +25,7 @@ body {
 .config-group label {
     font-weight:500;
     font-size:13px;
-    color:var(--accent-primary, #5b6672);
+    color:var(--accent-primary, #1a1a1a);
 }
 .config-group select,
 .config-group input[type="text"],
@@ -35,7 +35,7 @@ body {
     border:1px solid rgba(76, 76, 76, 0.3);
     border-radius:12px;
     background:white;
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:13px;
     font-family:'JetBrains Mono', monospace;
     transition:border-color 0.2s;
@@ -44,7 +44,7 @@ body {
 .config-group input:focus,
 .config-group textarea:focus {
     outline: none;
-    border-color:#dbe5ef;
+    border-color:#cfe3f7;
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.15);
 }
 .config-group textarea {
@@ -95,7 +95,7 @@ body {
 }
 .hint {
     font-size:11px;
-    color:#5b6672;
+    color:#1a1a1a;
     margin-top:2px;
 }
 
@@ -107,6 +107,6 @@ body {
     background:transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background:#f5f9fd;
+    background:#f2f9ff;
     border-radius:4px;
 }

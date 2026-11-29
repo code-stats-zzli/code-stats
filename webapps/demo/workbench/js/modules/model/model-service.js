@@ -8,7 +8,7 @@
 
     OC.services.model = {
         /** 用后端返回的模型列表填充输入框下拉 + 右栏展示 */
-        renderOptions: function () {
+        renderOptions:function () {
             var models = store.get('models') || [];
             var sel = U.$('ocModelSelect');
             if (sel) {
@@ -23,7 +23,7 @@
         },
 
         /** 应用某个模型到 store 与右栏 UI */
-        apply: function (m) {
+        apply:function (m) {
             store.patch({
                 selectedModel: m.value,
                 backend: m.backend,
@@ -44,12 +44,12 @@
         },
 
         /** 从下拉当前选中项同步 */
-        syncFromSelect: function () {
+        syncFromSelect:function () {
             var sel = U.$('ocModelSelect');
             if (!sel || !sel.options.length) return;
             var opt = sel.options[sel.selectedIndex];
             var m = {
-                value: opt.value,
+                value:opt.value,
                 backend: opt.dataset.backend || 'ollama',
                 label: opt.textContent,
                 desc: ''

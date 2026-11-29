@@ -2,7 +2,7 @@ import { BaseElement, escapeHtml } from '../../core/BaseElement.js';
 
 export class NavComponent extends BaseElement {
     static meta = {
-        label: '导航栏',
+        label:'导航栏',
         icon: '🧭',
         category: 'component',
         defaultProps: {
@@ -15,13 +15,13 @@ export class NavComponent extends BaseElement {
     createDOM() {
         const el = document.createElement('nav');
         const items = (this.props.items || '').split(',').map(s => s.trim());
-        let html = `<div style="font-weight:700;color:#4c4c4c;margin-right:24px;">${escapeHtml(this.props.brand)}</div>`;
+        let html = `<div style="font-weight:700;color:#1a1a1a;margin-right:24px;">${escapeHtml(this.props.brand)}</div>`;
         items.forEach(item => {
-            html += `<a href="#" style="color:#222222;text-decoration:none;margin:0 12px;font-size:13px;">${escapeHtml(item)}</a>`;
+            html += `<a href="#" style="color:#1a1a1a;text-decoration:none;margin:0 12px;font-size:13px;">${escapeHtml(item)}</a>`;
         });
         el.innerHTML = html;
         Object.assign(el.style, {
-            display: 'flex',
+            display:'flex',
             alignItems: 'center',
             background: 'white',
             padding: '12px 20px',
@@ -30,8 +30,8 @@ export class NavComponent extends BaseElement {
             boxSizing: 'border-box'
         });
         el.querySelectorAll('a').forEach(a => {
-            a.addEventListener('mouseenter', () => a.style.color = '#4c4c4c');
-            a.addEventListener('mouseleave', () => a.style.color = '#222222');
+            a.addEventListener('mouseenter', () => a.style.color = '#1a1a1a');
+            a.addEventListener('mouseleave', () => a.style.color = '#1a1a1a');
         });
         return el;
     }

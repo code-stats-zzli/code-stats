@@ -5,25 +5,25 @@
     var BASE = window.apiUrl ? window.apiUrl('/pageanalysis/api') : '/omni/pageanalysis/api';
 
     function get(path) {
-        return fetch(BASE + path, { cache: 'no-store' }).then(function (r) { return r.json(); });
+        return fetch(BASE + path, { cache:'no-store' }).then(function (r) { return r.json(); });
     }
 
     TR.services.pageCatalog = {
-        base: BASE,
+        base:BASE,
         connectors: function () {
             return TR.store.get('connectors') || [];
         },
-        pages: function (connectorId) {
+        pages:function (connectorId) {
             return get('/catalog/pages?connectorId=' + encodeURIComponent(connectorId || ''));
         },
-        catalog: function (connectorId) {
+        catalog:function (connectorId) {
             return get('/catalog?connectorId=' + encodeURIComponent(connectorId || ''));
         },
-        page: function (connectorId, pageId) {
+        page:function (connectorId, pageId) {
             return get('/catalog/page?connectorId=' + encodeURIComponent(connectorId || '')
                 + '&pageId=' + encodeURIComponent(pageId || ''));
         },
-        tree: function (connectorId) {
+        tree:function (connectorId) {
             return get('/catalog/tree?connectorId=' + encodeURIComponent(connectorId || ''));
         }
     };

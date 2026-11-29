@@ -6,10 +6,10 @@
     --bg-card:rgba(255, 255, 255, 0.7);
     --bg-sidebar:rgba(255, 255, 255, 0.85);
     --border-glow:rgba(106, 106, 106, 0.4);
-    --accent-primary:#5b6672;
+    --accent-primary:#1a1a1a;
     --accent-secondary:#7c3aed;
     --accent-glow:0 0 12px rgba(76, 76, 76, 0.3);
-    --text-dark:#5b6672;
+    --text-dark:#1a1a1a;
     --text-muted:#565656;
     --font-mono:'Fira Code', 'JetBrains Mono', monospace;
 }

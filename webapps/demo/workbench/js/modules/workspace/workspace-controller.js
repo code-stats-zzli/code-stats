@@ -37,7 +37,7 @@
                 var inputId = btn.getAttribute('data-pick');
                 var input = U.$(inputId);
                 self.open({
-                    purpose: inputId,
+                    purpose:inputId,
                     title: inputId === 'ocMavenDir' ? '选择 Maven 目录'
                         : (inputId === 'ocJdkDir' ? '选择 JDK 目录' : '选择项目根目录'),
                     path: input ? input.value.trim() : '',
@@ -62,7 +62,7 @@
         opts = opts || {};
         var ws = S.workspace.current();
         this.state = {
-            purpose: opts.purpose || 'workspace',
+            purpose:opts.purpose || 'workspace',
             title: opts.title || '选择服务器目录',
             source: opts.source || ws.source || 'local',
             path: opts.path || '',
@@ -82,7 +82,7 @@
                 // 默认定位：本地 → 当前工作区/项目根；SSH → 用户主目录
                 var local = (self.rootsData.local || []).filter(function (r) { return r.kind === 'project'; })[0];
                 st.path = st.source === 'local'
-                    ? ((S.workspace.isLocal(ws.source) && ws.path) || (local ? local.path : ''))
+                    ? ((S.workspace.isLocal(ws.source) && ws.path) || (local ? local.path:''))
                     : '';
                 st.homePath = st.path;
             }
@@ -101,10 +101,10 @@
         var self = this;
         if (this.rootsData) return Promise.resolve(this.rootsData);
         return S.workspace.roots().then(function (d) {
-            self.rootsData = d || { local: [], ssh: [] };
+            self.rootsData = d || { local:[], ssh: [] };
             return self.rootsData;
         }).catch(function () {
-            self.rootsData = { local: [], ssh: [] };
+            self.rootsData = { local:[], ssh: [] };
             return self.rootsData;
         });
     };
@@ -112,7 +112,7 @@
     WorkspaceController.prototype.renderSources = function () {
         var el = U.$('ocDirSources');
         if (!el) return;
-        var data = this.rootsData || { local: [], ssh: [] };
+        var data = this.rootsData || { local:[], ssh: [] };
         var self = this;
         var html = '<div class="oc-dir-group-title">本机 / 服务器</div>';
         (data.local || []).forEach(function (r, i) {
@@ -223,15 +223,15 @@
         var path = this.state.homePath;
         if (path == null) {
             var local = ((this.rootsData || {}).local || []).filter(function (r) { return r.kind === 'project'; })[0];
-            path = local ? local.path : '';
+            path = local ? local.path:'';
         }
-        this.load(this.state.source, this.state.source === 'local' ? path : '');
+        this.load(this.state.source, this.state.source === 'local' ? path:'');
     };
 
     WorkspaceController.prototype.confirm = function () {
         if (!this.state) return;
         var res = {
-            source: this.state.source,
+            source:this.state.source,
             path: this.state.path,
             name: S.workspace.label(this.state.source, this.state.path),
             purpose: this.state.purpose

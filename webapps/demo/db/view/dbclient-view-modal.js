@@ -106,7 +106,7 @@ const ViewModal = (function() {
     async function loadCurrentTableColumns(db, table) {
         try {
             const columns = await DB.fetchJSON(DB.apiBase + `/columns?db=${encodeURIComponent(db)}&table=${encodeURIComponent(table)}`);
-            core.setActiveTableForTransform({ db: db, table: table, columns: columns });
+            core.setActiveTableForTransform({ db:db, table: table, columns: columns });
             const configMap = core.getCurrentTransformConfig();
             if (!configMap.has(table)) {
                 configMap.set(table, []);
@@ -131,13 +131,13 @@ const ViewModal = (function() {
         }
         modalSourceFields.innerHTML = columns.map(col => `
             <div class="field-item" draggable="true" data-field="${core.escapeHtml(col.columnName)}" data-type="${core.escapeHtml(col.typeName)}">
-                📌 ${core.escapeHtml(col.columnName)} <span style="color:#595959; font-size:11px;">(${core.escapeHtml(col.typeName)})</span>
+                📌 ${core.escapeHtml(col.columnName)} <span style="color:#333333; font-size:11px;">(${core.escapeHtml(col.typeName)})</span>
             </div>
         `).join('');
         document.querySelectorAll('#modalSourceFields .field-item').forEach(el => {
             el.addEventListener('dragstart', (e) => {
                 e.dataTransfer.setData('text/plain', JSON.stringify({
-                    field: el.dataset.field,
+                    field:el.dataset.field,
                     type: el.dataset.type
                 }));
                 e.dataTransfer.effectAllowed = 'copy';
@@ -205,9 +205,9 @@ const ViewModal = (function() {
         const tableName = active.table;
         const configMap = core.getCurrentTransformConfig();
         const rules = configMap.get(tableName) || [];
-        const defaultExpr = field ? field : '';
+        const defaultExpr = field ? field:'';
         rules.push({
-            sourceField: field || '',
+            sourceField:field || '',
             expression: defaultExpr,
             alias: field ? 'trans_' + field : 'new_field'
         });

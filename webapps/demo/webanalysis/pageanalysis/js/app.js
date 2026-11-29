@@ -13,7 +13,7 @@
     } catch (e) { /* ignore */ }
 
     var state = {
-        taskId: null,
+        taskId:null,
         status: null,
         result: null,
         items: [],
@@ -25,7 +25,7 @@
         loadingCatalog: false,
         catalogDirty: false,
         filter: { kind: 'all', q: '' },
-        selected: null,
+        selected:null,
         selectedHtml: '',
         selectedJs: '',
         timer: null,
@@ -43,7 +43,7 @@
         COMPLETED: '已完成', STOPPED: '已停止', ERROR: '失败'
     };
     var LOCATION_LABEL = {
-        query: 'query', path: 'path', body: 'body', header: 'header',
+        query:'query', path: 'path', body: 'body', header: 'header',
         cookie: 'cookie', form: 'form', multipart: 'multipart'
     };
     var CONF_LABEL = { HIGH: '高', MEDIUM: '中', LOW: '低' };
@@ -92,7 +92,7 @@
     function setStateLabel(text, cls) {
         var el = $('paState');
         el.textContent = text;
-        el.className = 'pa-state' + (cls ? ' ' + cls : '');
+        el.className = 'pa-state' + (cls ? ' ' + cls:'');
     }
 
     function setCurrent(text) { $('paCurrent').textContent = text; }
@@ -106,14 +106,14 @@
             if (!t) return;
             var idx = t.indexOf(':');
             if (idx <= 0) return;
-            out.push({ enabled: true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
+            out.push({ enabled:true, name: t.slice(0, idx).trim(), value: t.slice(idx + 1).trim() });
         });
         return out;
     }
 
     function readConfig() {
         return {
-            startUrl: $('paStartUrl').value.trim(),
+            startUrl:$('paStartUrl').value.trim(),
             name: $('paName').value.trim(),
             connectorId: $('paConnector').value,
             useBrowser: $('paUseBrowser').checked,
@@ -179,7 +179,7 @@
         }
         var home = c.homeUrl || c.baseUrl || '';
         if (home && !$('paStartUrl').value) $('paStartUrl').value = home;
-        hint.textContent = '连接器：' + (c.name || c.id) + (home ? ' · ' + home : '');
+        hint.textContent = '连接器：' + (c.name || c.id) + (home ? ' · ' + home:'');
     }
 
     function loadConnectors(done) {
@@ -193,11 +193,11 @@
                 var opt = document.createElement('option');
                 opt.value = c.id;
                 var home = c.homeUrl || c.baseUrl || '';
-                opt.textContent = (c.name || c.id) + (home ? ' · ' + home : '');
+                opt.textContent = (c.name || c.id) + (home ? ' · ' + home:'');
                 sel.appendChild(opt);
             });
             var exists = list.some(function (c) { return c.id === keep; });
-            sel.value = exists ? keep : '';
+            sel.value = exists ? keep:'';
             state.pendingConnector = '';
             updateConnectorHint();
             loadCatalogPages();
@@ -278,7 +278,7 @@
 
     /** 页面分析完成后广播，下载管理据此刷新页面 API 目录 */
     function notifyCatalogChanged(connectorId, taskId) {
-        var msg = { type: 'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
+        var msg = { type:'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
         try { if (catalogChannel) catalogChannel.postMessage(msg); } catch (e) { /* ignore */ }
         try { localStorage.setItem('omni_catalog_changed', JSON.stringify(msg)); } catch (e) { /* ignore */ }
     }
@@ -314,7 +314,7 @@
         API.post('/start', cfg).then(function (data) {
             if (!data || !data.success) {
                 setStateLabel('失败', 'err');
-                setCurrent(data && data.error ? data.error : '启动失败');
+                setCurrent(data && data.error ? data.error:'启动失败');
                 $('paStartBtn').disabled = false;
                 $('paStopBtn').disabled = true;
                 return;
@@ -325,7 +325,7 @@
             loadHistory();
         }).catch(function (e) {
             setStateLabel('失败', 'err');
-            setCurrent('启动失败：' + (e && e.message ? e.message : '网络错误'));
+            setCurrent('启动失败：' + (e && e.message ? e.message:'网络错误'));
             $('paStartBtn').disabled = false;
             $('paStopBtn').disabled = true;
         });
@@ -335,7 +335,7 @@
         if (!state.taskId) return;
         $('paStopBtn').disabled = true;
         setCurrent('正在停止…');
-        API.post('/stop', { taskId: state.taskId }).catch(function () {
+        API.post('/stop', { taskId:state.taskId }).catch(function () {
             setCurrent('停止请求发送失败，请稍后重试');
             $('paStopBtn').disabled = false;
         });
@@ -424,7 +424,7 @@
         state.selected = null;
         state.selectedHtml = '';
         state.selectedJs = '';
-        state.filter = { kind: 'all', q: '' };
+        state.filter = { kind:'all', q: '' };
         $('paSearch').value = '';
         document.querySelectorAll('#paKindFilter button').forEach(function (b) {
             b.classList.toggle('active', b.getAttribute('data-kind') === 'all');
@@ -719,7 +719,7 @@
 
     function fillAssetSelect(id, list, keepId) {
         var sel = $(id);
-        var keep = list.some(function (a) { return String(a.id) === String(keepId); }) ? keepId : '';
+        var keep = list.some(function (a) { return String(a.id) === String(keepId); }) ? keepId:'';
         sel.innerHTML = '<option value="">（暂无资源）</option>' + list.map(function (a) {
             return '<option value="' + esc(a.id) + '">' +
                 esc(a.title || pathOf(a.url) || a.url || '(无地址)') + '</option>';
@@ -735,8 +735,8 @@
         var metaId = isHtml ? 'paHtmlMeta' : 'paJsMeta';
         var chosen = $(selId).value;
         var a = list.filter(function (x) { return String(x.id) === String(chosen); })[0] || list[0] || null;
-        if (isHtml) state.selectedHtml = a ? a.id : '';
-        else state.selectedJs = a ? a.id : '';
+        if (isHtml) state.selectedHtml = a ? a.id:'';
+        else state.selectedJs = a ? a.id:'';
         if (a) $(selId).value = a.id;
         var code = $(codeId);
         var meta = $(metaId);
@@ -748,7 +748,7 @@
         }
         // 只以纯文本展示，绝不执行目标页面 JS
         code.textContent = a.content || '';
-        var parts = [a.type, fmtSize(a.size), a.frameUrl ? ('iframe: ' + a.frameUrl) : '', a.note];
+        var parts = [a.type, fmtSize(a.size), a.frameUrl ? ('iframe:' + a.frameUrl) : '', a.note];
         meta.textContent = parts.filter(function (p) { return !!p; }).join(' · ');
     }
 
@@ -756,7 +756,7 @@
 
     function loadHistory() {
         API.get('/tasks').then(function (data) {
-            var tasks = Array.isArray(data) ? data : ((data && data.tasks) || []);
+            var tasks = Array.isArray(data) ? data:((data && data.tasks) || []);
             var sel = $('paHistory');
             var keep = sel.value;
             sel.innerHTML = '<option value="">（当前会话）</option>';
@@ -770,7 +770,7 @@
                         String(when.getHours()).padStart(2, '0') + ':' +
                         String(when.getMinutes()).padStart(2, '0')) : '';
                 opt.textContent = (t.name || t.startUrl || t.id) + ' · ' +
-                    (STATE_LABEL[t.state] || t.state || '') + (time ? ' · ' + time : '');
+                    (STATE_LABEL[t.state] || t.state || '') + (time ? ' · ' + time:'');
                 sel.appendChild(opt);
             });
             if (keep) sel.value = keep;
@@ -799,7 +799,7 @@
             $('paElapsed').textContent = fmtElapsed(s.elapsedMs);
             $('paBar').classList.remove('running');
             $('paBarFill').style.width = '100%';
-            setCurrent((res.startUrl || '') + (res.loginMessage ? ' · ' + res.loginMessage : ''));
+            setCurrent((res.startUrl || '') + (res.loginMessage ? ' · ' + res.loginMessage:''));
             if (res.startUrl) $('paStartUrl').value = res.startUrl;
             if (res.name) $('paName').value = res.name;
             if (res.connectorId && findConnector(res.connectorId)) {
@@ -818,7 +818,7 @@
             return;
         }
         if (!window.confirm('确定删除选中的历史任务？此操作不可恢复。')) return;
-        API.post('/delete', { id: id }).then(function (data) {
+        API.post('/delete', { id:id }).then(function (data) {
             if (data && data.success === false) {
                 setCurrent(data.error || '删除失败');
                 return;
@@ -833,7 +833,7 @@
     function updateExportNote() {
         $('paExportNote').textContent = state.taskId
             ? ('当前任务：' + state.taskId +
-                (state.result && state.result.name ? ' · ' + state.result.name : ''))
+                (state.result && state.result.name ? ' · ' + state.result.name:''))
             : '还没有可导出的任务，请先分析或选择历史任务';
     }
 
@@ -877,7 +877,7 @@
         });
 
         $('paClearFilter').addEventListener('click', function () {
-            state.filter = { kind: 'all', q: '' };
+            state.filter = { kind:'all', q: '' };
             $('paSearch').value = '';
             document.querySelectorAll('#paKindFilter button').forEach(function (b) {
                 b.classList.toggle('active', b.getAttribute('data-kind') === 'all');
@@ -907,7 +907,7 @@
             var id = $('paConnector').value;
             try { localStorage.setItem('wa_connector', id); } catch (e) { /* ignore */ }
             try {
-                window.parent.postMessage({ type: 'wa-connector-changed', connectorId: id }, '*');
+                window.parent.postMessage({ type:'wa-connector-changed', connectorId: id }, '*');
             } catch (e) { /* ignore */ }
         });
 

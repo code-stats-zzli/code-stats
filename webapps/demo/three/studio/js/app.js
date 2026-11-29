@@ -13,13 +13,13 @@ import { loadClasses, loadGraph, buildGraphScene, graphInfoHtml, typeColor } fro
 const $ = id => document.getElementById(id);
 const viewport = $('viewport');
 const state = {
-    mode: 'graph',
+    mode:'graph',
     engineConfig: defaultEngineConfig(),
     scenesByMode: {
         graph: { objects: [], edges: [] },
-        model: { objects: defaultModelObjects(), edges: [] }
+        model:{ objects: defaultModelObjects(), edges: [] }
     },
-    objects: [],
+    objects:[],
     edges: [],
     graph: null,
     graphScene: null,
@@ -46,7 +46,7 @@ function toast(text) {
     toast._timer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function snapshot() { return JSON.stringify({ objects: state.objects, edges: state.edges }); }
+function snapshot() { return JSON.stringify({ objects:state.objects, edges: state.edges }); }
 
 function pushHistory() {
     const current = snapshot();
@@ -67,7 +67,7 @@ function restoreState(json) {
     const data = JSON.parse(json);
     state.objects = data.objects || [];
     state.edges = data.edges || [];
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
     state.selectedId = null;
     updateSelectionUI();
     rebuild();
@@ -79,14 +79,14 @@ async function rebuild() {
     if (engine) engine.destroy();
     const cfg = {
         ...clone(state.engineConfig),
-        objects: clone(state.objects),
+        objects:clone(state.objects),
         edges: clone(state.edges),
         edgeStyle: { color: '#7f7f7f', opacity: 0.42 },
-        interactions: {
+        interactions:{
             hover: { type: 'emissive', color: '#ff6b6b' },
-            click: { type: 'panel', title: '对象详情', content: '<div><b>{name}</b></div><div>类型：{type}</div><div>关联度：{degree}</div>' }
+            click:{ type: 'panel', title: '对象详情', content: '<div><b>{name}</b></div><div>类型：{type}</div><div>关联度：{degree}</div>' }
         },
-        animations: state.mode === 'model' ? [{ target: 'demo-core', type: 'rotate', axis: 'y', speed: 0.008 }] : []
+        animations:state.mode === 'model' ? [{ target: 'demo-core', type: 'rotate', axis: 'y', speed: 0.008 }] : []
     };
     engine = new SceneEngine(viewport);
     try {
@@ -107,7 +107,7 @@ function onDragMove(id, patch) {
 
 function onDragEnd() {
     if (!state.dragSnapshot) return;
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
     const snap = state.dragSnapshot;
     state.dragSnapshot = null;
     if (state.history[state.historyIndex] !== snap) {
@@ -125,7 +125,7 @@ function onDragEnd() {
 window.addEventListener('scene:dragend', onDragEnd);
 window.addEventListener('scene:select', e => {
     const detail = e.detail;
-    state.selectedId = detail ? detail.id : null;
+    state.selectedId = detail ? detail.id:null;
     updateSelectionUI();
     if (state.mode === 'graph' && detail?.data?.kind === 'dependency') {
         $('graphInfo').innerHTML = graphInfoHtml(detail.data);
@@ -147,7 +147,7 @@ function updateSelectionUI() {
 // ==================== 模式切换 ====================
 
 function persistCurrentMode() {
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
 }
 
 function updateModeUI(mode) {
@@ -155,14 +155,14 @@ function updateModeUI(mode) {
     $('graphTools').classList.toggle('hidden', mode !== 'graph');
     $('modelTools').classList.toggle('hidden', mode !== 'model');
     $('engineTools').classList.toggle('hidden', mode !== 'engine');
-    $('modeBadge').textContent = { graph: '真实依赖图', model: '建模工作台', engine: '引擎配置' }[mode];
+    $('modeBadge').textContent = { graph:'真实依赖图', model: '建模工作台', engine: '引擎配置' }[mode];
     updateSelectionUI();
 }
 
 async function switchMode(mode) {
     if (state.mode !== mode) persistCurrentMode();
     state.mode = mode;
-    const target = state.scenesByMode[mode] || { objects: [], edges: [] };
+    const target = state.scenesByMode[mode] || { objects:[], edges: [] };
     state.objects = clone(target.objects);
     state.edges = clone(target.edges);
     state.selectedId = null;
@@ -194,14 +194,14 @@ async function loadGraphData(className) {
     status('正在分析依赖…');
     try {
         const data = await loadGraph({
-            rootDir: $('rootDir').value.trim(),
+            rootDir:$('rootDir').value.trim(),
             className,
             limit: Number($('graphLimit').value) || 160
         });
         const built = buildGraphScene(data);
         state.graph = data;
         state.graphScene = built;
-        state.scenesByMode.graph = { objects: built.objects, edges: built.edges };
+        state.scenesByMode.graph = { objects:built.objects, edges: built.edges };
         if (state.mode === 'graph') {
             state.objects = clone(built.objects);
             state.edges = clone(built.edges);
@@ -218,7 +218,7 @@ async function loadGraphData(className) {
         status('依赖分析失败：' + e.message);
         toast('依赖分析失败：' + e.message + '（后端接口需重启后生效）');
         if (state.mode === 'graph') {
-            state.scenesByMode.graph = { objects: [], edges: [] };
+            state.scenesByMode.graph = { objects:[], edges: [] };
             state.objects = [];
             state.edges = [];
             await rebuild();
@@ -262,11 +262,11 @@ $('classList').addEventListener('click', e => {
 
 async function addPrimitive(type, ndc) {
     if (state.mode !== 'model') await switchMode('model');
-    const position = screenPointToGround(engine, ndc || { x: 0, y: 0 });
+    const position = screenPointToGround(engine, ndc || { x:0, y: 0 });
     const cfg = primitiveConfig(type, uid(type), TYPE_LABELS[type], position);
     pushHistory();
     state.objects.push(cfg);
-    state.scenesByMode.model = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode.model = { objects:clone(state.objects), edges: clone(state.edges) };
     if (engine) await engine.addObject(cfg);
     state.selectedId = cfg.id;
     updateSelectionUI();
@@ -283,7 +283,7 @@ async function replaceSelected(newCfg) {
     pushHistory();
     state.objects[idx] = newCfg;
     state.selectedId = newCfg.id;
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
     if (engine) engine.removeObject(oldId);
     if (engine) await engine.addObject(newCfg);
     updateSelectionUI();
@@ -295,7 +295,7 @@ function deleteSelected() {
     pushHistory();
     state.objects = state.objects.filter(o => o.id !== obj.id);
     state.edges = state.edges.filter(e => e.source !== obj.id && e.target !== obj.id);
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
     if (engine) engine.removeObject(obj.id);
     state.selectedId = null;
     updateSelectionUI();
@@ -307,12 +307,12 @@ async function duplicateSelected() {
     if (!obj) return;
     const copy = clone(obj);
     copy.id = uid('copy');
-    copy.data = { ...(copy.data || {}), name: (copy.data?.name || '对象') + ' 副本' };
-    copy.label = { ...(copy.label || {}), text: copy.data.name };
+    copy.data = { ...(copy.data || {}), name:(copy.data?.name || '对象') + ' 副本' };
+    copy.label = { ...(copy.label || {}), text:copy.data.name };
     copy.position = [(obj.position?.[0] || 0) + 2, obj.position?.[1] || 0.6, (obj.position?.[2] || 0) + 2];
     pushHistory();
     state.objects.push(copy);
-    state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+    state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
     if (engine) await engine.addObject(copy);
     state.selectedId = copy.id;
     updateSelectionUI();
@@ -320,7 +320,7 @@ async function duplicateSelected() {
 }
 
 bindPropEvents({
-    onChange: async () => {
+    onChange:async () => {
         const obj = selectedObject();
         if (!obj) return;
         const { patch, geometryChanged } = readProps(obj);
@@ -332,16 +332,16 @@ bindPropEvents({
         } else {
             pushHistory();
             Object.assign(obj, {
-                material: patch.material,
+                material:patch.material,
                 position: patch.position,
                 rotation: patch.rotation,
                 scale: patch.scale,
                 label: patch.label,
                 data: patch.data
             });
-            state.scenesByMode[state.mode] = { objects: clone(state.objects), edges: clone(state.edges) };
+            state.scenesByMode[state.mode] = { objects:clone(state.objects), edges: clone(state.edges) };
             if (engine) engine.updateObject(obj.id, {
-                position: patch.position, rotation: patch.rotation, scale: patch.scale,
+                position:patch.position, rotation: patch.rotation, scale: patch.scale,
                 data: patch.data, labelText: patch.labelText,
                 color: patch.material.color,
                 emissive: patch.material.emissive,
@@ -351,7 +351,7 @@ bindPropEvents({
             updateSelectionUI();
         }
     },
-    onDelete: deleteSelected,
+    onDelete:deleteSelected,
     onDuplicate: duplicateSelected,
     onFocus: () => { if (engine && state.selectedId) { engine.focus(state.selectedId); status('已聚焦选中对象'); } }
 });
@@ -390,7 +390,7 @@ $('resetEngineBtn').addEventListener('click', async () => {
 
 function scenePayload() {
     return {
-        id: state.sceneId,
+        id:state.sceneId,
         name: $('sceneName').value.trim() || '未命名场景',
         mode: state.mode,
         config: {
@@ -444,11 +444,11 @@ $('sceneList').addEventListener('click', async e => {
             state.engineConfig = deepMerge(defaultEngineConfig(), cfg.engineConfig || {});
             fillEngineForm(state.engineConfig);
             state.scenesByMode.model = {
-                objects: clone(cfg.objects || []),
+                objects:clone(cfg.objects || []),
                 edges: clone(cfg.edges || [])
             };
             state.scenesByMode.graph = {
-                objects: clone(cfg.graphObjects || []),
+                objects:clone(cfg.graphObjects || []),
                 edges: clone(cfg.graphEdges || [])
             };
             state.sceneId = scene.id;
@@ -478,14 +478,14 @@ $('loadClassesBtn').addEventListener('click', loadClassList);
 $('loadGraphBtn').addEventListener('click', () => loadGraphData(null));
 $('clearFocusBtn').addEventListener('click', () => { $('classSearch').value = ''; loadGraphData(null); });
 $('quickAddBtn').addEventListener('click', () => addPrimitive('box', {
-    x: (Math.random() - 0.5) * 0.6, y: (Math.random() - 0.5) * 0.6
+    x:(Math.random() - 0.5) * 0.6, y: (Math.random() - 0.5) * 0.6
 }));
 $('clearModelBtn').addEventListener('click', async () => {
     if (state.mode !== 'model') await switchMode('model');
     pushHistory();
     state.objects = [];
     state.edges = [];
-    state.scenesByMode.model = { objects: [], edges: [] };
+    state.scenesByMode.model = { objects:[], edges: [] };
     state.selectedId = null;
     await rebuild();
     updateSelectionUI();
@@ -523,7 +523,7 @@ function escapeAttr(value) { return escapeHtml(value).replace(/`/g, '&#96;'); }
     state.engineConfig = loaded.config;
     fillEngineForm(state.engineConfig);
     if (loaded.error) status('引擎配置使用本地/默认值（后端需重启）');
-    state.scenesByMode.model = { objects: defaultModelObjects(), edges: [] };
+    state.scenesByMode.model = { objects:defaultModelObjects(), edges: [] };
     state.objects = [];
     state.edges = [];
     updateModeUI('graph');

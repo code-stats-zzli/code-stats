@@ -28,7 +28,7 @@
     }
 
     CY.controllers.db = {
-        init: function () {
+        init:function () {
             U.$('cyDbInspect').onclick = function () { run(this, CY.services.db.inspect, true); };
             U.$('cyDbDecrypt').onclick = function () { run(this, CY.services.db.decrypt, false); };
             U.$('cyDbEncrypt').onclick = function () { run(this, CY.services.db.encrypt, false); };
@@ -36,7 +36,7 @@
                 var self = this;
                 if (!window.confirm('将生成新 SM4 密钥、加密 db.username/db.password 并写回 application.properties。\n旧密钥仍保留用于解密历史数据。\n写回后必须重启服务才生效。确定继续？')) return;
                 run(self, function () {
-                    return CY.services.db.newKey({ encryptUsername: U.checked('cyDbEncUser') });
+                    return CY.services.db.newKey({ encryptUsername:U.checked('cyDbEncUser') });
                 }, false);
                 CY.controllers.keys.load && setTimeout(CY.controllers.keys.load, 500);
             };

@@ -103,7 +103,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 .canvas-placeholder {
     position:absolute; top:40px; left:40px;
-    color:#5b6672; pointer-events:none; font-size:14px;
+    color:#1a1a1a; pointer-events:none; font-size:14px;
 }
 
 /* ==================== 视图 SQL 面板 ==================== */
@@ -156,7 +156,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .pagination button.active { background:var(--accent-primary); color:white; }
 
 .sql-editor textarea {
-    width:100%; font-family:monospace; background:#f8fafc; color:#5b6672;
+    width:100%; font-family:monospace; background:#f8fafc; color:#1a1a1a;
     border-radius:16px; padding:12px;
 }
 .loading, .error, .empty-state { padding:20px; text-align:center; color:var(--text-muted); }
@@ -165,13 +165,13 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 /* 表节点基础样式 */
 .table-node-group { cursor:move; }
 .table-node-group:hover { filter: drop-shadow(0 4px 8px rgba(76, 76, 76, 0.2)); }
-.header-rect { fill:#5b6672; stroke:none; rx:6; ry:6; }
+.header-rect { fill:#1a1a1a; stroke:none; rx:6; ry:6; }
 .header-text {
     font-family:'Inter', sans-serif; font-size:14px; font-weight:bold;
     fill:white; dominant-baseline:middle; text-anchor:middle;
 }
 .field-rect { rx:6; ry:6; fill:#ffffff; stroke:#c9c9c9; stroke-width:1; }
-.field-text { font-family:monospace; font-size:12px; fill:#5b6672; dominant-baseline:middle; }
+.field-text { font-family:monospace; font-size:12px; fill:#1a1a1a; dominant-baseline:middle; }
 .field-type-badge { font-family:monospace; font-size:10px; fill:#595959; }
 
 /* 转换节点 */
@@ -187,16 +187,16 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .join-node-group:hover { filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.4)); }
 
 /* 箭头连线 */
-.edge { stroke:#5b6672; stroke-width:2; fill:none; marker-end:url(#arrowhead); }
-.edge-label { font-size:10px; fill:#5b6672; }
+.edge { stroke:#1a1a1a; stroke-width:2; fill:none; marker-end:url(#arrowhead); }
+.edge-label { font-size:10px; fill:#1a1a1a; }
 
 /* 右键菜单 */
 .context-menu {
     background:white; border-radius:12px; border:1px solid rgba(76, 76, 76, 0.3);
     box-shadow:0 8px 20px rgba(0, 0, 0, 0.15); min-width:180px;
 }
-.context-item { padding:8px 16px; cursor:pointer; transition:0.2s; font-size:14px; color:#5b6672; }
-.context-item:hover { background: #0066ff10; color:#5b6672; }
+.context-item { padding:8px 16px; cursor:pointer; transition:0.2s; font-size:14px; color:#1a1a1a; }
+.context-item:hover { background: #0066ff10; color:#1a1a1a; }
 
 /* ==================== ★ 弹窗（可拖动 + 内容滚动） ==================== */
 .modal {
@@ -272,13 +272,13 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     display:flex; align-items:center; margin-bottom:12px; gap:8px;
 }
 #joinModal .form-row label {
-    width:100px; font-weight:600; color:#5b6672; flex-shrink:0;
+    width:100px; font-weight:600; color:#1a1a1a; flex-shrink:0;
 }
 #joinModal .form-row input,
 #joinModal .form-row select {
     flex:1; padding:8px 12px; border-radius:10px;
     border:1px solid rgba(76, 76, 76, 0.3); background:white;
-    font-size:13px; color:#5b6672;
+    font-size:13px; color:#1a1a1a;
 }
 #joinModal .form-row input:focus,
 #joinModal .form-row select:focus {
@@ -295,12 +295,12 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 #joinModal .join-table-name {
     flex:1; padding:8px 12px; background:rgba(76, 76, 76, 0.08);
-    border-radius:10px; font-family:monospace; font-weight:600; color:#5b6672;
+    border-radius:10px; font-family:monospace; font-weight:600; color:#1a1a1a;
 }
 #joinModal .mini-btn {
     padding:4px 12px; font-size:12px; border-radius:20px;
     border:1px solid rgba(76, 76, 76, 0.3); background:rgba(76, 76, 76, 0.08);
-    color:#5b6672; cursor:pointer; transition:0.2s;
+    color:#1a1a1a; cursor:pointer; transition:0.2s;
 }
 #joinModal .mini-btn:hover { background: rgba(76, 76, 76, 0.2); }
 

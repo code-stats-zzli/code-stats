@@ -3,6 +3,6 @@
     'use strict';
     var CY = global.CY;
     CY.services.encode = {
-        run: function (body) { return CY.http.postJson('/encode', body); }
+        run:function (body) { return CY.http.postJson('/encode', body); }
     };
 })(window);

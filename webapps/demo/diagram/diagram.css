@@ -19,7 +19,7 @@
 }
 .dg-brand {
     font-weight:700;
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:15px;
     white-space:nowrap;
 }
@@ -35,7 +35,7 @@
     border:1px solid rgba(76, 76, 76, 0.2);
     border-radius:8px;
     font-size:12px;
-    color:#5b6672;
+    color:#1a1a1a;
     cursor:pointer;
     transition:0.15s;
     white-space:nowrap;
@@ -45,9 +45,9 @@
     background: rgba(76, 76, 76, 0.15);
 }
 .dg-tool.active {
-    background:#f5f9fd;
+    background:#f2f9ff;
     color:#fff;
-    border-color:#dbe5ef;
+    border-color:#cfe3f7;
 }
 .dg-sep {
     width:1px;
@@ -85,7 +85,7 @@
     font-size:13px;
 }
 .dg-inspector h3 {
-    color:#5b6672;
+    color:#1a1a1a;
     margin:0 0 12px 0;
     font-size:14px;
     font-weight:600;
@@ -98,7 +98,7 @@
 }
 .dg-field span {
     width:50px;
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:12px;
     flex-shrink:0;
 }
@@ -109,12 +109,12 @@
     border-radius:6px;
     font-size:12px;
     background:#fff;
-    color:#5b6672;
+    color:#1a1a1a;
     outline:none;
     font-family:inherit;
 }
 .dg-field input:focus {
-    border-color: #5b6672;
+    border-color: #1a1a1a;
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.12);
 }
 .dg-field input[type="color"] {
@@ -123,7 +123,7 @@
     cursor:pointer;
 }
 .dg-empty-tip {
-    color:#5b6672;
+    color:#1a1a1a;
     text-align:center;
     padding:40px 10px;
     font-size:12px;
@@ -134,6 +134,6 @@
     border-top:1px solid rgba(76, 76, 76, 0.1);
     font-family:'JetBrains Mono', monospace;
     font-size:11px;
-    color:#5b6672;
+    color:#1a1a1a;
     line-height:1.6;
 }

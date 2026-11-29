@@ -121,7 +121,7 @@ body { background:transparent; height:100vh; overflow:hidden; font-family:'Inter
 .action-icon { cursor:pointer; padding:2px 8px; border-radius:8px; font-size:12px; }
 .action-icon:hover { background: rgba(76, 76, 76, 0.15); }
 .editor-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-#localFileEditor { flex:1; width:100%; background:#f8fafc; color:#5b6672; border:1px solid rgba(76, 76, 76, 0.3); border-radius:12px; padding:12px; font-family:monospace; font-size:13px; resize:none; }
+#localFileEditor { flex:1; width:100%; background:#f8fafc; color:#1a1a1a; border:1px solid rgba(76, 76, 76, 0.3); border-radius:12px; padding:12px; font-family:monospace; font-size:13px; resize:none; }
 .btn-icon { background:rgba(76, 76, 76, 0.08); border:1px solid rgba(76, 76, 76, 0.25); color:var(--accent-primary); padding:6px 14px; border-radius:20px; cursor:pointer; font-size:12px; }
 .loading, .empty-tip, .error-tip { padding:40px 20px; text-align:center; color:var(--text-muted); font-size:13px; }
 .error-tip { color:#dc2626; }
@@ -210,7 +210,7 @@ body { background:transparent; height:100vh; overflow:hidden; font-family:'Inter
     font-family:'JetBrains Mono', monospace;
     font-size:12px;
     background:#f8fafc;
-    color:#5b6672;
+    color:#1a1a1a;
     resize:vertical;
     outline:none;
     margin-top:8px;
@@ -301,8 +301,8 @@ body { background:transparent; height:100vh; overflow:hidden; font-family:'Inter
     flex:1;
     margin:0;
     padding:12px 16px;
-    background:#eaf1f8;
-    color:#5b6672;
+    background:#e7f3ff;
+    color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     font-size:12.5px;
     line-height:1.55;
@@ -320,11 +320,11 @@ body { background:transparent; height:100vh; overflow:hidden; font-family:'Inter
 }
 .tn-dir:hover, .tn-file:hover { background: rgba(76, 76, 76, 0.08); }
 .tn-file.active { background:var(--accent-primary); color:#fff; }
-.tn-file.active .tn-meta { color:#5b6672; }
+.tn-file.active .tn-meta { color:#1a1a1a; }
 .tn-toggle { width:14px; text-align:center; font-size:10px; color:var(--text-muted); flex-shrink:0; }
 .tn-icon { font-size:14px; flex-shrink:0; }
 .tn-name { flex:1; overflow:hidden; text-overflow:ellipsis; }
-.tn-meta { font-size:10px; color:#5b6672; font-family:monospace; flex-shrink:0; }
+.tn-meta { font-size:10px; color:#1a1a1a; font-family:monospace; flex-shrink:0; }
 .tn-children { padding-left:16px; display:none; }
 .tn-children.open { display:block; }
 .tn-check { width:14px; height:14px; flex-shrink:0; accent-color:var(--accent-primary); }

@@ -2,38 +2,38 @@
  * 原暗色模块已统一为浅蓝背景 + 白色面板，文件名保留以兼容既有页面引用。
  */
 :root {
-    --ui-bg: #eaf1f8;
-    --ui-surface: #ffffff;
-    --ui-surface-2: #f5f9fd;
-    --ui-surface-3: #e7eff7;
-    --ui-border: #dbe5ef;
-    --ui-border-strong: #c5d5e4;
-    --ui-heading: #45525f;
-    --ui-ink: #5b6672;
-    --ui-ink-2: #75828f;
-    --ui-muted: #9aa5b1;
-    --ui-brand: #4a6fa5;
-    --ui-brand-dark: #3a587f;
-    --ui-brand-soft: #eaf1f8;
-    --ui-success: #17815f;
-    --ui-warn: #b06a0a;
-    --ui-danger: #c63f3f;
-    --ui-api: #6f4bb5;
-    --ui-api-soft: #f4f0fa;
-    --ui-shadow-sm: 0 1px 2px rgba(74, 111, 165, .06);
-    --ui-shadow: 0 2px 8px rgba(74, 111, 165, .08), 0 12px 28px rgba(74, 111, 165, .06);
-    --ui-shadow-lg: 0 24px 60px rgba(74, 111, 165, .14);
+    --ui-bg:#e7f3ff;
+    --ui-surface:#ffffff;
+    --ui-surface-2: #f2f9ff;
+    --ui-surface-3: #dcecff;
+    --ui-border:#cfe3f7;
+    --ui-border-strong:#b6d4f0;
+    --ui-heading:#000000;
+    --ui-ink:#1a1a1a;
+    --ui-ink-2: #333333;
+    --ui-muted:#666666;
+    --ui-brand:#2f80c9;
+    --ui-brand-dark:#2369a8;
+    --ui-brand-soft:#e7f3ff;
+    --ui-success:#17815f;
+    --ui-warn:#b06a0a;
+    --ui-danger:#c63f3f;
+    --ui-api:#6f4bb5;
+    --ui-api-soft:#f4f0fa;
+    --ui-shadow-sm:0 1px 2px rgba(47, 128, 201, .06);
+    --ui-shadow:0 2px 8px rgba(47, 128, 201, .08), 0 12px 28px rgba(47, 128, 201, .06);
+    --ui-shadow-lg:0 24px 60px rgba(47, 128, 201, .14);
 }
 body {
-    background: var(--ui-bg);
-    color: var(--ui-ink);
+    background:var(--ui-bg);
+    color:var(--ui-ink);
 }
-::-webkit-scrollbar-thumb { background: #c5d5e4; border-color: transparent; }
-::-webkit-scrollbar-thumb:hover { background: #9ab2c9; }
-* { scrollbar-color: #c5d5e4 transparent; }
-::selection { background: rgba(74, 111, 165, .18); color: var(--ui-heading); }
-input, select, textarea { color: var(--ui-ink); }
-.card, .panel, .card-panel, .side, .inspector { background: var(--ui-surface); border-color: var(--ui-border); }
-h1, h2, h3, h4, h5, strong, b { color: var(--ui-heading); font-weight: 650; }
+::-webkit-scrollbar-thumb { background:#b6d4f0; border-color:transparent; }
+::-webkit-scrollbar-thumb:hover { background: #79aade; }
+* { scrollbar-color:#b6d4f0 transparent; }
+::selection { background:rgba(47, 128, 201, .18); color:var(--ui-heading); }
+input, select, textarea { color:var(--ui-ink); }
+.card, .panel, .card-panel, .side, .inspector { background:var(--ui-surface); border-color:var(--ui-border); }
+h1, h2, h3, h4, h5, strong, b { color:var(--ui-heading); font-weight:650; }
 /* 亮色页面上图标保持原始配色，不再反相 */
-img.ico, .ico > img { filter: none; }
+img.ico, .ico > img { filter:none; }

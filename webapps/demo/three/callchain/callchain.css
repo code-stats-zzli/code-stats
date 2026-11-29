@@ -5,9 +5,9 @@
     box-sizing:border-box;
 }
 body {
-    background:#eaf1f8;
+    background:#e7f3ff;
     font-family:'Inter', 'Segoe UI', sans-serif;
-    color:#5b6672;
+    color:#1a1a1a;
     height:100vh;
     overflow:hidden;
 }
@@ -32,7 +32,7 @@ body {
 .header h1 {
     font-size:20px;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 .controls {
     display:flex;
@@ -42,7 +42,7 @@ body {
 .btn {
     background:rgba(76, 76, 76, 0.2);
     border:1px solid rgba(76, 76, 76, 0.4);
-    color:#5b6672;
+    color:#1a1a1a;
     padding:6px 16px;
     border-radius:20px;
     cursor:pointer;
@@ -54,7 +54,7 @@ body {
 }
 .status {
     font-size:14px;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 /* canvas container */

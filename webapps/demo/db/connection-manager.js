@@ -50,9 +50,9 @@
     }
 
     const DB_TYPE_LABELS = {
-        mysql: 'MySQL', oracle: 'Oracle', sqlserver: 'SQL Server', postgresql: 'PostgreSQL'
+        mysql:'MySQL', oracle: 'Oracle', sqlserver: 'SQL Server', postgresql: 'PostgreSQL'
     };
-    const DB_TYPE_ICONS = { mysql: '🐬', oracle: '🔴', sqlserver: '🟦', postgresql: '🐘' };
+    const DB_TYPE_ICONS = { mysql:'🐬', oracle: '🔴', sqlserver: '🟦', postgresql: '🐘' };
     const DB_TYPE_ORDER = ['mysql', 'oracle', 'sqlserver', 'postgresql'];
     const ALLOWED_DB_TYPES = DB_TYPE_ORDER;
 
@@ -80,7 +80,7 @@
     // ==================== 左侧 Tab 切换 ====================
     const leftTabsBar = document.querySelector('.left-tabs-bar');
     const leftPanes = {
-        resource: $('leftPaneResource'),
+        resource:$('leftPaneResource'),
         sample: $('leftPaneSample')
     };
 
@@ -316,9 +316,9 @@
         if (newVersion.indexOf('_') >= 0) { showEditorMsg('版本号不能包含下划线 _', 'bad'); return; }
         try {
             const resp = await fetch(DRIVER_API + '/entry/update', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     key: d.key,
                     dbType: d.dbType,
                     oldVersion: d.version,
@@ -349,9 +349,9 @@
         if (!confirm(`确定删除驱动 ${DB_TYPE_LABELS[d.dbType] || d.dbType} ${d.version} 吗？`)) return;
         try {
             const resp = await fetch(DRIVER_API + '/entry/delete', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     key: d.key,
                     dbType: d.dbType,
                     version: d.version
@@ -473,7 +473,7 @@
             fd.append('dbType', dbType);
             fd.append('version', version);
 
-            const resp = await fetch(FILES_API + '/resources/upload', { method: 'POST', body: fd });
+            const resp = await fetch(FILES_API + '/resources/upload', { method:'POST', body: fd });
             const data = await resp.json();
             if (data.success) {
                 closeUploadModal();
@@ -607,7 +607,7 @@
                 const val = el.getAttribute('data-value');
                 if (val != null) {
                     inputEl.value = val;
-                    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    inputEl.dispatchEvent(new Event('input', { bubbles:true }));
                 }
                 panelEl.classList.remove('show');
             });
@@ -662,7 +662,7 @@
                 const val = el.getAttribute('data-value');
                 if (val != null) {
                     inputEl.value = val;
-                    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    inputEl.dispatchEvent(new Event('input', { bubbles:true }));
                 }
                 panelEl.classList.remove('show');
             });
@@ -747,9 +747,9 @@
 
         try {
             const resp = await fetch(API + '/parse', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: url })
+                body:JSON.stringify({ url: url })
             });
             const data = await resp.json();
 
@@ -763,7 +763,7 @@
                     <div class="ok">✅ 解析成功</div>
                     <div class="kv"><b>类型</b><span>${esc(d.dbType || '-')}</span></div>
                     <div class="kv"><b>主机</b><span>${esc(d.host || '-')}</span></div>
-                    <div class="kv"><b>端口</b><span>${esc(d.port != null ? d.port : '-')}</span></div>
+                    <div class="kv"><b>端口</b><span>${esc(d.port != null ? d.port:'-')}</span></div>
                     <div class="kv"><b>数据库</b><span>${esc(d.databaseName || '-')}</span></div>
                 `;
 
@@ -838,9 +838,9 @@
 
         try {
             const resp = await fetch(API + '/test', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     url: url,
                     username: connUsername.value.trim(),
                     password: connPassword.value,
@@ -881,9 +881,9 @@
         const id = currentTempId;
         try {
             await fetch(API + '/close', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tempId: id })
+                body:JSON.stringify({ tempId: id })
             });
         } catch (e) {
             console.warn('关闭临时连接失败', e);
@@ -902,7 +902,7 @@
             return;
         }
 
-        let html = `<div class="sql-meta">共 ${data.total != null ? data.total : rows.length} 行 · 耗时 ${data.durationMs || 0} ms</div>`;
+        let html = `<div class="sql-meta">共 ${data.total != null ? data.total:rows.length} 行 · 耗时 ${data.durationMs || 0} ms</div>`;
         html += '<div style="max-height:360px;overflow:auto;border-radius:12px;">';
         html += '<table class="sql-result-table"><thead><tr>';
         cols.forEach(function (c) {
@@ -940,9 +940,9 @@
 
         try {
             const resp = await fetch(API + '/execute', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     tempId: currentTempId,
                     sql: sql
                 })
@@ -973,9 +973,9 @@
 
         try {
             const resp = await fetch(API + '/save', {
-                method: 'POST',
+                method:'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body:JSON.stringify({
                     tempId: currentTempId,
                     name: name
                 })
@@ -983,7 +983,7 @@
             const data = await resp.json();
 
             if (data.success) {
-                showMsg(statusMsg, '已保存为数据源' + (data.id ? '，ID=' + data.id : ''), 'ok');
+                showMsg(statusMsg, '已保存为数据源' + (data.id ? '，ID=' + data.id:''), 'ok');
                 highlightStep(6);
             } else {
                 showMsg(statusMsg, data.error || '保存失败', 'bad');

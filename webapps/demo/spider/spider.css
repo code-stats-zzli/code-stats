@@ -102,7 +102,7 @@
     border-radius:20px;
     font-size:12px;
     font-weight:500;
-    color:#5b6672;
+    color:#1a1a1a;
     border:1px solid rgba(76, 76, 76, 0.3);
 }
 
@@ -185,7 +185,7 @@
     width:44px;
     height:44px;
     border-radius:50%;
-    background:conic-gradient(#f5f9fd 0deg, #e2e8f0 0deg);
+    background:conic-gradient(#f2f9ff 0deg, #e2e8f0 0deg);
     margin-left:auto;
     box-shadow:0 0 6px rgba(76, 76, 76, 0.3);
     transition:background 0.2s;

@@ -6,9 +6,9 @@
 html, body {
     height:100%;
     overflow:hidden;
-    background:#eaf1f8;
+    background:#e7f3ff;
     font-family:'Inter', 'Segoe UI', sans-serif;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 #app {
@@ -31,7 +31,7 @@ html, body {
 .header h1 {
     font-size:20px;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 .controls {
     display:flex;
@@ -41,7 +41,7 @@ html, body {
 .btn {
     background:rgba(76, 76, 76, 0.2);
     border:1px solid rgba(76, 76, 76, 0.4);
-    color:#5b6672;
+    color:#1a1a1a;
     padding:6px 16px;
     border-radius:20px;
     cursor:pointer;
@@ -53,7 +53,7 @@ html, body {
 }
 .status {
     font-size:14px;
-    color:#5b6672;
+    color:#1a1a1a;
     min-width:80px;
     text-align:right;
 }
@@ -69,7 +69,7 @@ html, body {
     flex:7;
     position:relative;
     overflow:hidden;
-    background:#eaf1f8;
+    background:#e7f3ff;
 }
 
 #right-panel {
@@ -77,7 +77,7 @@ html, body {
     display:flex;
     flex-direction:column;
     border-left:1px solid rgba(76, 76, 76, 0.3);
-    background:#eaf1f8;
+    background:#e7f3ff;
     min-width:0;
     height:100%;
 }
@@ -95,13 +95,13 @@ html, body {
     flex:1;
     position:relative;
     overflow:hidden;
-    background:#eaf1f8;
+    background:#e7f3ff;
     min-height:0;
 }
 
 .panel-title {
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
     font-size:15px;
     margin-bottom:8px;
     display:block;
@@ -117,7 +117,7 @@ html, body {
     padding:6px 8px;
     text-align:left;
     font-weight:600;
-    color:#5b6672;
+    color:#1a1a1a;
     position:sticky;
     top:0;
     z-index:2;
@@ -135,11 +135,11 @@ html, body {
     font-size:11px;
     font-weight:500;
 }
-.status-running { background:#22c55e; color:#5b6672; }
+.status-running { background:#22c55e; color:#1a1a1a; }
 .status-blocked { background:#ef4444; color:white; }
-.status-waiting { background:#f59e0b; color:#5b6672; }
+.status-waiting { background:#f59e0b; color:#1a1a1a; }
 .status-completed { background:#6d6d6d; color:white; }
-.status-idle { background:#838383; color:#5b6672; }
+.status-idle { background:#838383; color:#1a1a1a; }
 
 .chain-cell {
     max-width:160px;
@@ -147,7 +147,7 @@ html, body {
     overflow:hidden;
     text-overflow:ellipsis;
     font-size:11px;
-    color:#5b6672;
+    color:#1a1a1a;
 }
 
 #loading-overlay {

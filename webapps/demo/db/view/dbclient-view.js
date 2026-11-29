@@ -65,7 +65,7 @@
             fieldText.setAttribute('y', yOffset + rowHeight / 2);
             fieldText.setAttribute('font-size', '12px');
             fieldText.setAttribute('dominant-baseline', 'middle');
-            fieldText.setAttribute('fill', '#222222');
+            fieldText.setAttribute('fill', '#1a1a1a');
             fieldText.textContent = field.columnName;
             group.appendChild(fieldText);
 
@@ -165,7 +165,7 @@
             fieldText.setAttribute('y', yOffset + rowHeight / 2);
             fieldText.setAttribute('font-size', '12px');
             fieldText.setAttribute('dominant-baseline', 'middle');
-            fieldText.setAttribute('fill', '#222222');
+            fieldText.setAttribute('fill', '#1a1a1a');
             fieldText.textContent = field.name || field.columnName || '';
             group.appendChild(fieldText);
 
@@ -203,7 +203,7 @@
         }
         jNode.edges = [];
 
-        const joinNodeHeight = 34 + (jNode.fields ? jNode.fields.length : 0) * 26;
+        const joinNodeHeight = 34 + (jNode.fields ? jNode.fields.length:0) * 26;
         const joinCenterY = jNode.y + joinNodeHeight / 2;
 
         function drawOneEdge(fromNode, labelText) {
@@ -231,7 +231,7 @@
             lbl.textContent = labelText;
             svg.appendChild(lbl);
 
-            jNode.edges.push({ line, label: lbl });
+            jNode.edges.push({ line, label:lbl });
         }
 
         drawOneEdge(leftNode, '左');
@@ -271,11 +271,11 @@
     function findNodeElement(type, id) {
         if (type === 'table') {
             const t = core.getTables().get(id);
-            return t && t.nodeGroup ? t.nodeGroup : null;
+            return t && t.nodeGroup ? t.nodeGroup:null;
         }
         if (type === 'join') {
             const j = core.getJoinNodes().get(id);
-            return j && j.nodeGroup ? j.nodeGroup : null;
+            return j && j.nodeGroup ? j.nodeGroup:null;
         }
         return null;
     }
@@ -364,7 +364,7 @@
 
         const handler = (ev) => {
             const item = ev.target.closest('.context-item');
-            const action = item ? item.dataset.action : null;
+            const action = item ? item.dataset.action:null;
 
             if (action === 'deleteTable') {
                 if (isJoin) {
@@ -453,9 +453,9 @@
 
     // ============ 暴露全局 ============
     window.ViewModule = {
-        refreshCanvasSize: () => {},
-        updateCurrentViewSql: () => { if (window.ViewSql) window.ViewSql.updateSql(); },
-        openTransformModal: () => ViewModal.openModal(),
+        refreshCanvasSize:() => {},
+        updateCurrentViewSql:() => { if (window.ViewSql) window.ViewSql.updateSql(); },
+        openTransformModal:() => ViewModal.openModal(),
         fullRefresh: fullRefresh,
         refreshSelectionHighlight: refreshSelectionHighlight,
         updateJoinEdgesForTable: updateJoinEdgesForTable,

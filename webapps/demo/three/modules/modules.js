@@ -20,7 +20,7 @@ function initScene() {
     camera.position.set(8, 6, 12);
     camera.lookAt(0, 0, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias:true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(window.devicePixelRatio);
     container.appendChild(renderer.domElement);
@@ -77,12 +77,12 @@ async function fetchModules() {
     } catch (err) {
         console.warn('使用默认模块数据', err);
         return [
-            { name: '轻量 Web 框架', icon: '⚙️', description: '自研 IoC/MVC，嵌入式 Tomcat' },
-            { name: '数据库管理', icon: '🗄️', description: 'JDBC 元数据，树形导航' },
-            { name: '代码分析', icon: '📊', description: '行数统计，语言识别' },
-            { name: '目录管理', icon: '📁', description: '虚拟文件系统，安全校验' },
-            { name: '智能 Agent', icon: '🤖', description: 'AI 助手，知识库问答' },
-            { name: 'API 调试', icon: '🔌', description: 'Swagger 文档，在线调试' }
+            { name:'轻量 Web 框架', icon: '⚙️', description: '自研 IoC/MVC，嵌入式 Tomcat' },
+            { name:'数据库管理', icon: '🗄️', description: 'JDBC 元数据，树形导航' },
+            { name:'代码分析', icon: '📊', description: '行数统计，语言识别' },
+            { name:'目录管理', icon: '📁', description: '虚拟文件系统，安全校验' },
+            { name:'智能 Agent', icon: '🤖', description: 'AI 助手，知识库问答' },
+            { name:'API 调试', icon: '🔌', description: 'Swagger 文档，在线调试' }
         ];
     }
 }
@@ -102,7 +102,7 @@ function createNodes(modules, scene, labelRenderer) {
         // 球体
         const geometry = new THREE.SphereGeometry(0.8, 32, 32);
         const material = new THREE.MeshPhongMaterial({
-            color: 0x8faac4,
+            color:0x8faac4,
             emissive: 0xb9cee0,
             shininess: 60,
             transparent: true,
@@ -110,13 +110,13 @@ function createNodes(modules, scene, labelRenderer) {
         });
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(x, y, z);
-        mesh.userData = { module: mod };
+        mesh.userData = { module:mod };
         scene.add(mesh);
         meshes.push(mesh);
 
         // 光环
         const ringGeo = new THREE.TorusGeometry(0.9, 0.05, 16, 32);
-        const ringMat = new THREE.MeshPhongMaterial({ color: 0x8faac4, emissive: 0x8faac4 });
+        const ringMat = new THREE.MeshPhongMaterial({ color:0x8faac4, emissive: 0x8faac4 });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.copy(mesh.position);
         ring.rotation.x = Math.PI / 2;
@@ -147,14 +147,14 @@ function createNodes(modules, scene, labelRenderer) {
             new THREE.Vector3(x * 0.8, y, z * 0.8)
         ];
         const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0x8faac4, transparent: true, opacity: 0.3 });
+        const lineMat = new THREE.LineBasicMaterial({ color:0x8faac4, transparent: true, opacity: 0.3 });
         const line = new THREE.Line(lineGeo, lineMat);
         scene.add(line);
     });
 
     // 中心发光球
     const centerGeo = new THREE.SphereGeometry(0.4, 16, 16);
-    const centerMat = new THREE.MeshBasicMaterial({ color: 0x8faac4 });
+    const centerMat = new THREE.MeshBasicMaterial({ color:0x8faac4 });
     const center = new THREE.Mesh(centerGeo, centerMat);
     scene.add(center);
 

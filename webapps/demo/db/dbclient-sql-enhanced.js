@@ -10,7 +10,7 @@ const EnhancedSqlModule = (function() {
 
     let currentHintList = [];
     let selectedHintIndex = -1;
-    let hintStartPos = { ch: 0 };
+    let hintStartPos = { ch:0 };
     let currentWord = '';
 
     let tableNames = [];
@@ -187,7 +187,7 @@ const EnhancedSqlModule = (function() {
         if (word && word.length > 0) {
             const hints = generateHintList(word);
             if (hints.length) {
-                hintStartPos = { ch: start };
+                hintStartPos = { ch:start };
                 showPopup(hints, start);
             } else hidePopup();
         } else hidePopup();
@@ -248,7 +248,7 @@ const EnhancedSqlModule = (function() {
         if (!currentDb) { alert('请先从左侧选择一个数据库'); return; }
         sqlResultArea.innerHTML = '<div class="loading">执行中...</div>';
         try {
-            const data = await DB.postJSON(DB.apiBase + '/sqlQuery', { db: currentDb, sql: sql });
+            const data = await DB.postJSON(DB.apiBase + '/sqlQuery', { db:currentDb, sql: sql });
             if (data.error) {
                 sqlResultArea.innerHTML = `<div class="error">${data.error}</div>`;
                 return;
@@ -305,7 +305,7 @@ const EnhancedSqlModule = (function() {
         }
 
         textarea.style.backgroundColor = 'white';
-        textarea.style.color = '#222222';
+        textarea.style.color = '#1a1a1a';
         textarea.style.fontFamily = 'monospace';
         textarea.style.fontSize = '14px';
         textarea.style.lineHeight = '1.5';
@@ -318,7 +318,7 @@ const EnhancedSqlModule = (function() {
         popup.className = 'sql-hint-popup';
         popup.style.position = 'fixed';
         popup.style.backgroundColor = '#1e1e2f';
-        popup.style.border = '1px solid #4c4c4c';
+        popup.style.border = '1px solid #1a1a1a';
         popup.style.borderRadius = '8px';
         popup.style.maxHeight = '200px';
         popup.style.overflowY = 'auto';
@@ -330,16 +330,16 @@ const EnhancedSqlModule = (function() {
         const style = document.createElement('style');
         style.textContent = `
             .sql-hint-popup .hint-item {
-                padding: 6px 12px;
-                cursor: pointer;
-                font-family: monospace;
-                color: #e2e8f0;
+                padding:6px 12px;
+                cursor:pointer;
+                font-family:monospace;
+                color:#e2e8f0;
             }
             .sql-hint-popup .hint-item.active {
-                background-color: #4c4c4c;
-                color: white;
+                background-color:#2f80c9;
+                color:white;
             }
-            .sql-hint-popup .hint-item:hover { background-color: #404040; }
+            .sql-hint-popup .hint-item:hover { background-color: #1a1a1a; }
         `;
         document.head.appendChild(style);
 

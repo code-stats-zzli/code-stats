@@ -24,7 +24,7 @@
             el.querySelector('.js-purge').addEventListener('click', function () {
                 var names = [b.batchId + '（' + b.count + ' 项）'];
                 showConfirm(names, function () { purge(b.batchId); }, {
-                    title: '⚠ 彻底清除该批次（不可恢复）',
+                    title:'⚠ 彻底清除该批次（不可恢复）',
                     desc: '以下隔离批次的物理文件将被 <b>永久删除</b>，无法恢复。请确认：',
                     okText: '彻底清除'
                 });
@@ -61,7 +61,7 @@
         }).catch(function (e) { U.toast('清除异常: ' + e.message); });
     }
 
-    var confirmState = { onOk: null };
+    var confirmState = { onOk:null };
 
     function closeConfirm() {
         var modal = U.$('dmConfirmModal');
@@ -69,7 +69,7 @@
         confirmState.onOk = null;
     }
 
-    /** 通用确认弹窗；opts: {title, desc, okText} */
+    /** 通用确认弹窗；opts:{title, desc, okText} */
     function showConfirm(paths, onOk, opts) {
         opts = opts || {};
         var modal = U.$('dmConfirmModal');
@@ -105,7 +105,7 @@
     }
 
     DM.controllers.operate = {
-        init: function () {
+        init:function () {
             // 弹窗关闭：取消按钮 / 点击遮罩 / Esc 三种方式都能关掉
             U.$('dmConfirmCancel').addEventListener('click', closeConfirm);
             U.$('dmConfirmModal').addEventListener('click', function (e) {
@@ -147,7 +147,7 @@
                 showConfirm(batches.map(function (b) { return b.batchId + '（' + b.count + ' 项）'; }), function () {
                     purge('');
                 }, {
-                    title: '⚠ 彻底清空隔离区（不可恢复）',
+                    title:'⚠ 彻底清空隔离区（不可恢复）',
                     descHtml: '隔离区共 <b>' + batches.length + '</b> 个批次、<b>' + total + '</b> 个文件将被 <b>永久删除</b>，无法恢复。请确认以下批次：',
                     okText: '彻底清空'
                 });
@@ -163,7 +163,7 @@
             this.loadTrash = loadTrash;
             loadTrash();
         },
-        loadTrash: loadTrash,
+        loadTrash:loadTrash,
         confirmAndRemove: confirmAndRemove,
         showConfirm: showConfirm,
         purge: purge

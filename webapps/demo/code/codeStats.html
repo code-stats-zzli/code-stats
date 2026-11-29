@@ -91,8 +91,8 @@
                     <button class="tab" data-tab="dependency">依赖关系</button>
                 </div>
                 <div style="margin:12px 0;display:flex;gap:12px;">
-                    <button id="exportCsvBtn" class="btn-secondary" style="background:#10b981;color:white;"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 导出CSV</button>
-                    <button id="downloadMergeBtn" class="btn-secondary" style="background:#6d6d6d;color:white;" disabled><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
+                    <button id="exportCsvBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 导出CSV</button>
+                    <button id="downloadMergeBtn" class="btn-primary" disabled><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
                 </div>
                 <div class="tab-content" id="codeStatsContent">
                     <div class="table-wrapper" id="filesTable">
@@ -311,7 +311,7 @@
             var input = document.getElementById('importMdInput');
             if (!input) { alert('找不到 #importMdInput，请先切换到「代码导入」页签'); return; }
             input.value = SAMPLE;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('input', { bubbles:true }));
             var parseBtn = document.getElementById('importParseBtn');
             if (parseBtn) setTimeout(function () { try { parseBtn.click(); } catch (e) { console.warn(e); } }, 50);
         }
@@ -337,7 +337,7 @@
             }, 100);
         }
 
-        window.__codeSample = { content: SAMPLE, fill: fill, bind: bind };
+        window.__codeSample = { content:SAMPLE, fill: fill, bind: bind };
     })();
 </script>
     <script src="../assets/js/icon-map.js"></script>

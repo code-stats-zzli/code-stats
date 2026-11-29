@@ -62,15 +62,15 @@ export class SceneEngine {
         const H = Math.max(1, this.container.clientHeight);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(cfg.scene?.background || '#0a0f1a');
+        this.scene.background = new THREE.Color(cfg.scene?.background || '#e7f3ff');
         if (cfg.scene?.fog && cfg.scene.fog.enabled !== false) {
             const f = cfg.scene.fog;
-            this.scene.fog = new THREE.Fog(f.color || '#0a0f1a', f.near ?? 20, f.far ?? 60);
+            this.scene.fog = new THREE.Fog(f.color || '#e7f3ff', f.near ?? 20, f.far ?? 60);
         }
 
         this.camera = this._buildCamera(cfg.camera, W, H);
 
-        this.renderer = new THREE.WebGLRenderer({ antialias: cfg.render?.antialias !== false, alpha: false });
+        this.renderer = new THREE.WebGLRenderer({ antialias:cfg.render?.antialias !== false, alpha: false });
         this.renderer.setSize(W, H);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.render?.pixelRatioCap || 2));
         this.renderer.shadowMap.enabled = !!cfg.render?.shadow;
@@ -174,7 +174,7 @@ export class SceneEngine {
 
     _buildLight(cfg) {
         const color = cfg.color || '#ffffff';
-        const intensity = cfg.intensity !== undefined ? cfg.intensity : 1;
+        const intensity = cfg.intensity !== undefined ? cfg.intensity:1;
         switch (cfg.type) {
             case 'ambient': return new THREE.AmbientLight(color, intensity);
             case 'directional': {
@@ -195,7 +195,7 @@ export class SceneEngine {
             }
             case 'hemisphere':
                 return new THREE.HemisphereLight(cfg.sky || '#ffffff', cfg.ground || '#000000', intensity);
-            default: return null;
+            default:return null;
         }
     }
 
@@ -255,7 +255,7 @@ export class SceneEngine {
         root.traverse(o => {
             if (o.geometry) o.geometry.dispose();
             if (o.material) {
-                const mats = Array.isArray(o.material) ? o.material : [o.material];
+                const mats = Array.isArray(o.material) ? o.material:[o.material];
                 mats.forEach(m => m.dispose());
             }
             if (o.isCSS2DObject && o.element && o.element.parentNode) {
@@ -278,7 +278,7 @@ export class SceneEngine {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.edges.length * 6), 3));
         const material = new THREE.LineBasicMaterial({
-            color: style.color || '#6d6d6d',
+            color:style.color || '#6d6d6d',
             transparent: true,
             opacity: style.opacity ?? 0.45
         });

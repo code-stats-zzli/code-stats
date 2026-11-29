@@ -13,7 +13,7 @@
 
     function configName(id) {
         var cfg = (TR.store.get('configs') || []).filter(function (c) { return c.id === id; })[0];
-        return cfg ? cfg.name : (id || '—');
+        return cfg ? cfg.name:(id || '—');
     }
 
     function render(tasks) {
@@ -86,7 +86,7 @@
 
     function reset() {
         editingId = null;
-        fill({ name: '', configId: (TR.store.get('configs') || [])[0] ? (TR.store.get('configs') || [])[0].id : '',
+        fill({ name:'', configId: (TR.store.get('configs') || [])[0] ? (TR.store.get('configs') || [])[0].id : '',
             action: 'BOTH', intervalSeconds: 60, enabled: true });
         var title = U.$('taskEditorTitle'); if (title) title.textContent = '新增任务';
     }
@@ -94,7 +94,7 @@
     function submit(ids, action) {
         if (!ids || !ids.length) { U.toast('请先勾选任务'); return; }
         TR.services.tasks.submit(ids, action).then(function (r) {
-            U.toast(r.success ? r.message : ('提交失败: ' + r.error), !r.success);
+            U.toast(r.success ? r.message:('提交失败: ' + r.error), !r.success);
             if (r.success && TR.controllers.executions) TR.controllers.executions.load();
         });
     }
@@ -111,11 +111,11 @@
             sel.appendChild(o);
         });
         var first = (TR.store.get('configs') || [])[0];
-        sel.value = old || (first ? first.id : '');
+        sel.value = old || (first ? first.id:'');
     }
 
     TR.controllers.tasks = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('taskNew').addEventListener('click', reset);
             U.$('taskReset').addEventListener('click', reset);
@@ -158,7 +158,7 @@
             TR.bus.on('configs-loaded', fillConfigOptions);
         },
 
-        load: function () {
+        load:function () {
             return TR.services.tasks.list().then(function (r) {
                 var tasks = (r && r.success) ? (r.tasks || []) : [];
                 TR.store.set('tasks', tasks);
@@ -170,6 +170,6 @@
             });
         },
 
-        submit: submit
+        submit:submit
     };
 })(window);

@@ -48,14 +48,14 @@
             var name = nameEl ? nameEl.value.trim() : '';
             if (!name) return;
             var valEl = row.querySelector('.header-value');
-            out.push({ enabled: !!row.querySelector('.header-enabled').checked, name: name, value: valEl ? valEl.value : '' });
+            out.push({ enabled:!!row.querySelector('.header-enabled').checked, name: name, value: valEl ? valEl.value : '' });
         });
         return out;
     }
 
     function reset() {
         editingId = null;
-        fill({ name: '', ip: '', port: 0, address: '', loginUrl: '', tokenField: 'token',
+        fill({ name:'', ip: '', port: 0, address: '', loginUrl: '', tokenField: 'token',
             keyName: 'Authorization', keyPlacement: 'header', keyPrefix: 'Bearer ' });
         var t = U.$('cnEditorTitle'); if (t) t.textContent = '新增 / 编辑连接器';
         var r = U.$('cnTestResult'); if (r) r.innerHTML = '';
@@ -96,7 +96,7 @@
             return '<tr data-id="' + U.esc(c.id) + '">' +
                 '<td class="tr-check-cell"><input type="checkbox" class="cn-check" data-id="' + U.esc(c.id) + '"></td>' +
                 '<td><b>' + U.esc(c.name || '(未命名)') + '</b></td>' +
-                '<td>' + U.esc((c.ip || '') + (c.port ? ':' + c.port : '') + (c.address || '')) + '</td>' +
+                '<td>' + U.esc((c.ip || '') + (c.port ? ':' + c.port:'') + (c.address || '')) + '</td>' +
                 '<td class="tr-ink-3">' + U.esc(c.loginUrl || '-') + '</td>' +
                 '<td>' + (c.key ? '<span class="tr-badge SUCCESS">已获取</span>' : '<span class="tr-badge">未获取</span>') + '</td>' +
                 '<td>' + U.time(c.lastTestAt) + '</td>' +
@@ -111,7 +111,7 @@
     }
 
     TR.controllers.connectors = {
-        init: function () {
+        init:function () {
             var self = this;
             U.$('cnNew').addEventListener('click', reset);
             U.$('cnSave').addEventListener('click', function () {
@@ -155,12 +155,12 @@
                 btn.addEventListener('click', function () {
                     if (btn.getAttribute('data-host') !== 'cnHeaders') return;
                     var host = U.$('cnHeaders');
-                    if (host) renderHeaders([{ enabled: true, name: '', value: '' }].concat(collectHeaders()));
+                    if (host) renderHeaders([{ enabled:true, name: '', value: '' }].concat(collectHeaders()));
                 });
             });
         },
 
-        load: function () {
+        load:function () {
             return TR.services.connectors.list().then(function (r) {
                 var list = (r && r.success) ? (r.connectors || []) : [];
                 TR.store.set('connectors', list);
@@ -171,7 +171,7 @@
             });
         },
 
-        fill: fill,
+        fill:fill,
         collect: collect,
 
         /** 把识别出的连接器字段合并到当前表单（不清空未识别字段） */

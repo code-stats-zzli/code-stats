@@ -46,7 +46,7 @@ function applyLayered(layout, objects, objectMap) {
         if (!groups[layer]) groups[layer] = [];
         groups[layer].push(o);
     });
-    const order = layerOrder.length ? layerOrder : Object.keys(groups);
+    const order = layerOrder.length ? layerOrder:Object.keys(groups);
     order.forEach((layerName, layerIdx) => {
         const list = groups[layerName] || [];
         const totalWidth = (list.length - 1) * spacingX;

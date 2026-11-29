@@ -58,31 +58,31 @@
         </div>
     </div>
 
-    <div class="progress-area" id="progressArea" style="display: none;">
+    <div class="progress-area" id="progressArea" style="display:none;">
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         <div id="progressText" class="progress-text">准备中...</div>
     </div>
 
-    <div class="live-status" style="margin: 16px 0; background: rgba(76, 76, 76, 0.1); border-radius: 16px; padding: 12px;">
-        <div><strong><img class="ico" src="../assets/icons/common/zap-warn.svg" alt="" aria-hidden="true"> 当前步骤：</strong> <span id="currentStep">-</span></div>
+    <div class="live-status" style="margin:16px 0; background:rgba(76, 76, 76, 0.1); border-radius:16px; padding:12px;">
+        <div><strong><img class="ico" src="../assets/icons/common/zap-brand.svg" alt="" aria-hidden="true"> 当前步骤：</strong> <span id="currentStep">-</span></div>
         <div><strong><img class="ico" src="../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"> 正在处理：</strong> <span id="currentUrl">-</span></div>
     </div>
-    <div class="summary-info" id="summaryInfo" style="margin: 16px 0; background: var(--bg-card); border-radius: 20px; padding: 12px; display: flex; gap: 24px;"></div>
+    <div class="summary-info" id="summaryInfo" style="margin:16px 0; background:var(--bg-card); border-radius:20px; padding:12px; display:flex; gap:24px;"></div>
 
-    <div id="resultArea" class="result-area" style="display: none;">
+    <div id="resultArea" class="result-area" style="display:none;">
         <!-- 作者栏（包含简要信息和查看详情按钮） -->
-        <div id="authorInfo" class="author-card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div id="authorInfo" class="author-card" style="display:flex; justify-content:space-between; align-items:center;">
             <div class="author-details"></div>
-            <div style="display: flex; gap: 12px; align-items: center;">
-                <button id="showAuthorDetailBtn" class="btn-secondary" style="display: none;"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 查看作者详细信息</button>
+            <div style="display:flex; gap:12px; align-items:center;">
+                <button id="showAuthorDetailBtn" class="btn-secondary" style="display:none;"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 查看作者详细信息</button>
                 <div id="mergeDownloadWrapper">
-                    <button id="downloadMergeBtn" class="btn-primary" style="display: none;"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件（含失败链接）</button>
+                    <button id="downloadMergeBtn" class="btn-primary" style="display:none;"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件（含失败链接）</button>
                 </div>
             </div>
         </div>
 
         <!-- 文章列表选项卡 -->
-        <div class="result-tabs" style="display: flex; gap: 8px; margin: 20px 0 12px 0;">
+        <div class="result-tabs" style="display:flex; gap:8px; margin:20px 0 12px 0;">
             <button id="tabSuccessBtn" class="tab-btn active"><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 成功文章 (<span id="successCount">0</span>)</button>
             <button id="tabFailedBtn" class="tab-btn"><img class="ico" src="../assets/icons/common/x-circle-danger.svg" alt="" aria-hidden="true"> 失败文章 (<span id="failedCount">0</span>)</button>
         </div>
@@ -90,7 +90,7 @@
         <div id="successPanel" class="tab-pane active">
             <div id="articleTableWrapper" class="article-wrapper"></div>
         </div>
-        <div id="failedPanel" class="tab-pane" style="display: none;">
+        <div id="failedPanel" class="tab-pane" style="display:none;">
             <div id="failedArticleWrapper" class="article-wrapper">
                 <table class="data-table">
                     <thead><tr><th>URL</th><th>失败原因</th></tr></thead>
@@ -102,8 +102,8 @@
 </div>
 
 <!-- 作者详情弹窗 -->
-<div id="authorDetailModal" class="modal" style="display: none;">
-    <div class="modal-content" style="width: 600px; max-width: 90%;">
+<div id="authorDetailModal" class="modal" style="display:none;">
+    <div class="modal-content" style="width:600px; max-width:90%;">
         <div class="modal-header">
             <span><img class="ico" src="../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 作者详细信息</span>
             <span class="close-modal" id="closeAuthorModalBtn">&times;</span>

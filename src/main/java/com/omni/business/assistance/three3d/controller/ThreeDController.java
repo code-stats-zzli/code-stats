@@ -279,15 +279,15 @@ public class ThreeDController {
         // 节点定义（名称、类型、颜色）
         List<Map<String, Object>> nodes = new ArrayList<>();
         Map<String, String> colorMap = new HashMap<>();
-        colorMap.put("Bootstrap", "#6b8aa8");
-        colorMap.put("SpringApplication", "#6b8aa8");
-        colorMap.put("Catalina", "#6b8aa8");
-        colorMap.put("Connector", "#6b8aa8");
-        colorMap.put("Request", "#6b8aa8");
-        colorMap.put("Response", "#6b8aa8");
-        colorMap.put("DispatcherServlet", "#6b8aa8");
-        colorMap.put("HandlerMapping", "#6b8aa8");
-        colorMap.put("ParamBinder", "#6b8aa8");
+        colorMap.put("Bootstrap", "#2f80c9");
+        colorMap.put("SpringApplication", "#2f80c9");
+        colorMap.put("Catalina", "#2f80c9");
+        colorMap.put("Connector", "#2f80c9");
+        colorMap.put("Request", "#2f80c9");
+        colorMap.put("Response", "#2f80c9");
+        colorMap.put("DispatcherServlet", "#2f80c9");
+        colorMap.put("HandlerMapping", "#2f80c9");
+        colorMap.put("ParamBinder", "#2f80c9");
         colorMap.put("AgentController", "#22c55e");
         colorMap.put("AIChatService", "#22c55e");
         colorMap.put("JdbcTemplate", "#f59e0b");
@@ -314,7 +314,7 @@ public class ThreeDController {
             node.put("x", x);
             node.put("y", y);
             node.put("z", z);
-            node.put("color", colorMap.getOrDefault(name, "#6b8aa8"));
+            node.put("color", colorMap.getOrDefault(name, "#2f80c9"));
             node.put("type", i < 5 ? "controller" : (i < 10 ? "service" : "mapper"));
             nodes.add(node);
         }

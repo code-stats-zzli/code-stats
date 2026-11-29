@@ -1,6 +1,6 @@
 // 3D 工作台统一 API 入口，自动带 context path。
 export async function getJson(path) {
-    const res = await fetch(window.apiUrl(path), { headers: { 'Accept': 'application/json' } });
+    const res = await fetch(window.apiUrl(path), { headers:{ 'Accept': 'application/json' } });
     if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + path);
     const text = await res.text();
     if (!text.trim()) return {};
@@ -13,9 +13,9 @@ export async function getJson(path) {
 
 export async function postJson(path, body) {
     const res = await fetch(window.apiUrl(path), {
-        method: 'POST',
+        method:'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(body || {})
+        body:JSON.stringify(body || {})
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + path);
     const text = await res.text();

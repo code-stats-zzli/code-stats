@@ -6,7 +6,7 @@
      * ============================================================ */
     const topTabs = document.querySelectorAll('.top-tab');
     const panes = {
-        debug: document.getElementById('paneDebug'),
+        debug:document.getElementById('paneDebug'),
         custom: document.getElementById('paneCustom')
     };
 
@@ -56,14 +56,14 @@
         document.querySelectorAll('.param-input').forEach(input => {
             const name = input.dataset.name;
             const typeSelect = input.closest('tr')?.querySelector('.param-type-select');
-            const typeHint = typeSelect ? typeSelect.value : 'string';
+            const typeHint = typeSelect ? typeSelect.value:'string';
             if (!input.value) input.value = getDefaultParamValue(name, typeHint);
         });
     }
 
     function fillExampleJson() {
         const ta = document.getElementById('requestBody');
-        if (ta) ta.value = JSON.stringify({ example: "value", id: 1, name: "sample" }, null, 2);
+        if (ta) ta.value = JSON.stringify({ example:"value", id: 1, name: "sample" }, null, 2);
     }
 
     function beautifyRequestBody() {
@@ -238,7 +238,7 @@
         respDiv.style.display = 'block';
         respDiv.innerHTML = '<div class="loading">⏳ 请求中...</div>';
         try {
-            const options = { method: api.method, headers: { 'Content-Type': contentType } };
+            const options = { method:api.method, headers: { 'Content-Type': contentType } };
             if (body) options.body = body;
             const resp = await fetch(url, options);
             const text = await resp.text();
@@ -258,7 +258,7 @@
         const kw = e.target.value.toLowerCase();
         if (!kw) { renderTree(modules); return; }
         const filtered = modules.map(m => ({
-            moduleName: m.moduleName,
+            moduleName:m.moduleName,
             apis: m.apis.filter(a =>
                 a.path.toLowerCase().includes(kw)
                 || (a.summary && a.summary.toLowerCase().includes(kw)))

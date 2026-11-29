@@ -13,7 +13,7 @@
     'use strict';
 
     SysCenter.register({
-        id: 'log',
+        id:'log',
         name: '系统日志',
         icon: '📋',
         desc: '实时查看服务端日志文件内容（自动滚动，可暂停）',
@@ -78,7 +78,7 @@
         const MAX_VIEW_CHARS = 1024 * 1024; // 1MB 内存保护
 
         const state = {
-            fileName: null,
+            fileName:null,
             offset: 0,
             running: true,
             autoScroll: true,
@@ -122,7 +122,7 @@
 
         async function loadFiles() {
             try {
-                const resp = await fetch(API + '/files', { cache: 'no-store' });
+                const resp = await fetch(API + '/files', { cache:'no-store' });
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || '加载失败');
 
@@ -162,7 +162,7 @@
             const lines = parseInt(linesSelect.value, 10) || 500;
             try {
                 const url = `${API}/tail?file=${encodeURIComponent(state.fileName)}&lines=${lines}`;
-                const resp = await fetch(url, { cache: 'no-store' });
+                const resp = await fetch(url, { cache:'no-store' });
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || '加载失败');
 
@@ -180,7 +180,7 @@
             state.loading = true;
             try {
                 const url = `${API}/read?file=${encodeURIComponent(state.fileName)}&offset=${state.offset}`;
-                const resp = await fetch(url, { cache: 'no-store' });
+                const resp = await fetch(url, { cache:'no-store' });
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || '读取失败');
 
@@ -269,7 +269,7 @@
                 observer.disconnect();
             }
         });
-        observer.observe(document.body, { childList: true, subtree: true });
+        observer.observe(document.body, { childList:true, subtree: true });
 
         window.addEventListener('beforeunload', () => {
             state.disposed = true;

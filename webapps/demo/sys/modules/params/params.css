@@ -21,14 +21,14 @@
 .params-tab {
     padding: 8px 18px;
     border-radius: 20px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
-    background: rgba(0, 102, 255, 0.06);
+    border: 1px solid rgba(76, 76, 76, 0.3);
+    background: rgba(76, 76, 76, 0.06);
     color: var(--accent-primary);
     font-size: 13px;
     cursor: pointer;
     transition: 0.15s;
 }
-.params-tab:hover { background: rgba(0, 102, 255, 0.15); }
+.params-tab:hover { background: rgba(76, 76, 76, 0.15); }
 .params-tab.active {
     background: var(--accent-primary);
     color: white;
@@ -40,7 +40,7 @@
     min-width: 160px;
     max-width: 320px;
     padding: 7px 12px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     border-radius: 16px;
     background: white;
     font-size: 13px;
@@ -57,7 +57,7 @@
     padding: 6px 12px;
     font-size: 12px;
     border-radius: 16px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     background: white;
     color: var(--text-dark);
     outline: none;
@@ -79,7 +79,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    border: 1px solid rgba(0, 102, 255, 0.15);
+    border: 1px solid rgba(76, 76, 76, 0.15);
     border-radius: 14px;
     background: rgba(255, 255, 255, 0.65);
 }
@@ -87,7 +87,7 @@
 .params-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .params-table th {
     position: sticky; top: 0; z-index: 2;
-    background: rgba(0, 102, 255, 0.1);
+    background: rgba(76, 76, 76, 0.1);
     color: var(--accent-primary);
     padding: 10px 12px;
     text-align: left;
@@ -99,7 +99,7 @@
     border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     vertical-align: middle;
 }
-.params-table tr:hover td { background: rgba(0, 102, 255, 0.04); }
+.params-table tr:hover td { background: rgba(76, 76, 76, 0.04); }
 
 .params-key {
     font-family: 'JetBrains Mono', monospace;
@@ -135,7 +135,7 @@
     min-width: 200px;
     max-width: 460px;
     padding: 6px 10px;
-    border: 1px solid rgba(0, 102, 255, 0.25);
+    border: 1px solid rgba(76, 76, 76, 0.25);
     border-radius: 8px;
     background: white;
     font-family: 'JetBrains Mono', monospace;
@@ -146,7 +146,7 @@
 .params-value-input:focus,
 .params-value-select:focus {
     border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.1);
+    box-shadow: 0 0 0 3px rgba(76, 76, 76, 0.1);
 }
 .params-value-readonly {
     font-family: 'JetBrains Mono', monospace;
@@ -166,7 +166,7 @@
     cursor: pointer;
     transition: 0.15s;
 }
-.params-save-btn:hover { background: #0050cc; }
+.params-save-btn:hover { background: #434343; }
 .params-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .params-empty { padding: 50px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
@@ -220,7 +220,7 @@
     font-size: 15px;
     flex-shrink: 0;
 }
-.params-modal-close { cursor: pointer; font-size: 20px; color: #94a3b8; }
+.params-modal-close { cursor: pointer; font-size: 20px; color: #838383; }
 .params-modal-close:hover { color: #dc2626; }
 
 .params-modal-body {
@@ -243,8 +243,8 @@
 .params-import-tab {
     padding: 6px 16px;
     border-radius: 16px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
-    background: rgba(0, 102, 255, 0.06);
+    border: 1px solid rgba(76, 76, 76, 0.3);
+    background: rgba(76, 76, 76, 0.06);
     color: var(--accent-primary);
     font-size: 12.5px;
     cursor: pointer;
@@ -263,23 +263,23 @@
     min-height: 240px;
     max-height: 400px;
     padding: 10px 14px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     border-radius: 12px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
     background: #f8fafc;
-    color: #1e293b;
+    color: #222222;
     resize: vertical;
     outline: none;
     box-sizing: border-box;
 }
 .params-import-textarea:focus {
     border-color: var(--accent-primary);
-    box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.1);
+    box-shadow: 0 0 0 3px rgba(76, 76, 76, 0.1);
 }
 
 .params-import-file-drop {
-    border: 2px dashed rgba(0, 102, 255, 0.4);
+    border: 2px dashed rgba(76, 76, 76, 0.4);
     border-radius: 14px;
     padding: 36px 20px;
     text-align: center;
@@ -312,7 +312,7 @@
 .params-import-options select {
     padding: 5px 10px;
     border-radius: 10px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     background: white;
     font-size: 12.5px;
     outline: none;
@@ -321,7 +321,7 @@
 /* 导入预览 */
 .params-import-preview {
     margin-top: 16px;
-    border: 1px solid rgba(0, 102, 255, 0.2);
+    border: 1px solid rgba(76, 76, 76, 0.2);
     border-radius: 12px;
     overflow: hidden;
 }
@@ -330,7 +330,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 8px 14px;
-    background: rgba(0, 102, 255, 0.08);
+    background: rgba(76, 76, 76, 0.08);
     color: var(--accent-primary);
     font-weight: 600;
     font-size: 13px;
@@ -359,7 +359,7 @@
     font-family: 'Inter', sans-serif;
 }
 .tag-apply   { background: #d4f4dd; color: #1a7f37; }
-.tag-skip    { background: #e2e8f0; color: #57606a; }
+.tag-skip    { background: #e2e8f0; color: #4f4f4f; }
 .tag-unknown { background: #fee2e2; color: #c62828; }
 .preview-error {
     color: #dc2626;
@@ -373,4 +373,4 @@
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: rgba(0, 102, 255, 0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(76, 76, 76, 0.3); border-radius: 4px; }

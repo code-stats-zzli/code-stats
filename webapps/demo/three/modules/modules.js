@@ -14,7 +14,7 @@ function initScene() {
     const height = container.clientHeight || 600;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(8, 6, 12);
@@ -42,16 +42,16 @@ function initScene() {
     controls.maxPolarAngle = Math.PI / 2;
 
     // 灯光
-    const ambient = new THREE.AmbientLight(0x404060);
+    const ambient = new THREE.AmbientLight(0x4a4a4a);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
-    const grid = new THREE.GridHelper(20, 20, 0x4da6ff, 0x4da6ff);
+    const grid = new THREE.GridHelper(20, 20, 0x9a9a9a, 0x9a9a9a);
     grid.position.y = -2.5;
     scene.add(grid);
 
@@ -102,8 +102,8 @@ function createNodes(modules, scene, labelRenderer) {
         // 球体
         const geometry = new THREE.SphereGeometry(0.8, 32, 32);
         const material = new THREE.MeshPhongMaterial({
-            color: 0x4da6ff,
-            emissive: 0x1a3a6a,
+            color: 0x9a9a9a,
+            emissive: 0x4a4a4a,
             shininess: 60,
             transparent: true,
             opacity: 0.9
@@ -116,7 +116,7 @@ function createNodes(modules, scene, labelRenderer) {
 
         // 光环
         const ringGeo = new THREE.TorusGeometry(0.9, 0.05, 16, 32);
-        const ringMat = new THREE.MeshPhongMaterial({ color: 0x4da6ff, emissive: 0x2a6aff });
+        const ringMat = new THREE.MeshPhongMaterial({ color: 0x9a9a9a, emissive: 0x9a9a9a });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.copy(mesh.position);
         ring.rotation.x = Math.PI / 2;
@@ -129,11 +129,11 @@ function createNodes(modules, scene, labelRenderer) {
         labelDiv.style.color = '#e2e8f0';
         labelDiv.style.fontSize = '16px';
         labelDiv.style.fontWeight = '600';
-        labelDiv.style.textShadow = '0 0 10px rgba(0,102,255,0.5)';
+        labelDiv.style.textShadow = '0 0 10px rgba(76, 76, 76, 0.5)';
         labelDiv.style.background = 'rgba(0,0,0,0.5)';
         labelDiv.style.padding = '4px 12px';
         labelDiv.style.borderRadius = '20px';
-        labelDiv.style.border = '1px solid rgba(0,102,255,0.3)';
+        labelDiv.style.border = '1px solid rgba(76, 76, 76, 0.3)';
         labelDiv.style.backdropFilter = 'blur(4px)';
         labelDiv.style.whiteSpace = 'nowrap';
         labelDiv.style.pointerEvents = 'none';
@@ -147,14 +147,14 @@ function createNodes(modules, scene, labelRenderer) {
             new THREE.Vector3(x * 0.8, y, z * 0.8)
         ];
         const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0x4da6ff, transparent: true, opacity: 0.3 });
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.3 });
         const line = new THREE.Line(lineGeo, lineMat);
         scene.add(line);
     });
 
     // 中心发光球
     const centerGeo = new THREE.SphereGeometry(0.4, 16, 16);
-    const centerMat = new THREE.MeshBasicMaterial({ color: 0x4da6ff });
+    const centerMat = new THREE.MeshBasicMaterial({ color: 0x9a9a9a });
     const center = new THREE.Mesh(centerGeo, centerMat);
     scene.add(center);
 

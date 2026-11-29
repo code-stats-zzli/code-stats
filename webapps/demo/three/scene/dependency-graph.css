@@ -25,14 +25,14 @@ body {
     backdrop-filter: blur(8px);
     padding: 10px 20px;
     border-radius: 40px;
-    border: 1px solid rgba(0, 102, 255, 0.4);
+    border: 1px solid rgba(76, 76, 76, 0.4);
     pointer-events: none;
     z-index: 10;
     font-size: 14px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 .info-bar strong {
-    color: #4da6ff;
+    color: #7d7d7d;
 }
 
 /* ---------- 图例 ---------- */
@@ -45,7 +45,7 @@ body {
     backdrop-filter: blur(8px);
     padding: 12px 20px;
     border-radius: 16px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     font-size: 12px;
     line-height: 1.8;
     pointer-events: none;
@@ -63,7 +63,7 @@ body {
     display: inline-block;
 }
 .legend-color.class {
-    background: #4da6ff;
+    background: #7d7d7d;
 }
 .legend-color.interface {
     background: #f5a623;
@@ -120,7 +120,7 @@ body {
     width: 50px;
     height: 50px;
     border: 4px solid rgba(255, 255, 255, 0.2);
-    border-top: 4px solid #4da6ff;
+    border-top: 4px solid #7d7d7d;
     border-radius: 50%;
     animation: spin 1s linear infinite;
     margin-bottom: 20px;

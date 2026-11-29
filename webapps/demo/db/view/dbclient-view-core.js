@@ -33,7 +33,7 @@ const ViewCore = (function() {
         marker.setAttribute('orient', 'auto');
         const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
         polygon.setAttribute('points', '0 0, 10 3.5, 0 7');
-        polygon.setAttribute('fill', '#0066ff');
+        polygon.setAttribute('fill', '#4c4c4c');
         marker.appendChild(polygon);
         defs.appendChild(marker);
 

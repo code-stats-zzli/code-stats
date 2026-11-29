@@ -36,14 +36,14 @@ export const NodeTypes = {
         label: '矩形',
         icon: '▭',
         defaultSize: { w: 120, h: 80 },
-        defaultProps: { fill: '#ffffff', stroke: '#1e293b', strokeWidth: 2, rx: 0 },
+        defaultProps: { fill: '#ffffff', stroke: '#222222', strokeWidth: 2, rx: 0 },
         render(node) {
             return svg('rect', {
                 width: Math.abs(node.w),
                 height: Math.abs(node.h),
                 rx: node.props.rx || 0,
                 fill: node.props.fill || '#ffffff',
-                stroke: node.props.stroke || '#1e293b',
+                stroke: node.props.stroke || '#222222',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
@@ -54,7 +54,7 @@ export const NodeTypes = {
         label: '椭圆',
         icon: '◯',
         defaultSize: { w: 100, h: 100 },
-        defaultProps: { fill: '#ffffff', stroke: '#1e293b', strokeWidth: 2 },
+        defaultProps: { fill: '#ffffff', stroke: '#222222', strokeWidth: 2 },
         render(node) {
             return svg('ellipse', {
                 cx: Math.abs(node.w) / 2,
@@ -62,7 +62,7 @@ export const NodeTypes = {
                 rx: Math.abs(node.w) / 2,
                 ry: Math.abs(node.h) / 2,
                 fill: node.props.fill || '#ffffff',
-                stroke: node.props.stroke || '#1e293b',
+                stroke: node.props.stroke || '#222222',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
@@ -73,11 +73,11 @@ export const NodeTypes = {
         label: '直线',
         icon: '／',
         defaultSize: { w: 100, h: 0 },
-        defaultProps: { stroke: '#1e293b', strokeWidth: 2 },
+        defaultProps: { stroke: '#222222', strokeWidth: 2 },
         render(node) {
             return svg('line', {
                 x1: 0, y1: 0, x2: node.w, y2: node.h,
-                stroke: node.props.stroke || '#1e293b',
+                stroke: node.props.stroke || '#222222',
                 'stroke-width': node.props.strokeWidth || 2
             });
         }
@@ -88,11 +88,11 @@ export const NodeTypes = {
         label: '箭头',
         icon: '→',
         defaultSize: { w: 100, h: 0 },
-        defaultProps: { stroke: '#1e293b', strokeWidth: 2 },
+        defaultProps: { stroke: '#222222', strokeWidth: 2 },
         render(node) {
             return svg('line', {
                 x1: 0, y1: 0, x2: node.w, y2: node.h,
-                stroke: node.props.stroke || '#1e293b',
+                stroke: node.props.stroke || '#222222',
                 'stroke-width': node.props.strokeWidth || 2,
                 'marker-end': 'url(#dg-arrow)'
             });
@@ -104,14 +104,14 @@ export const NodeTypes = {
         label: '文本',
         icon: 'T',
         defaultSize: { w: 120, h: 24 },
-        defaultProps: { text: '文本', fill: '#1e293b', fontSize: 16, fontWeight: 'normal' },
+        defaultProps: { text: '文本', fill: '#222222', fontSize: 16, fontWeight: 'normal' },
         render(node) {
             const t = svg('text', {
                 x: 4,
                 y: (node.props.fontSize || 16) + 2,
                 'font-size': node.props.fontSize || 16,
                 'font-weight': node.props.fontWeight || 'normal',
-                fill: node.props.fill || '#1e293b',
+                fill: node.props.fill || '#222222',
                 'font-family': 'Inter, sans-serif'
             });
             t.textContent = node.props.text || '';
@@ -124,12 +124,12 @@ export const NodeTypes = {
         label: '自由笔',
         icon: '✎',
         defaultSize: { w: 100, h: 100 },
-        defaultProps: { stroke: '#1e293b', strokeWidth: 2, points: [] },
+        defaultProps: { stroke: '#222222', strokeWidth: 2, points: [] },
         render(node) {
             return svg('path', {
                 d: pointsToPath(node.props.points || []),
                 fill: 'none',
-                stroke: node.props.stroke || '#1e293b',
+                stroke: node.props.stroke || '#222222',
                 'stroke-width': node.props.strokeWidth || 2,
                 'stroke-linecap': 'round',
                 'stroke-linejoin': 'round'

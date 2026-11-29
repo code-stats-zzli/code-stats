@@ -11,21 +11,23 @@
         h1 { color: var(--accent-primary); }
         .control-bar { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
         .control-bar label { font-weight: 600; }
-        .control-bar select { padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(0,102,255,0.3); background: white; flex: 1; min-width: 200px; }
+        .control-bar select { padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(76, 76, 76, 0.3); background: white; flex: 1; min-width: 200px; }
         .btn { padding: 8px 24px; border-radius: 40px; border: none; cursor: pointer; font-size: 14px; transition: 0.2s; }
         .btn-primary { background: var(--accent-primary); color: white; }
-        .btn-primary:hover { background: #0050cc; transform: translateY(-1px); }
+        .btn-primary:hover { background: #434343; transform: translateY(-1px); }
         .status-badge { display: inline-block; padding: 4px 16px; border-radius: 20px; font-weight: bold; }
-        .status-ready { background: #94a3b8; color: white; }
+        .status-ready { background: #838383; color: white; }
         .status-running { background: #f59e0b; color: white; }
         .status-pass { background: #22c55e; color: white; }
         .status-fail { background: #ef4444; color: white; }
-        .log-area { background: #1e293b; color: #e2e8f0; padding: 16px; border-radius: 12px; font-family: monospace; max-height: 400px; overflow-y: auto; white-space: pre-wrap; margin-top: 16px; }
+        .log-area { background: #222222; color: #e2e8f0; padding: 16px; border-radius: 12px; font-family: monospace; max-height: 400px; overflow-y: auto; white-space: pre-wrap; margin-top: 16px; }
     </style>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="container">
-    <h1>🚀 执行中心</h1>
+    <h1><img class="ico" src="../assets/icons/autotest/execute/rocket-brand.svg" alt="" aria-hidden="true"> 执行中心</h1>
     <div class="control-bar">
         <label for="caseSelect">选择用例：</label>
         <select id="caseSelect"></select>
@@ -87,5 +89,7 @@
         loadCases();
     })();
 </script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

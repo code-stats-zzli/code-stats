@@ -42,7 +42,7 @@ function initScene() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     // 相机
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -73,17 +73,17 @@ function initScene() {
     controls.update();
 
     // 灯光
-    const ambient = new THREE.AmbientLight(0x404060);
+    const ambient = new THREE.AmbientLight(0x4a4a4a);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
     // 网格辅助
-    const gridHelper = new THREE.GridHelper(30, 20, 0x4da6ff, 0x2a4a7a);
+    const gridHelper = new THREE.GridHelper(30, 20, 0x9a9a9a, 0x5a5a5a);
     gridHelper.position.y = -5;
     scene.add(gridHelper);
 
@@ -158,7 +158,7 @@ function renderTrace(data) {
     // 1. 创建节点（球体 + 标签）
     const sphereGeo = new THREE.SphereGeometry(0.6, 32, 32);
     nodes.forEach(node => {
-        const color = new THREE.Color(node.color || '#4da6ff');
+        const color = new THREE.Color(node.color || '#7d7d7d');
         const material = new THREE.MeshPhongMaterial({
             color: color,
             emissive: color.clone().multiplyScalar(0.2),
@@ -188,7 +188,7 @@ function renderTrace(data) {
     });
 
     // 2. 创建边（线条）
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x4da6ff, transparent: true, opacity: 0.3 });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0.3 });
     links.forEach(link => {
         const source = nodes.find(n => n.id === link.source);
         const target = nodes.find(n => n.id === link.target);

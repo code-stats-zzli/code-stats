@@ -170,7 +170,7 @@ const ViewJoin = (function() {
                           font-size:13px; font-family:'JetBrains Mono',monospace; cursor:pointer;">
                 <input type="checkbox" class="output-field-cb" data-source="left" data-field-idx="${idx}" checked>
                 <span>${f.ownerName}.${f.sourceField}</span>
-                <span style="color:#94a3b8; font-size:11px;">(${f.typeName || ''})</span>
+                <span style="color:#838383; font-size:11px;">(${f.typeName || ''})</span>
             </label>`;
         });
         rightFields.forEach((f, idx) => {
@@ -179,7 +179,7 @@ const ViewJoin = (function() {
                           font-size:13px; font-family:'JetBrains Mono',monospace; cursor:pointer;">
                 <input type="checkbox" class="output-field-cb" data-source="right" data-field-idx="${idx}" checked>
                 <span>${f.ownerName}.${f.sourceField}</span>
-                <span style="color:#94a3b8; font-size:11px;">(${f.typeName || ''})</span>
+                <span style="color:#838383; font-size:11px;">(${f.typeName || ''})</span>
             </label>`;
         });
         outputContainer.innerHTML = html;

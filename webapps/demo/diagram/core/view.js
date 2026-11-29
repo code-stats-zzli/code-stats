@@ -65,11 +65,11 @@ export class SvgRenderer {
         defs.innerHTML = `
             <marker id="dg-arrow" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/>
+                <path d="M0,0 L10,5 L0,10 z" fill="#222222"/>
             </marker>
             <marker id="dg-arrow-selected" viewBox="0 0 10 10" refX="9" refY="5"
                     markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-                <path d="M0,0 L10,5 L0,10 z" fill="#0066ff"/>
+                <path d="M0,0 L10,5 L0,10 z" fill="#4c4c4c"/>
             </marker>
         `;
         this.svg.appendChild(defs);
@@ -124,7 +124,7 @@ export class SvgRenderer {
             sel.setAttribute('width', b.w + 4);
             sel.setAttribute('height', b.h + 4);
             sel.setAttribute('fill', 'none');
-            sel.setAttribute('stroke', '#0066ff');
+            sel.setAttribute('stroke', '#4c4c4c');
             sel.setAttribute('stroke-width', '1.5');
             sel.setAttribute('stroke-dasharray', '4 3');
             sel.setAttribute('pointer-events', 'none');

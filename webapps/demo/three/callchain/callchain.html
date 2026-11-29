@@ -14,15 +14,18 @@
             }
         }
     </script>
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="../../assets/css/icons.css">
+    <link rel="stylesheet" href="../../assets/css/theme-dark.css">
 </head>
 <body>
 <div id="app">
     <header class="header">
-        <h1>🔗 系统服务调用链 3D 拓扑</h1>
+        <h1><img class="ico" src="../../assets/icons/three/callchain/callchain/link-ink.svg" alt="" aria-hidden="true"> 系统服务调用链 3D 拓扑</h1>
         <div class="controls">
-            <button id="switchSystemBtn" class="btn active">🔗 系统全链路</button>
-            <button id="switchProjectBtn" class="btn">📂 项目调用链</button>
-            <button id="refreshBtn" class="btn">🔄 刷新</button>
+            <button id="switchSystemBtn" class="btn active"><img class="ico" src="../../assets/icons/three/callchain/callchain/link-ink.svg" alt="" aria-hidden="true"> 系统全链路</button>
+            <button id="switchProjectBtn" class="btn"><img class="ico" src="../../assets/icons/three/callchain/callchain/folder-open-ink.svg" alt="" aria-hidden="true"> 项目调用链</button>
+            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/three/callchain/callchain/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
             <span id="status" class="status">就绪</span>
         </div>
     </header>
@@ -48,12 +51,14 @@
             <span class="color-dot class"></span> 其他类
         </div>
         <div class="legend-item">
-            <span class="arrow-line">→</span> 调用方向
+            <span class="arrow-line"><img class="ico" src="../../assets/icons/three/callchain/callchain/arrow-right-muted.svg" alt="" aria-hidden="true"></span> 调用方向
         </div>
     </div>
-    <div class="hint">🖱 拖拽旋转 · 滚轮缩放 · 悬停查看类名</div>
+    <div class="hint"><img class="ico" src="../../assets/icons/three/callchain/callchain/mouse-ink.svg" alt="" aria-hidden="true"> 拖拽旋转 · 滚轮缩放 · 悬停查看类名</div>
 </div>
 
 <script type="module" src="callchain.js"></script>
+    <script src="../../assets/js/icon-map.js"></script>
+    <script src="../../assets/js/iconify.js"></script>
 </body>
 </html>

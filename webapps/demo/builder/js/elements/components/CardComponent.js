@@ -19,8 +19,8 @@ export class CardComponent extends BaseElement {
     createDOM() {
         const el = document.createElement('div');
         el.innerHTML = `
-            <div style="font-weight:600;color:#0066ff;margin-bottom:8px;">${escapeHtml(this.props.title)}</div>
-            <div style="font-size:13px;color:#5b6e8c;line-height:1.5;">${escapeHtml(this.props.content)}</div>
+            <div style="font-weight:600;color:#4c4c4c;margin-bottom:8px;">${escapeHtml(this.props.title)}</div>
+            <div style="font-size:13px;color:#565656;line-height:1.5;">${escapeHtml(this.props.content)}</div>
         `;
         Object.assign(el.style, {
             background: this.props.bgColor,

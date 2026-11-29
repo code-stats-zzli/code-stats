@@ -17,7 +17,7 @@ export function initThreadFlow(container) {
 
     // ---------- 场景 ----------
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     // ---------- 相机 ----------
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -47,17 +47,17 @@ export function initThreadFlow(container) {
     controls.update();
 
     // ---------- 灯光 ----------
-    const ambient = new THREE.AmbientLight(0x404060);
+    const ambient = new THREE.AmbientLight(0x4a4a4a);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
     // ---------- 网格辅助 ----------
-    const gridHelper = new THREE.GridHelper(20, 15, 0x4da6ff, 0x2a4a7a);
+    const gridHelper = new THREE.GridHelper(20, 15, 0x9a9a9a, 0x5a5a5a);
     gridHelper.position.y = -2.5;
     scene.add(gridHelper);
 
@@ -78,7 +78,7 @@ export function initThreadFlow(container) {
         color: #e2e8f0;
         padding: 10px 16px;
         border-radius: 12px;
-        border: 1px solid rgba(0,102,255,0.6);
+        border: 1px solid rgba(76, 76, 76, 0.6);
         pointer-events: none;
         opacity: 0;
         transition: opacity 0.2s;
@@ -118,7 +118,7 @@ export function initThreadFlow(container) {
                 if (hoveredObject !== hit) {
                     if (hoveredObject) hoveredObject.material.emissive.setHex(0x000000);
                     hoveredObject = hit;
-                    hit.material.emissive.setHex(0x4444ff);
+                    hit.material.emissive.setHex(0x9a9a9a);
                 }
                 const name = hit.userData.nodeName;
                 const status = hit.userData.status || 'UNKNOWN';
@@ -189,7 +189,7 @@ export function initThreadFlow(container) {
         if (!threads || threads.length === 0) {
             const msgDiv = document.createElement('div');
             msgDiv.textContent = '暂无线程数据';
-            msgDiv.style.color = '#94a3b8';
+            msgDiv.style.color = '#838383';
             msgDiv.style.fontSize = '14px';
             msgDiv.style.background = 'rgba(0,0,0,0.4)';
             msgDiv.style.padding = '12px 24px';
@@ -224,7 +224,7 @@ export function initThreadFlow(container) {
         if (!nodeNames || nodeNames.length === 0) {
             const msgDiv = document.createElement('div');
             msgDiv.textContent = '该线程无调用链信息';
-            msgDiv.style.color = '#94a3b8';
+            msgDiv.style.color = '#838383';
             msgDiv.style.fontSize = '14px';
             msgDiv.style.background = 'rgba(0,0,0,0.4)';
             msgDiv.style.padding = '12px 24px';

@@ -8,11 +8,13 @@
     <link rel="stylesheet" href="../global-tech.css">
     <link rel="stylesheet" href="spider.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="spider-container">
     <div class="spider-header">
-        <h1>🌐 CSDN 博客爬虫</h1>
+        <h1><img class="ico" src="../assets/icons/spider/spider/globe-ink.svg" alt="" aria-hidden="true"> CSDN 博客爬虫</h1>
         <p>输入 CSDN 用户名，一键下载所有博客文章（支持合并打包，失败链接自动追加）</p>
     </div>
 
@@ -51,7 +53,7 @@
             <input type="text" id="mergeFileName" value="merged.txt" placeholder="merged.txt">
         </div>
         <div class="action-bar">
-            <button id="startBtn" class="btn-primary">🚀 开始爬取</button>
+            <button id="startBtn" class="btn-primary"><img class="ico" src="../assets/icons/spider/spider/rocket-brand.svg" alt="" aria-hidden="true"> 开始爬取</button>
             <button id="resetBtn" class="btn-secondary">重置</button>
         </div>
     </div>
@@ -61,9 +63,9 @@
         <div id="progressText" class="progress-text">准备中...</div>
     </div>
 
-    <div class="live-status" style="margin: 16px 0; background: rgba(0,102,255,0.1); border-radius: 16px; padding: 12px;">
-        <div><strong>⚡ 当前步骤：</strong> <span id="currentStep">-</span></div>
-        <div><strong>🔗 正在处理：</strong> <span id="currentUrl">-</span></div>
+    <div class="live-status" style="margin: 16px 0; background: rgba(76, 76, 76, 0.1); border-radius: 16px; padding: 12px;">
+        <div><strong><img class="ico" src="../assets/icons/spider/spider/zap-warn.svg" alt="" aria-hidden="true"> 当前步骤：</strong> <span id="currentStep">-</span></div>
+        <div><strong><img class="ico" src="../assets/icons/spider/spider/link-ink.svg" alt="" aria-hidden="true"> 正在处理：</strong> <span id="currentUrl">-</span></div>
     </div>
     <div class="summary-info" id="summaryInfo" style="margin: 16px 0; background: var(--bg-card); border-radius: 20px; padding: 12px; display: flex; gap: 24px;"></div>
 
@@ -72,17 +74,17 @@
         <div id="authorInfo" class="author-card" style="display: flex; justify-content: space-between; align-items: center;">
             <div class="author-details"></div>
             <div style="display: flex; gap: 12px; align-items: center;">
-                <button id="showAuthorDetailBtn" class="btn-secondary" style="display: none;">📋 查看作者详细信息</button>
+                <button id="showAuthorDetailBtn" class="btn-secondary" style="display: none;"><img class="ico" src="../assets/icons/spider/spider/clipboard-ink.svg" alt="" aria-hidden="true"> 查看作者详细信息</button>
                 <div id="mergeDownloadWrapper">
-                    <button id="downloadMergeBtn" class="btn-primary" style="display: none;">📥 下载合并文件（含失败链接）</button>
+                    <button id="downloadMergeBtn" class="btn-primary" style="display: none;"><img class="ico" src="../assets/icons/spider/spider/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件（含失败链接）</button>
                 </div>
             </div>
         </div>
 
         <!-- 文章列表选项卡 -->
         <div class="result-tabs" style="display: flex; gap: 8px; margin: 20px 0 12px 0;">
-            <button id="tabSuccessBtn" class="tab-btn active">✅ 成功文章 (<span id="successCount">0</span>)</button>
-            <button id="tabFailedBtn" class="tab-btn">❌ 失败文章 (<span id="failedCount">0</span>)</button>
+            <button id="tabSuccessBtn" class="tab-btn active"><img class="ico" src="../assets/icons/spider/spider/check-circle-success.svg" alt="" aria-hidden="true"> 成功文章 (<span id="successCount">0</span>)</button>
+            <button id="tabFailedBtn" class="tab-btn"><img class="ico" src="../assets/icons/spider/spider/x-circle-danger.svg" alt="" aria-hidden="true"> 失败文章 (<span id="failedCount">0</span>)</button>
         </div>
 
         <div id="successPanel" class="tab-pane active">
@@ -103,7 +105,7 @@
 <div id="authorDetailModal" class="modal" style="display: none;">
     <div class="modal-content" style="width: 600px; max-width: 90%;">
         <div class="modal-header">
-            <span>📖 作者详细信息</span>
+            <span><img class="ico" src="../assets/icons/spider/spider/book-ink.svg" alt="" aria-hidden="true"> 作者详细信息</span>
             <span class="close-modal" id="closeAuthorModalBtn">&times;</span>
         </div>
         <div class="modal-body" id="authorDetailBody">
@@ -116,5 +118,7 @@
 </div>
 
 <script src="spider.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

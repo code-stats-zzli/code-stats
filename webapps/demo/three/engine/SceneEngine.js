@@ -109,7 +109,7 @@ export class SceneEngine {
         if (gridCfg && gridCfg.enabled !== false) {
             const grid = new THREE.GridHelper(
                 gridCfg.size || 20, gridCfg.divisions || 20,
-                gridCfg.color || 0x4da6ff, gridCfg.color2 || 0x2a4a7a
+                gridCfg.color || 0x9a9a9a, gridCfg.color2 || 0x5a5a5a
             );
             grid.position.y = gridCfg.y ?? -2.5;
             this.scene.add(grid);
@@ -278,7 +278,7 @@ export class SceneEngine {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.edges.length * 6), 3));
         const material = new THREE.LineBasicMaterial({
-            color: style.color || '#3b82f6',
+            color: style.color || '#6d6d6d',
             transparent: true,
             opacity: style.opacity ?? 0.45
         });

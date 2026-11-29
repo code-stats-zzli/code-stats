@@ -9,8 +9,8 @@ export class DivElement extends BaseElement {
             x: 40, y: 40,
             width: 200,
             height: 100,
-            bgColor: 'rgba(0,102,255,0.1)',
-            border: '1px dashed #0066ff',
+            bgColor: 'rgba(76, 76, 76, 0.1)',
+            border: '1px dashed #4c4c4c',
             borderRadius: '8px'
         }
     };

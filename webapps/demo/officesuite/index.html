@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Office / PDF 处理套件 · OmniCode</title>
-    <link rel="stylesheet" href="../../demo/common/theme.css">
     <link rel="stylesheet" href="css/officesuite.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="os-app">
     <header class="os-header">
         <div class="os-brand">
-            <span class="os-brand-mark">OS</span>
+            <span class="os-brand-mark"><img src="../assets/icons/officesuite/index/brand-logo-white.svg" alt="" aria-hidden="true"></span>
             <div>
                 <h1>Office / PDF 处理套件</h1>
                 <p>生成 · 解析 · 转换 —— 一套中间模型打通所有格式</p>
@@ -96,7 +97,7 @@
                 </div>
                 <div class="os-upload-card">
                     <div class="os-drop" id="osParseDrop">
-                        <div class="os-drop-icon">↑</div>
+                        <div class="os-drop-icon"><img class="ico" src="../assets/icons/officesuite/index/arrow-up-ink.svg" alt="" aria-hidden="true"></div>
                         <p>点击或拖拽文件到此处</p>
                         <small>支持 docx / xlsx / pptx / pdf</small>
                         <input type="file" id="osParseFile" accept=".docx,.xlsx,.pptx,.pdf" hidden>
@@ -127,7 +128,7 @@
                 </div>
                 <div class="os-upload-card">
                     <div class="os-drop" id="osConvertDrop">
-                        <div class="os-drop-icon">⇄</div>
+                        <div class="os-drop-icon"><img class="ico" src="../assets/icons/officesuite/index/sync-ink.svg" alt="" aria-hidden="true"></div>
                         <p>点击或拖拽文件到此处</p>
                         <small>源文件支持 docx / xlsx / pptx / pdf</small>
                         <input type="file" id="osConvertFile" accept=".docx,.xlsx,.pptx,.pdf" hidden>
@@ -148,7 +149,7 @@
                 </div>
                 <div class="os-convert-flow" id="osConvertFlow" hidden>
                     <div class="os-flow-step done"><b>① 解析</b><span id="osFlowParse">—</span></div>
-                    <div class="os-flow-arrow">→</div>
+                    <div class="os-flow-arrow"><img class="ico" src="../assets/icons/officesuite/index/arrow-right-muted.svg" alt="" aria-hidden="true"></div>
                     <div class="os-flow-step" id="osFlowExportStep"><b>② 导出</b><span id="osFlowExport">—</span></div>
                 </div>
                 <div class="os-result" id="osConvertResult" hidden></div>
@@ -170,5 +171,7 @@
 <script src="js/modules/convert/convert-service.js"></script>
 <script src="js/modules/convert/convert-controller.js"></script>
 <script src="js/app.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

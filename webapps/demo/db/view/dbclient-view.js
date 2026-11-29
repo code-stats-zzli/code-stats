@@ -65,7 +65,7 @@
             fieldText.setAttribute('y', yOffset + rowHeight / 2);
             fieldText.setAttribute('font-size', '12px');
             fieldText.setAttribute('dominant-baseline', 'middle');
-            fieldText.setAttribute('fill', '#1e293b');
+            fieldText.setAttribute('fill', '#222222');
             fieldText.textContent = field.columnName;
             group.appendChild(fieldText);
 
@@ -75,7 +75,7 @@
             typeText.setAttribute('font-size', '10px');
             typeText.setAttribute('text-anchor', 'end');
             typeText.setAttribute('dominant-baseline', 'middle');
-            typeText.setAttribute('fill', '#94a3b8');
+            typeText.setAttribute('fill', '#838383');
             typeText.textContent = field.typeName || '';
             group.appendChild(typeText);
 
@@ -165,7 +165,7 @@
             fieldText.setAttribute('y', yOffset + rowHeight / 2);
             fieldText.setAttribute('font-size', '12px');
             fieldText.setAttribute('dominant-baseline', 'middle');
-            fieldText.setAttribute('fill', '#1e293b');
+            fieldText.setAttribute('fill', '#222222');
             fieldText.textContent = field.name || field.columnName || '';
             group.appendChild(fieldText);
 
@@ -175,7 +175,7 @@
             typeText.setAttribute('font-size', '10px');
             typeText.setAttribute('text-anchor', 'end');
             typeText.setAttribute('dominant-baseline', 'middle');
-            typeText.setAttribute('fill', '#94a3b8');
+            typeText.setAttribute('fill', '#838383');
             typeText.textContent = field.typeName || '';
             group.appendChild(typeText);
 

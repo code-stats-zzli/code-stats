@@ -5,7 +5,7 @@
     background: var(--bg-card);
     backdrop-filter: blur(16px);
     border-radius: 32px;
-    border: 1px solid rgba(0,102,255,0.25);
+    border: 1px solid rgba(76, 76, 76, 0.25);
 }
 
 .spider-header {
@@ -97,13 +97,13 @@
     flex-wrap: wrap;
 }
 .stat-badge {
-    background: rgba(0,102,255,0.1);
+    background: rgba(76, 76, 76, 0.1);
     padding: 4px 12px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: 500;
-    color: #0066ff;
-    border: 1px solid rgba(0,102,255,0.3);
+    color: #4c4c4c;
+    border: 1px solid rgba(76, 76, 76, 0.3);
 }
 
 .article-wrapper {
@@ -117,7 +117,7 @@
     overflow: hidden;
 }
 .data-table th {
-    background: rgba(0,102,255,0.1);
+    background: rgba(76, 76, 76, 0.1);
     padding: 12px;
     text-align: left;
 }
@@ -133,7 +133,7 @@
     text-decoration: underline;
 }
 .download-single {
-    background: rgba(0,102,255,0.1);
+    background: rgba(76, 76, 76, 0.1);
     border: none;
     border-radius: 20px;
     padding: 4px 12px;
@@ -151,7 +151,7 @@
 
 /* 实时状态样式 */
 .live-status {
-    background: rgba(0,102,255,0.08);
+    background: rgba(76, 76, 76, 0.08);
     border-left: 4px solid var(--accent-primary);
     border-radius: 16px;
     padding: 12px;
@@ -185,9 +185,9 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: conic-gradient(#0066ff 0deg, #e2e8f0 0deg);
+    background: conic-gradient(#4c4c4c 0deg, #e2e8f0 0deg);
     margin-left: auto;
-    box-shadow: 0 0 6px rgba(0,102,255,0.3);
+    box-shadow: 0 0 6px rgba(76, 76, 76, 0.3);
     transition: background 0.2s;
 }
 /* 修复 iframe 内页面高度空白 */

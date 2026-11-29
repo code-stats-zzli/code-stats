@@ -6,6 +6,8 @@
     <title>RepoArch · 轻量架构分析</title>
     <link rel="stylesheet" href="css/repoarch.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="ra-app" id="raApp">
@@ -13,7 +15,7 @@
     <!-- 顶栏 -->
     <header class="ra-topbar">
         <div class="ra-brand">
-            <span class="ra-brand-mark">◈</span>
+            <span class="ra-brand-mark"><img src="../assets/icons/repoarch/index/brand-logo-white.svg" alt="" aria-hidden="true"></span>
             <div>
                 <div class="ra-brand-name">RepoArch</div>
                 <div class="ra-brand-sub">轻量架构分析 · 无服务器 · 无 AI</div>
@@ -140,7 +142,7 @@
                 <div class="ra-pane-hint">选择格式导出，HTML 为单文件自包含，可直接打开</div>
                 <div class="ra-export-list" id="raFormatList"></div>
                 <div class="ra-export-actions">
-                    <button class="ra-btn ra-btn-primary" id="raExportBtn">⬇ 导出并下载</button>
+                    <button class="ra-btn ra-btn-primary" id="raExportBtn"><img class="ico" src="../assets/icons/repoarch/index/arrow-down-ink.svg" alt="" aria-hidden="true"> 导出并下载</button>
                     <button class="ra-btn" id="raPreviewBtn">预览内容</button>
                 </div>
                 <pre class="ra-preview" id="raPreview" hidden></pre>
@@ -168,5 +170,7 @@
 <script src="js/modules/export/export-controller.js"></script>
 
 <script src="js/app.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

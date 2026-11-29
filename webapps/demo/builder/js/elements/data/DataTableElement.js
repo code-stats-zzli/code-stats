@@ -14,7 +14,7 @@ export class DataTableElement extends BaseElement {
             stripe: true,
             borderColor: '#e2e8f0',
             headerBg: '#f0f4fa',
-            headerColor: '#0066ff'
+            headerColor: '#4c4c4c'
         }
     };
 
@@ -31,12 +31,12 @@ export class DataTableElement extends BaseElement {
         `;
         if (!this.dataBinding) {
             el.innerHTML = `<div class="dc-placeholder" style="padding:24px;
-                text-align:center;color:#94a3b8;font-size:12px;">
+                text-align:center;color:#838383;font-size:12px;">
                 📋 未绑定数据源<br><span style="font-size:11px;">在右侧「数据」面板中选择数据源</span>
             </div>`;
         } else if (!this.runtimeData) {
             el.innerHTML = `<div class="dc-placeholder" style="padding:24px;
-                text-align:center;color:#94a3b8;font-size:12px;">⏳ 加载中...</div>`;
+                text-align:center;color:#838383;font-size:12px;">⏳ 加载中...</div>`;
         }
         return el;
     }
@@ -45,7 +45,7 @@ export class DataTableElement extends BaseElement {
         if (!this.dom) return;
         if (!result || !result.columns || !result.columns.length) {
             this.dom.innerHTML = `<div class="dc-placeholder" style="padding:24px;
-                text-align:center;color:#94a3b8;font-size:12px;">📭 无数据</div>`;
+                text-align:center;color:#838383;font-size:12px;">📭 无数据</div>`;
             return;
         }
         const fm = (this.dataBinding && this.dataBinding.fieldMapping) || {};
@@ -73,7 +73,7 @@ export class DataTableElement extends BaseElement {
         });
         html += '</tbody></table>';
         if (result.meta && result.meta.total != null) {
-            html += `<div style="padding:6px 12px;background:#f8fafc;color:#64748b;
+            html += `<div style="padding:6px 12px;background:#f8fafc;color:#595959;
                 font-size:11px;border-top:1px solid ${this.props.borderColor};">
                 共 ${result.meta.total} 行 · 耗时 ${result.meta.durationMs || 0} ms
             </div>`;

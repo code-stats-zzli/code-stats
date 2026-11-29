@@ -524,7 +524,7 @@
                                data-field="${escapeAttr(c.name)}"
                                ${selected.size === 0 || selected.has(c.name) ? 'checked' : ''}>
                         <span>${escapeHtml(c.name)}</span>
-                        <span style="color:#94a3b8;font-size:11px;">${escapeHtml(c.type || '')}</span>
+                        <span style="color:#838383;font-size:11px;">${escapeHtml(c.type || '')}</span>
                     </label>
                 `).join('');
             } catch (e) {

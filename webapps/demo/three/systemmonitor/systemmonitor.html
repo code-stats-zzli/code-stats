@@ -20,16 +20,16 @@
         .header {
             display: flex; justify-content: space-between; align-items: center;
             padding: 12px 24px;
-            background: rgba(20, 30, 50, 0.85);
+            background: rgba(31, 31, 31, 0.85);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(0, 102, 255, 0.3);
+            border-bottom: 1px solid rgba(76, 76, 76, 0.3);
             flex-shrink: 0; z-index: 10;
         }
-        .header h1 { font-size: 18px; font-weight: 600; color: #4da6ff; }
+        .header h1 { font-size: 18px; font-weight: 600; color: #7d7d7d; }
         .controls { display: flex; align-items: center; gap: 12px; font-size: 13px; }
         .controls .btn {
-            background: rgba(0, 102, 255, 0.2);
-            border: 1px solid rgba(0, 102, 255, 0.4);
+            background: rgba(76, 76, 76, 0.2);
+            border: 1px solid rgba(76, 76, 76, 0.4);
             color: #e2e8f0;
             padding: 6px 16px;
             border-radius: 20px;
@@ -37,11 +37,11 @@
             font-size: 13px;
             transition: 0.2s;
         }
-        .controls .btn:hover { background: rgba(0, 102, 255, 0.4); }
+        .controls .btn:hover { background: rgba(76, 76, 76, 0.4); }
         .controls .btn.paused { background: #f59e0b; color: #0a0f1a; border-color: #f59e0b; }
         .controls select {
-            background: rgba(0, 102, 255, 0.15);
-            border: 1px solid rgba(0, 102, 255, 0.4);
+            background: rgba(76, 76, 76, 0.15);
+            border: 1px solid rgba(76, 76, 76, 0.4);
             color: #e2e8f0;
             padding: 6px 12px;
             border-radius: 20px;
@@ -49,7 +49,7 @@
             cursor: pointer;
         }
         .controls select option { background: #0a0f1a; }
-        .update-time { color: #94a3b8; font-size: 12px; font-family: monospace; }
+        .update-time { color: #838383; font-size: 12px; font-family: monospace; }
 
         /* ============ 主体 ============ */
         .main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
@@ -57,9 +57,9 @@
         /* 左侧分类 */
         .category-sidebar {
             width: 180px;
-            background: rgba(20, 30, 50, 0.7);
+            background: rgba(31, 31, 31, 0.7);
             backdrop-filter: blur(8px);
-            border-right: 1px solid rgba(0, 102, 255, 0.3);
+            border-right: 1px solid rgba(76, 76, 76, 0.3);
             display: flex; flex-direction: column;
             flex-shrink: 0;
             padding: 16px 0;
@@ -70,21 +70,21 @@
             margin: 2px 8px;
             border-radius: 12px;
             cursor: pointer;
-            color: #94a3b8;
+            color: #838383;
             font-size: 14px;
             display: flex; align-items: center; gap: 10px;
             transition: 0.2s;
         }
-        .cat-item:hover { background: rgba(0, 102, 255, 0.15); color: #e2e8f0; }
+        .cat-item:hover { background: rgba(76, 76, 76, 0.15); color: #e2e8f0; }
         .cat-item.active {
-            background: rgba(0, 102, 255, 0.25);
-            color: #4da6ff;
-            box-shadow: inset 3px 0 0 #4da6ff;
+            background: rgba(76, 76, 76, 0.25);
+            color: #7d7d7d;
+            box-shadow: inset 3px 0 0 #7d7d7d;
         }
         .cat-item .count {
             margin-left: auto;
             font-size: 11px;
-            background: rgba(0, 102, 255, 0.3);
+            background: rgba(76, 76, 76, 0.3);
             padding: 1px 8px;
             border-radius: 10px;
             color: #e2e8f0;
@@ -103,9 +103,9 @@
 
         /* 卡片 */
         .card {
-            background: rgba(20, 30, 50, 0.7);
+            background: rgba(31, 31, 31, 0.7);
             backdrop-filter: blur(8px);
-            border: 1px solid rgba(0, 102, 255, 0.25);
+            border: 1px solid rgba(76, 76, 76, 0.25);
             border-radius: 16px;
             padding: 16px;
             cursor: pointer;
@@ -119,13 +119,13 @@
             position: absolute;
             top: 0; left: 0;
             width: 4px; height: 100%;
-            background: #4da6ff;
+            background: #7d7d7d;
             opacity: 0.6;
         }
         .card:hover {
             transform: translateY(-3px);
-            border-color: #4da6ff;
-            box-shadow: 0 8px 24px rgba(0, 102, 255, 0.25);
+            border-color: #7d7d7d;
+            box-shadow: 0 8px 24px rgba(76, 76, 76, 0.25);
         }
         .card.status-WARN::before { background: #f59e0b; }
         .card.status-WARN { border-color: rgba(245, 158, 11, 0.5); }
@@ -139,25 +139,25 @@
         .card-primary {
             font-size: 26px;
             font-weight: 700;
-            color: #4da6ff;
+            color: #7d7d7d;
             font-family: 'JetBrains Mono', monospace;
             line-height: 1.2;
         }
         .card-sub {
             font-size: 12px;
-            color: #94a3b8;
+            color: #838383;
             font-family: 'JetBrains Mono', monospace;
         }
         .card-desc {
             font-size: 11px;
-            color: #94a3b8;
+            color: #838383;
             line-height: 1.4;
             min-height: 28px;
         }
         .card-tag {
             font-size: 10px;
-            background: rgba(0, 102, 255, 0.15);
-            color: #4da6ff;
+            background: rgba(76, 76, 76, 0.15);
+            color: #7d7d7d;
             padding: 2px 8px;
             border-radius: 10px;
             align-self: flex-start;
@@ -165,14 +165,14 @@
         .card-bar {
             width: 100%;
             height: 4px;
-            background: #1e293b;
+            background: #222222;
             border-radius: 3px;
             overflow: hidden;
             margin-top: 2px;
         }
         .card-bar-fill {
             height: 100%;
-            background: linear-gradient(90deg, #4da6ff, #7c3aed);
+            background: linear-gradient(90deg, #7d7d7d, #7c3aed);
             border-radius: 3px;
             transition: width 0.3s ease;
         }
@@ -190,8 +190,8 @@
         .detail-panel {
             width: 760px; max-width: 92%;
             max-height: 85vh;
-            background: rgba(20, 30, 50, 0.98);
-            border: 1px solid rgba(0, 102, 255, 0.5);
+            background: rgba(31, 31, 31, 0.98);
+            border: 1px solid rgba(76, 76, 76, 0.5);
             border-radius: 20px;
             display: flex; flex-direction: column;
             overflow: hidden;
@@ -199,12 +199,12 @@
         }
         .detail-header {
             padding: 18px 24px;
-            border-bottom: 1px solid rgba(0, 102, 255, 0.3);
+            border-bottom: 1px solid rgba(76, 76, 76, 0.3);
             display: flex; justify-content: space-between; align-items: center;
             flex-shrink: 0;
         }
         .detail-header h2 {
-            color: #4da6ff; font-size: 18px;
+            color: #7d7d7d; font-size: 18px;
             display: flex; align-items: center; gap: 10px;
         }
         .detail-header .status-badge {
@@ -216,7 +216,7 @@
         .status-badge.ERROR { background: #ef4444; color: white; }
         .detail-close {
             background: none; border: none;
-            color: #94a3b8; font-size: 22px;
+            color: #838383; font-size: 22px;
             cursor: pointer; padding: 4px 10px;
         }
         .detail-close:hover { color: #ef4444; }
@@ -227,7 +227,7 @@
             flex: 1;
         }
         .section-title {
-            color: #4da6ff;
+            color: #7d7d7d;
             font-size: 14px;
             font-weight: 600;
             margin: 16px 0 10px 0;
@@ -237,7 +237,7 @@
         .section-title::before {
             content: '';
             width: 3px; height: 14px;
-            background: #4da6ff;
+            background: #7d7d7d;
             border-radius: 2px;
         }
 
@@ -250,12 +250,12 @@
             border-radius: 10px;
             overflow: hidden;
         }
-        .kv-table tr { border-bottom: 1px solid rgba(0, 102, 255, 0.1); }
+        .kv-table tr { border-bottom: 1px solid rgba(76, 76, 76, 0.1); }
         .kv-table tr:last-child { border-bottom: none; }
         .kv-table td { padding: 8px 14px; vertical-align: top; }
         .kv-table td:first-child {
             width: 180px;
-            color: #94a3b8;
+            color: #838383;
             font-family: 'JetBrains Mono', monospace;
             font-size: 12px;
         }
@@ -270,24 +270,24 @@
             padding: 14px 18px;
             background: rgba(0, 0, 0, 0.3);
             border-radius: 14px;
-            border: 1px solid rgba(0, 102, 255, 0.2);
+            border: 1px solid rgba(76, 76, 76, 0.2);
         }
         .big-bar-label {
             display: flex; justify-content: space-between;
-            font-size: 13px; color: #94a3b8;
+            font-size: 13px; color: #838383;
             margin-bottom: 8px;
             font-family: 'JetBrains Mono', monospace;
         }
-        .big-bar-label .val { color: #4da6ff; font-weight: 700; font-size: 16px; }
+        .big-bar-label .val { color: #7d7d7d; font-weight: 700; font-size: 16px; }
         .big-bar-track {
             width: 100%; height: 10px;
-            background: #1e293b;
+            background: #222222;
             border-radius: 6px;
             overflow: hidden;
         }
         .big-bar-fill {
             height: 100%;
-            background: linear-gradient(90deg, #4da6ff, #7c3aed);
+            background: linear-gradient(90deg, #7d7d7d, #7c3aed);
             border-radius: 6px;
             transition: width 0.4s ease;
         }
@@ -299,15 +299,15 @@
             background: rgba(0, 0, 0, 0.3);
             border-radius: 12px;
             padding: 12px 16px;
-            border: 1px solid rgba(0, 102, 255, 0.15);
+            border: 1px solid rgba(76, 76, 76, 0.15);
         }
         .part-head {
             display: flex; justify-content: space-between;
             font-size: 13px; margin-bottom: 8px;
             font-family: 'JetBrains Mono', monospace;
         }
-        .part-head .name { color: #4da6ff; font-weight: 600; }
-        .part-head .info { color: #94a3b8; font-size: 11px; }
+        .part-head .name { color: #7d7d7d; font-weight: 600; }
+        .part-head .info { color: #838383; font-size: 11px; }
 
         /* 进程表 */
         .proc-table {
@@ -318,8 +318,8 @@
             overflow: hidden;
         }
         .proc-table th {
-            background: rgba(0, 102, 255, 0.2);
-            color: #4da6ff;
+            background: rgba(76, 76, 76, 0.2);
+            color: #7d7d7d;
             padding: 8px 10px;
             text-align: left;
             font-size: 11px;
@@ -333,7 +333,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .proc-table tr:hover td { background: rgba(0, 102, 255, 0.08); }
+        .proc-table tr:hover td { background: rgba(76, 76, 76, 0.08); }
         .proc-table .pid { color: #f59e0b; }
         .proc-table .cmd { color: #e2e8f0; max-width: 260px; }
         .proc-table .cpu { color: #22c55e; text-align: right; }
@@ -349,10 +349,10 @@
             background: rgba(0, 0, 0, 0.3);
             border-radius: 12px;
             padding: 12px 14px;
-            border-left: 3px solid #4da6ff;
+            border-left: 3px solid #7d7d7d;
         }
-        .state-cell .lbl { font-size: 11px; color: #94a3b8; font-family: monospace; }
-        .state-cell .num { font-size: 22px; color: #4da6ff; font-weight: 700; font-family: monospace; }
+        .state-cell .lbl { font-size: 11px; color: #838383; font-family: monospace; }
+        .state-cell .num { font-size: 22px; color: #7d7d7d; font-weight: 700; font-family: monospace; }
         .state-cell.waiting { border-left-color: #f59e0b; }
         .state-cell.waiting .num { color: #f59e0b; }
         .state-cell.runnable { border-left-color: #22c55e; }
@@ -377,7 +377,7 @@
         }
         .device-list li:last-child { border-bottom: none; }
         .device-list li::before {
-            content: '•'; color: #4da6ff; font-weight: bold;
+            content: '•'; color: #7d7d7d; font-weight: bold;
         }
 
         /* 加载 / 空状态 */
@@ -385,7 +385,7 @@
             grid-column: 1 / -1;
             text-align: center;
             padding: 60px 20px;
-            color: #94a3b8;
+            color: #838383;
             font-size: 14px;
         }
         .error {
@@ -399,7 +399,7 @@
         /* 滚动条 */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #4da6ff; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #7d7d7d; border-radius: 4px; }
 
         @media (max-width: 640px) {
             .category-sidebar { width: 110px; }
@@ -407,11 +407,14 @@
             .detail-panel { max-height: 90vh; }
         }
     </style>
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="../../assets/css/icons.css">
+    <link rel="stylesheet" href="../../assets/css/theme-dark.css">
 </head>
 <body>
 <div id="app">
     <header class="header">
-        <h1>🖥️ 系统实时运行监控</h1>
+        <h1><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/monitor-ink.svg" alt="" aria-hidden="true"> 系统实时运行监控</h1>
         <div class="controls">
             <span class="update-time" id="updateTime">等待采集...</span>
             <select id="intervalSel">
@@ -421,30 +424,30 @@
                 <option value="10000">10 秒</option>
             </select>
             <button id="pauseBtn" class="btn">⏸ 暂停</button>
-            <button id="refreshBtn" class="btn">🔄 立即刷新</button>
+            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/refresh-ink.svg" alt="" aria-hidden="true"> 立即刷新</button>
         </div>
     </header>
 
     <div class="main">
         <aside class="category-sidebar" id="categorySidebar">
             <div class="cat-item active" data-category="ALL">
-                <span>📦</span><span>全部</span>
+                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/package-ink.svg" alt="" aria-hidden="true"></span><span>全部</span>
                 <span class="count" id="cnt-ALL">0</span>
             </div>
             <div class="cat-item" data-category="HARDWARE">
-                <span>🔧</span><span>硬件</span>
+                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/wrench-ink.svg" alt="" aria-hidden="true"></span><span>硬件</span>
                 <span class="count" id="cnt-HARDWARE">0</span>
             </div>
             <div class="cat-item" data-category="OS">
-                <span>🪟</span><span>操作系统</span>
+                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/windows-ink.svg" alt="" aria-hidden="true"></span><span>操作系统</span>
                 <span class="count" id="cnt-OS">0</span>
             </div>
             <div class="cat-item" data-category="JAVA">
-                <span>☕</span><span>Java</span>
+                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/coffee-ink.svg" alt="" aria-hidden="true"></span><span>Java</span>
                 <span class="count" id="cnt-JAVA">0</span>
             </div>
             <div class="cat-item" data-category="RUNTIME">
-                <span>⚙️</span><span>运行时</span>
+                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/settings-ink.svg" alt="" aria-hidden="true"></span><span>运行时</span>
                 <span class="count" id="cnt-RUNTIME">0</span>
             </div>
         </aside>
@@ -461,7 +464,7 @@
             <h2 id="detailTitle">组件详情</h2>
             <div style="display:flex; align-items:center; gap:12px;">
                 <span class="status-badge OK" id="detailStatus">OK</span>
-                <button class="detail-close" id="detailCloseBtn">✖</button>
+                <button class="detail-close" id="detailCloseBtn"><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/close-danger.svg" alt="" aria-hidden="true"></button>
             </div>
         </div>
         <div class="detail-body" id="detailBody"></div>
@@ -677,13 +680,13 @@
         /** 通用 KV 表 */
         function renderKv(obj) {
             if (!obj || !Object.keys(obj).length) {
-                return '<div style="color:#64748b; padding:12px; font-size:13px;">（无数据）</div>';
+                return '<div style="color:#595959; padding:12px; font-size:13px;">（无数据）</div>';
             }
             let html = '<table class="kv-table">';
             for (const [k, v] of Object.entries(obj)) {
                 let vHtml;
-                if (v == null) vHtml = '<span style="color:#64748b;">—</span>';
-                else if (typeof v === 'object') vHtml = `<span style="color:#94a3b8;">${esc(JSON.stringify(v))}</span>`;
+                if (v == null) vHtml = '<span style="color:#595959;">—</span>';
+                else if (typeof v === 'object') vHtml = `<span style="color:#838383;">${esc(JSON.stringify(v))}</span>`;
                 else vHtml = esc(String(v));
                 html += `<tr><td>${esc(k)}</td><td>${vHtml}</td></tr>`;
             }
@@ -727,7 +730,7 @@
                         <div class="big-bar-fill ${cls}" style="width:${pct}%"></div>
                     </div>
                     <div style="display:flex; justify-content:space-between; margin-top:6px;
-                                font-size:11px; color:#94a3b8; font-family:monospace;">
+                                font-size:11px; color:#838383; font-family:monospace;">
                         <span>已用 ${pct.toFixed(1)}%</span>
                         <span>剩余 ${esc(p.freeText || '?')}</span>
                     </div>
@@ -761,7 +764,7 @@
                 <tr>
                     <td class="pid ${curCls}">${esc(p.pid)}${p.current ? ' ★' : ''}</td>
                     <td class="cmd" title="${esc(p.command)}">${esc(p.command)}</td>
-                    <td style="font-size:11px; color:#94a3b8;">${esc(p.user)}</td>
+                    <td style="font-size:11px; color:#838383;">${esc(p.user)}</td>
                     <td class="cpu">${humanDuration(p.cpuDuration)}</td>
                 </tr>
             `;
@@ -827,7 +830,7 @@
                         <span class="info">${esc(s.type || '')} ${s.readOnly ? '· 只读' : ''}</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; margin:6px 0;
-                                font-size:12px; font-family:monospace; color:#94a3b8;">
+                                font-size:12px; font-family:monospace; color:#838383;">
                         <span>已用 ${humanBytes(used)}</span>
                         <span>可用 ${humanBytes(usable)}</span>
                     </div>
@@ -848,7 +851,7 @@
 
             detailTitle.innerHTML =
                 `${item.icon || '📦'} ${esc(item.name)}
-             <small style="font-size:12px; color:#94a3b8; font-weight:normal;">
+             <small style="font-size:12px; color:#838383; font-weight:normal;">
                 [${esc(item.category)}]
              </small>`;
             detailStatus.textContent = item.status || 'OK';
@@ -860,7 +863,7 @@
 
             // 顶部描述 + 时间
             body += `
-            <div style="color:#94a3b8; font-size:13px; margin-bottom:16px;">
+            <div style="color:#838383; font-size:13px; margin-bottom:16px;">
                 ${esc(item.description || '')}
                 <span style="float:right; font-family:monospace; font-size:11px;">
                     ${new Date(item.timestamp || Date.now()).toLocaleTimeString()}
@@ -952,7 +955,7 @@
                 console.error('[SystemMonitor] 采集失败', e);
                 cardArea.innerHTML = `<div class="error">
                 ❌ 采集失败：${esc(e.message)}<br>
-                <small style="color:#94a3b8;">
+                <small style="color:#838383;">
                     接口：${esc(API_BASE)}/all<br>
                     请按 F12 查看 Network / Console 详情
                 </small>
@@ -999,5 +1002,7 @@
         startTimer();
     })();
 </script>
+    <script src="../../assets/js/icon-map.js"></script>
+    <script src="../../assets/js/iconify.js"></script>
 </body>
 </html>

@@ -246,7 +246,7 @@
         function highlightKeyword(text, keyword) {
             if (!text || !keyword) return escapeHtml(text);
             const regex = new RegExp(`(${escapeRegex(keyword)})`, 'gi');
-            return escapeHtml(text).replace(regex, '<mark style="background: #ffeb3b; color: #1e293b; padding: 0 2px; border-radius: 4px;">$1</mark>');
+            return escapeHtml(text).replace(regex, '<mark style="background: #ffeb3b; color: #222222; padding: 0 2px; border-radius: 4px;">$1</mark>');
         }
 
         function escapeRegex(str) {

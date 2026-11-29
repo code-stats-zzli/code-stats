@@ -6,12 +6,14 @@
     <title>下载管理 · CodeStats</title>
     <link rel="stylesheet" href="css/transfer.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="tr-app">
     <header class="tr-header">
         <div class="tr-brand">
-            <div class="tr-brand-mark">DL</div>
+            <div class="tr-brand-mark"><img src="../assets/icons/transfer/index/brand-logo-white.svg" alt="" aria-hidden="true"></div>
             <div>
                 <h1>下载管理</h1>
                 <p>目录清单 · 定时下载 · 登录换 token · 压缩分卷 · HTTP / 邮件上传</p>
@@ -29,11 +31,11 @@
 
     <nav class="tr-tabs" id="trTabs">
         <button class="tr-tab active" data-view="files"><span>▤</span> 文件清单</button>
-        <button class="tr-tab" data-view="configs"><span>⚙</span> 配置管理</button>
-        <button class="tr-tab" data-view="download"><span>⬇</span> 下载配置</button>
-        <button class="tr-tab" data-view="upload"><span>⬆</span> 上传配置</button>
+        <button class="tr-tab" data-view="configs"><span><img class="ico" src="../assets/icons/transfer/index/settings-ink.svg" alt="" aria-hidden="true"></span> 配置管理</button>
+        <button class="tr-tab" data-view="download"><span><img class="ico" src="../assets/icons/transfer/index/arrow-down-ink.svg" alt="" aria-hidden="true"></span> 下载配置</button>
+        <button class="tr-tab" data-view="upload"><span><img class="ico" src="../assets/icons/transfer/index/arrow-up-ink.svg" alt="" aria-hidden="true"></span> 上传配置</button>
         <button class="tr-tab" data-view="tasks"><span>◈</span> 任务管理</button>
-        <button class="tr-tab" data-view="connectors"><span>🔗</span> Web 连接器</button>
+        <button class="tr-tab" data-view="connectors"><span><img class="ico" src="../assets/icons/transfer/index/link-ink.svg" alt="" aria-hidden="true"></span> Web 连接器</button>
         <button class="tr-tab" data-view="executions"><span>▶</span> 执行记录</button>
     </nav>
 
@@ -129,7 +131,7 @@
                     <div id="impDlResult" class="tr-import-result"></div>
                 </div>
                 <div class="tr-card tr-catalog-card">
-                    <h3>页面 API 目录 <span class="tr-note">网站分析与页面分析自动保存；选择连接器 → 页面（或全部页面）→ API，填充下方下载配置</span></h3>
+                    <h3>页面 API 目录 <span class="tr-note">网站分析与页面分析自动保存；选择连接器 <img class="ico" src="../assets/icons/transfer/index/arrow-right-muted.svg" alt="" aria-hidden="true"> 页面（或全部页面）<img class="ico" src="../assets/icons/transfer/index/arrow-right-muted.svg" alt="" aria-hidden="true"> API，填充下方下载配置</span></h3>
                     <div class="tr-grid">
                         <label class="tr-field"><span>连接器（先选择）</span><select id="pcConnector" class="tr-input"><option value="">（选择连接器）</option></select></label>
                         <label class="tr-field"><span>已分析页面</span><select id="pcPage" class="tr-input"><option value="">（选择页面）</option></select></label>
@@ -585,5 +587,7 @@
 <script src="js/modules/pagecatalog/pagecatalog-service.js"></script>
 <script src="js/modules/pagecatalog/pagecatalog-controller.js"></script>
 <script src="js/app.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

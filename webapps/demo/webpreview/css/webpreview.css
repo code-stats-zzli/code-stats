@@ -3,10 +3,10 @@
     --wp-bg: #f5f6fa;
     --wp-panel: #ffffff;
     --wp-ink: #1f2330;
-    --wp-ink-2: #5b6172;
-    --wp-ink-3: #959bad;
+    --wp-ink-2: #515151;
+    --wp-ink-3: #808080;
     --wp-line: #e5e8f0;
-    --wp-brand: #4f5bd5;
+    --wp-brand: #535353;
     --wp-brand-soft: #eef0ff;
     --wp-ok: #1d9e75;
     --wp-err: #d94848;
@@ -70,7 +70,7 @@ body { margin: 0; background: var(--wp-bg); color: var(--wp-ink); font-family: -
 .wp-btn:hover:not(:disabled) { border-color: var(--wp-brand); color: var(--wp-brand); }
 .wp-btn:disabled { opacity: .5; cursor: not-allowed; }
 .wp-btn-primary { background: var(--wp-brand); color: #fff; border-color: var(--wp-brand); }
-.wp-btn-primary:hover:not(:disabled) { background: #414bc0; color: #fff; }
+.wp-btn-primary:hover:not(:disabled) { background: #4b4b4b; color: #fff; }
 .wp-btn-danger { background: var(--wp-err); color: #fff; border-color: var(--wp-err); }
 .wp-btn-danger:hover:not(:disabled) { background: #c33838; color: #fff; }
 .wp-btn-ghost { background: #fff; }

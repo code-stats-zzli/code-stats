@@ -6,6 +6,8 @@
     <link rel="stylesheet" href="../global-tech.css">
     <link rel="stylesheet" href="dbclient.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="db-layout">
@@ -14,10 +16,10 @@
             <label>数据源：</label>
             <select id="dataSourceSelect" style="min-width: 180px;"></select>
             <div class="dropdown" id="manageDropdown">
-                <button class="btn-secondary dropdown-toggle">⚙️ 管理</button>
+                <button class="btn-secondary dropdown-toggle"><img class="ico" src="../assets/icons/db/dbclient/settings-ink.svg" alt="" aria-hidden="true"> 管理</button>
                 <div class="dropdown-menu">
-                    <a href="#" data-action="datasource">📋 数据源配置</a>
-                    <a href="#" data-action="driver">🔌 驱动配置</a>
+                    <a href="#" data-action="datasource"><img class="ico" src="../assets/icons/db/dbclient/clipboard-ink.svg" alt="" aria-hidden="true"> 数据源配置</a>
+                    <a href="#" data-action="driver"><img class="ico" src="../assets/icons/db/dbclient/plug-ink.svg" alt="" aria-hidden="true"> 驱动配置</a>
                 </div>
             </div>
         </div>
@@ -26,14 +28,14 @@
             <a href="connection-manager.html" target="_blank"
                class="btn-secondary"
                style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 20px;">
-                🔗 连接管理
+                <img class="ico" src="../assets/icons/db/dbclient/link-ink.svg" alt="" aria-hidden="true"> 连接管理
             </a>
         </div>
     </div>
 
     <div class="db-main-row">
         <div class="table-list-panel" id="tableListPanel">
-            <h3>📋 表列表</h3>
+            <h3><img class="ico" src="../assets/icons/db/dbclient/clipboard-ink.svg" alt="" aria-hidden="true"> 表列表</h3>
             <div class="db-info-inline" id="dbInfoInline" style="display:none;">
                 <span class="db-info-label">数据库：</span>
                 <span class="db-info-value" id="dbInfoValue">-</span>
@@ -64,8 +66,8 @@
                 <div class="tab-pane" id="tab-diagram">
                     <div class="diagram-simple-container">
                         <div class="canvas-toolbar">
-                            <span class="canvas-hint-text">💡 拖左侧表到画布生成视图 · Ctrl 点两表后右键 → 创建关联</span>
-                            <button id="toggleSqlBtn" class="btn-secondary btn-sm">📄 显示 SQL</button>
+                            <span class="canvas-hint-text"><img class="ico" src="../assets/icons/db/dbclient/bulb-warn.svg" alt="" aria-hidden="true"> 拖左侧表到画布生成视图 · Ctrl 点两表后右键 <img class="ico" src="../assets/icons/db/dbclient/arrow-right-muted.svg" alt="" aria-hidden="true"> 创建关联</span>
+                            <button id="toggleSqlBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/db/dbclient/file-ink.svg" alt="" aria-hidden="true"> 显示 SQL</button>
                         </div>
                         <div class="canvas-area">
                             <div id="diagramCanvasContainer" class="canvas-container">
@@ -75,10 +77,10 @@
                         </div>
                         <div id="sqlViewPanel" class="sql-preview-panel" style="display: none;">
                             <div class="sql-header">
-                                <strong>📄 当前视图 SQL</strong>
+                                <strong><img class="ico" src="../assets/icons/db/dbclient/file-ink.svg" alt="" aria-hidden="true"> 当前视图 SQL</strong>
                                 <div>
-                                    <button id="copySqlBtn" class="btn-secondary btn-sm">📋 复制</button>
-                                    <button id="executeSqlBtnView" class="btn-primary btn-sm">🚀 执行</button>
+                                    <button id="copySqlBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/db/dbclient/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
+                                    <button id="executeSqlBtnView" class="btn-primary btn-sm"><img class="ico" src="../assets/icons/db/dbclient/rocket-brand.svg" alt="" aria-hidden="true"> 执行</button>
                                 </div>
                             </div>
                             <textarea id="viewSqlText" readonly rows="4"></textarea>
@@ -88,10 +90,10 @@
                 <div class="tab-pane" id="tab-sql">
                     <div class="sql-editor">
                         <div style="margin-bottom: 8px; display: flex; gap: 8px;">
-                            <button id="exampleSqlBtn" class="btn-secondary">📋 示例SQL</button>
-                            <button id="executeSqlBtn" class="btn-primary">🚀 执行查询</button>
-                            <button id="formatSqlBtn" class="btn-secondary">✨ 格式化</button>
-                            <button id="clearSqlBtn" class="btn-secondary">🗑️ 清空</button>
+                            <button id="exampleSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/db/dbclient/clipboard-ink.svg" alt="" aria-hidden="true"> 示例SQL</button>
+                            <button id="executeSqlBtn" class="btn-primary"><img class="ico" src="../assets/icons/db/dbclient/rocket-brand.svg" alt="" aria-hidden="true"> 执行查询</button>
+                            <button id="formatSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/db/dbclient/sparkle-brand.svg" alt="" aria-hidden="true"> 格式化</button>
+                            <button id="clearSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/db/dbclient/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                         </div>
                         <textarea id="sqlEditor" rows="6" placeholder="输入SQL查询语句..."></textarea>
                         <div id="sqlResultArea" style="margin-top: 16px; overflow-x: auto;"></div>
@@ -105,11 +107,11 @@
 <!-- 右键菜单 -->
 <div id="contextMenu" class="context-menu" style="display:none;">
     <ul style="list-style: none; margin: 0; padding: 4px 0;">
-        <li data-action="createJoin" class="context-item" style="display:none;color:#d97706;font-weight:600;">🔗 创建关联视图</li>
-        <li data-action="viewData" class="context-item">📊 查看数据</li>
-        <li data-action="viewStructure" class="context-item">📐 查看结构</li>
-        <li data-action="fieldTransform" class="context-item">⚙️ 字段转换（弹窗）</li>
-        <li data-action="deleteTable" class="context-item">❌ 删除表视图</li>
+        <li data-action="createJoin" class="context-item" style="display:none;color:#d97706;font-weight:600;"><img class="ico" src="../assets/icons/db/dbclient/link-ink.svg" alt="" aria-hidden="true"> 创建关联视图</li>
+        <li data-action="viewData" class="context-item"><img class="ico" src="../assets/icons/db/dbclient/chart-ink.svg" alt="" aria-hidden="true"> 查看数据</li>
+        <li data-action="viewStructure" class="context-item"><img class="ico" src="../assets/icons/db/dbclient/ruler-ink.svg" alt="" aria-hidden="true"> 查看结构</li>
+        <li data-action="fieldTransform" class="context-item"><img class="ico" src="../assets/icons/db/dbclient/settings-ink.svg" alt="" aria-hidden="true"> 字段转换（弹窗）</li>
+        <li data-action="deleteTable" class="context-item"><img class="ico" src="../assets/icons/db/dbclient/x-circle-danger.svg" alt="" aria-hidden="true"> 删除表视图</li>
     </ul>
 </div>
 
@@ -117,17 +119,17 @@
 <div id="transformModal" class="modal" style="display:none;">
     <div class="modal-content" style="width: 80%; max-width: 1000px;">
         <div class="modal-header">
-            <span>⚙️ 字段转换配置</span>
+            <span><img class="ico" src="../assets/icons/db/dbclient/settings-ink.svg" alt="" aria-hidden="true"> 字段转换配置</span>
             <span class="close-modal" id="closeModalBtn">&times;</span>
         </div>
         <div class="modal-body" style="display: flex; gap: 20px; min-height: 400px;">
             <div style="flex:1; border-right: 1px solid #e2e8f0; padding-right: 16px;">
-                <h4>📋 源字段（可拖拽）</h4>
+                <h4><img class="ico" src="../assets/icons/db/dbclient/clipboard-ink.svg" alt="" aria-hidden="true"> 源字段（可拖拽）</h4>
                 <div id="modalSourceFields" class="source-fields-list" style="max-height: 400px; overflow-y: auto;"></div>
             </div>
             <div style="flex:2;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <h4>🔄 转换规则</h4>
+                    <h4><img class="ico" src="../assets/icons/db/dbclient/refresh-ink.svg" alt="" aria-hidden="true"> 转换规则</h4>
                     <button id="addModalRuleBtn" class="icon-btn">+ 添加规则</button>
                 </div>
                 <div id="modalTransformList" class="transform-fields-list" style="max-height: 400px; overflow-y: auto;"></div>
@@ -154,7 +156,7 @@
 <div id="joinModal" class="modal" style="display:none;">
     <div class="modal-content" style="width: 720px;">
         <div class="modal-header">
-            <span>🔗 创建关联视图</span>
+            <span><img class="ico" src="../assets/icons/db/dbclient/link-ink.svg" alt="" aria-hidden="true"> 创建关联视图</span>
             <span class="close-modal" id="closeJoinModalBtn">&times;</span>
         </div>
         <div class="modal-body">
@@ -195,14 +197,14 @@
                 <label style="padding-top:6px;">输出字段：</label>
                 <div style="flex:1;">
                     <div style="margin-bottom:6px; display:flex; align-items:center; gap:8px;">
-                        <button type="button" id="selectAllOutputBtn" class="mini-btn">✅ 全选</button>
-                        <button type="button" id="selectNoneOutputBtn" class="mini-btn">✖ 全不选</button>
-                        <span style="font-size:12px; color:#64748b;">
+                        <button type="button" id="selectAllOutputBtn" class="mini-btn"><img class="ico" src="../assets/icons/db/dbclient/check-circle-success.svg" alt="" aria-hidden="true"> 全选</button>
+                        <button type="button" id="selectNoneOutputBtn" class="mini-btn"><img class="ico" src="../assets/icons/db/dbclient/close-danger.svg" alt="" aria-hidden="true"> 全不选</button>
+                        <span style="font-size:12px; color:#595959;">
                             勾选字段会出现在 SELECT 中（自动带别名 a / b / c 前缀）
                         </span>
                     </div>
                     <div id="outputFieldsContainer"
-                         style="max-height:220px; overflow-y:auto; border:1px solid rgba(0,102,255,0.2);
+                         style="max-height:220px; overflow-y:auto; border:1px solid rgba(76, 76, 76, 0.2);
                                 border-radius:12px; padding:8px; background:#f8fafc;">
                     </div>
                 </div>
@@ -269,5 +271,7 @@
         else initAll();
     })();
 </script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

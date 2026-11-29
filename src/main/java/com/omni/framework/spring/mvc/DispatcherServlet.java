@@ -129,7 +129,7 @@ public class DispatcherServlet extends HttpServlet {
                 return;
             }
 
-            if (serveStaticFile(uri, res)) {
+            if (serveStaticFile(uri, req.getContextPath(), res)) {
                 if (accessLog) {
                     log.info(" 静态文件响应: {} 耗时: {}ms",
                             uri, System.currentTimeMillis() - startTime);
@@ -422,14 +422,38 @@ public class DispatcherServlet extends HttpServlet {
                 .replace("\n", "\\n").replace("\r", "\\r");
     }
 
-    private boolean serveStaticFile(String uri, HttpServletResponse res) {
+    /**
+     * 静态资源服务。
+     *
+     * <p>本框架把 contextPath 从 uri 中剥离后再交给 Servlet，因此带应用上下文的访问
+     * （如 /omni/index.html、/omni/assets/icons/...）不能再把 uri 的第一段当成 webapp 根目录。
+     * 这类请求应统一映射到 Catalina 配置的 docBase（webapps/demo）。
+     * 同时保留旧访问方式（/demo/index.html）的兼容处理。</p>
+     */
+    private boolean serveStaticFile(String uri, String contextPath, HttpServletResponse res) {
         if (uri == null || uri.contains("..") || uri.contains("//")) return false;
         String cleanUri = uri.startsWith("/") ? uri.substring(1) : uri;
-        int firstSlash = cleanUri.indexOf('/');
-        if (firstSlash <= 0) return false;
-        String webappRoot = cleanUri.substring(0, firstSlash);
-        String subPath = cleanUri.substring(firstSlash + 1);
-        Path base = Paths.get("webapps", webappRoot);
+        Path base;
+        String subPath;
+
+        if (contextPath != null && !contextPath.isEmpty() && !"/".equals(contextPath)) {
+            base = Paths.get("webapps", "demo");
+            // 兼容历史 URL：/omni/demo/index.html 与 /omni/index.html 指向同一资源
+            if (cleanUri.equals("demo")) {
+                cleanUri = "";
+            } else if (cleanUri.startsWith("demo/")) {
+                cleanUri = cleanUri.substring("demo/".length());
+            }
+            subPath = cleanUri;
+        } else {
+            int firstSlash = cleanUri.indexOf('/');
+            if (firstSlash <= 0) return false;
+            String webappRoot = cleanUri.substring(0, firstSlash);
+            subPath = cleanUri.substring(firstSlash + 1);
+            base = Paths.get("webapps", webappRoot);
+        }
+
+        if (subPath == null || subPath.isEmpty()) return false;
         Path filePath = base.resolve(subPath).normalize();
         if (!filePath.startsWith(base)) return false;
         File file = filePath.toFile();
@@ -449,8 +473,12 @@ public class DispatcherServlet extends HttpServlet {
         if (uri.endsWith(".css")) return "text/css; charset=utf-8";
         if (uri.endsWith(".js")) return "application/javascript; charset=utf-8";
         if (uri.endsWith(".json")) return "application/json; charset=utf-8";
+        if (uri.endsWith(".svg")) return "image/svg+xml; charset=utf-8";
         if (uri.endsWith(".png")) return "image/png";
         if (uri.endsWith(".jpg") || uri.endsWith(".jpeg")) return "image/jpeg";
+        if (uri.endsWith(".gif")) return "image/gif";
+        if (uri.endsWith(".webp")) return "image/webp";
+        if (uri.endsWith(".ico")) return "image/x-icon";
         return "application/octet-stream";
     }
 }

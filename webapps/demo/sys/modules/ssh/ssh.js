@@ -243,7 +243,7 @@
                             <div class="ssh-cmd-actions">
                                 <button id="sshRunCmdBtn" class="btn-primary btn-sm">▶ 执行</button>
                                 <button id="sshClearCmdBtn" class="btn-secondary btn-sm">🗑 清空</button>
-                                <span id="sshCmdMeta" style="margin-left:auto;font-size:12px;color:#94a3b8;"></span>
+                                <span id="sshCmdMeta" style="margin-left:auto;font-size:12px;color:#838383;"></span>
                             </div>
                             <pre id="sshCmdOutput" class="ssh-terminal"></pre>
                         </div>
@@ -315,7 +315,7 @@
                         <label>密码（可选，与私钥二选一）</label>
                         <input id="sshPassword" type="password"
                                placeholder="留空则走默认私钥 ~/.ssh/id_rsa">
-                        <div style="font-size:11px;color:#94a3b8;margin-top:2px;line-height:1.4;">
+                        <div style="font-size:11px;color:#838383;margin-top:2px;line-height:1.4;">
                             安全说明：密码只内存持有，<b>不写盘</b>。服务重启后需要重新输入。
                             编辑已有连接时若留空，表示<b>保持原密码不变</b>。
                         </div>
@@ -913,7 +913,7 @@
             .ssh-doc-intro {
                 font-size: 12.5px;
                 color: var(--text-muted);
-                background: rgba(0, 102, 255, 0.06);
+                background: rgba(76, 76, 76, 0.06);
                 border-left: 3px solid var(--accent-primary);
                 padding: 10px 14px;
                 border-radius: 8px;
@@ -923,7 +923,7 @@
             .ssh-doc-step {
                 margin-bottom: 20px;
                 background: rgba(255, 255, 255, 0.55);
-                border: 1px solid rgba(0, 102, 255, 0.15);
+                border: 1px solid rgba(76, 76, 76, 0.15);
                 border-radius: 12px;
                 overflow: hidden;
             }
@@ -932,8 +932,8 @@
                 align-items: center;
                 gap: 10px;
                 padding: 12px 16px;
-                background: rgba(0, 102, 255, 0.07);
-                border-bottom: 1px solid rgba(0, 102, 255, 0.15);
+                background: rgba(76, 76, 76, 0.07);
+                border-bottom: 1px solid rgba(76, 76, 76, 0.15);
             }
             .ssh-doc-step-num {
                 width: 24px;
@@ -955,7 +955,7 @@
             }
             .ssh-doc-block {
                 padding: 10px 16px 14px 16px;
-                border-top: 1px dashed rgba(0, 102, 255, 0.12);
+                border-top: 1px dashed rgba(76, 76, 76, 0.12);
             }
             .ssh-doc-block:first-child { border-top: none; }
             .ssh-doc-block-title {
@@ -978,18 +978,18 @@
                 background: #0a0f1a;
                 border-radius: 8px;
                 margin: 5px 0;
-                border: 1px solid rgba(0, 102, 255, 0.15);
+                border: 1px solid rgba(76, 76, 76, 0.15);
             }
             .ssh-doc-cmd-label {
                 font-size: 11px;
-                color: #94a3b8;
+                color: #838383;
                 flex-shrink: 0;
                 min-width: 76px;
                 font-family: 'Inter', sans-serif;
             }
             .ssh-doc-cmd-code {
                 flex: 1;
-                color: #a5d6ff;
+                color: #c3c3c3;
                 font-family: 'JetBrains Mono', monospace;
                 font-size: 12px;
                 word-break: break-all;
@@ -998,9 +998,9 @@
             }
             .ssh-doc-copy {
                 flex-shrink: 0;
-                background: rgba(0, 102, 255, 0.15);
-                border: 1px solid rgba(0, 102, 255, 0.35);
-                color: #a5d6ff;
+                background: rgba(76, 76, 76, 0.15);
+                border: 1px solid rgba(76, 76, 76, 0.35);
+                color: #c3c3c3;
                 border-radius: 6px;
                 padding: 2px 8px;
                 cursor: pointer;
@@ -1014,7 +1014,7 @@
             }
             .ssh-doc-wrap::-webkit-scrollbar { width: 6px; }
             .ssh-doc-wrap::-webkit-scrollbar-thumb {
-                background: rgba(0, 102, 255, 0.3);
+                background: rgba(76, 76, 76, 0.3);
                 border-radius: 4px;
             }
         `;

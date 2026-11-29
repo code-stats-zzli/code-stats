@@ -106,7 +106,7 @@
             const hasConfig = Array.isArray(m.configFields) && m.configFields.length > 0;
             const fieldsHtml = hasConfig
                 ? m.configFields.map(f => renderConfigField(m.id, f)).join('')
-                : '<div class="config-field"><span style="color:#94a3b8;font-size:12px;">该模块无额外配置项</span></div>';
+                : '<div class="config-field"><span style="color:#838383;font-size:12px;">该模块无额外配置项</span></div>';
 
             html += `
                 <div class="module-item ${m.enabled ? '' : 'disabled'}" data-module-id="${escapeHtml(m.id)}">
@@ -426,7 +426,7 @@
         DOM.totalDuration.textContent = elapsedSeconds.toFixed(2) + 's';
 
         let html = `
-            <div style="margin-bottom:12px;padding:10px 16px;background:rgba(0,102,255,0.06);
+            <div style="margin-bottom:12px;padding:10px 16px;background:rgba(76, 76, 76, 0.06);
                         border-radius:12px;font-size:13px;display:flex;gap:24px;flex-wrap:wrap;">
                 <span>✅ <strong>实际总耗时</strong>：${elapsedSeconds.toFixed(2)} 秒</span>
                 <span>📊 <strong>执行模块</strong>：${results.length} 个</span>

@@ -9,7 +9,7 @@ export class TextElement extends BaseElement {
             text: '这是一段文本',
             x: 40, y: 40,
             fontSize: 14,
-            color: '#1e293b',
+            color: '#222222',
             fontWeight: 'normal'
         }
     };

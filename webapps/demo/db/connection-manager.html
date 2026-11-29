@@ -6,12 +6,14 @@
     <link rel="stylesheet" href="../global-tech.css">
     <link rel="stylesheet" href="connection-manager.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="cm-layout">
     <!-- ==================== 顶部 Header ==================== -->
     <header class="cm-main-header">
-        <h2>🔗 连接管理</h2>
+        <h2><img class="ico" src="../assets/icons/db/connection-manager/link-ink.svg" alt="" aria-hidden="true"> 连接管理</h2>
         <span class="status-badge disconnected" id="connStatus">未连接</span>
     </header>
 
@@ -20,8 +22,8 @@
         <!-- ---------- 左侧：示例 / 上传驱动 双 Tab ---------- -->
         <aside class="cm-left">
             <div class="left-tabs-bar">
-                <button class="left-tab-btn active" data-tab="sample">📋 示例</button>
-                <button class="left-tab-btn" data-tab="resource">📤 上传驱动</button>
+                <button class="left-tab-btn active" data-tab="sample"><img class="ico" src="../assets/icons/db/connection-manager/clipboard-ink.svg" alt="" aria-hidden="true"> 示例</button>
+                <button class="left-tab-btn" data-tab="resource"><img class="ico" src="../assets/icons/db/connection-manager/upload-ink.svg" alt="" aria-hidden="true"> 上传驱动</button>
             </div>
 
             <!-- Tab 1：示例（默认激活） -->
@@ -34,8 +36,8 @@
             <!-- Tab 2：上传驱动 -->
             <div class="left-tab-pane" id="leftPaneResource">
                 <div class="resource-toolbar">
-                    <button id="uploadDriverBtn" class="btn-primary btn-sm">📤 上传驱动</button>
-                    <button id="refreshDriversBtn" class="btn-secondary btn-sm">🔄 刷新</button>
+                    <button id="uploadDriverBtn" class="btn-primary btn-sm"><img class="ico" src="../assets/icons/db/connection-manager/upload-ink.svg" alt="" aria-hidden="true"> 上传驱动</button>
+                    <button id="refreshDriversBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/db/connection-manager/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
                     <input type="text" id="driverFilter" class="driver-filter"
                            placeholder="按类型或版本过滤...">
                 </div>
@@ -84,7 +86,7 @@
                         <div class="step-num">4</div>
                         <div class="step-content">
                             <strong>测试连接</strong>
-                            <span>填写连接串后点 <code>🔌 测试连接</code></span>
+                            <span>填写连接串后点 <code><img class="ico" src="../assets/icons/db/connection-manager/plug-ink.svg" alt="" aria-hidden="true"> 测试连接</code></span>
                         </div>
                     </div>
                     <div class="guide-step" data-step="5">
@@ -152,36 +154,36 @@
                     </div>
 
                     <div class="btn-row">
-                        <button id="parseBtn" class="btn-secondary">🔍 解析连接串</button>
-                        <button id="testBtn" class="btn-primary">🔌 测试连接</button>
-                        <button id="closeBtn" class="btn-secondary" disabled>✖ 关闭连接</button>
+                        <button id="parseBtn" class="btn-secondary"><img class="ico" src="../assets/icons/db/connection-manager/search-ink.svg" alt="" aria-hidden="true"> 解析连接串</button>
+                        <button id="testBtn" class="btn-primary"><img class="ico" src="../assets/icons/db/connection-manager/plug-ink.svg" alt="" aria-hidden="true"> 测试连接</button>
+                        <button id="closeBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/db/connection-manager/close-danger.svg" alt="" aria-hidden="true"> 关闭连接</button>
                     </div>
 
                     <div id="parseResult" class="parse-result" style="display:none;"></div>
                     <div id="statusMsg" style="display:none;"></div>
 
                     <div id="sqlSection" style="display:none;">
-                        <h3 class="section-title">📝 执行 SQL 查询</h3>
+                        <h3 class="section-title"><img class="ico" src="../assets/icons/db/connection-manager/edit-ink.svg" alt="" aria-hidden="true"> 执行 SQL 查询</h3>
                         <div class="form-group">
                             <textarea id="sqlInput" rows="4"
                                       placeholder="输入查询语句，如：SELECT * FROM user LIMIT 10"></textarea>
                         </div>
                         <div class="btn-row">
                             <button id="execSqlBtn" class="btn-primary">▶️ 执行 SQL</button>
-                            <button id="clearSqlBtn" class="btn-secondary">🗑️ 清空</button>
+                            <button id="clearSqlBtn" class="btn-secondary"><img class="ico" src="../assets/icons/db/connection-manager/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                         </div>
                         <div id="sqlResult" style="margin-top:16px;"></div>
                     </div>
 
                     <div id="saveSection" style="display:none;">
-                        <h3 class="section-title">💾 保存为正式数据源</h3>
+                        <h3 class="section-title"><img class="ico" src="../assets/icons/db/connection-manager/save-ink.svg" alt="" aria-hidden="true"> 保存为正式数据源</h3>
                         <div class="form-row">
                             <div class="form-group" style="flex:2;">
                                 <label>数据源名称</label>
                                 <input type="text" id="dsName" placeholder="留空自动生成：dbType_host_database">
                             </div>
                             <div class="form-group" style="flex:1; display:flex; align-items:flex-end;">
-                                <button id="saveDsBtn" class="btn-primary" style="width:100%;">💾 保存</button>
+                                <button id="saveDsBtn" class="btn-primary" style="width:100%;"><img class="ico" src="../assets/icons/db/connection-manager/save-ink.svg" alt="" aria-hidden="true"> 保存</button>
                             </div>
                         </div>
                     </div>
@@ -195,7 +197,7 @@
 <div id="driverUploadModal" class="modal" style="display:none;">
     <div class="modal-content" style="width: 560px; max-width: 92%;">
         <div class="modal-header">
-            <h3>🔌 上传驱动 Jar</h3>
+            <h3><img class="ico" src="../assets/icons/db/connection-manager/plug-ink.svg" alt="" aria-hidden="true"> 上传驱动 Jar</h3>
             <span class="close" id="closeDriverUploadModal">&times;</span>
         </div>
         <div class="modal-body">
@@ -233,5 +235,7 @@
 </div>
 
 <script src="connection-manager.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

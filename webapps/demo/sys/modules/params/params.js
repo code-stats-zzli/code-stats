@@ -65,7 +65,7 @@
                             <div class="params-import-file-drop" id="paramsImportFileDrop">
                                 <div style="font-size:36px;">📄</div>
                                 <div class="params-import-file-name" id="paramsImportFileName">点击选择文件（支持 .json / .md / .txt / .log）</div>
-                                <div style="font-size:11px;color:#94a3b8;margin-top:4px;">文件内容将按所选格式解析，自动识别 application.properties（兼容历史 system-params.json）</div>
+                                <div style="font-size:11px;color:#838383;margin-top:4px;">文件内容将按所选格式解析，自动识别 application.properties（兼容历史 system-params.json）</div>
                             </div>
                             <input type="file" id="paramsImportFile" accept=".json,.md,.txt,.log" style="display:none;">
                         </div>

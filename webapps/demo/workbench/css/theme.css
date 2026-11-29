@@ -6,13 +6,13 @@
 :root {
     /* 品牌主色：靛蓝 → 紫，克制而有质感 */
     --brand-50:  #f0f3ff;
-    --brand-100: #e4e9ff;
-    --brand-200: #cdd6ff;
-    --brand-300: #aebbff;
-    --brand-400: #8b97fb;
-    --brand-500: #6b6ff2;
-    --brand-600: #5855e8;
-    --brand-700: #4642cb;
+    --brand-100: #ececec;
+    --brand-200: #ececec;
+    --brand-300: #b7b7b7;
+    --brand-400: #828282;
+    --brand-500: #6e6e6e;
+    --brand-600: #535353;
+    --brand-700: #494949;
 
     --accent: #7c3aed;
     --accent-soft: #f3edff;
@@ -28,13 +28,13 @@
     --bg-panel: #ffffff;
     --bg-soft: #f8f9fd;
     --bg-hover: #f1f3fa;
-    --bg-code: #1b2130;
-    --bg-code-soft: #232b3d;
-    --ink-900: #1a2138;
-    --ink-700: #38415c;
-    --ink-500: #6b7488;
-    --ink-400: #99a1b3;
-    --ink-300: #c3c9d6;
+    --bg-code: #202020;
+    --bg-code-soft: #232323;
+    --ink-900: #202020;
+    --ink-700: #414141;
+    --ink-500: #696969;
+    --ink-400: #838383;
+    --ink-300: #c0c0c0;
 
     --line: #ebedf4;
     --line-strong: #dde1ec;
@@ -48,11 +48,11 @@
     --r-pill: 999px;
 
     /* 阴影：更轻更柔 */
-    --sh-xs: 0 1px 2px rgba(26, 33, 56, .04);
-    --sh-sm: 0 2px 8px rgba(26, 33, 56, .06), 0 1px 2px rgba(26, 33, 56, .04);
-    --sh-md: 0 8px 24px rgba(26, 33, 56, .08);
-    --sh-lg: 0 20px 56px rgba(26, 33, 56, .16);
-    --sh-focus: 0 0 0 3px rgba(107, 111, 242, .16);
+    --sh-xs: 0 1px 2px rgba(32, 32, 32, .04);
+    --sh-sm: 0 2px 8px rgba(32, 32, 32, .06), 0 1px 2px rgba(32, 32, 32, .04);
+    --sh-md: 0 8px 24px rgba(32, 32, 32, .08);
+    --sh-lg: 0 20px 56px rgba(32, 32, 32, .16);
+    --sh-focus: 0 0 0 3px rgba(110, 110, 110, .16);
 
     /* 留白节奏（8pt 体系） */
     --sp-1: 4px;
@@ -91,7 +91,7 @@ button { cursor: pointer; }
 /* 细滚动条 */
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { background: #d7dbe6; border-radius: 9px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: #bcc3d2; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #bbbbbb; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* 通用文本工具 */

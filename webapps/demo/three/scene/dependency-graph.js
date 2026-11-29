@@ -156,7 +156,7 @@ function renderGraph(data) {
         .linkWidth(1.2)
         .linkDirectionalParticles(1)
         .linkDirectionalParticleSpeed(0.01)
-        .backgroundColor(0x0a0f1a)
+        .backgroundColor(0x1c1c1c)
         .onNodeClick((node) => {
             if (!node) return;
             const gd = forceGraph.graphData();

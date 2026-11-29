@@ -240,7 +240,7 @@
         const text = d.mdInput.value;
         if (!text.trim()) { setStatus('⚠️ 内容为空', '#dc2626'); return; }
         d.parseBtn.disabled = true;
-        setStatus('⏳ 解析中...', '#0066ff');
+        setStatus('⏳ 解析中...', '#4c4c4c');
         try {
             const resp = await fetch(API + '/parse', {
                 method: 'POST',
@@ -418,7 +418,7 @@
                 <span class="res-skip">跳过 ${r.skipped}</span>，
                 <span class="res-err">失败 ${r.failed}</span>
             </div>
-            <hr style="margin:8px 0;border-color:rgba(0,102,255,0.15);">`;
+            <hr style="margin:8px 0;border-color:rgba(76, 76, 76, 0.15);">`;
         (r.items || []).forEach(it => {
             const cls = it.status === 'SUCCESS' ? 'res-ok' : it.status === 'SKIPPED' ? 'res-skip' : 'res-err';
             html += `<div class="res-line ${cls}">[${it.status}] ${esc(it.path)}<br>&nbsp;&nbsp;${esc(it.message || '')}</div>`;

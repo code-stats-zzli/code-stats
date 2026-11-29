@@ -34,47 +34,47 @@
                        padding: 14px 16px; min-height: 0; overflow: hidden; box-sizing: border-box; }
             .ps-toolbar { display: flex; align-items: center; gap: 12px;
                           flex-wrap: wrap; flex-shrink: 0; }
-            .ps-toolbar .ps-hint { font-size: 12px; color: #94a3b8; }
+            .ps-toolbar .ps-hint { font-size: 12px; color: #838383; }
             .ps-toolbar input.ps-filter { width: 220px; padding: 6px 12px;
-                border: 1px solid rgba(0,102,255,0.3); border-radius: 10px;
+                border: 1px solid rgba(76, 76, 76, 0.3); border-radius: 10px;
                 font-family: 'JetBrains Mono', monospace; font-size: 12px;
                 background: white; outline: none; }
-            .ps-toolbar input.ps-filter:focus { border-color: var(--accent-primary, #0066ff); }
-            .ps-summary { flex-shrink: 0; background: rgba(0,102,255,0.04);
-                          border: 1px solid rgba(0,102,255,0.15);
+            .ps-toolbar input.ps-filter:focus { border-color: var(--accent-primary, #4c4c4c); }
+            .ps-summary { flex-shrink: 0; background: rgba(76, 76, 76, 0.04);
+                          border: 1px solid rgba(76, 76, 76, 0.15);
                           border-radius: 10px; padding: 10px 14px;
                           display: flex; flex-direction: column; gap: 6px; }
             .ps-summary-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-            .ps-summary-label { font-size: 12px; color: var(--text-muted, #64748b); }
+            .ps-summary-label { font-size: 12px; color: var(--text-muted, #595959); }
             .ps-chip { display: inline-block; padding: 2px 10px;
                        border-radius: 12px; font-size: 11.5px;
-                       background: rgba(0,102,255,0.1);
-                       color: var(--accent-primary, #0066ff);
-                       border: 1px solid rgba(0,102,255,0.2);
+                       background: rgba(76, 76, 76, 0.1);
+                       color: var(--accent-primary, #4c4c4c);
+                       border: 1px solid rgba(76, 76, 76, 0.2);
                        font-family: 'JetBrains Mono', monospace; }
-            .ps-chip-primary { background: var(--accent-primary, #0066ff); color: #fff; }
+            .ps-chip-primary { background: var(--accent-primary, #4c4c4c); color: #fff; }
             .ps-table-wrap { flex: 1; min-height: 0; overflow: auto;
-                             border: 1px solid rgba(0,102,255,0.15);
+                             border: 1px solid rgba(76, 76, 76, 0.15);
                              border-radius: 10px; background: rgba(255,255,255,0.65); }
             .ps-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
             .ps-table th { position: sticky; top: 0; z-index: 2;
-                           background: rgba(0,102,255,0.1); color: var(--accent-primary, #0066ff);
+                           background: rgba(76, 76, 76, 0.1); color: var(--accent-primary, #4c4c4c);
                            padding: 8px 12px; text-align: left; font-weight: 600;
                            white-space: nowrap; }
             .ps-table td { padding: 6px 12px;
                            border-bottom: 1px solid rgba(0,0,0,0.05);
                            font-family: 'JetBrains Mono', monospace;
                            font-size: 12px; vertical-align: middle; }
-            .ps-table tr:hover td { background: rgba(0,102,255,0.04); }
-            .ps-port { font-weight: 700; color: var(--accent-primary, #0066ff); }
-            .ps-addr { color: #64748b; }
+            .ps-table tr:hover td { background: rgba(76, 76, 76, 0.04); }
+            .ps-port { font-weight: 700; color: var(--accent-primary, #4c4c4c); }
+            .ps-addr { color: #595959; }
             .ps-cat { display: inline-block; padding: 1px 8px; border-radius: 10px;
                       font-size: 11px; background: rgba(124,58,237,0.1);
                       color: #7c3aed; border: 1px solid rgba(124,58,237,0.25); }
             .ps-error { color: #dc2626; padding: 20px; font-size: 13px; text-align: center; }
             .ps-table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
             .ps-table-wrap::-webkit-scrollbar-thumb {
-                background: rgba(0,102,255,0.3); border-radius: 4px; }
+                background: rgba(76, 76, 76, 0.3); border-radius: 4px; }
         `;
         document.head.appendChild(style);
     }

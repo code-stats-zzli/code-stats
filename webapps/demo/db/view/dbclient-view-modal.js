@@ -131,7 +131,7 @@ const ViewModal = (function() {
         }
         modalSourceFields.innerHTML = columns.map(col => `
             <div class="field-item" draggable="true" data-field="${core.escapeHtml(col.columnName)}" data-type="${core.escapeHtml(col.typeName)}">
-                📌 ${core.escapeHtml(col.columnName)} <span style="color:#64748b; font-size:11px;">(${core.escapeHtml(col.typeName)})</span>
+                📌 ${core.escapeHtml(col.columnName)} <span style="color:#595959; font-size:11px;">(${core.escapeHtml(col.typeName)})</span>
             </div>
         `).join('');
         document.querySelectorAll('#modalSourceFields .field-item').forEach(el => {

@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="css/layout.css">
     <link rel="stylesheet" href="css/components.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="oc-app" id="ocApp">
@@ -15,7 +17,7 @@
     <!-- ============ 顶栏：品牌 + 模式 Tab（带图标） + 会话标题 + 全局操作 ============ -->
     <header class="oc-topbar">
         <div class="oc-brand">
-            <span class="oc-brand-mark">◈</span>
+            <span class="oc-brand-mark"><img src="../assets/icons/workbench/workbench/brand-logo-white.svg" alt="" aria-hidden="true"></span>
             <span class="oc-brand-name">OmniCode</span>
         </div>
 
@@ -77,7 +79,7 @@
                     <div class="oc-group-head">
                         <span>项目</span>
                         <button class="oc-icon-btn oc-icon-btn-sm" id="ocAddProject" title="新增项目">＋</button>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新">↻</button>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新"><img class="ico" src="../assets/icons/workbench/workbench/refresh-ink.svg" alt="" aria-hidden="true"></button>
                     </div>
                     <div class="oc-project-list" id="ocPanelProjects"></div>
                 </section>
@@ -85,7 +87,7 @@
                 <section class="oc-group">
                     <div class="oc-group-head">
                         <span>会话</span>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshSessions" title="刷新">↻</button>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshSessions" title="刷新"><img class="ico" src="../assets/icons/workbench/workbench/refresh-ink.svg" alt="" aria-hidden="true"></button>
                     </div>
                     <div class="oc-session-list" id="ocSessionList"></div>
                 </section>
@@ -93,7 +95,7 @@
                 <section class="oc-group">
                     <div class="oc-group-head">
                         <span>目录</span>
-                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshTree" title="刷新">↻</button>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshTree" title="刷新"><img class="ico" src="../assets/icons/workbench/workbench/refresh-ink.svg" alt="" aria-hidden="true"></button>
                     </div>
                     <div class="oc-file-tree" id="ocPanelTree" style="max-height:30vh;overflow:auto;"></div>
                 </section>
@@ -126,7 +128,7 @@
                     <p class="oc-welcome-sub">本机部署的智能开发工作台 · 对话即编排 · 命令 / SSH / SQL 全打通</p>
                     <div class="oc-welcome-cards">
                         <div class="oc-welcome-card" data-welcome-go="chat">
-                            <span class="oc-welcome-ico">✦</span>
+                            <span class="oc-welcome-ico"><img class="ico" src="../assets/icons/workbench/workbench/star-brand.svg" alt="" aria-hidden="true"></span>
                             <b>对话</b><span>描述需求，Agent 自动规划并执行</span>
                         </div>
                         <div class="oc-welcome-card" data-welcome-go="ide">
@@ -159,7 +161,7 @@
                         <div class="oc-tools-left">
                             <button class="oc-tool" id="ocToolFile" title="选择文件加入上下文"><span class="oc-tool-ico">⌘</span><span>选文件</span></button>
                             <button class="oc-tool oc-tool-agent is-on" id="ocToolAgent" title="Agent 自动编排：识别命令 / SSH / SQL 并执行">
-                                <span class="oc-tool-ico">✦</span><span id="ocAgentLabel">Agent · 开</span>
+                                <span class="oc-tool-ico"><img class="ico" src="../assets/icons/workbench/workbench/star-brand.svg" alt="" aria-hidden="true"></span><span id="ocAgentLabel">Agent · 开</span>
                             </button>
                             <button class="oc-tool" id="ocToolPermission" title="执行权限"><span class="oc-tool-ico">◇</span><span id="ocPermissionLabel">权限:默认</span></button>
                             <button class="oc-tool" id="ocToolContext" title="上下文概览"><span class="oc-tool-ico">≡</span><span id="ocContextLabel">上下文 0</span></button>
@@ -171,7 +173,7 @@
                                 <span class="oc-token-meter-unit">tok</span>
                             </div>
                             <select id="ocModelSelect" class="oc-model-select oc-composer-model" title="模型选择"></select>
-                            <button class="oc-send" id="ocSend" title="发送"><span>发送</span><span class="oc-send-arrow">➤</span></button>
+                            <button class="oc-send" id="ocSend" title="发送"><span>发送</span><span class="oc-send-arrow"><img class="ico" src="../assets/icons/workbench/workbench/arrow-right-brand.svg" alt="" aria-hidden="true"></span></button>
                             <button class="oc-stop" id="ocStop" title="停止生成" hidden><span class="oc-stop-ico">■</span><span>停止</span></button>
                         </div>
                     </div>
@@ -196,11 +198,11 @@
             <!-- 顶层运行条：运行 / 打包 / 主类 / 环境 / 状态 / 配置，同一行不换行 -->
             <div class="oc-ide-runbar">
                 <button class="oc-run-btn" id="ocIdeRunApp">▶ 运行项目</button>
-                <button class="oc-ide-btn oc-ide-btn-ghost" id="ocIdeBuild" title="mvn clean package -DskipTests">⬡ 打包</button>
+                <button class="oc-ide-btn oc-ide-btn-ghost" id="ocIdeBuild" title="mvn clean package -DskipTests"><img class="ico" src="../assets/icons/workbench/workbench/hexagon-ink.svg" alt="" aria-hidden="true"> 打包</button>
                 <span class="oc-run-main">主类：<b id="ocIdeMainClass" title="点击「配置」修改">com.omni.Bootstrap</b></span>
                 <span class="oc-env-chip" id="ocIdeEnvChip" title="当前构建环境">JDK — · Maven —</span>
                 <span class="oc-console-status" id="ocBuildStatus">空闲</span>
-                <button class="oc-ide-btn oc-ide-btn-gear oc-run-config" id="ocMavenCfgBtn" title="运行与构建配置">⚙ 配置</button>
+                <button class="oc-ide-btn oc-ide-btn-gear oc-run-config" id="ocMavenCfgBtn" title="运行与构建配置"><img class="ico" src="../assets/icons/workbench/workbench/settings-ink.svg" alt="" aria-hidden="true"> 配置</button>
             </div>
             <div class="oc-ide-editor-wrap">
                 <div class="oc-ide-gutter" id="ocIdeGutter"></div>
@@ -231,7 +233,7 @@
                                     <span class="oc-conn-detail-meta" id="ocConnDetailMeta"></span></div>
                                 <div class="oc-conn-detail-actions">
                                     <button class="oc-ide-btn oc-ide-btn-ghost" id="ocConnToAgent" title="把这个连接设为 Agent 执行目标">交给 Agent</button>
-                                    <button class="oc-icon-btn" id="ocConnEdit" title="编辑连接配置">✎</button>
+                                    <button class="oc-icon-btn" id="ocConnEdit" title="编辑连接配置"><img class="ico" src="../assets/icons/workbench/workbench/edit-ink.svg" alt="" aria-hidden="true"></button>
                                 </div>
                             </div>
                             <div class="oc-op-pane" id="ocOpDatabase" hidden>
@@ -352,7 +354,7 @@
 <div class="oc-overlay" id="ocFileOverlay" hidden>
     <div class="oc-modal" role="dialog" aria-label="选择文件">
         <div class="oc-modal-head"><span>选择文件加入上下文</span>
-            <button class="oc-icon-btn" data-close="ocFileOverlay">✕</button></div>
+            <button class="oc-icon-btn" data-close="ocFileOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button></div>
         <div class="oc-modal-body">
             <input class="oc-input" id="ocFileSearch" placeholder="搜索文件名或输入路径…">
             <div class="oc-picker" id="ocFilePicker"></div>
@@ -365,16 +367,16 @@
     <div class="oc-modal oc-dir-modal" role="dialog" aria-label="选择服务器目录">
         <div class="oc-modal-head">
             <span id="ocDirTitle">选择服务器目录</span>
-            <button class="oc-icon-btn" data-close="ocDirOverlay">✕</button>
+            <button class="oc-icon-btn" data-close="ocDirOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button>
         </div>
         <div class="oc-dir-body">
             <div class="oc-dir-sources" id="ocDirSources"></div>
             <div class="oc-dir-main">
                 <div class="oc-dir-pathbar">
-                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirUp" title="上一级">↑</button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirUp" title="上一级"><img class="ico" src="../assets/icons/workbench/workbench/arrow-up-ink.svg" alt="" aria-hidden="true"></button>
                     <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirHome" title="回到根">⌂</button>
                     <input class="oc-dir-path" id="ocDirPath" spellcheck="false" placeholder="输入路径后回车">
-                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirGo" title="跳转">→</button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirGo" title="跳转"><img class="ico" src="../assets/icons/workbench/workbench/arrow-right-muted.svg" alt="" aria-hidden="true"></button>
                 </div>
                 <div class="oc-dir-list" id="ocDirList"></div>
             </div>
@@ -394,16 +396,16 @@
     <div class="oc-modal oc-dir-modal" role="dialog" aria-label="选择项目目录">
         <div class="oc-modal-head">
             <span>选择项目目录（从磁盘添加到项目）</span>
-            <button class="oc-icon-btn" data-close="ocProjectDirOverlay">✕</button>
+            <button class="oc-icon-btn" data-close="ocProjectDirOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button>
         </div>
         <div class="oc-dir-body">
             <div class="oc-dir-sources" id="ocProjectDrives"></div>
             <div class="oc-dir-main">
                 <div class="oc-dir-pathbar">
-                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirUp" title="上一级">↑</button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirUp" title="上一级"><img class="ico" src="../assets/icons/workbench/workbench/arrow-up-ink.svg" alt="" aria-hidden="true"></button>
                     <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirHome" title="磁盘根">⌂</button>
                     <input class="oc-dir-path" id="ocProjectDirPath" spellcheck="false" placeholder="输入路径后回车">
-                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirGo" title="跳转">→</button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirGo" title="跳转"><img class="ico" src="../assets/icons/workbench/workbench/arrow-right-muted.svg" alt="" aria-hidden="true"></button>
                 </div>
                 <div class="oc-dir-list" id="ocProjectDirList"></div>
             </div>
@@ -422,7 +424,7 @@
 <div class="oc-overlay" id="ocConnectorOverlay" hidden>
     <div class="oc-modal oc-modal-wide" role="dialog" aria-label="连接器配置">
         <div class="oc-modal-head"><span>新建 / 编辑连接</span>
-            <button class="oc-icon-btn" data-close="ocConnectorOverlay">✕</button></div>
+            <button class="oc-icon-btn" data-close="ocConnectorOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button></div>
         <div class="oc-modal-body">
             <div class="oc-connector-tabs">
                 <button class="oc-ctab active" data-conn="database">数据库</button>
@@ -474,8 +476,8 @@
 <!-- ============ 弹层：运行与构建配置（自动扫描 Maven / JDK + 目录树选择） ============ -->
 <div class="oc-overlay" id="ocMavenCfgOverlay" hidden>
     <div class="oc-modal oc-modal-wide" role="dialog" aria-label="运行与构建配置">
-        <div class="oc-modal-head"><span>⚙ 运行与构建配置</span>
-            <button class="oc-icon-btn" data-close="ocMavenCfgOverlay">✕</button></div>
+        <div class="oc-modal-head"><span><img class="ico" src="../assets/icons/workbench/workbench/settings-ink.svg" alt="" aria-hidden="true"> 运行与构建配置</span>
+            <button class="oc-icon-btn" data-close="ocMavenCfgOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button></div>
         <div class="oc-modal-body">
             <div class="oc-env-banner" id="ocEnvBanner">
                 <span class="oc-env-banner-ico">◎</span>
@@ -524,7 +526,7 @@
 <div class="oc-overlay" id="ocTokenOverlay" hidden>
     <div class="oc-modal oc-token-modal" role="dialog" aria-label="Token 用量">
         <div class="oc-modal-head"><span>◈ Token 用量概览</span>
-            <button class="oc-icon-btn" data-close="ocTokenOverlay">✕</button></div>
+            <button class="oc-icon-btn" data-close="ocTokenOverlay"><img class="ico" src="../assets/icons/workbench/workbench/close-danger.svg" alt="" aria-hidden="true"></button></div>
         <div class="oc-modal-body">
             <div class="oc-token-hero">
                 <div class="oc-token-hero-value" id="ocTokenHeroValue">0</div>
@@ -592,5 +594,7 @@
 
 <script src="js/app-controller.js"></script>
 <script src="js/bootstrap.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

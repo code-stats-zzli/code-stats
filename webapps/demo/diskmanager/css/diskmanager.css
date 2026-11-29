@@ -3,10 +3,10 @@
     --dm-bg: #f5f6fa;
     --dm-panel: #ffffff;
     --dm-ink: #1f2330;
-    --dm-ink-2: #5b6172;
-    --dm-ink-3: #959bad;
+    --dm-ink-2: #515151;
+    --dm-ink-3: #808080;
     --dm-line: #e5e8f0;
-    --dm-brand: #4f5bd5;
+    --dm-brand: #535353;
     --dm-brand-soft: #eef0ff;
     --dm-ok: #1d9e75;
     --dm-warn: #d97706;
@@ -70,7 +70,7 @@ body { margin: 0; background: var(--dm-bg); color: var(--dm-ink); font-family: -
 .dm-btn:hover:not(:disabled) { border-color: var(--dm-brand); color: var(--dm-brand); }
 .dm-btn:disabled { opacity: .5; cursor: not-allowed; }
 .dm-btn-primary { background: var(--dm-brand); color: #fff; border-color: var(--dm-brand); }
-.dm-btn-primary:hover:not(:disabled) { background: #414bc0; color: #fff; }
+.dm-btn-primary:hover:not(:disabled) { background: #4b4b4b; color: #fff; }
 .dm-btn-danger { background: var(--dm-err); color: #fff; border-color: var(--dm-err); }
 .dm-btn-danger:hover:not(:disabled) { background: #c33838; color: #fff; }
 .dm-btn-ghost { background: #fff; }

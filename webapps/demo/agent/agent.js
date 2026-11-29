@@ -33,7 +33,7 @@
     switchView('chat');
 
     function showStatus(container, message, isError = false) {
-        container.innerHTML = `<span style="color: ${isError ? '#dc2626' : '#0066ff'}">${message}</span>`;
+        container.innerHTML = `<span style="color: ${isError ? '#dc2626' : '#4c4c4c'}">${message}</span>`;
     }
 
     async function checkOllamaStatus() {

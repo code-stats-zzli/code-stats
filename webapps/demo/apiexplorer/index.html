@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="../global-tech.css">
     <link rel="stylesheet" href="apiexplorer.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="apiexplorer-wrap">
@@ -14,10 +16,10 @@
     <!-- ============ 顶级 Tab 栏 ============ -->
     <div class="top-tab-bar">
         <button class="top-tab active" data-top-tab="debug">
-            <span class="tab-icon">🔧</span><span>接口调试</span>
+            <span class="tab-icon"><img class="ico" src="../assets/icons/apiexplorer/index/wrench-ink.svg" alt="" aria-hidden="true"></span><span>接口调试</span>
         </button>
         <button class="top-tab" data-top-tab="custom">
-            <span class="tab-icon">📚</span><span>自定义 API</span>
+            <span class="tab-icon"><img class="ico" src="../assets/icons/apiexplorer/index/book-ink.svg" alt="" aria-hidden="true"></span><span>自定义 API</span>
         </button>
     </div>
 
@@ -25,7 +27,7 @@
     <div class="top-tab-pane active" id="paneDebug">
         <aside class="api-sidebar">
             <div class="sidebar-header">
-                <h3>📡 API 列表</h3>
+                <h3><img class="ico" src="../assets/icons/apiexplorer/index/wifi-ink.svg" alt="" aria-hidden="true"> API 列表</h3>
                 <div class="search-box">
                     <input type="text" id="apiSearch" placeholder="搜索接口...">
                 </div>
@@ -39,7 +41,7 @@
         <main class="api-content">
             <div id="apiDetail" class="api-detail">
                 <div class="empty-state">
-                    <span class="empty-icon">🔍</span>
+                    <span class="empty-icon"><img class="ico" src="../assets/icons/apiexplorer/index/search-ink.svg" alt="" aria-hidden="true"></span>
                     <p>从左侧选择一个接口</p>
                 </div>
             </div>
@@ -50,7 +52,7 @@
     <div class="top-tab-pane" id="paneCustom">
         <aside class="custom-sidebar">
             <div class="custom-sidebar-header">
-                <h3>📚 已发布 API</h3>
+                <h3><img class="ico" src="../assets/icons/apiexplorer/index/book-ink.svg" alt="" aria-hidden="true"> 已发布 API</h3>
                 <button id="newApiBtn" class="btn-primary btn-sm">＋ 发布新 API</button>
             </div>
             <div class="custom-api-list" id="customApiList">
@@ -59,7 +61,7 @@
         </aside>
         <main class="custom-main" id="customMain">
             <div class="empty-state">
-                <span class="empty-icon">📝</span>
+                <span class="empty-icon"><img class="ico" src="../assets/icons/apiexplorer/index/edit-ink.svg" alt="" aria-hidden="true"></span>
                 <p>点击左侧「+ 发布新 API」开始，或选择已发布 API 查看详情</p>
             </div>
         </main>
@@ -70,7 +72,7 @@
 <div id="apiTestModal" class="api-test-modal" style="display:none;">
     <div class="api-test-modal-content">
         <div class="api-test-modal-header">
-            <span id="apiTestModalTitle">⚡ 测试 API</span>
+            <span id="apiTestModalTitle"><img class="ico" src="../assets/icons/apiexplorer/index/zap-warn.svg" alt="" aria-hidden="true"> 测试 API</span>
             <span class="api-test-modal-close" id="apiTestModalClose">×</span>
         </div>
         <div class="api-test-modal-body">
@@ -80,14 +82,14 @@
             </div>
             <div id="apiTestResultWrap" class="api-test-result-wrap" style="display:none;">
                 <div class="api-test-result-header">
-                    <span>📤 调用结果</span>
+                    <span><img class="ico" src="../assets/icons/apiexplorer/index/upload-ink.svg" alt="" aria-hidden="true"> 调用结果</span>
                     <span id="apiTestResultStatus" class="api-test-result-status"></span>
                 </div>
                 <pre id="apiTestResultContent" class="api-test-result-content"></pre>
             </div>
         </div>
         <div class="api-test-modal-footer">
-            <button id="apiTestInvokeBtn" class="send-btn" disabled>🚀 调用</button>
+            <button id="apiTestInvokeBtn" class="send-btn" disabled><img class="ico" src="../assets/icons/apiexplorer/index/rocket-brand.svg" alt="" aria-hidden="true"> 调用</button>
             <button id="apiTestCancelBtn" class="btn-secondary">关闭</button>
         </div>
     </div>
@@ -95,5 +97,7 @@
 
 <script src="apiexplorer.js"></script>
 <script src="custom-request.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

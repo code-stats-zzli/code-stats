@@ -3,10 +3,10 @@
     --ph-bg: #f5f6fa;
     --ph-panel: #ffffff;
     --ph-ink: #1f2330;
-    --ph-ink-2: #5b6172;
-    --ph-ink-3: #959bad;
+    --ph-ink-2: #515151;
+    --ph-ink-3: #808080;
     --ph-line: #e5e8f0;
-    --ph-brand: #4f5bd5;
+    --ph-brand: #535353;
     --ph-brand-soft: #eef0ff;
     --ph-radius: 10px;
 }
@@ -29,7 +29,7 @@ body { margin: 0; background: var(--ph-bg); color: var(--ph-ink);
     padding: 10px 3px; cursor: pointer; color: var(--ph-ink-2); display: flex; flex-direction: column;
     align-items: center; gap: 5px; transition: .15s; }
 .ph-rail-tab:hover { background: #f7f8fc; color: var(--ph-brand); }
-.ph-rail-tab.active { background: var(--ph-brand-soft); color: var(--ph-brand); border-color: #d9defb; }
+.ph-rail-tab.active { background: var(--ph-brand-soft); color: var(--ph-brand); border-color: #ececec; }
 .ph-rail-icon { font-size: 21px; line-height: 1; }
 .ph-rail-label { font-size: 11px; font-weight: 600; }
 .ph-rail-foot { margin-top: auto; text-align: center; font-size: 9.5px; color: var(--ph-ink-3); line-height: 1.7; }

@@ -3,8 +3,8 @@
     --tr-bg: #f5f6fa;
     --tr-panel: #ffffff;
     --tr-ink: #1f2330;
-    --tr-ink-2: #5b6172;
-    --tr-ink-3: #959bad;
+    --tr-ink-2: #515151;
+    --tr-ink-3: #808080;
     --tr-line: #e5e8f0;
     --tr-brand: #2f7d6d;
     --tr-brand-soft: #eaf6f2;
@@ -102,7 +102,7 @@ body { margin: 0; background: var(--tr-bg); color: var(--tr-ink); font-family: -
 .tr-job-items li { padding: 3px 0; border-top: 1px dashed #eef0f5; word-break: break-all; }
 .tr-job-actions { margin-left: auto; display: flex; gap: 6px; }
 .tr-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; background: #eef0f5; color: var(--tr-ink-2); }
-.tr-badge.RUNNING { background: #eaf3ff; color: #2563eb; }
+.tr-badge.RUNNING { background: #ececec; color: #505050; }
 .tr-badge.SUCCESS { background: #e7f6f0; color: var(--tr-ok); }
 .tr-badge.PARTIAL, .tr-badge.PENDING { background: #fdf3e5; color: var(--tr-warn); }
 .tr-badge.FAILED { background: #fdeeee; color: var(--tr-err); }

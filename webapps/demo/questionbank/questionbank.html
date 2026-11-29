@@ -8,32 +8,34 @@
     <link rel="stylesheet" href="questionbank.css">
     <script src="../global.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="qb-container">
     <div class="qb-config card">
-        <h2>📚 题库分析配置</h2>
+        <h2><img class="ico" src="../assets/icons/questionbank/questionbank/book-ink.svg" alt="" aria-hidden="true"> 题库分析配置</h2>
         <div class="config-row">
-            <label>📁 根目录：</label>
+            <label><img class="ico" src="../assets/icons/questionbank/questionbank/folder-ink.svg" alt="" aria-hidden="true"> 根目录：</label>
             <input type="text" id="rootDir" placeholder="例如: D:/题库">
             <button id="browseBtn" class="btn-secondary">浏览</button>
         </div>
         <div class="config-row">
-            <label>🔍 文件名模糊匹配：</label>
+            <label><img class="ico" src="../assets/icons/questionbank/questionbank/search-ink.svg" alt="" aria-hidden="true"> 文件名模糊匹配：</label>
             <input type="text" id="keyword" placeholder="例如: 真题">
         </div>
         <div class="config-row">
-            <label>📌 文件名前缀匹配（逗号分隔）：</label>
+            <label><img class="ico" src="../assets/icons/questionbank/questionbank/pin-ink.svg" alt="" aria-hidden="true"> 文件名前缀匹配（逗号分隔）：</label>
             <input type="text" id="namePrefixes" placeholder="例如: 真题,模拟卷,测试">
             <span class="hint">多个前缀以英文逗号分隔，匹配文件名开头（优先级高于模糊匹配）</span>
         </div>
         <div class="config-row">
-            <label>📄 合并输出文件：</label>
+            <label><img class="ico" src="../assets/icons/questionbank/questionbank/file-ink.svg" alt="" aria-hidden="true"> 合并输出文件：</label>
             <input type="text" id="outputFile" placeholder="例如: D:/merged/题库合并.txt">
             <button id="selectOutputBtn" class="btn-secondary">选择文件</button>
         </div>
         <div class="action-bar">
-            <button id="mergeBtn" class="btn-primary">🚀 开始合并</button>
+            <button id="mergeBtn" class="btn-primary"><img class="ico" src="../assets/icons/questionbank/questionbank/rocket-brand.svg" alt="" aria-hidden="true"> 开始合并</button>
             <button id="resetBtn" class="btn-secondary">重置</button>
             <!-- 原来的屏幕识别按钮已移除，改为浮窗触发 -->
         </div>
@@ -46,19 +48,19 @@
     <!-- 合并结果卡片（初始隐藏） -->
     <div id="mergeResultCard" class="qb-result card" style="display: none;">
         <div class="result-header">
-            <h3>✅ 合并结果</h3>
-            <button id="downloadMergedBtn" class="btn-secondary">⬇️ 下载合并文件</button>
+            <h3><img class="ico" src="../assets/icons/questionbank/questionbank/check-circle-success.svg" alt="" aria-hidden="true"> 合并结果</h3>
+            <button id="downloadMergedBtn" class="btn-secondary"><img class="ico" src="../assets/icons/questionbank/questionbank/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
         </div>
         <div id="mergeSummary"></div>
-        <h4>📑 匹配的文件列表：</h4>
+        <h4><img class="ico" src="../assets/icons/questionbank/questionbank/file-text-ink.svg" alt="" aria-hidden="true"> 匹配的文件列表：</h4>
         <ul id="fileList" class="file-list"></ul>
     </div>
 
     <!-- Tab 容器 -->
     <div class="tab-container" style="margin-top: 20px;">
         <div class="tab-bar">
-            <button class="tab-btn active" data-tab="result">📋 合并结果</button>
-            <button class="tab-btn" data-tab="preview">📊 数据预览</button>
+            <button class="tab-btn active" data-tab="result"><img class="ico" src="../assets/icons/questionbank/questionbank/clipboard-ink.svg" alt="" aria-hidden="true"> 合并结果</button>
+            <button class="tab-btn" data-tab="preview"><img class="ico" src="../assets/icons/questionbank/questionbank/chart-ink.svg" alt="" aria-hidden="true"> 数据预览</button>
         </div>
         <div class="tab-content">
             <div class="tab-pane active" id="tabResultPane">
@@ -67,12 +69,12 @@
             <div class="tab-pane" id="tabPreviewPane">
                 <div class="qb-preview card">
                     <div class="result-header">
-                        <h3>📊 数据预览（支持模糊搜索）</h3>
+                        <h3><img class="ico" src="../assets/icons/questionbank/questionbank/chart-ink.svg" alt="" aria-hidden="true"> 数据预览（支持模糊搜索）</h3>
                         <div style="display: flex; gap: 12px; align-items: center;">
-                            <button id="exportExcelBtn" class="btn-secondary" style="background: #10b981; color: white;">📎 导出 Excel</button>
+                            <button id="exportExcelBtn" class="btn-secondary" style="background: #10b981; color: white;"><img class="ico" src="../assets/icons/questionbank/questionbank/clipboard-ink.svg" alt="" aria-hidden="true"> 导出 Excel</button>
                             <div class="search-row" style="margin: 0;">
                                 <input type="text" id="tableSearchInput" placeholder="输入关键词模糊匹配任意列...">
-                                <button id="searchTableBtn" class="btn-primary">🔍 筛选</button>
+                                <button id="searchTableBtn" class="btn-primary"><img class="ico" src="../assets/icons/questionbank/questionbank/search-ink.svg" alt="" aria-hidden="true"> 筛选</button>
                                 <button id="resetTableBtn" class="btn-secondary">重置</button>
                             </div>
                         </div>
@@ -90,7 +92,7 @@
     </div>
 
     <div class="qb-search card">
-        <h3>🔎 按题目查找答案</h3>
+        <h3><img class="ico" src="../assets/icons/questionbank/questionbank/search-ink.svg" alt="" aria-hidden="true"> 按题目查找答案</h3>
         <div class="search-row">
             <input type="text" id="searchKeyword" placeholder="输入题目关键词...">
             <button id="searchBtn" class="btn-primary">搜索</button>
@@ -100,25 +102,27 @@
 </div>
 
 <!-- ========== 屏幕识别浮窗（与智能助手风格一致） ========== -->
-<div id="screenOcrFab" class="ocr-fab">📷</div>
+<div id="screenOcrFab" class="ocr-fab"><img class="ico" src="../assets/icons/questionbank/questionbank/camera-ink.svg" alt="" aria-hidden="true"></div>
 <div id="screenOcrWidget" class="ocr-widget" style="display: none;">
     <div class="ocr-header">
-        <span>📷 屏幕识别助手</span>
-        <button class="close-btn" id="closeOcrWidgetBtn">✖</button>
+        <span><img class="ico" src="../assets/icons/questionbank/questionbank/camera-ink.svg" alt="" aria-hidden="true"> 屏幕识别助手</span>
+        <button class="close-btn" id="closeOcrWidgetBtn"><img class="ico" src="../assets/icons/questionbank/questionbank/close-danger.svg" alt="" aria-hidden="true"></button>
     </div>
     <div class="ocr-body">
         <p>点击下方按钮，在屏幕上拖拽选取包含文字的区域</p>
-        <button id="startOcrSelectBtn" class="btn-primary">🎯 开始选区识别</button>
+        <button id="startOcrSelectBtn" class="btn-primary"><img class="ico" src="../assets/icons/questionbank/questionbank/target-ink.svg" alt="" aria-hidden="true"> 开始选区识别</button>
         <div id="ocrStatus" class="ocr-status"></div>
         <div id="ocrResult" class="ocr-result" style="display: none;">
             <strong>识别结果：</strong>
             <div id="ocrRecognizedText"></div>
-            <button id="ocrSearchBtn" class="btn-secondary" style="margin-top: 8px;">🔍 立即搜索</button>
+            <button id="ocrSearchBtn" class="btn-secondary" style="margin-top: 8px;"><img class="ico" src="../assets/icons/questionbank/questionbank/search-ink.svg" alt="" aria-hidden="true"> 立即搜索</button>
         </div>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="screen-capture.js"></script>   <!-- 新增 -->
 <script src="questionbank.js"></script>     <!-- 原有 -->
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

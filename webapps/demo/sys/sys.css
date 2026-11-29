@@ -19,7 +19,7 @@ html, body {
     flex-shrink: 0;
     background: var(--bg-card);
     backdrop-filter: blur(16px);
-    border-right: 1px solid rgba(0, 102, 255, 0.2);
+    border-right: 1px solid rgba(76, 76, 76, 0.2);
     border-radius: 0 20px 20px 0;
     display: flex;
     flex-direction: column;
@@ -31,7 +31,7 @@ html, body {
     align-items: center;
     gap: 8px;
     padding: 18px 20px;
-    border-bottom: 1px solid rgba(0, 102, 255, 0.15);
+    border-bottom: 1px solid rgba(76, 76, 76, 0.15);
     font-weight: 700;
     color: var(--accent-primary);
     font-size: 15px;
@@ -60,19 +60,19 @@ html, body {
     user-select: none;
 }
 .sys-menu-item:hover {
-    background: rgba(0, 102, 255, 0.08);
+    background: rgba(76, 76, 76, 0.08);
 }
 .sys-menu-item.active {
     background: var(--accent-primary);
     color: white;
-    box-shadow: 0 2px 8px rgba(0, 102, 255, 0.3);
+    box-shadow: 0 2px 8px rgba(76, 76, 76, 0.3);
 }
 .sys-menu-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
 .sys-menu-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sys-menu-footer {
     padding: 12px 16px;
-    border-top: 1px solid rgba(0, 102, 255, 0.1);
+    border-top: 1px solid rgba(76, 76, 76, 0.1);
     flex-shrink: 0;
 }
 .sys-tip {
@@ -97,7 +97,7 @@ html, body {
     padding: 12px 18px;
     background: var(--bg-card);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 102, 255, 0.2);
+    border: 1px solid rgba(76, 76, 76, 0.2);
     border-radius: 16px;
 }
 .sys-content-header h2 {
@@ -115,7 +115,7 @@ html, body {
     min-height: 0;
     background: var(--bg-card);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 102, 255, 0.2);
+    border: 1px solid rgba(76, 76, 76, 0.2);
     border-radius: 16px;
     overflow: hidden;
     display: flex;

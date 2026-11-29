@@ -3,15 +3,15 @@
     --pa-bg: #f5f6fa;
     --pa-panel: #ffffff;
     --pa-ink: #1f2330;
-    --pa-ink-2: #5b6172;
-    --pa-ink-3: #959bad;
+    --pa-ink-2: #515151;
+    --pa-ink-3: #808080;
     --pa-line: #e5e8f0;
     --pa-brand: #2f7d6d;
     --pa-brand-soft: #eaf6f2;
     --pa-ok: #1d9e75;
     --pa-warn: #d97706;
     --pa-err: #d94848;
-    --pa-api: #4f5bd5;
+    --pa-api: #535353;
     --pa-radius: 10px;
 }
 * { box-sizing: border-box; }
@@ -166,7 +166,7 @@ body { margin: 0; background: var(--pa-bg); color: var(--pa-ink); font-size: 12.
 .pa-params { display: flex; flex-wrap: wrap; gap: 3px; }
 .pa-param { font-size: 9.5px; background: #f4f6fa; color: var(--pa-ink-2); padding: 1px 5px;
     border-radius: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-param.body { background: #eef0ff; color: #4f5bd5; }
+.pa-param.body { background: #eef0ff; color: #535353; }
 .pa-param.path { background: #fff5e8; color: #b45309; }
 .pa-src { font-size: 10px; color: var(--pa-ink-3); }
 .pa-status-code { font-size: 10.5px; color: var(--pa-ink-2); }
@@ -198,7 +198,7 @@ body { margin: 0; background: var(--pa-bg); color: var(--pa-ink); font-size: 12.
     word-break: break-all; color: var(--pa-ink-2); }
 .pa-param-table td.name { color: var(--pa-ink); font-weight: 600; }
 .pa-loc { font-size: 9px; padding: 0 5px; border-radius: 7px; background: #f1f3f8; color: var(--pa-ink-2); }
-.pa-loc.body { background: #eef0ff; color: #4f5bd5; }
+.pa-loc.body { background: #eef0ff; color: #535353; }
 .pa-loc.path { background: #fff5e8; color: #b45309; }
 .pa-loc.high { background: #e7f6f0; color: var(--pa-ok); }
 .pa-loc.low { background: #fdeeee; color: var(--pa-err); }

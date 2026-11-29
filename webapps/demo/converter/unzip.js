@@ -76,7 +76,7 @@
                 '<div><strong>文件数量：</strong>' + data.totalFiles + ' 个（其中二进制 ' + (data.binaryFiles || 0) + '）</div>' +
                 '<div><strong>解压后大小：</strong>' + humanSize(data.totalBytes) + '</div>' +
                 '<div><strong>耗时：</strong>' + data.durationMs + ' ms</div>' +
-                '<div style="color:#0066ff;margin-top:6px;">💡 提示：下载「合并文件（可导入）」后，在 <b>代码分析 → 代码导入</b> 中粘贴/上传，即可完整还原（含二进制）</div>';
+                '<div style="color:#4c4c4c;margin-top:6px;">💡 提示：下载「合并文件（可导入）」后，在 <b>代码分析 → 代码导入</b> 中粘贴/上传，即可完整还原（含二进制）</div>';
             renderTree(data.entries || []);
             previewTitleEl.textContent = '📄 文件预览';
             previewMetaEl.textContent = '';
@@ -112,7 +112,7 @@
         const tree = buildTree(entries);
         renderNodeChildren(tree.children, treeEl, 0);
         if (treeEl.children.length === 0) {
-            treeEl.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;">无文件</div>';
+            treeEl.innerHTML = '<div style="padding:20px;text-align:center;color:#838383;">无文件</div>';
         }
     }
 

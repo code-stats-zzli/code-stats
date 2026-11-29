@@ -23,7 +23,7 @@
         }
         .ds-list-header {
             padding: 20px;
-            border-bottom: 1px solid rgba(0,102,255,0.2);
+            border-bottom: 1px solid rgba(76, 76, 76, 0.2);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -43,14 +43,14 @@
             margin-bottom: 12px;
             cursor: pointer;
             transition: all 0.2s;
-            border: 1px solid rgba(0,102,255,0.2);
+            border: 1px solid rgba(76, 76, 76, 0.2);
         }
         .ds-item:hover {
             border-color: var(--accent-primary);
             transform: translateX(4px);
         }
         .ds-item.active {
-            background: rgba(0,102,255,0.1);
+            background: rgba(76, 76, 76, 0.1);
             border-left: 4px solid var(--accent-primary);
         }
         .ds-name {
@@ -85,7 +85,7 @@
             justify-content: flex-end;
         }
         .btn-test {
-            background: rgba(0,102,255,0.1);
+            background: rgba(76, 76, 76, 0.1);
         }
         .error-tip, .empty-tip {
             text-align: center;
@@ -94,13 +94,15 @@
         }
     </style>
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="ds-manager">
     <!-- 左侧列表 -->
     <div class="ds-list-panel">
         <div class="ds-list-header">
-            <h3>📋 数据源列表</h3>
+            <h3><img class="ico" src="../assets/icons/db/datasource-manager/clipboard-ink.svg" alt="" aria-hidden="true"> 数据源列表</h3>
             <button id="newDsBtn" class="btn-secondary" style="padding: 4px 12px;">+ 新增</button>
         </div>
         <div id="dsListContainer" class="ds-list">
@@ -110,7 +112,7 @@
 
     <!-- 右侧表单 -->
     <div class="ds-form-panel">
-        <h2 id="formTitle">📝 配置数据源</h2>
+        <h2 id="formTitle"><img class="ico" src="../assets/icons/db/datasource-manager/edit-ink.svg" alt="" aria-hidden="true"> 配置数据源</h2>
         <input type="hidden" id="editId">
         <div class="form-grid">
             <div><label>名称 *</label><input id="name" placeholder="例：生产库"></div>
@@ -133,13 +135,15 @@
             <div><label>状态</label><select id="status"><option value="1">启用</option><option value="0">禁用</option></select></div>
         </div>
         <div class="action-buttons">
-            <button id="testConnBtn" class="btn-secondary btn-test">🔌 测试连接</button>
-            <button id="saveBtn" class="btn-primary">💾 保存</button>
+            <button id="testConnBtn" class="btn-secondary btn-test"><img class="ico" src="../assets/icons/db/datasource-manager/plug-ink.svg" alt="" aria-hidden="true"> 测试连接</button>
+            <button id="saveBtn" class="btn-primary"><img class="ico" src="../assets/icons/db/datasource-manager/save-ink.svg" alt="" aria-hidden="true"> 保存</button>
             <button id="cancelBtn" class="btn-secondary">取消</button>
         </div>
         <div id="formMessage" style="margin-top: 16px;"></div>
     </div>
 </div>
 <script src="datasource-manager.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

@@ -21,17 +21,17 @@
 
 .sidebar-header {
     padding: 20px 16px 12px;
-    border-bottom: 1px solid rgba(0,102,255,0.2);
+    border-bottom: 1px solid rgba(76, 76, 76, 0.2);
 }
 .sidebar-header h3 {
     font-size: 16px;
     font-weight: 600;
-    color: var(--accent-primary, #0066ff);
+    color: var(--accent-primary, #4c4c4c);
     margin-bottom: 4px;
 }
 .sidebar-desc {
     font-size: 11px;
-    color: var(--text-muted, #64748b);
+    color: var(--text-muted, #595959);
     font-family: monospace;
 }
 
@@ -50,14 +50,14 @@
     border-radius: 14px;
     cursor: pointer;
     transition: 0.2s;
-    color: var(--text-dark, #1e293b);
+    color: var(--text-dark, #222222);
     font-size: 14px;
 }
-.resource-type-item:hover { background: rgba(0,102,255,0.1); }
+.resource-type-item:hover { background: rgba(76, 76, 76, 0.1); }
 .resource-type-item.active {
-    background: var(--accent-primary, #0066ff);
+    background: var(--accent-primary, #4c4c4c);
     color: white;
-    box-shadow: 0 2px 12px rgba(0,102,255,0.3);
+    box-shadow: 0 2px 12px rgba(76, 76, 76, 0.3);
 }
 .resource-type-item .icon { font-size: 18px; flex-shrink: 0; }
 .resource-type-item .name { flex: 1; font-weight: 500; }
@@ -90,7 +90,7 @@
     padding: 12px 16px;
     background: var(--bg-card, rgba(255,255,255,0.7));
     border-radius: 20px;
-    border: 1px solid rgba(0,102,255,0.15);
+    border: 1px solid rgba(76, 76, 76, 0.15);
     flex-shrink: 0;
     gap: 16px;
     flex-wrap: wrap;
@@ -105,7 +105,7 @@
 .resource-title {
     font-size: 16px;
     font-weight: 600;
-    color: var(--accent-primary, #0066ff);
+    color: var(--accent-primary, #4c4c4c);
 }
 .resource-actions {
     display: flex;
@@ -120,19 +120,19 @@
     flex-wrap: wrap;
     gap: 2px;
     font-size: 12px;
-    color: var(--text-muted, #64748b);
+    color: var(--text-muted, #595959);
 }
 .breadcrumb .bc-item {
     cursor: pointer;
     padding: 2px 8px;
     border-radius: 8px;
     transition: 0.15s;
-    color: var(--accent-primary, #0066ff);
+    color: var(--accent-primary, #4c4c4c);
     font-family: monospace;
 }
-.breadcrumb .bc-item:hover { background: rgba(0,102,255,0.1); }
+.breadcrumb .bc-item:hover { background: rgba(76, 76, 76, 0.1); }
 .breadcrumb .bc-item.bc-type { font-weight: 600; }
-.breadcrumb .bc-sep { color: #94a3b8; }
+.breadcrumb .bc-sep { color: #838383; }
 
 /* ==================== 资源列表 ==================== */
 .resource-list-panel {
@@ -142,7 +142,7 @@
     padding: 16px;
     overflow: auto;
     min-height: 0;
-    border: 1px solid rgba(0,102,255,0.15);
+    border: 1px solid rgba(76, 76, 76, 0.15);
 }
 
 .resource-grid {
@@ -154,7 +154,7 @@
 .resource-card {
     background: white;
     border-radius: 16px;
-    border: 1px solid rgba(0,102,255,0.2);
+    border: 1px solid rgba(76, 76, 76, 0.2);
     overflow: hidden;
     transition: all 0.2s;
     position: relative;
@@ -164,8 +164,8 @@
 }
 .resource-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0,102,255,0.15);
-    border-color: var(--accent-primary, #0066ff);
+    box-shadow: 0 8px 20px rgba(76, 76, 76, 0.15);
+    border-color: var(--accent-primary, #4c4c4c);
     cursor: pointer;
 }
 .resource-card.is-dir { border-style: dashed; }
@@ -191,7 +191,7 @@
     align-items: center;
     justify-content: center;
     font-size: 40px;
-    color: var(--accent-primary, #0066ff);
+    color: var(--accent-primary, #4c4c4c);
 }
 .res-thumb-fallback.folder-icon { color: #f59e0b; }
 .res-thumb-fallback.sql-icon    { color: #7c3aed; }
@@ -204,14 +204,14 @@
 .res-name {
     font-weight: 600;
     font-size: 13px;
-    color: var(--text-dark, #1e293b);
+    color: var(--text-dark, #222222);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .res-meta {
     font-size: 11px;
-    color: var(--text-muted, #64748b);
+    color: var(--text-muted, #595959);
     margin-top: 4px;
 }
 
@@ -222,8 +222,8 @@
     padding: 0 10px 10px;
 }
 .res-action-btn {
-    background: rgba(0,102,255,0.08);
-    border: 1px solid rgba(0,102,255,0.2);
+    background: rgba(76, 76, 76, 0.08);
+    border: 1px solid rgba(76, 76, 76, 0.2);
     border-radius: 10px;
     padding: 4px 10px;
     cursor: pointer;
@@ -231,9 +231,9 @@
     transition: 0.2s;
 }
 .res-action-btn:hover {
-    background: var(--accent-primary, #0066ff);
+    background: var(--accent-primary, #4c4c4c);
     color: white;
-    border-color: var(--accent-primary, #0066ff);
+    border-color: var(--accent-primary, #4c4c4c);
 }
 .res-action-btn.res-delete:hover {
     background: #ef4444;
@@ -244,7 +244,7 @@
 .loading, .empty-tip, .error-tip {
     padding: 40px 20px;
     text-align: center;
-    color: var(--text-muted, #64748b);
+    color: var(--text-muted, #595959);
     font-size: 14px;
 }
 .error-tip { color: #dc2626; }
@@ -281,13 +281,13 @@
     flex-shrink: 0;
 }
 #driverUploadModal .modal-header h3 {
-    color: #0066ff;
+    color: #4c4c4c;
     font-size: 16px;
 }
 #driverUploadModal .modal-header .close {
     font-size: 26px;
     cursor: pointer;
-    color: #94a3b8;
+    color: #838383;
     line-height: 1;
 }
 #driverUploadModal .modal-header .close:hover { color: #ef4444; }
@@ -311,14 +311,14 @@
     display: block;
     margin-bottom: 6px;
     font-weight: 600;
-    color: #1e293b;
+    color: #222222;
     font-size: 13px;
 }
 #driverUploadModal .form-group input,
 #driverUploadModal .form-group select {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #c9c9c9;
     border-radius: 12px;
     font-size: 14px;
     background: white;
@@ -328,12 +328,12 @@
 #driverUploadModal .form-group input:focus,
 #driverUploadModal .form-group select:focus {
     outline: none;
-    border-color: #0066ff;
-    box-shadow: 0 0 0 3px rgba(0,102,255,0.15);
+    border-color: #4c4c4c;
+    box-shadow: 0 0 0 3px rgba(76, 76, 76, 0.15);
 }
 #driverUploadModal .hint {
     font-size: 12px;
-    color: #64748b;
+    color: #595959;
     margin-top: 4px;
 }
 #driverUploadModal .error-text {
@@ -345,7 +345,7 @@
 
 /* 文件选择区 */
 .file-picker {
-    border: 2px dashed rgba(0,102,255,0.4);
+    border: 2px dashed rgba(76, 76, 76, 0.4);
     border-radius: 14px;
     padding: 18px;
     text-align: center;
@@ -354,7 +354,7 @@
     background: #f8fafc;
 }
 .file-picker:hover {
-    border-color: #0066ff;
+    border-color: #4c4c4c;
     background: #eef6ff;
 }
 .file-picker.has-file {
@@ -364,12 +364,12 @@
 }
 .file-picker-name {
     font-size: 13px;
-    color: #1e293b;
+    color: #222222;
     font-weight: 600;
 }
 .file-picker-hint {
     font-size: 11px;
-    color: #64748b;
+    color: #595959;
     margin-top: 4px;
 }
 
@@ -393,6 +393,6 @@
 }
 .detect-banner.info {
     background: #e2e8f0;
-    color: #57606a;
-    border: 1px solid #cbd5e1;
+    color: #4f4f4f;
+    border: 1px solid #c9c9c9;
 }

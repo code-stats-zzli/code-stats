@@ -6,29 +6,31 @@
     <title>网页分析 · CodeStats</title>
     <link rel="stylesheet" href="css/hub.css">
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="wa-hub">
     <aside class="wa-rail">
         <div class="wa-rail-brand">
-            <span class="wa-rail-mark">WA</span>
+            <span class="wa-rail-mark"><img src="../assets/icons/webanalysis/index/brand-logo-white.svg" alt="" aria-hidden="true"></span>
             <span class="wa-rail-brand-text">网页分析</span>
         </div>
         <nav class="wa-rail-tabs" id="waTabs">
             <button class="wa-rail-tab active" data-view="analyze" title="网站分析">
-                <span class="wa-rail-icon">🕸</span>
+                <span class="wa-rail-icon"><img class="ico" src="../assets/icons/webanalysis/index/web-ink.svg" alt="" aria-hidden="true"></span>
                 <span class="wa-rail-label">网站分析</span>
             </button>
             <button class="wa-rail-tab" data-view="pageanalysis" title="页面分析">
-                <span class="wa-rail-icon">🕷</span>
+                <span class="wa-rail-icon"><img class="ico" src="../assets/icons/webanalysis/index/spider-ink.svg" alt="" aria-hidden="true"></span>
                 <span class="wa-rail-label">页面分析</span>
             </button>
             <button class="wa-rail-tab" data-view="connector" title="Web 连接器配置">
-                <span class="wa-rail-icon">🔌</span>
+                <span class="wa-rail-icon"><img class="ico" src="../assets/icons/webanalysis/index/plug-ink.svg" alt="" aria-hidden="true"></span>
                 <span class="wa-rail-label">连接器</span>
             </button>
             <button class="wa-rail-tab" data-view="discover" title="资产发现">
-                <span class="wa-rail-icon">🛰</span>
+                <span class="wa-rail-icon"><img class="ico" src="../assets/icons/webanalysis/index/satellite-ink.svg" alt="" aria-hidden="true"></span>
                 <span class="wa-rail-label">资产发现</span>
             </button>
         </nav>
@@ -51,8 +53,8 @@
                         <option value="">（不使用 / 匿名抓取）</option>
                     </select>
                 </label>
-                <button class="wa-btn" id="waRefreshConnectors" title="刷新连接器列表">↻</button>
-                <button class="wa-btn" id="waOpenBtn" title="在新窗口打开当前视图">↗ 新窗口</button>
+                <button class="wa-btn" id="waRefreshConnectors" title="刷新连接器列表"><img class="ico" src="../assets/icons/webanalysis/index/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                <button class="wa-btn" id="waOpenBtn" title="在新窗口打开当前视图"><img class="ico" src="../assets/icons/webanalysis/index/arrow-right-ink.svg" alt="" aria-hidden="true"> 新窗口</button>
             </div>
         </header>
 
@@ -69,5 +71,7 @@
     </section>
 </div>
 <script src="js/hub.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

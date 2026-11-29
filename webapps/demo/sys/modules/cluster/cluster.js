@@ -41,7 +41,7 @@
                         <select id="jarSelect" style="min-width:280px;">
                             <option value="">加载中...</option>
                         </select>
-                        <span id="jarMeta" style="font-size:11px;color:#94a3b8;"></span>
+                        <span id="jarMeta" style="font-size:11px;color:#838383;"></span>
                     </div>
 
                     <div class="form-row" id="sshRow">
@@ -66,13 +66,13 @@
                     </div>
 
                     <div class="form-row" id="manualRow" style="display:none;">
-                        <span style="font-size:12px;color:#94a3b8;">
+                        <span style="font-size:12px;color:#838383;">
                             手动模式：主服务只生成下载地址 + 启动命令，由用户自行在目标机执行
                         </span>
                     </div>
 
                     <div class="form-row" id="clientIpHintRow" style="display:none;">
-                        <span style="font-size:12px;color:#0066ff;">
+                        <span style="font-size:12px;color:#4c4c4c;">
                             🖥️ 当前浏览器所在主机 IP：<b id="clientIpText">-</b>
                             （可修改下方目标机 IP 后再部署到本机）
                         </span>
@@ -85,7 +85,7 @@
                         <input id="portInput" type="number" placeholder="留空自动探测"
                                style="width:130px;">
                         <button id="probePortBtn" class="btn-secondary btn-sm">🔍 探测端口</button>
-                        <span id="probeHint" style="font-size:12px;color:#94a3b8;"></span>
+                        <span id="probeHint" style="font-size:12px;color:#838383;"></span>
                     </div>
 
                     <div style="margin-top:12px;">
@@ -440,21 +440,21 @@
                         $('deployResult').innerHTML = `
                             <div class="result-ok result-box">
                                 ✅ 手动部署已就绪，请到目标机执行下面两步：
-                                <div style="margin-top:8px;font-size:11px;color:#64748b;">
+                                <div style="margin-top:8px;font-size:11px;color:#595959;">
                                     下载地址：
                                 </div>
                                 <div class="manual-block">
                                     <button class="copy-btn" data-copy="${escapeHtml(r.downloadUrl)}">📋 复制</button>
                                     ${escapeHtml(r.downloadUrl)}
                                 </div>
-                                <div style="margin-top:8px;font-size:11px;color:#64748b;">
+                                <div style="margin-top:8px;font-size:11px;color:#595959;">
                                     启动命令：
                                 </div>
                                 <div class="manual-block">
                                     <button class="copy-btn" data-copy="${escapeHtml(r.startCommand)}">📋 复制</button>
                                     ${escapeHtml(r.startCommand)}
                                 </div>
-                                <div style="margin-top:8px;color:#0066ff;">
+                                <div style="margin-top:8px;color:#4c4c4c;">
                                     💡 Worker 启动后会通过注册接口自动出现到节点列表
                                 </div>
                             </div>`;

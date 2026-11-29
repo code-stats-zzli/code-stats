@@ -19,14 +19,14 @@ export class InputElement extends BaseElement {
         el.placeholder = this.props.placeholder;
         Object.assign(el.style, {
             padding: this.props.padding,
-            border: '1px solid #cbd5e1',
+            border: '1px solid #c9c9c9',
             borderRadius: this.props.borderRadius,
             fontSize: '14px',
             fontFamily: 'inherit',
             outline: 'none'
         });
-        el.addEventListener('focus', () => el.style.borderColor = '#0066ff');
-        el.addEventListener('blur', () => el.style.borderColor = '#cbd5e1');
+        el.addEventListener('focus', () => el.style.borderColor = '#4c4c4c');
+        el.addEventListener('blur', () => el.style.borderColor = '#c9c9c9');
         return el;
     }
 }

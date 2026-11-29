@@ -1,9 +1,9 @@
 import { getJson, q } from './studio-api.js';
 
 const TYPE_COLORS = {
-    controller: '#60a5fa', service: '#22c55e', mapper: '#f59e0b', repository: '#f59e0b',
-    entity: '#a855f7', model: '#a855f7', util: '#06b6d4', config: '#ec4899',
-    component: '#14b8a6', framework: '#ef4444', other: '#94a3b8'
+    controller: '#7f7f7f', service: '#22c55e', mapper: '#f59e0b', repository: '#f59e0b',
+    entity: '#a855f7', model: '#a855f7', util: '#737373', config: '#ec4899',
+    component: '#14b8a6', framework: '#ef4444', other: '#838383'
 };
 
 export function typeColor(type) {
@@ -12,7 +12,7 @@ export function typeColor(type) {
     for (const k of Object.keys(TYPE_COLORS)) if (key.includes(k)) return TYPE_COLORS[k];
     let hash = 0;
     for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-    return ['#60a5fa', '#22c55e', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899'][hash % 6];
+    return ['#7f7f7f', '#22c55e', '#f59e0b', '#a855f7', '#737373', '#ec4899'][hash % 6];
 }
 
 export function classLabel(fullName) {
@@ -135,16 +135,16 @@ export function graphInfoHtml(data) {
     if (!data) return '<div class="empty">点击画布中的类节点查看详情</div>';
     const list = arr => arr.length ? arr.map(x => '<li>' + escapeHtml(x) + '</li>').join('') : '<li>无</li>';
     return `
-        <div style="font-size:15px;font-weight:700;color:#bfdbfe;margin-bottom:4px">${escapeHtml(data.name)}</div>
-        <div style="color:#64748b;word-break:break-all;margin-bottom:10px;font-size:11px">${escapeHtml(data.classId)}</div>
+        <div style="font-size:15px;font-weight:700;color:#cccccc;margin-bottom:4px">${escapeHtml(data.name)}</div>
+        <div style="color:#595959;word-break:break-all;margin-bottom:10px;font-size:11px">${escapeHtml(data.classId)}</div>
         <div class="graph-stat">
             <div><b>${data.degree}</b><span>关联度</span></div>
             <div><b>${data.dependencyCount}</b><span>依赖数</span></div>
             <div><b>${data.callerCount}</b><span>被依赖</span></div>
             <div><b>${escapeHtml(String(data.type))}</b><span>类型</span></div>
         </div>
-        <div style="color:#93c5fd;margin:8px 0 4px">依赖（前 12）</div><ul style="color:#94a3b8;padding-left:18px;margin:0 0 10px">${list(data.deps || [])}</ul>
-        <div style="color:#93c5fd;margin:8px 0 4px">被依赖（前 12）</div><ul style="color:#94a3b8;padding-left:18px;margin:0">${list(data.callers || [])}</ul>
+        <div style="color:#b5b5b5;margin:8px 0 4px">依赖（前 12）</div><ul style="color:#838383;padding-left:18px;margin:0 0 10px">${list(data.deps || [])}</ul>
+        <div style="color:#b5b5b5;margin:8px 0 4px">被依赖（前 12）</div><ul style="color:#838383;padding-left:18px;margin:0">${list(data.callers || [])}</ul>
         <div class="btn-row"><button class="btn small primary" id="focusClassBtn">聚焦该类子图</button></div>
     `;
 }

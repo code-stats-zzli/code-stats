@@ -8,7 +8,7 @@ export class ButtonElement extends BaseElement {
         defaultProps: {
             text: '按钮',
             x: 40, y: 40,
-            bgColor: '#0066ff',
+            bgColor: '#4c4c4c',
             color: '#ffffff',
             fontSize: 14,
             padding: '8px 20px',

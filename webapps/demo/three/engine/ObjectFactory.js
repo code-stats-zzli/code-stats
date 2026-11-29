@@ -85,7 +85,7 @@ export class ObjectFactory {
     _createMaterial(m = {}) {
         const type = m.type || 'phong';
         const params = {
-            color: m.color || '#4da6ff',
+            color: m.color || '#7d7d7d',
             transparent: m.opacity !== undefined && m.opacity < 1,
             opacity: m.opacity !== undefined ? m.opacity : 1,
             side: m.side === 'double' ? THREE.DoubleSide : THREE.FrontSide,

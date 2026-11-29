@@ -35,7 +35,7 @@ function initScene() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(18, 12, 22);
@@ -62,16 +62,16 @@ function initScene() {
     controls.target.set(0, 0, 0);
     controls.update();
 
-    const ambient = new THREE.AmbientLight(0x404060);
+    const ambient = new THREE.AmbientLight(0x4a4a4a);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
-    const gridHelper = new THREE.GridHelper(30, 20, 0x4da6ff, 0x2a4a7a);
+    const gridHelper = new THREE.GridHelper(30, 20, 0x9a9a9a, 0x5a5a5a);
     gridHelper.position.y = -3;
     scene.add(gridHelper);
 
@@ -113,7 +113,7 @@ function renderThreads(data) {
     clearGroup(threadGroup);
     const states = data.states || {};
     const counts = ['RUNNABLE', 'WAITING', 'TIMED_WAITING', 'BLOCKED', 'NEW', 'TERMINATED'];
-    const colors = [0x22c55e, 0xf59e0b, 0xf59e0b, 0xef4444, 0x94a3b8, 0x94a3b8];
+    const colors = [0x22c55e, 0xf59e0b, 0xf59e0b, 0xef4444, 0x9a9a9a, 0x9a9a9a];
     const labels = ['运行', '等待', '定时等待', '阻塞', '新建', '终止'];
 
     const barWidth = 2.0;
@@ -179,8 +179,8 @@ function renderMemory(data) {
         const h = 0.3 + (i / segments) * heightScale;
         const geo = new THREE.BoxGeometry(0.25, h, 0.25);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0x4da6ff,
-            emissive: new THREE.Color(0x4da6ff).multiplyScalar(0.2)
+            color: 0x9a9a9a,
+            emissive: new THREE.Color(0x9a9a9a).multiplyScalar(0.2)
         });
         const cube = new THREE.Mesh(geo, mat);
         cube.position.set(x, h / 2 - 1.5, z);
@@ -205,7 +205,7 @@ function renderMemory(data) {
 
     if (pools) {
         const poolNames = Object.keys(pools).filter(k => k.endsWith('.used'));
-        const poolColors = [0x22d3ee, 0x60a5fa, 0x34d399, 0xfbbf24, 0xf472b6];
+        const poolColors = [0x22d3ee, 0x9a9a9a, 0x34d399, 0xfbbf24, 0xf472b6];
         let idx = 0;
         const poolRadius = radius + 2.5;
         poolNames.forEach(key => {
@@ -261,10 +261,10 @@ function renderMemoryRegions(pools) {
     const oldMax = (pools['Tenured Gen.max'] || 1) / (1024 * 1024);
 
     const regionData = [
-        { name: 'Eden', used: edenUsed, max: edenMax, color: 0x4fc3f7, y: 2 },
-        { name: 'S0', used: s0Used, max: s0Max, color: 0x4dd0e1, y: 0 },
-        { name: 'S1', used: s1Used, max: s1Max, color: 0x4dd0e1, y: -2 },
-        { name: 'Old', used: oldUsed, max: oldMax, color: 0x1a237e, y: -4 }
+        { name: 'Eden', used: edenUsed, max: edenMax, color: 0x8a8a8a, y: 2 },
+        { name: 'S0', used: s0Used, max: s0Max, color: 0x8a8a8a, y: 0 },
+        { name: 'S1', used: s1Used, max: s1Max, color: 0x8a8a8a, y: -2 },
+        { name: 'Old', used: oldUsed, max: oldMax, color: 0x4a4a4a, y: -4 }
     ];
 
     const width = 2.0;
@@ -308,7 +308,7 @@ function renderMemoryRegions(pools) {
 
     const algoDiv = document.createElement('div');
     algoDiv.textContent = '新生代: 复制算法  |  老年代: 标记-整理';
-    algoDiv.style.color = '#94a3b8';
+    algoDiv.style.color = '#838383';
     algoDiv.style.fontSize = '12px';
     algoDiv.style.background = 'rgba(0,0,0,0.5)';
     algoDiv.style.padding = '4px 12px';
@@ -331,7 +331,7 @@ function renderPool(data) {
     const waterHeight = poolHeight * (activeRatio + idleRatio * 0.3);
     const geo = new THREE.CylinderGeometry(poolRadius, poolRadius, poolHeight, 32);
     const mat = new THREE.MeshPhongMaterial({
-        color: 0x1e293b,
+        color: 0x2b2b2b,
         transparent: true,
         opacity: 0.4,
         wireframe: false,
@@ -362,7 +362,7 @@ function renderPool(data) {
         const z = r * Math.sin(angle);
         const dot = new THREE.Mesh(
             new THREE.SphereGeometry(0.15, 8, 8),
-            new THREE.MeshPhongMaterial({ color: 0x94a3b8 })
+            new THREE.MeshPhongMaterial({ color: 0x9a9a9a })
         );
         dot.position.set(x, -poolHeight/2 + 0.2, z);
         poolGroup.add(dot);
@@ -398,24 +398,24 @@ function renderRequestStats(data) {
         backdrop-filter: blur(8px);
         padding: 16px 20px;
         border-radius: 16px;
-        border: 1px solid rgba(0,102,255,0.6);
-        box-shadow: 0 0 20px rgba(0,102,255,0.2);
+        border: 1px solid rgba(76, 76, 76, 0.6);
+        box-shadow: 0 0 20px rgba(76, 76, 76, 0.2);
         min-width: 220px;
         pointer-events: none;
     `;
     div.innerHTML = `
-        <div style="font-weight:600;color:#4da6ff;margin-bottom:10px;font-size:14px;">📊 请求统计</div>
+        <div style="font-weight:600;color:#7d7d7d;margin-bottom:10px;font-size:14px;">📊 请求统计</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;">
-            <span>总请求</span><span style="color:#4da6ff;font-weight:600;">${total}</span>
+            <span>总请求</span><span style="color:#7d7d7d;font-weight:600;">${total}</span>
             <span>运行中</span><span style="color:#22c55e;font-weight:600;">${running}</span>
             <span>错误</span><span style="color:#ef4444;font-weight:600;">${errors}</span>
             <span>平均响应</span><span style="color:#fbbf24;font-weight:600;">${avgResponseTime}ms</span>
         </div>
-        <div style="margin-top:8px;height:4px;background:#1e293b;border-radius:4px;overflow:hidden;">
+        <div style="margin-top:8px;height:4px;background:#222222;border-radius:4px;overflow:hidden;">
             <div style="width:${errorRate}%;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);"></div>
         </div>
-        <div style="font-size:11px;color:#94a3b8;margin-top:4px;text-align:right;">错误率 ${errorRate}%</div>
-        ${recent && recent.length ? `<div style="margin-top:8px;font-size:11px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;">最近: ${recent.slice(0,2).map(r => `${r.uri} (${r.duration}ms)`).join(' | ')}</div>` : ''}
+        <div style="font-size:11px;color:#838383;margin-top:4px;text-align:right;">错误率 ${errorRate}%</div>
+        ${recent && recent.length ? `<div style="margin-top:8px;font-size:11px;color:#838383;border-top:1px solid rgba(255,255,255,0.1);padding-top:8px;">最近: ${recent.slice(0,2).map(r => `${r.uri} (${r.duration}ms)`).join(' | ')}</div>` : ''}
     `;
     const label = new CSS2DObject(div);
     label.position.set(8, 2, 0);
@@ -426,7 +426,7 @@ function renderRequestStats(data) {
 function renderThreadList(threads) {
     if (!threadTableBody) return;
     if (!threads || threads.length === 0) {
-        threadTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">暂无线程数据</td></tr>';
+        threadTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#838383;">暂无线程数据</td></tr>';
         return;
     }
 

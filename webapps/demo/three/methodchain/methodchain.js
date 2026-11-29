@@ -37,7 +37,7 @@ function initScene() {
     const h = graphArea.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
     camera.position.set(0, 0, 25);
@@ -60,11 +60,11 @@ function initScene() {
     controls.dampingFactor = 0.08;
     controls.target.set(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0x8080a0));
+    scene.add(new THREE.AmbientLight(0x808080));
     const dir = new THREE.DirectionalLight(0xffffff, 1.2);
     dir.position.set(5, 10, 7);
     scene.add(dir);
-    const back = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const back = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     back.position.set(-5, 0, -5);
     scene.add(back);
 
@@ -139,7 +139,7 @@ function renderTree(root) {
         const pos = layout[node.id];
         if (!pos) return;
 
-        let color = 0x4da6ff;
+        let color = 0x9a9a9a;
         if (node.cycleCut) color = 0xef4444;
         else if (node.depthCut) color = 0xf59e0b;
         else if (pos.depth === 0) color = 0x22c55e;
@@ -172,7 +172,7 @@ function renderTree(root) {
 
     // 绘制边
     const lineMat = new THREE.LineBasicMaterial({
-        color: 0x4da6ff, transparent: true, opacity: 0.4
+        color: 0x9a9a9a, transparent: true, opacity: 0.4
     });
     edges.forEach(({ from, to }) => {
         const p1 = layout[from.id], p2 = layout[to.id];
@@ -269,13 +269,13 @@ function renderNeighbors(nb) {
         <div class="neighbor-section-title">📤 调用 (${nb.callees.length})</div>
         ${nb.callees.map(c =>
         `<div class="neighbor-item" data-id="${escapeAttr(c.id)}">${escapeHtml(c.displayName)}</div>`
-    ).join('') || '<div style="color:#94a3b8;">无</div>'}
+    ).join('') || '<div style="color:#838383;">无</div>'}
     </div>`;
     html += `<div class="neighbor-section">
         <div class="neighbor-section-title">📥 被调用 (${nb.callers.length})</div>
         ${nb.callers.map(c =>
         `<div class="neighbor-item" data-id="${escapeAttr(c.id)}">${escapeHtml(c.displayName)}</div>`
-    ).join('') || '<div style="color:#94a3b8;">无</div>'}
+    ).join('') || '<div style="color:#838383;">无</div>'}
     </div>`;
     neighbors.innerHTML = html;
 

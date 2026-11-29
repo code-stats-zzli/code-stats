@@ -32,7 +32,7 @@
 
             var defs = el('defs');
             defs.innerHTML = '<marker id="raArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">' +
-                '<path d="M0,0 L10,5 L0,10 z" fill="#c6d0e0"/></marker>';
+                '<path d="M0,0 L10,5 L0,10 z" fill="#c5c5c5"/></marker>';
             svg.appendChild(defs);
 
             var root = el('g', { id: 'raGraphRoot' });

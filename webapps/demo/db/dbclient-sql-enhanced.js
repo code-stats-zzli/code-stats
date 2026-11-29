@@ -305,12 +305,12 @@ const EnhancedSqlModule = (function() {
         }
 
         textarea.style.backgroundColor = 'white';
-        textarea.style.color = '#1e293b';
+        textarea.style.color = '#222222';
         textarea.style.fontFamily = 'monospace';
         textarea.style.fontSize = '14px';
         textarea.style.lineHeight = '1.5';
         textarea.style.padding = '12px';
-        textarea.style.border = '1px solid rgba(0,102,255,0.3)';
+        textarea.style.border = '1px solid rgba(76, 76, 76, 0.3)';
         textarea.style.borderRadius = '16px';
         textarea.style.resize = 'vertical';
 
@@ -318,7 +318,7 @@ const EnhancedSqlModule = (function() {
         popup.className = 'sql-hint-popup';
         popup.style.position = 'fixed';
         popup.style.backgroundColor = '#1e1e2f';
-        popup.style.border = '1px solid #0066ff';
+        popup.style.border = '1px solid #4c4c4c';
         popup.style.borderRadius = '8px';
         popup.style.maxHeight = '200px';
         popup.style.overflowY = 'auto';
@@ -336,10 +336,10 @@ const EnhancedSqlModule = (function() {
                 color: #e2e8f0;
             }
             .sql-hint-popup .hint-item.active {
-                background-color: #0066ff;
+                background-color: #4c4c4c;
                 color: white;
             }
-            .sql-hint-popup .hint-item:hover { background-color: #334155; }
+            .sql-hint-popup .hint-item:hover { background-color: #404040; }
         `;
         document.head.appendChild(style);
 

@@ -17,7 +17,7 @@ export class TableComponent extends BaseElement {
         const rows = (this.props.rows || '').split(';').map(r => r.split(',').map(s => s.trim()));
         let html = '<thead><tr>';
         cols.forEach(c => {
-            html += `<th style="background:rgba(0,102,255,0.1);color:#0066ff;padding:8px 12px;text-align:left;font-size:13px;">${escapeHtml(c)}</th>`;
+            html += `<th style="background:rgba(76, 76, 76, 0.1);color:#4c4c4c;padding:8px 12px;text-align:left;font-size:13px;">${escapeHtml(c)}</th>`;
         });
         html += '</tr></thead><tbody>';
         rows.forEach(r => {

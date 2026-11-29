@@ -9,7 +9,7 @@ export class HeadingElement extends BaseElement {
             text: '标题文字',
             level: 2,
             x: 40, y: 40,
-            color: '#0066ff'
+            color: '#4c4c4c'
         }
     };
     createDOM() {

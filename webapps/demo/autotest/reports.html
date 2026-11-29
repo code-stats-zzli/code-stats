@@ -11,7 +11,7 @@
         h1 { color: var(--accent-primary); }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th { background: var(--accent-primary); color: white; padding: 10px; text-align: left; }
-        td { padding: 10px; border-bottom: 1px solid rgba(0,102,255,0.2); }
+        td { padding: 10px; border-bottom: 1px solid rgba(76, 76, 76, 0.2); }
         .status-pass { color: #22c55e; font-weight: bold; }
         .status-fail { color: #ef4444; font-weight: bold; }
         .status-running { color: #f59e0b; font-weight: bold; }
@@ -19,10 +19,12 @@
         .link:hover { text-decoration: underline; }
         .empty-tip { text-align: center; color: var(--text-muted); padding: 40px 0; }
     </style>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
 </head>
 <body>
 <div class="container">
-    <h1>📊 报告中心</h1>
+    <h1><img class="ico" src="../assets/icons/autotest/reports/chart-ink.svg" alt="" aria-hidden="true"> 报告中心</h1>
     <table>
         <thead><tr><th>执行编号</th><th>开始时间</th><th>总步骤</th><th>通过</th><th>失败</th><th>通过率</th><th>状态</th><th>耗时</th><th>报告</th></tr></thead>
         <tbody id="execTableBody"></tbody>
@@ -71,5 +73,7 @@
         loadExecutions();
     })();
 </script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
 </body>
 </html>

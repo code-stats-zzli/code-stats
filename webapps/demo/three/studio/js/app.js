@@ -81,7 +81,7 @@ async function rebuild() {
         ...clone(state.engineConfig),
         objects: clone(state.objects),
         edges: clone(state.edges),
-        edgeStyle: { color: '#60a5fa', opacity: 0.42 },
+        edgeStyle: { color: '#7f7f7f', opacity: 0.42 },
         interactions: {
             hover: { type: 'emissive', color: '#ff6b6b' },
             click: { type: 'panel', title: '对象详情', content: '<div><b>{name}</b></div><div>类型：{type}</div><div>关联度：{degree}</div>' }

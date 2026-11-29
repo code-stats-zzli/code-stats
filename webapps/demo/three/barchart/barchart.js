@@ -38,7 +38,7 @@ async function renderChart() {
             grid3D: {
                 viewControl: { autoRotate: true, autoRotateSpeed: 5, distance: 200 },
                 boxWidth: 100, boxHeight: 60, boxDepth: 80,
-                axisLine: { lineStyle: { color: '#4da6ff' } },
+                axisLine: { lineStyle: { color: '#7d7d7d' } },
                 axisLabel: { color: '#e2e8f0', fontSize: 12 },
                 splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } }
             },
@@ -50,7 +50,7 @@ async function renderChart() {
                 data: seriesData.map((value, index) => ({ name: categories[index] || `项${index+1}`, value })),
                 shading: 'lambert',
                 label: { show: true, formatter: '{c}', textStyle: { color: '#fff', fontSize: 12 } },
-                itemStyle: { color: '#4da6ff', opacity: 0.9 },
+                itemStyle: { color: '#7d7d7d', opacity: 0.9 },
                 emphasis: { itemStyle: { color: '#ff6b6b' } }
             }]
         };

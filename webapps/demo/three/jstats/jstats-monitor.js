@@ -26,8 +26,8 @@ const regionChart = echarts.init(document.getElementById('regionChart'));
 function createLineOption(title, unit = '') {
     return {
         grid: { top: 28, bottom: 20, left: 40, right: 10 },
-        xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#94a3b8' } },
-        yAxis: { type: 'value', name: unit, nameTextStyle: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+        xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
+        yAxis: { type: 'value', name: unit, nameTextStyle: { color: '#838383' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
         series: [{ type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2 } }],
         tooltip: { trigger: 'axis' },
         backgroundColor: 'transparent'
@@ -51,11 +51,11 @@ classChart.setOption(classOption);
 
 const regionOption = {
     grid: { top: 28, bottom: 20, left: 50, right: 10 },
-    xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#94a3b8' } },
-    yAxis: { type: 'value', name: 'MB', nameTextStyle: { color: '#94a3b8' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+    xAxis: { type: 'category', data: [], axisLabel: { fontSize: 10, color: '#838383' } },
+    yAxis: { type: 'value', name: 'MB', nameTextStyle: { color: '#838383' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
     series: [
-        { name: '已用', type: 'bar', stack: 'total', color: '#4da6ff' },
-        { name: '剩余', type: 'bar', stack: 'total', color: '#1e293b' }
+        { name: '已用', type: 'bar', stack: 'total', color: '#7d7d7d' },
+        { name: '剩余', type: 'bar', stack: 'total', color: '#222222' }
     ],
     tooltip: { trigger: 'axis' },
     backgroundColor: 'transparent'
@@ -73,7 +73,7 @@ function initThree() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0f1a);
+    scene.background = new THREE.Color(0x1c1c1c);
 
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(8, 6, 12);
@@ -100,16 +100,16 @@ function initThree() {
     controls.target.set(0, 1, 0);
     controls.update();
 
-    const ambient = new THREE.AmbientLight(0x404060);
+    const ambient = new THREE.AmbientLight(0x4a4a4a);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x4da6ff, 0.5);
+    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
-    const gridHelper = new THREE.GridHelper(20, 10, 0x4da6ff, 0x2a4a7a);
+    const gridHelper = new THREE.GridHelper(20, 10, 0x9a9a9a, 0x5a5a5a);
     gridHelper.position.y = -0.5;
     scene.add(gridHelper);
 
@@ -156,7 +156,7 @@ function createBars(data) {
 
         const geo = new THREE.BoxGeometry(1.2, totalHeight, 1.2);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0x1e293b,
+            color: 0x2b2b2b,
             transparent: true,
             opacity: 0.3,
             wireframe: false

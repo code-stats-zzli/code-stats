@@ -115,7 +115,7 @@ export class PropertyPanel {
     async renderDataTab(element) {
         const container = this.root.querySelector('#pp-data-content');
         const binding = element.dataBinding || {};
-        container.innerHTML = `<div style="padding:12px;color:#94a3b8;">加载元数据...</div>`;
+        container.innerHTML = `<div style="padding:12px;color:#838383;">加载元数据...</div>`;
 
         // 首次加载数据源列表
         if (!this._meta.datasources) {
@@ -161,7 +161,7 @@ export class PropertyPanel {
             <label>字段映射（可选）</label>
             <div id="dc-fields" style="background:#f8fafc;border-radius:8px;
                 padding:8px;font-size:12px;max-height:160px;overflow:auto;
-                color:#64748b;">选择表后展示字段</div>
+                color:#595959;">选择表后展示字段</div>
         </div>`;
 
         // 应用按钮
@@ -169,7 +169,7 @@ export class PropertyPanel {
             <button id="dc-apply" class="btn-primary" style="flex:1;">✅ 应用绑定</button>
             <button id="dc-clear" class="btn-secondary" style="flex:1;">清空</button>
         </div>`;
-        html += `<div id="dc-status" style="margin-top:8px;font-size:12px;color:#64748b;"></div>`;
+        html += `<div id="dc-status" style="margin-top:8px;font-size:12px;color:#595959;"></div>`;
 
         container.innerHTML = html;
 
@@ -182,7 +182,7 @@ export class PropertyPanel {
 
         const setStatus = (msg, isErr = false) => {
             statusDiv.textContent = msg;
-            statusDiv.style.color = isErr ? '#dc2626' : '#0066ff';
+            statusDiv.style.color = isErr ? '#dc2626' : '#4c4c4c';
         };
 
         // 数据源变化
@@ -244,7 +244,7 @@ export class PropertyPanel {
                         <input type="checkbox" class="dc-field-cb"
                                data-field="${c.name}" checked>
                         <span>${c.name}</span>
-                        <span style="color:#94a3b8;font-size:11px;">${c.type}</span>
+                        <span style="color:#838383;font-size:11px;">${c.type}</span>
                     </label>`
                 ).join('');
             } catch (e) { fieldsDiv.textContent = '加载失败：' + e.message; }

@@ -221,7 +221,7 @@
             let metaLine;
             if (currentType === 'drivers' && !isDir && item.dbType) {
                 const typeLabel = DB_TYPE_LABELS[item.dbType] || item.dbType;
-                metaLine = `<span style="color:#0066ff;font-weight:600;">${escapeHtml(typeLabel)}</span> · `
+                metaLine = `<span style="color:#4c4c4c;font-weight:600;">${escapeHtml(typeLabel)}</span> · `
                     + `<span style="font-family:monospace;">${escapeHtml(item.version || '')}</span> · `
                     + `${formatSize(item.size)}`;
             } else if (currentType === 'deploy' && !isDir) {

@@ -25,17 +25,17 @@ body {
 .config-group label {
     font-weight: 500;
     font-size: 13px;
-    color: var(--accent-primary, #0066ff);
+    color: var(--accent-primary, #4c4c4c);
 }
 .config-group select,
 .config-group input[type="text"],
 .config-group textarea {
     width: 100%;
     padding: 8px 12px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(76, 76, 76, 0.3);
     border-radius: 12px;
     background: white;
-    color: #1e293b;
+    color: #222222;
     font-size: 13px;
     font-family: 'JetBrains Mono', monospace;
     transition: border-color 0.2s;
@@ -44,8 +44,8 @@ body {
 .config-group input:focus,
 .config-group textarea:focus {
     outline: none;
-    border-color: #0066ff;
-    box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15);
+    border-color: #4c4c4c;
+    box-shadow: 0 0 0 3px rgba(76, 76, 76, 0.15);
 }
 .config-group textarea {
     resize: vertical;
@@ -66,13 +66,13 @@ body {
     padding: 4px 12px;
     font-size: 12px;
     border-radius: 20px;
-    border: 1px solid rgba(0, 102, 255, 0.3);
-    background: rgba(0, 102, 255, 0.08);
+    border: 1px solid rgba(76, 76, 76, 0.3);
+    background: rgba(76, 76, 76, 0.08);
     cursor: pointer;
     transition: 0.2s;
 }
 .btn-sm:hover {
-    background: rgba(0, 102, 255, 0.2);
+    background: rgba(76, 76, 76, 0.2);
 }
 .action-group {
     display: flex;
@@ -95,7 +95,7 @@ body {
 }
 .hint {
     font-size: 11px;
-    color: #94a3b8;
+    color: #838383;
     margin-top: 2px;
 }
 
@@ -107,6 +107,6 @@ body {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: #0066ff;
+    background: #4c4c4c;
     border-radius: 4px;
 }

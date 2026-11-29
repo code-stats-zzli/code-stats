@@ -440,7 +440,7 @@
                 <div><strong>最大出向依赖数:</strong> ${data.maxOutgoingDependencies || 0} (类: ${(data.maxOutgoingClasses || []).join(', ') || '无'})</div>
                 <div><strong>循环依赖组数:</strong> ${cycles.length}</div>
             </div>
-            <div style="font-size:12px;color:#64748b;margin-top:4px;">
+            <div style="font-size:12px;color:#595959;margin-top:4px;">
                 💡 依赖分析仅支持 Java 源码；其他语言的统计请查看「文件列表」页签
             </div>
             ${cycles.length ? `<details><summary>🔍 查看循环依赖组</summary><pre>${escapeHtml(JSON.stringify(cycles, null, 2))}</pre></details>` : ''}

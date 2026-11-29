@@ -3,7 +3,7 @@ export const TYPE_LABELS = {
     cone: '圆锥', torus: '圆环', plane: '平面'
 };
 
-const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#06b6d4', '#ef4444'];
+const COLORS = ['#6d6d6d', '#22c55e', '#f59e0b', '#a855f7', '#737373', '#ef4444'];
 let counter = 0;
 
 export function uid(prefix) {
@@ -42,7 +42,7 @@ export function primitiveConfig(type, id, name, position) {
 
 export function defaultModelObjects() {
     return [
-        { ...primitiveConfig('box', 'demo-core', '核心引擎', [0, 0.8, 0]), material: { type: 'standard', color: '#3b82f6', metalness: 0.5, roughness: 0.3, opacity: 1 } },
+        { ...primitiveConfig('box', 'demo-core', '核心引擎', [0, 0.8, 0]), material: { type: 'standard', color: '#6d6d6d', metalness: 0.5, roughness: 0.3, opacity: 1 } },
         { ...primitiveConfig('sphere', 'demo-web', 'Web 渲染', [-3.5, 0.9, 1.5]), material: { type: 'standard', color: '#22c55e', metalness: 0.3, roughness: 0.4, opacity: 1 } },
         { ...primitiveConfig('cylinder', 'demo-data', '数据服务', [3.6, 0.9, 1.2]), material: { type: 'standard', color: '#f59e0b', metalness: 0.3, roughness: 0.4, opacity: 1 } },
         { ...primitiveConfig('torus', 'demo-link', '统一入口', [0.8, 1.0, -4.2]), material: { type: 'standard', color: '#a855f7', metalness: 0.4, roughness: 0.4, opacity: 1 } }
@@ -87,7 +87,7 @@ export function fillProps(obj) {
     if (!obj) return;
     $('propName').value = obj.data?.name || obj.label?.text || obj.id;
     $('propGeometry').value = obj.geometry?.type || 'box';
-    $('propColor').value = normalizeColor(obj.material?.color, '#3b82f6');
+    $('propColor').value = normalizeColor(obj.material?.color, '#6d6d6d');
     $('propEmissive').value = normalizeColor(obj.material?.emissive, '#000000');
     const opacity = obj.material?.opacity ?? 1;
     $('propOpacity').value = Math.round(opacity * 100);

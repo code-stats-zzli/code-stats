@@ -1,17 +1,17 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-    --accent: #0066ff;
-    --accent-glow: rgba(0, 102, 255, 0.3);
+    --accent: #4c4c4c;
+    --accent-glow: rgba(76, 76, 76, 0.3);
     --bg: #eef2f7;
     --card: rgba(255, 255, 255, 0.85);
-    --border: rgba(0, 102, 255, 0.25);
-    --text: #1e293b;
-    --muted: #64748b;
+    --border: rgba(76, 76, 76, 0.25);
+    --text: #222222;
+    --muted: #595959;
 }
 
 html, body { height: 100%; font-family: 'Inter', system-ui, sans-serif; color: var(--text); }
-body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: hidden; }
+body { background: linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow: hidden; }
 
 .builder-app {
     display: flex;
@@ -35,7 +35,7 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
 .toolbar-brand { font-weight: 700; color: var(--accent); font-size: 16px; }
 .toolbar-actions { display: flex; gap: 8px; }
 .toolbar-btn {
-    background: rgba(0, 102, 255, 0.08);
+    background: rgba(76, 76, 76, 0.08);
     border: 1px solid var(--border);
     color: var(--accent);
     padding: 6px 16px;
@@ -44,7 +44,7 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
     cursor: pointer;
     transition: 0.2s;
 }
-.toolbar-btn:hover { background: rgba(0, 102, 255, 0.2); transform: translateY(-1px); }
+.toolbar-btn:hover { background: rgba(76, 76, 76, 0.2); transform: translateY(-1px); }
 .toolbar-btn.danger { color: #dc2626; border-color: rgba(220, 38, 38, 0.3); }
 .toolbar-btn.primary { background: var(--accent); color: white; }
 
@@ -149,7 +149,7 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
 }
 .element-item:hover {
     border-color: var(--accent);
-    background: rgba(0, 102, 255, 0.05);
+    background: rgba(76, 76, 76, 0.05);
     transform: translateX(2px);
 }
 .element-item:active { cursor: grabbing; }
@@ -171,8 +171,8 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
     height: 100%;
     overflow: auto;
     background-image:
-            linear-gradient(rgba(0, 102, 255, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 102, 255, 0.05) 1px, transparent 1px);
+            linear-gradient(rgba(76, 76, 76, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(76, 76, 76, 0.05) 1px, transparent 1px);
     background-size: 20px 20px;
 }
 .canvas-hint {
@@ -191,13 +191,13 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
     transition: outline 0.1s;
 }
 .builder-element:hover {
-    outline: 2px dashed rgba(0, 102, 255, 0.4);
+    outline: 2px dashed rgba(76, 76, 76, 0.4);
     outline-offset: 2px;
 }
 .builder-element.builder-selected {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+    box-shadow: 0 0 0 4px rgba(76, 76, 76, 0.1);
 }
 .builder-element.builder-selected::after {
     content: '⠿';
@@ -294,7 +294,7 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
     color: var(--muted);
     transition: 0.15s;
 }
-.pp-tab:hover { background: rgba(0,102,255,0.06); }
+.pp-tab:hover { background: rgba(76, 76, 76, 0.06); }
 .pp-tab.active {
     background: var(--accent);
     color: white;
@@ -326,6 +326,6 @@ body { background: linear-gradient(145deg, #eef2f7 0%, #d9e2ef 100%); overflow: 
 
 /* 数据元素在抽屉里的标记 */
 .element-item[data-type="DataTableElement"] {
-    background: linear-gradient(135deg, rgba(0,102,255,0.08), rgba(124,58,237,0.06));
-    border-color: rgba(0,102,255,0.35);
+    background: linear-gradient(135deg, rgba(76, 76, 76, 0.08), rgba(124,58,237,0.06));
+    border-color: rgba(76, 76, 76, 0.35);
 }

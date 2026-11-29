@@ -135,7 +135,7 @@
                     <td><span class="badge ${escapeAttr(d.dbType || 'default')}">${escapeHtml(d.dbType || '-')}</span></td>
                     <td>${escapeHtml(d.version || '-')}</td>
                     <td title="${escapeAttr(d.fileName)}">${escapeHtml(d.fileName)}</td>
-                    <td title="${escapeAttr(storageName)}" style="font-family:monospace;font-size:12px;color:#64748b;">${escapeHtml(storageName)}</td>
+                    <td title="${escapeAttr(storageName)}" style="font-family:monospace;font-size:12px;color:#595959;">${escapeHtml(storageName)}</td>
                     <td><span class="src-badge ${sourceClass}">${sourceLabel}</span></td>
                     <td class="action-btns">
                         ${hasDb ? `
@@ -347,16 +347,16 @@
             resourceDirInfo.innerHTML =
                 '📁 目录：<code>' + escapeHtml(data.dir || '') + '</code>' +
                 ' · 共发现 <b>' + (data.items ? data.items.length : 0) + '</b> 个驱动 jar' +
-                '<br><span style="color:#94a3b8;font-size:11px;">命名规范：{类型}_{版本}_{原始文件名}.jar</span>';
+                '<br><span style="color:#838383;font-size:11px;">命名规范：{类型}_{版本}_{原始文件名}.jar</span>';
 
             if (!data.items || data.items.length === 0) {
                 resourceDirList.innerHTML =
-                    '<div style="text-align:center;padding:30px;color:#64748b;">目录为空，或文件名不符合 {类型}_{版本}_{文件名}.jar 规范</div>';
+                    '<div style="text-align:center;padding:30px;color:#595959;">目录为空，或文件名不符合 {类型}_{版本}_{文件名}.jar 规范</div>';
                 syncResourceDirBtn.disabled = true;
                 return;
             }
             let html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
-                '<thead><tr style="background:rgba(0,102,255,0.1);">' +
+                '<thead><tr style="background:rgba(76, 76, 76, 0.1);">' +
                 '<th style="padding:8px 12px;text-align:left;">类型</th>' +
                 '<th style="padding:8px 12px;text-align:left;">版本</th>' +
                 '<th style="padding:8px 12px;text-align:left;">原始文件名</th>' +

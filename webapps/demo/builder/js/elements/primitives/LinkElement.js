@@ -9,7 +9,7 @@ export class LinkElement extends BaseElement {
             text: '点击跳转',
             href: '#',
             x: 40, y: 40,
-            color: '#0066ff',
+            color: '#4c4c4c',
             fontSize: 14
         }
     };

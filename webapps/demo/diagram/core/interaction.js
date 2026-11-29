@@ -205,8 +205,8 @@ class MarqueeGesture {
         rect.setAttribute('y', r.y);
         rect.setAttribute('width', r.w);
         rect.setAttribute('height', r.h);
-        rect.setAttribute('fill', 'rgba(0,102,255,0.1)');
-        rect.setAttribute('stroke', '#0066ff');
+        rect.setAttribute('fill', 'rgba(76, 76, 76, 0.1)');
+        rect.setAttribute('stroke', '#4c4c4c');
         rect.setAttribute('stroke-dasharray', '4 3');
         rect.setAttribute('pointer-events', 'none');
         overlay.appendChild(rect);
@@ -273,7 +273,7 @@ class DrawGesture {
                 x: this.startWorld.x,
                 y: this.startWorld.y,
                 w: 0, h: 0,
-                props: { points: this.penPoints.slice(), stroke: '#1e293b', strokeWidth: 2 }
+                props: { points: this.penPoints.slice(), stroke: '#222222', strokeWidth: 2 }
             };
         } else if (this.tool === 'line' || this.tool === 'arrow') {
             draft = {
@@ -282,7 +282,7 @@ class DrawGesture {
                 y: this.startWorld.y,
                 w: worldPt.x - this.startWorld.x,
                 h: worldPt.y - this.startWorld.y,
-                props: { stroke: '#1e293b', strokeWidth: 2 }
+                props: { stroke: '#222222', strokeWidth: 2 }
             };
         } else {
             const x1 = Math.min(this.startWorld.x, worldPt.x);

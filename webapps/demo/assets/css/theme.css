@@ -1,0 +1,250 @@
+/* =============================================================
+ * CodeStats Design System · 统一设计令牌与基础组件
+ * 本文件必须最后加载，用于覆盖各模块遗留的主题变量。
+ * ============================================================= */
+:root {
+    /* 专业灰白主色：冷静、克制、以内容为中心 */
+    --ui-bg: #f5f5f5;
+    --ui-surface: #ffffff;
+    --ui-surface-2: #fafafa;
+    --ui-surface-3: #f2f2f2;
+    --ui-border: #e6e6e6;
+    --ui-border-strong: #d4d4d4;
+    --ui-ink: #202124;
+    --ui-ink-2: #505056;
+    --ui-muted: #9a9a9a;
+    --ui-brand: #3f3f3f;
+    --ui-brand-dark: #242424;
+    --ui-brand-soft: #f2f2f2;
+    --ui-success: #17815f;
+    --ui-success-soft: #eaf6f1;
+    --ui-warn: #b06a0a;
+    --ui-warn-soft: #fbf4e7;
+    --ui-danger: #c63f3f;
+    --ui-danger-soft: #fbeeee;
+    --ui-api: #6f4bb5;
+    --ui-api-soft: #f4f0fa;
+    --ui-radius: 12px;
+    --ui-radius-sm: 8px;
+    --ui-font: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --ui-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, .05);
+    --ui-shadow: 0 2px 8px rgba(0, 0, 0, .05), 0 12px 28px rgba(0, 0, 0, .05);
+    --ui-shadow-lg: 0 24px 60px rgba(0, 0, 0, .14);
+
+    /* --- 旧全局主题变量映射 --- */
+    --bg-light: var(--ui-bg);
+    --bg-card: var(--ui-surface);
+    --bg-sidebar: var(--ui-surface);
+    --border-glow: rgba(63, 63, 63, .18);
+    --accent-primary: var(--ui-brand);
+    --accent-secondary: var(--ui-api);
+    --accent-glow: 0 0 0 3px rgba(63, 63, 63, .1);
+    --text-dark: var(--ui-ink);
+    --text-muted: var(--ui-ink-2);
+    --font-mono: var(--ui-mono);
+
+    /* --- 模块前缀变量统一映射 --- */
+    --an-bg: var(--ui-bg); --an-panel: var(--ui-surface); --an-ink: var(--ui-ink);
+    --an-ink-2: var(--ui-ink-2); --an-ink-3: var(--ui-muted); --an-line: var(--ui-border);
+    --an-brand: var(--ui-brand); --an-brand-soft: var(--ui-brand-soft);
+    --an-ok: var(--ui-success); --an-warn: var(--ui-warn); --an-err: var(--ui-danger);
+    --an-radius: var(--ui-radius);
+    --cy-bg: var(--ui-bg); --cy-panel: var(--ui-surface); --cy-ink: var(--ui-ink);
+    --cy-ink-2: var(--ui-ink-2); --cy-ink-3: var(--ui-muted); --cy-line: var(--ui-border);
+    --cy-brand: var(--ui-brand); --cy-brand-soft: var(--ui-brand-soft);
+    --cy-ok: var(--ui-success); --cy-warn: var(--ui-warn); --cy-err: var(--ui-danger);
+    --cy-radius: var(--ui-radius);
+    --dm-bg: var(--ui-bg); --dm-panel: var(--ui-surface); --dm-ink: var(--ui-ink);
+    --dm-ink-2: var(--ui-ink-2); --dm-ink-3: var(--ui-muted); --dm-line: var(--ui-border);
+    --dm-brand: var(--ui-brand); --dm-brand-soft: var(--ui-brand-soft);
+    --dm-ok: var(--ui-success); --dm-warn: var(--ui-warn); --dm-err: var(--ui-danger);
+    --dm-err-soft: var(--ui-danger-soft); --dm-radius: var(--ui-radius);
+    --dv-bg: var(--ui-bg); --dv-panel: var(--ui-surface); --dv-ink: var(--ui-ink);
+    --dv-ink2: var(--ui-ink-2); --dv-ink3: var(--ui-muted); --dv-line: var(--ui-border);
+    --dv-brand: var(--ui-brand); --dv-brand-soft: var(--ui-brand-soft); --dv-warn: var(--ui-warn);
+    --os-bg: var(--ui-bg); --os-panel: var(--ui-surface); --os-ink: var(--ui-ink);
+    --os-ink-2: var(--ui-ink-2); --os-ink-3: var(--ui-muted); --os-line: var(--ui-border);
+    --os-brand: var(--ui-brand); --os-brand-soft: var(--ui-brand-soft);
+    --os-ok: var(--ui-success); --os-warn: var(--ui-warn); --os-err: var(--ui-danger);
+    --os-radius: var(--ui-radius);
+    --pa-bg: var(--ui-bg); --pa-panel: var(--ui-surface); --pa-ink: var(--ui-ink);
+    --pa-ink-2: var(--ui-ink-2); --pa-ink-3: var(--ui-muted); --pa-line: var(--ui-border);
+    --pa-brand: var(--ui-brand); --pa-brand-soft: var(--ui-brand-soft); --pa-api: var(--ui-api);
+    --pa-ok: var(--ui-success); --pa-warn: var(--ui-warn); --pa-err: var(--ui-danger);
+    --pa-radius: var(--ui-radius);
+    --ph-bg: var(--ui-bg); --ph-panel: var(--ui-surface); --ph-ink: var(--ui-ink);
+    --ph-ink-2: var(--ui-ink-2); --ph-ink-3: var(--ui-muted); --ph-line: var(--ui-border);
+    --ph-brand: var(--ui-brand); --ph-brand-soft: var(--ui-brand-soft); --ph-radius: var(--ui-radius);
+    --tr-bg: var(--ui-bg); --tr-panel: var(--ui-surface); --tr-ink: var(--ui-ink);
+    --tr-ink-2: var(--ui-ink-2); --tr-ink-3: var(--ui-muted); --tr-line: var(--ui-border);
+    --tr-brand: var(--ui-brand); --tr-brand-soft: var(--ui-brand-soft);
+    --tr-ok: var(--ui-success); --tr-warn: var(--ui-warn); --tr-err: var(--ui-danger);
+    --tr-radius: var(--ui-radius);
+    --wa-bg: var(--ui-bg); --wa-panel: var(--ui-surface); --wa-ink: var(--ui-ink);
+    --wa-ink-2: var(--ui-ink-2); --wa-ink-3: var(--ui-muted); --wa-line: var(--ui-border);
+    --wa-brand: var(--ui-brand); --wa-brand-soft: var(--ui-brand-soft); --wa-radius: var(--ui-radius);
+    --wc-bg: var(--ui-bg); --wc-panel: var(--ui-surface); --wc-ink: var(--ui-ink);
+    --wc-ink-2: var(--ui-ink-2); --wc-ink-3: var(--ui-muted); --wc-line: var(--ui-border);
+    --wc-brand: var(--ui-brand); --wc-brand-soft: var(--ui-brand-soft);
+    --wc-ok: var(--ui-success); --wc-warn: var(--ui-warn); --wc-err: var(--ui-danger);
+    --wp-bg: var(--ui-bg); --wp-panel: var(--ui-surface); --wp-ink: var(--ui-ink);
+    --wp-ink-2: var(--ui-ink-2); --wp-ink-3: var(--ui-muted); --wp-line: var(--ui-border);
+    --wp-brand: var(--ui-brand); --wp-brand-soft: var(--ui-brand-soft);
+    --wp-ok: var(--ui-success); --wp-warn: var(--ui-warn); --wp-err: var(--ui-danger);
+    --wp-radius: var(--ui-radius);
+    --ra-bg: var(--ui-bg); --ra-panel: var(--ui-surface); --ra-ink: var(--ui-ink);
+    --ra-ink2: var(--ui-ink-2); --ra-mute: var(--ui-muted); --ra-line: var(--ui-border);
+    --ra-line2: var(--ui-border); --ra-brand: var(--ui-brand); --ra-brand-d: var(--ui-brand-dark);
+    --ra-brand-s: var(--ui-brand-soft); --ra-soft: var(--ui-surface-2);
+    --ra-green: var(--ui-success); --ra-red: var(--ui-danger); --ra-red-s: var(--ui-danger-soft);
+    --ra-r: var(--ui-radius); --ra-rs: var(--ui-radius-sm); --ra-shadow: var(--ui-shadow);
+
+    /* --- Workbench 令牌 --- */
+    --bg-app: var(--ui-bg); --bg-panel: var(--ui-surface); --bg-soft: var(--ui-surface-2);
+    --bg-hover: var(--ui-surface-3); --ink-900: var(--ui-ink); --ink-700: var(--ui-ink-2);
+    --ink-500: var(--ui-muted); --ink-400: var(--ui-muted); --ink-300: var(--ui-border-strong);
+    --line: var(--ui-border); --line-strong: var(--ui-border-strong); --muted: var(--ui-muted);
+    --accent: var(--ui-brand); --accent-soft: var(--ui-brand-soft);
+    --success: var(--ui-success); --success-soft: var(--ui-success-soft);
+    --danger: var(--ui-danger); --danger-soft: var(--ui-danger-soft);
+    --warn: var(--ui-warn); --warn-soft: var(--ui-warn-soft);
+    --brand-50: #fafafa; --brand-100: #f0f0f0; --brand-200: #e2e2e2;
+    --brand-300: #cfcfcf; --brand-400: #a3a3a3; --brand-500: #737373;
+    --brand-600: var(--ui-brand); --brand-700: var(--ui-brand-dark);
+    --sh-xs: 0 1px 2px rgba(0,0,0,.04); --sh-sm: var(--ui-shadow-sm);
+    --sh-md: var(--ui-shadow); --sh-lg: var(--ui-shadow-lg); --sh-focus: 0 0 0 3px rgba(0,0,0,.14);
+    --r-xs: 4px; --r-sm: var(--ui-radius-sm); --r-md: var(--ui-radius);
+    --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+    --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+    --bg: var(--ui-bg); --panel: var(--ui-surface); --card: var(--ui-surface);
+    --text: var(--ui-ink); --border: var(--ui-border); --radius: var(--ui-radius);
+    --font: var(--ui-font); --ease: cubic-bezier(.2,.7,.3,1);
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+    background: var(--ui-bg);
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+::selection { background: rgba(0, 0, 0, .16); color: var(--ui-ink); }
+:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 2px; }
+
+/* 细腻滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; border: 2px solid transparent; background-clip: padding-box; }
+* { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+
+/* 卡片 / 面板 */
+.card, .panel, .config-panel, .result-section, .sidebar, .project-sidebar,
+.agent-sidebar, .topbar, .tr-panel, .os-panel, .ph-panel {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow-sm);
+}
+
+/* 按钮基础 */
+button, .btn, .btn-sm, .btn-icon, .mini-btn, .tab-btn, .mode-item, .menu-item,
+.tr-btn, .tr-btn-ghost, .tr-btn-sm, .tr-btn-primary, .cy-btn, .cy-btn-ghost,
+.cy-btn-primary, .dm-btn, .dm-btn-ghost, .dm-btn-primary, .dm-btn-danger,
+.wp-btn, .wp-btn-ghost, .os-btn, .os-btn-sm, .os-btn-ghost, .os-btn-primary,
+.pa-btn, .an-btn, .ide-btn, .ide-btn-secondary, .ide-btn-success, .ide-icon-btn,
+.oc-btn, .oc-btn-primary, .oc-icon-btn, .oc-icon-btn-sm, .oc-ide-btn,
+.wc-btn, .dv-btn, .ra-btn, .params-btn-sm, .ssh-mini-btn, .toolbar-btn,
+.log-btn-sm, .btn-toggle, .btn-danger, .topbar-tab, .wa-rail-tab, .ph-rail-tab,
+.tr-tab, .os-tab, .ssh-tab, .mode-nav button {
+    font-family: var(--ui-font);
+    font-weight: 550;
+    letter-spacing: .1px;
+    cursor: pointer;
+    border-radius: var(--ui-radius-sm);
+    transition: background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+button:not(:disabled):hover, .btn:not(:disabled):hover, .tr-btn:not(:disabled):hover,
+.cy-btn:not(:disabled):hover, .dm-btn:not(:disabled):hover, .os-btn:not(:disabled):hover,
+.wp-btn:not(:disabled):hover, .oc-btn:not(:disabled):hover, .pa-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+}
+button:disabled, .btn:disabled { cursor: not-allowed; opacity: .5; transform: none; }
+
+/* 主按钮 / 次按钮 / 危险按钮 */
+.btn-primary, .tr-btn-primary, .cy-btn-primary, .dm-btn-primary, .os-btn-primary,
+.wp-btn-primary, .oc-btn-primary, .ide-btn-primary, .pa-btn-primary, .an-btn-primary,
+.ra-btn-primary, .btn-ok, .ide-btn-success {
+    background: var(--ui-brand);
+    color: #fff;
+    border: 1px solid var(--ui-brand);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+}
+.btn-primary:hover:not(:disabled), .tr-btn-primary:hover:not(:disabled),
+.cy-btn-primary:hover:not(:disabled), .dm-btn-primary:hover:not(:disabled),
+.os-btn-primary:hover:not(:disabled), .oc-btn-primary:hover:not(:disabled) {
+    background: var(--ui-brand-dark);
+    border-color: var(--ui-brand-dark);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+}
+.btn-secondary, .tr-btn, .cy-btn, .dm-btn, .os-btn, .wp-btn, .pa-btn,
+.an-btn, .ide-btn, .oc-btn, .wc-btn, .dv-btn, .ra-btn {
+    background: var(--ui-surface);
+    color: var(--ui-ink-2);
+    border: 1px solid var(--ui-border-strong);
+}
+.btn-secondary:hover:not(:disabled), .tr-btn:hover:not(:disabled),
+.cy-btn:hover:not(:disabled), .dm-btn:hover:not(:disabled),
+.os-btn:hover:not(:disabled), .wp-btn:hover:not(:disabled) {
+    background: var(--ui-brand-soft);
+    border-color: var(--ui-brand);
+    color: var(--ui-brand);
+}
+.btn-danger, .dm-btn-danger, .tr-btn-danger, .os-btn-danger { color: var(--ui-danger); }
+.btn-danger:hover, .dm-btn-danger:hover { background: var(--ui-danger-soft); border-color: var(--ui-danger); color: var(--ui-danger); }
+.btn-ghost, .tr-btn-ghost, .cy-btn-ghost, .dm-btn-ghost, .os-btn-ghost, .wp-btn-ghost,
+.menu-item:not(.active), .mode-item:not(.active), .mini-btn, .topbar-tab:not(.active) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ui-ink-2);
+}
+
+/* 表单 */
+input, select, textarea {
+    font-family: var(--ui-font);
+    color: var(--ui-ink);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius-sm);
+    padding: 7px 11px;
+    outline: none;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--ui-brand);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, .1);
+}
+input::placeholder, textarea::placeholder { color: var(--ui-muted); }
+label { color: var(--ui-ink-2); }
+textarea { resize: vertical; }
+
+/* 表格 */
+table { background: var(--ui-surface); border-radius: var(--ui-radius); }
+th { background: var(--ui-surface-2); color: var(--ui-ink-2); font-weight: 600; }
+td { border-color: var(--ui-border); }
+tbody tr:hover td { background: var(--ui-brand-soft); }
+
+/* 标签 / 徽章 */
+.badge, .tag, .pill, .status-chip, .tr-status, .os-cap {
+    background: var(--ui-brand-soft);
+    color: var(--ui-brand);
+    border-radius: 999px;
+}
+h1, h2, h3, h4, h5 { color: var(--ui-ink); letter-spacing: -.01em; }
+a { color: var(--ui-brand); }
+hr { border-color: var(--ui-border); }

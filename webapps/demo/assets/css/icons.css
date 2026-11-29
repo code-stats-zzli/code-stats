@@ -1,0 +1,49 @@
+/* =============================================================
+ * CodeStats 图标系统 · 真实 SVG 图片资源
+ * 所有图标均为 assets/icons/<页面目录>/*.svg 下的图片文件
+ * ============================================================= */
+img.ico,
+.ico > img {
+    display: inline-block;
+    width: 1.15em;
+    height: 1.15em;
+    flex: 0 0 auto;
+    vertical-align: -.22em;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+img.ico { margin-right: .32em; }
+img.ico:last-child { margin-right: 0; }
+img.ico-plain { margin-right: 0; }
+img.ico-sm { width: .95em; height: .95em; vertical-align: -.16em; }
+img.ico-lg { width: 1.5em; height: 1.5em; vertical-align: -.3em; }
+img.ico-xl { width: 2.2em; height: 2.2em; vertical-align: -.45em; }
+img.ico-brand { filter: none; }
+img.ico-invert { filter: brightness(0) invert(1); }
+
+/* 图标按钮：图片与文字垂直居中 */
+button img.ico,
+.topbar-tab img.ico,
+.tab-btn img.ico,
+.menu-item img.ico,
+.mode-item img.ico {
+    vertical-align: -.2em;
+}
+
+/* 入口导航与模块品牌标识 */
+.brand-icon img,
+[class*="brand-mark"] img,
+[class*="brand-icon"] img,
+[class*="rail-mark"] img,
+.an-mark img,
+.pa-mark img,
+.tr-brand-mark img,
+.os-brand-mark img,
+.ph-rail-mark img,
+.wa-rail-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}

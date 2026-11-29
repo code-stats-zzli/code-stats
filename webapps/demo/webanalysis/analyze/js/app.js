@@ -40,6 +40,21 @@
         });
     }
 
+    // 目录变更广播：网站分析完成后，页面分析与下载管理需要立即刷新各自页面列表。
+    // BroadcastChannel 用于同源跨 iframe/标签页；localStorage 作为兼容兜底。
+    var CATALOG_CHANNEL = 'omni-catalog';
+    var catalogChannel = null;
+    try {
+        if (window.BroadcastChannel) catalogChannel = new BroadcastChannel(CATALOG_CHANNEL);
+    } catch (e) { /* ignore */ }
+
+    function notifyCatalogChanged(connectorId, taskId) {
+        var msg = { type: 'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
+        try { if (catalogChannel) catalogChannel.postMessage(msg); } catch (e) { /* ignore */ }
+        try { localStorage.setItem('omni_catalog_changed', JSON.stringify(msg)); } catch (e) { /* ignore */ }
+        try { window.parent && window.parent.postMessage(msg, '*'); } catch (e) { /* ignore */ }
+    }
+
     function fmtNum(n) { return n == null ? '0' : String(n); }
 
     function fmtElapsed(ms) {
@@ -250,6 +265,7 @@
                 return;
             }
             state.taskId = data.taskId;
+            state.taskConnectorId = cfg.connectorId || '';
             state.startedAt = Date.now();
             state.result = null;
             state.items = [];
@@ -303,6 +319,10 @@
                 stopPolling();
                 loadResult(true);
                 loadHistory();
+                // 任务落盘后通知页面分析/下载管理立即刷新页面+API 目录
+                if (st.state === 'COMPLETED') {
+                    notifyCatalogChanged(state.taskConnectorId, state.taskId);
+                }
                 $('anStartBtn').disabled = false;
                 $('anStopBtn').disabled = true;
             }

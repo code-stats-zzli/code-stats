@@ -5,6 +5,13 @@
     var MAX_ROWS = 600;
     var MAX_RAW = 2000;
 
+    // 目录变更广播：网站分析完成后立即刷新"已分析页面"下拉
+    var CATALOG_CHANNEL = 'omni-catalog';
+    var catalogChannel = null;
+    try {
+        if (window.BroadcastChannel) catalogChannel = new BroadcastChannel(CATALOG_CHANNEL);
+    } catch (e) { /* ignore */ }
+
     var state = {
         taskId: null,
         status: null,
@@ -16,6 +23,7 @@
         pendingConnector: '',
         catalogPages: [],
         loadingCatalog: false,
+        catalogDirty: false,
         filter: { kind: 'all', q: '' },
         selected: null,
         selectedHtml: '',
@@ -244,6 +252,37 @@
         });
     }
 
+    /** 收到网站分析/其它页面写入目录的通知：立即重新拉取，选中连接器的页面列表保持更新 */
+    function onCatalogChanged(data) {
+        var cid = $('paConnector').value || '';
+        var changedCid = (data && data.connectorId) || '';
+        // 只刷新当前连接器（空表示匿名目录）；其它连接器变更不影响本页
+        if (changedCid && cid && changedCid !== cid) return;
+        loadCatalogPages();
+        var hint = $('paCatalogPageHint');
+        if (hint) hint.textContent = '目录已更新，已重新拉取页面列表';
+    }
+
+    function watchCatalogChanges() {
+        if (catalogChannel) {
+            catalogChannel.onmessage = function (e) {
+                var data = e.data || {};
+                if (data.type === 'catalog-changed') onCatalogChanged(data);
+            };
+        }
+        window.addEventListener('storage', function (e) {
+            if (e.key !== 'omni_catalog_changed' || !e.newValue) return;
+            try { onCatalogChanged(JSON.parse(e.newValue)); } catch (err) { /* ignore */ }
+        });
+    }
+
+    /** 页面分析完成后广播，下载管理据此刷新页面 API 目录 */
+    function notifyCatalogChanged(connectorId, taskId) {
+        var msg = { type: 'catalog-changed', connectorId: connectorId || '', taskId: taskId || '', at: Date.now() };
+        try { if (catalogChannel) catalogChannel.postMessage(msg); } catch (e) { /* ignore */ }
+        try { localStorage.setItem('omni_catalog_changed', JSON.stringify(msg)); } catch (e) { /* ignore */ }
+    }
+
     function applyCatalogPage() {
         var sel = $('paCatalogPage');
         if (!sel || !sel.value || state.loadingCatalog) return;
@@ -338,6 +377,10 @@
                 loadHistory();
                 // 分析完成后刷新该连接器的已分析页面列表（新增/覆盖都会体现）
                 loadCatalogPages();
+                // 通知下载管理同步刷新页面 API 目录
+                if (st.state === 'COMPLETED') {
+                    notifyCatalogChanged(($('paConnector') || {}).value || '', state.taskId);
+                }
                 $('paStartBtn').disabled = false;
                 $('paStopBtn').disabled = true;
             }
@@ -913,9 +956,17 @@
 
         window.addEventListener('message', function (e) {
             var data = e.data || {};
+            if (data.type === 'catalog-changed') {
+                onCatalogChanged(data);
+                return;
+            }
             if (data.type !== 'wa-connector-changed') return;
             var id = data.connectorId || '';
-            if (id === $('paConnector').value) return;
+            if (id === $('paConnector').value) {
+                // 连接器没变也要刷新目录：网站分析可能刚写入了新页面
+                loadCatalogPages();
+                return;
+            }
             state.pendingConnector = id;
             $('paConnector').value = id;
             if (!state.connectors.length) {
@@ -933,6 +984,7 @@
 
     function init() {
         bind();
+        watchCatalogChanges();
         try {
             var cfg = JSON.parse(localStorage.getItem('wa_pageanalysis_config') || 'null');
             if (cfg) writeConfig(cfg);

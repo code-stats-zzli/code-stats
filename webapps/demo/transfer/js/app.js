@@ -17,6 +17,8 @@
                 if (view === 'tasks') TR.controllers.tasks.load();
                 if (view === 'connectors') TR.controllers.connectors.load();
                 if (view === 'executions') TR.controllers.executions.load();
+                // 切到下载配置时刷新页面 API 目录，确保看到网站分析/页面分析的最新结果
+                if (view === 'download' && TR.controllers.pageCatalog) TR.controllers.pageCatalog.reload();
             });
         });
     }

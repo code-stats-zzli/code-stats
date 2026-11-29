@@ -12,6 +12,13 @@
     };
     var ALL_PAGES = '__all__';
 
+    // 目录变更广播：网站分析/页面分析写入后立即刷新本页 API 目录
+    var CATALOG_CHANNEL = 'omni-catalog';
+    var catalogChannel = null;
+    try {
+        if (global.BroadcastChannel) catalogChannel = new BroadcastChannel(CATALOG_CHANNEL);
+    } catch (e) { /* ignore */ }
+
     function el(id) { return U.$(id); }
 
     function init() {
@@ -25,6 +32,29 @@
         el('pcFillBtn').addEventListener('click', fillDownload);
         // 连接器列表加载完成后同步下拉
         TR.bus.on('connectors-loaded', function () { loadConnectors(); });
+        watchCatalogChanges();
+    }
+
+    function onCatalogChanged(data) {
+        var cid = el('pcConnector').value || '';
+        var changedCid = (data && data.connectorId) || '';
+        // 当前选中连接器与变更连接器不一致时不打断用户；未选中时直接重载
+        if (changedCid && cid && changedCid !== cid) return;
+        loadConnectors(true);
+        el('pcInfo').textContent = '目录已更新，已重新拉取页面与 API 列表';
+    }
+
+    function watchCatalogChanges() {
+        if (catalogChannel) {
+            catalogChannel.onmessage = function (e) {
+                var data = e.data || {};
+                if (data.type === 'catalog-changed') onCatalogChanged(data);
+            };
+        }
+        global.addEventListener('storage', function (e) {
+            if (e.key !== 'omni_catalog_changed' || !e.newValue) return;
+            try { onCatalogChanged(JSON.parse(e.newValue)); } catch (err) { /* ignore */ }
+        });
     }
 
     function loadConnectors(force) {

@@ -5,7 +5,7 @@
     justify-content:space-between;
     align-items:center;
     padding:10px 16px;
-    border-bottom:1px solid rgba(135,170,235,0.23);
+    border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.23);
     gap:12px;
     flex-wrap:wrap;
     flex-shrink:0;
@@ -28,9 +28,9 @@
 
 .log-select {
     padding:4px 10px;
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     border-radius:8px;
-    background:white;
+    background:var(--ui-surface);
     font-size:13px;
     font-family:'JetBrains Mono', monospace;
     outline:none;
@@ -55,7 +55,7 @@
     font-size:12px;
     color:var(--text-muted);
     background:var(--ui-bg);
-    border-bottom:1px solid rgba(135,170,235,0.19);
+    border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.19);
     flex-shrink:0;
     font-family:'JetBrains Mono', 'Consolas', monospace;
     flex-wrap:wrap;
@@ -67,7 +67,7 @@
     overflow:auto;
     padding:12px 16px;
     background:var(--ui-bg);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-family:'JetBrains Mono', 'Consolas', monospace;
     font-size:13px;
     line-height:1.55;

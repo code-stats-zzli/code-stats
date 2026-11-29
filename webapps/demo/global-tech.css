@@ -5,7 +5,7 @@
     --bg-light:#b9ceea;
     --bg-card:#ffffff;
     --bg-sidebar:#ffffff;
-    --border-glow:rgba(135,170,235,0.48);
+    --border-glow:rgba(var(--ui-highlight-rgb),0.48);
     --accent-primary:var(--ui-brand-ink);
     --accent-secondary:var(--ui-brand-ink);
     --accent-glow:0 0 12px rgba(76, 76, 76, 0.3);
@@ -48,7 +48,7 @@ body {
 .chat-container, .tree-nav, .main, .topbar {
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     border-radius:24px;
     box-shadow:0 8px 20px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255,255,255,0.7);
 }
@@ -58,7 +58,7 @@ body {
 button, .mode-item {
     transition:all 0.2s ease;
     background:var(--ui-bg);
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     color:var(--ui-ink);
     font-weight:500;
     letter-spacing:0.3px;
@@ -83,8 +83,8 @@ button, .mode-item {
 
 /* 输入框 */
 input, select, textarea {
-    background:white;
-    border:1px solid rgba(135,170,235,0.39);
+    background:var(--ui-surface);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     color:var(--text-dark);
     border-radius:16px;
     padding:8px 14px;
@@ -99,7 +99,7 @@ input:focus, select:focus, textarea:focus {
 
 /* 表格 */
 table {
-    background:white;
+    background:var(--ui-surface);
     border-radius:20px;
     overflow:hidden;
     width:100%;
@@ -113,7 +113,7 @@ th {
 }
 td {
     padding:10px 12px;
-    border-bottom:1px solid #b9ceea;
+    border-bottom:1px solid var(--ui-border);
 }
 tr:hover td {
     background: var(--ui-bg);
@@ -136,7 +136,7 @@ tr:hover td {
 /* 侧边栏菜单 */
 .sidebar, .agent-sidebar, .project-sidebar {
     background:var(--ui-surface);
-    border-right:1px solid rgba(135,170,235,0.3);
+    border-right:1px solid rgba(var(--ui-highlight-rgb),0.3);
 }
 .menu-list, .mode-list, .tree-root {
     list-style:none;

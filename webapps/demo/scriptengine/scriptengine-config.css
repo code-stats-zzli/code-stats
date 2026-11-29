@@ -32,10 +32,10 @@ body {
 .config-group textarea {
     width:100%;
     padding:8px 12px;
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     border-radius:12px;
-    background:white;
-    color:#1a1a1a;
+    background:var(--ui-surface);
+    color:var(--ui-ink);
     font-size:14px;
     font-family:'JetBrains Mono', monospace;
     transition:border-color 0.2s;
@@ -44,7 +44,7 @@ body {
 .config-group input:focus,
 .config-group textarea:focus {
     outline: none;
-    border-color:#1f2328;
+    border-color:var(--ui-ink);
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.15);
 }
 .config-group textarea {
@@ -66,7 +66,7 @@ body {
     padding:4px 12px;
     font-size:13px;
     border-radius:20px;
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     background:var(--ui-bg);
     cursor:pointer;
     transition:0.2s;
@@ -95,7 +95,7 @@ body {
 }
 .hint {
     font-size:12px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     margin-top:2px;
 }
 
@@ -107,6 +107,6 @@ body {
     background:transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background:#ffffff;
+    background:var(--ui-surface);
     border-radius:4px;
 }

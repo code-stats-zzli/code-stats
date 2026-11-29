@@ -28,7 +28,7 @@ body {
     padding:4px 14px;
     font-size:13px;
     border-radius:20px;
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     background:var(--ui-bg);
     cursor:pointer;
     transition:0.2s;
@@ -40,7 +40,7 @@ body {
 .char-count {
     margin-left:auto;
     font-size:13px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 
 /* 编辑器 */
@@ -48,10 +48,10 @@ body {
     flex:1;
     width:100%;
     padding:14px 16px;
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     border-radius:16px;
     background:var(--ui-bg);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-family:'JetBrains Mono', monospace;
     font-size:14px;
     line-height:1.7;
@@ -61,7 +61,7 @@ body {
 }
 #scriptEditor:focus {
     outline: none;
-    border-color:#1f2328;
+    border-color:var(--ui-ink);
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.2);
 }
 
@@ -69,7 +69,7 @@ body {
 .status-bar {
     padding:6px 4px 0 4px;
     font-size:13px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     display:flex;
     justify-content:flex-start;
     flex-shrink:0;
@@ -83,6 +83,6 @@ body {
     background:transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background:#ffffff;
+    background:var(--ui-surface);
     border-radius:4px;
 }

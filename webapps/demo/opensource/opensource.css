@@ -12,7 +12,7 @@
     backdrop-filter:blur(16px);
     border-radius:24px;
     padding:20px 24px;
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
 }
 
 .tool-header h2 {
@@ -29,7 +29,7 @@
     background:var(--bg-card);
     backdrop-filter:blur(16px);
     border-radius:24px;
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     display:flex;
     flex-direction:column;
     overflow:hidden;
@@ -69,7 +69,7 @@
     justify-content:center;
     font-size:22px;
     flex-shrink:0;
-    background:white;
+    background:var(--ui-surface);
     box-shadow:0 2px 8px rgba(0,0,0,0.1);
 }
 
@@ -88,19 +88,19 @@
     border-radius:20px;
     line-height:1.5;
     font-size:14px;
-    background:white;
+    background:var(--ui-surface);
     box-shadow:0 1px 2px rgba(0,0,0,0.05);
 }
 
 .message.user .message-content {
-    background:#ffffff;
+    background:var(--ui-surface);
     color:white;
     border-radius:20px 20px 4px 20px;
 }
 
 .message.assistant .message-content {
     background:var(--ui-bg);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     border-radius:20px 20px 20px 4px;
 }
 
@@ -108,14 +108,14 @@
     display:flex;
     gap:12px;
     padding:16px 20px;
-    border-top:1px solid rgba(135,170,235,0.3);
+    border-top:1px solid rgba(var(--ui-highlight-rgb),0.3);
     background:var(--ui-surface);
 }
 
 .chat-input-area textarea {
     flex:1;
     resize:none;
-    background:white;
+    background:var(--ui-surface);
 }
 
 .chat-input-area button {
@@ -126,7 +126,7 @@
     padding:8px 20px;
     font-size:13px;
     color:var(--ui-ink);
-    border-top:1px solid rgba(135,170,235,0.21);
+    border-top:1px solid rgba(var(--ui-highlight-rgb),0.21);
     background:var(--ui-bg);
 }
 

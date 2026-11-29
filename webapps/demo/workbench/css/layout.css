@@ -156,35 +156,35 @@
 .oc-ide-gutter {
     flex-shrink:0; width:52px; padding:16px 10px 16px 0; overflow:hidden;
     text-align:right; font-family:var(--font-mono); font-size:13px; line-height:1.7;
-    color:#1a1a1a; background:var(--bg-code-soft); user-select:none; white-space:pre;
+    color:var(--ui-ink); background:var(--bg-code-soft); user-select:none; white-space:pre;
 }
 .oc-ide-editor {
     flex:1; min-width:0; border:none; outline:none; resize:none;
-    padding:16px 18px; background:transparent; color:#1a1a1a;
+    padding:16px 18px; background:transparent; color:var(--ui-ink);
     font-family:var(--font-mono); font-size:13px; line-height:1.7; tab-size:4;
     white-space:pre; overflow:auto;
 }
-.oc-ide-editor::placeholder { color:#1a1a1a; }
+.oc-ide-editor::placeholder { color:var(--ui-ink); }
 /* 构建输出：全宽控制台（占满中栏宽度，贴合底部） */
 .oc-ide-console {
     height:34%; min-height:180px; flex-shrink:0; display:flex; flex-direction:column;
     margin:14px 0 0; background:var(--ui-bg);
-    border-top:1px solid #b9ceea; overflow:hidden;
+    border-top:1px solid var(--ui-border); overflow:hidden;
 }
 .oc-ide-console-head {
     height:40px; flex-shrink:0; display:flex; align-items:center; gap:12px;
-    padding:0 20px; border-bottom:1px solid #b9ceea; background:var(--ui-bg);
+    padding:0 20px; border-bottom:1px solid var(--ui-border); background:var(--ui-bg);
 }
-.oc-console-title { font-size:13px; font-weight:700; color:#1a1a1a; }
-.oc-console-status { font-size:12px; color:#1a1a1a; padding:2px 9px; border-radius:var(--r-pill); background:#ffffff; }
-.oc-console-status.is-running { color:#1a1a1a; background:#ffffff; }
+.oc-console-title { font-size:13px; font-weight:700; color:var(--ui-ink); }
+.oc-console-status { font-size:12px; color:var(--ui-ink); padding:2px 9px; border-radius:var(--r-pill); background:var(--ui-surface); }
+.oc-console-status.is-running { color:var(--ui-ink); background:var(--ui-surface); }
 .oc-console-status.is-ok { color:#15803d; background:#17815f; }
 .oc-console-status.is-fail { color:#c23434; background:#c63f3f; }
-.oc-ide-console-head .oc-link { margin-left:auto; color:#1a1a1a; }
+.oc-ide-console-head .oc-link { margin-left:auto; color:var(--ui-ink); }
 .oc-ide-console-body {
     flex:1; overflow:auto; margin:0; padding:14px 20px;
     font-family:var(--font-mono); font-size:12px; line-height:1.6;
-    color:#1a1a1a; background:transparent; white-space:pre-wrap; word-break:break-word;
+    color:var(--ui-ink); background:transparent; white-space:pre-wrap; word-break:break-word;
 }
 
 /* 连接器视图：中栏操作台（左栏连接树由 oc-sidebar 承载，右栏命令操作由 oc-inspector 承载） */
@@ -216,7 +216,7 @@
 .oc-select-sm { max-width:220px; }
 .oc-sql-editor {
     width:100%; min-height:110px; resize:vertical; border:1px solid var(--line-strong);
-    border-radius:var(--r-sm); padding:12px 14px; background:var(--bg-code); color:#1a1a1a;
+    border-radius:var(--r-sm); padding:12px 14px; background:var(--bg-code); color:var(--ui-ink);
     font-family:var(--font-mono); font-size:13px; line-height:1.6; outline:none;
 }
 .oc-sql-editor:focus { border-color: var(--brand-400); }
@@ -228,7 +228,7 @@
 .oc-result-empty { color:var(--ink-400); }
 .oc-ssh-terminal {
     flex:1; min-height:0; overflow-y:auto; background:var(--bg-code); border-radius:var(--r-sm);
-    padding:16px; font-family:var(--font-mono); font-size:13px; line-height:1.7; color:#1a1a1a;
+    padding:16px; font-family:var(--font-mono); font-size:13px; line-height:1.7; color:var(--ui-ink);
 }
 .oc-ssh-line { white-space:pre-wrap; word-break:break-all; margin-bottom:6px; }
 .oc-ssh-out { color:#15803d; }

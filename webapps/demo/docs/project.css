@@ -2,7 +2,7 @@
 body { background:transparent; height:100vh; overflow:hidden; }
 .project-container { display:flex; height:100%; width:100%; }
 .project-sidebar { width:280px; display:flex; flex-direction:column; overflow-y:auto; border-radius:0 20px 20px 0; }
-.sidebar-header { padding:20px 16px; border-bottom:1px solid rgba(135,170,235,0.39); }
+.sidebar-header { padding:20px 16px; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.39); }
 .sidebar-header h3 { font-size:18px; color:var(--ui-heading); }
 .nav-list { list-style:none; padding:12px 0; }
 .nav-list li { padding:12px 20px; margin:4px 12px; border-radius:12px; cursor:pointer; transition:0.2s; display:flex; flex-direction:column; gap:4px; }
@@ -26,19 +26,19 @@ body { background:transparent; height:100vh; overflow:hidden; }
 }
 h2, h3 { color:var(--ui-heading); margin-bottom:16px; }
 p, li { line-height:1.6; }
-a { color:#0B3040; text-decoration:none; border-bottom:1px solid rgba(135,170,235,.9); }
+a { color:#0B3040; text-decoration:none; border-bottom:1px solid rgba(var(--ui-highlight-rgb),.9); }
 a:hover { text-decoration:underline; }
-code { background:var(--ui-bg); color:#14181d; padding:2px 6px; border-radius:6px; font-family:monospace; }
+code { background:var(--ui-bg); color:var(--ui-heading); padding:2px 6px; border-radius:6px; font-family:monospace; }
 /* 关键词高亮样式 */
 .keyword {
     background:var(--ui-bg);
-    border-bottom:1px dashed #87AAEB;
+    border-bottom:1px dashed var(--ui-highlight);
     cursor:pointer;
     padding:0 4px;
     border-radius:12px;
     transition:all 0.2s ease;
     font-weight:500;
-    color:#14181d;
+    color:var(--ui-heading);
 }
 .keyword:hover {
     background: var(--ui-bg);
@@ -48,14 +48,14 @@ code { background:var(--ui-bg); color:#14181d; padding:2px 6px; border-radius:6p
 /* 导航栏提问按钮 */
 .nav-ask-btn {
     background:var(--ui-bg);
-    border:1px solid rgba(135,170,235,0.39);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     border-radius:20px;
     padding:2px 10px;
     font-size:12px;
     margin-left:10px;
     cursor:pointer;
     transition:0.2s;
-    color:#1f2328;
+    color:var(--ui-ink);
 }
 .nav-ask-btn:hover {
     background: var(--accent-primary);

@@ -6,22 +6,22 @@
     <title>配置化 3D 场景 - CodeStats</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
-        html, body { height:100%; overflow:hidden; background:var(--ui-bg); font-family:'Inter', sans-serif; color:#1f2328; }
+        html, body { height:100%; overflow:hidden; background:var(--ui-bg); font-family:'Inter', sans-serif; color:var(--ui-ink); }
         #app { display:flex; flex-direction:column; height:100vh; }
         .header {
             display:flex; justify-content:space-between; align-items:center;
             padding:12px 24px;
             background:var(--ui-bg);
             backdrop-filter:blur(8px);
-            border-bottom:1px solid rgba(135,170,235,0.39);
+            border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.39);
             flex-shrink:0; z-index:10;
         }
-        .header h1 { font-size:18px; color:#7d7d7d; }
+        .header h1 { font-size:18px; color:var(--ui-muted); }
         .controls { display:flex; gap:12px; align-items:center; }
         .btn {
             background:var(--ui-bg);
-            border:1px solid rgba(135,170,235,0.48);
-            color:#1f2328;
+            border:1px solid rgba(var(--ui-highlight-rgb),0.48);
+            color:var(--ui-ink);
             padding:6px 16px;
             border-radius:20px;
             cursor:pointer;
@@ -76,7 +76,7 @@
         <h1><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 配置化 3D 场景引擎</h1>
         <div class="controls">
             <button id="reloadBtn" class="btn"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 重载配置</button>
-            <span id="status" style="font-size:14px;color:#838383;">就绪</span>
+            <span id="status" style="font-size:14px;color:var(--ui-muted);">就绪</span>
         </div>
     </header>
     <div id="canvas-container">

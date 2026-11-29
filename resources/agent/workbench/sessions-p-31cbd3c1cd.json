@@ -34,7 +34,7 @@
   "id" : "s-1795791353847-988",
   "title" : "11",
   "createdAt" : 1795791353847,
-  "updatedAt" : 1795791412859,
+  "updatedAt" : 1795975566221,
   "messages" : [ {
     "role" : "user",
     "content" : "11"
@@ -47,6 +47,12 @@
   }, {
     "role" : "assistant",
     "content" : "流式调用 AI 服务失败: HTTP connect timed out"
+  }, {
+    "role" : "user",
+    "content" : "111"
+  }, {
+    "role" : "assistant",
+    "content" : "流式调用 AI 服务失败: Connection refused: getsockopt"
   } ],
   "projectId" : "p-31cbd3c1cd"
 } ]

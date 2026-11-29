@@ -11,7 +11,7 @@
             height:100%;
             overflow:hidden;
             background:var(--ui-bg);
-            color:#1f2328;
+            color:var(--ui-ink);
             font-family:'Inter', 'Segoe UI', 'PingFang SC', sans-serif;
         }
         #app { display:flex; flex-direction:column; height:100vh; }
@@ -22,15 +22,15 @@
             padding:12px 24px;
             background:var(--ui-bg);
             backdrop-filter:blur(8px);
-            border-bottom:1px solid rgba(135,170,235,0.39);
+            border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.39);
             flex-shrink:0; z-index:10;
         }
-        .header h1 { font-size:18px; font-weight:600; color:#7d7d7d; }
+        .header h1 { font-size:18px; font-weight:600; color:var(--ui-muted); }
         .controls { display:flex; align-items:center; gap:12px; font-size:14px; }
         .controls .btn {
             background:var(--ui-bg);
-            border:1px solid rgba(135,170,235,0.48);
-            color:#1f2328;
+            border:1px solid rgba(var(--ui-highlight-rgb),0.48);
+            color:var(--ui-ink);
             padding:6px 16px;
             border-radius:20px;
             cursor:pointer;
@@ -41,15 +41,15 @@
         .controls .btn.paused { background:#f59e0b; color:#B9CEEA; border-color:#f59e0b; }
         .controls select {
             background:var(--ui-bg);
-            border:1px solid rgba(135,170,235,0.48);
-            color:#1f2328;
+            border:1px solid rgba(var(--ui-highlight-rgb),0.48);
+            color:var(--ui-ink);
             padding:6px 12px;
             border-radius:20px;
             font-size:14px;
             cursor:pointer;
         }
         .controls select option { background:var(--ui-bg); }
-        .update-time { color:#838383; font-size:13px; font-family:monospace; }
+        .update-time { color:var(--ui-muted); font-size:13px; font-family:monospace; }
 
         /* ============ 主体 ============ */
         .main { display:flex; flex:1; min-height:0; overflow:hidden; }
@@ -59,7 +59,7 @@
             width:180px;
             background:var(--ui-bg);
             backdrop-filter:blur(8px);
-            border-right:1px solid rgba(135,170,235,0.39);
+            border-right:1px solid rgba(var(--ui-highlight-rgb),0.39);
             display:flex; flex-direction:column;
             flex-shrink:0;
             padding:16px 0;
@@ -70,15 +70,15 @@
             margin:2px 8px;
             border-radius:12px;
             cursor:pointer;
-            color:#838383;
+            color:var(--ui-muted);
             font-size:14px;
             display:flex; align-items:center; gap:10px;
             transition:0.2s;
         }
-        .cat-item:hover { background: var(--ui-bg); color:#1f2328; }
+        .cat-item:hover { background: var(--ui-bg); color:var(--ui-ink); }
         .cat-item.active {
             background:var(--ui-bg);
-            color:#7d7d7d;
+            color:var(--ui-muted);
             box-shadow:inset 3px 0 0 #7d7d7d;
         }
         .cat-item .count {
@@ -87,7 +87,7 @@
             background:var(--ui-bg);
             padding:1px 8px;
             border-radius:10px;
-            color:#1f2328;
+            color:var(--ui-ink);
         }
 
         /* 右侧卡片网格 */
@@ -105,7 +105,7 @@
         .card {
             background:var(--ui-bg);
             backdrop-filter:blur(8px);
-            border:1px solid rgba(135,170,235,0.34);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.34);
             border-radius:16px;
             padding:16px;
             cursor:pointer;
@@ -124,7 +124,7 @@
         }
         .card:hover {
             transform: translateY(-3px);
-            border-color:#7d7d7d;
+            border-color:var(--ui-muted);
             box-shadow:0 8px 24px rgba(76, 76, 76, 0.25);
         }
         .card.status-WARN::before { background:#f59e0b; }
@@ -134,30 +134,30 @@
 
         .card-head { display:flex; align-items:center; gap:10px; }
         .card-icon { font-size:24px; }
-        .card-name { font-weight:600; color:#1f2328; font-size:15px; }
+        .card-name { font-weight:600; color:var(--ui-ink); font-size:15px; }
 
         .card-primary {
             font-size:26px;
             font-weight:700;
-            color:#7d7d7d;
+            color:var(--ui-muted);
             font-family:'JetBrains Mono', monospace;
             line-height:1.2;
         }
         .card-sub {
             font-size:13px;
-            color:#838383;
+            color:var(--ui-muted);
             font-family:'JetBrains Mono', monospace;
         }
         .card-desc {
             font-size:12px;
-            color:#838383;
+            color:var(--ui-muted);
             line-height:1.4;
             min-height:28px;
         }
         .card-tag {
             font-size:12px;
             background:var(--ui-bg);
-            color:#7d7d7d;
+            color:var(--ui-muted);
             padding:2px 8px;
             border-radius:10px;
             align-self:flex-start;
@@ -191,7 +191,7 @@
             width:760px; max-width:92%;
             max-height:85vh;
             background:var(--ui-bg);
-            border:1px solid rgba(135,170,235,0.57);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.57);
             border-radius:20px;
             display:flex; flex-direction:column;
             overflow:hidden;
@@ -199,12 +199,12 @@
         }
         .detail-header {
             padding:18px 24px;
-            border-bottom:1px solid rgba(135,170,235,0.39);
+            border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.39);
             display:flex; justify-content:space-between; align-items:center;
             flex-shrink:0;
         }
         .detail-header h2 {
-            color:#7d7d7d; font-size:18px;
+            color:var(--ui-muted); font-size:18px;
             display:flex; align-items:center; gap:10px;
         }
         .detail-header .status-badge {
@@ -216,7 +216,7 @@
         .status-badge.ERROR { background:#ef4444; color:white; }
         .detail-close {
             background:none; border:none;
-            color:#838383; font-size:22px;
+            color:var(--ui-muted); font-size:22px;
             cursor:pointer; padding:4px 10px;
         }
         .detail-close:hover { color: #ef4444; }
@@ -227,7 +227,7 @@
             flex:1;
         }
         .section-title {
-            color:#7d7d7d;
+            color:var(--ui-muted);
             font-size:14px;
             font-weight:600;
             margin:16px 0 10px 0;
@@ -250,17 +250,17 @@
             border-radius:10px;
             overflow:hidden;
         }
-        .kv-table tr { border-bottom:1px solid rgba(135,170,235,0.21); }
+        .kv-table tr { border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.21); }
         .kv-table tr:last-child { border-bottom: none; }
         .kv-table td { padding:8px 14px; vertical-align:top; }
         .kv-table td:first-child {
             width: 180px;
-            color:#838383;
+            color:var(--ui-muted);
             font-family:'JetBrains Mono', monospace;
             font-size:13px;
         }
         .kv-table td:last-child {
-            color: #1f2328;
+            color: var(--ui-ink);
             word-break:break-all;
         }
 
@@ -270,15 +270,15 @@
             padding:14px 18px;
             background:var(--ui-bg);
             border-radius:14px;
-            border:1px solid rgba(135,170,235,0.3);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.3);
         }
         .big-bar-label {
             display:flex; justify-content:space-between;
-            font-size:14px; color:#838383;
+            font-size:14px; color:var(--ui-muted);
             margin-bottom:8px;
             font-family:'JetBrains Mono', monospace;
         }
-        .big-bar-label .val { color:#7d7d7d; font-weight:700; font-size:16px; }
+        .big-bar-label .val { color:var(--ui-muted); font-weight:700; font-size:16px; }
         .big-bar-track {
             width:100%; height:10px;
             background:var(--ui-bg);
@@ -299,15 +299,15 @@
             background:var(--ui-bg);
             border-radius:12px;
             padding:12px 16px;
-            border:1px solid rgba(135,170,235,0.26);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.26);
         }
         .part-head {
             display:flex; justify-content:space-between;
             font-size:14px; margin-bottom:8px;
             font-family:'JetBrains Mono', monospace;
         }
-        .part-head .name { color:#7d7d7d; font-weight:600; }
-        .part-head .info { color:#838383; font-size:12px; }
+        .part-head .name { color:var(--ui-muted); font-weight:600; }
+        .part-head .info { color:var(--ui-muted); font-size:12px; }
 
         /* 进程表 */
         .proc-table {
@@ -319,7 +319,7 @@
         }
         .proc-table th {
             background:var(--ui-bg);
-            color:#7d7d7d;
+            color:var(--ui-muted);
             padding:8px 10px;
             text-align:left;
             font-size:12px;
@@ -335,7 +335,7 @@
         }
         .proc-table tr:hover td { background: var(--ui-bg); }
         .proc-table .pid { color:#f59e0b; }
-        .proc-table .cmd { color:#1f2328; max-width:260px; }
+        .proc-table .cmd { color:var(--ui-ink); max-width:260px; }
         .proc-table .cpu { color:#22c55e; text-align:right; }
         .proc-table .cur { color:#ef4444; font-weight:600; }
 
@@ -351,8 +351,8 @@
             padding:12px 14px;
             border-left:3px solid #7d7d7d;
         }
-        .state-cell .lbl { font-size:12px; color:#838383; font-family:monospace; }
-        .state-cell .num { font-size:22px; color:#7d7d7d; font-weight:700; font-family:monospace; }
+        .state-cell .lbl { font-size:12px; color:var(--ui-muted); font-family:monospace; }
+        .state-cell .num { font-size:22px; color:var(--ui-muted); font-weight:700; font-family:monospace; }
         .state-cell.waiting { border-left-color:#f59e0b; }
         .state-cell.waiting .num { color:#f59e0b; }
         .state-cell.runnable { border-left-color:#22c55e; }
@@ -377,7 +377,7 @@
         }
         .device-list li:last-child { border-bottom: none; }
         .device-list li::before {
-            content: '•'; color:#7d7d7d; font-weight:bold;
+            content: '•'; color:var(--ui-muted); font-weight:bold;
         }
 
         /* 加载 / 空状态 */
@@ -385,7 +385,7 @@
             grid-column:1 / -1;
             text-align:center;
             padding:60px 20px;
-            color:#838383;
+            color:var(--ui-muted);
             font-size:14px;
         }
         .error {
@@ -678,13 +678,13 @@
         /** 通用 KV 表 */
         function renderKv(obj) {
             if (!obj || !Object.keys(obj).length) {
-                return '<div style="color:#333333; padding:12px; font-size:14px;">（无数据）</div>';
+                return '<div style="color:var(--ui-ink-2); padding:12px; font-size:14px;">（无数据）</div>';
             }
             let html = '<table class="kv-table">';
             for (const [k, v] of Object.entries(obj)) {
                 let vHtml;
-                if (v == null) vHtml = '<span style="color:#333333;">—</span>';
-                else if (typeof v === 'object') vHtml = `<span style="color:#838383;">${esc(JSON.stringify(v))}</span>`;
+                if (v == null) vHtml = '<span style="color:var(--ui-ink-2);">—</span>';
+                else if (typeof v === 'object') vHtml = `<span style="color:var(--ui-muted);">${esc(JSON.stringify(v))}</span>`;
                 else vHtml = esc(String(v));
                 html += `<tr><td>${esc(k)}</td><td>${vHtml}</td></tr>`;
             }
@@ -728,7 +728,7 @@
                         <div class="big-bar-fill ${cls}" style="width:${pct}%"></div>
                     </div>
                     <div style="display:flex; justify-content:space-between; margin-top:6px;
-                                font-size:12px; color:#838383; font-family:monospace;">
+                                font-size:12px; color:var(--ui-muted); font-family:monospace;">
                         <span>已用 ${pct.toFixed(1)}%</span>
                         <span>剩余 ${esc(p.freeText || '?')}</span>
                     </div>
@@ -762,7 +762,7 @@
                 <tr>
                     <td class="pid ${curCls}">${esc(p.pid)}${p.current ? ' ★' : ''}</td>
                     <td class="cmd" title="${esc(p.command)}">${esc(p.command)}</td>
-                    <td style="font-size:12px; color:#838383;">${esc(p.user)}</td>
+                    <td style="font-size:12px; color:var(--ui-muted);">${esc(p.user)}</td>
                     <td class="cpu">${humanDuration(p.cpuDuration)}</td>
                 </tr>
             `;
@@ -828,7 +828,7 @@
                         <span class="info">${esc(s.type || '')} ${s.readOnly ? '· 只读' : ''}</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; margin:6px 0;
-                                font-size:13px; font-family:monospace; color:#838383;">
+                                font-size:13px; font-family:monospace; color:var(--ui-muted);">
                         <span>已用 ${humanBytes(used)}</span>
                         <span>可用 ${humanBytes(usable)}</span>
                     </div>
@@ -849,7 +849,7 @@
 
             detailTitle.innerHTML =
                 `${item.icon || '📦'} ${esc(item.name)}
-             <small style="font-size:13px; color:#838383; font-weight:normal;">
+             <small style="font-size:13px; color:var(--ui-muted); font-weight:normal;">
                 [${esc(item.category)}]
              </small>`;
             detailStatus.textContent = item.status || 'OK';
@@ -861,7 +861,7 @@
 
             // 顶部描述 + 时间
             body += `
-            <div style="color:#838383; font-size:14px; margin-bottom:16px;">
+            <div style="color:var(--ui-muted); font-size:14px; margin-bottom:16px;">
                 ${esc(item.description || '')}
                 <span style="float:right; font-family:monospace; font-size:12px;">
                     ${new Date(item.timestamp || Date.now()).toLocaleTimeString()}
@@ -953,7 +953,7 @@
                 console.error('[SystemMonitor] 采集失败', e);
                 cardArea.innerHTML = `<div class="error">
                 ❌ 采集失败：${esc(e.message)}<br>
-                <small style="color:#838383;">
+                <small style="color:var(--ui-muted);">
                     接口：${esc(API_BASE)}/all<br>
                     请按 F12 查看 Network / Console 详情
                 </small>

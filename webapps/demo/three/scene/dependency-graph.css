@@ -20,7 +20,7 @@ body {
     position:absolute;
     top:20px;
     left:20px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     background:var(--ui-bg);
     backdrop-filter:blur(8px);
     padding:10px 20px;
@@ -32,7 +32,7 @@ body {
     box-shadow:0 4px 12px rgba(20,40,70,0.16);
 }
 .info-bar strong {
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 
 /* ---------- 图例 ---------- */
@@ -40,7 +40,7 @@ body {
     position:absolute;
     bottom:30px;
     left:30px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     background:rgba(20,40,70,0.45);
     backdrop-filter:blur(8px);
     padding:12px 20px;
@@ -106,7 +106,7 @@ body {
     flex-direction:column;
     align-items:center;
     justify-content:center;
-    color:#1f2328;
+    color:var(--ui-ink);
     font-size:18px;
     z-index:20;
     backdrop-filter:blur(4px);

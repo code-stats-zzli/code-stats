@@ -6,15 +6,25 @@
     /* ---------- 色彩：背景只有一个来源，禁止派生 ----------
      *   #f8fbfe → 全站唯一背景色（由「样式配置」可改；改 --ui-bg 即全站生效）
      *             必须原值输出：不转 RGB、不 color-mix、不叠渐变
-     *   #87AAEB → 高亮按钮、图标、链接唯一色
+     *   var(--ui-highlight) → 高亮按钮、图标、链接唯一色
      *   正文保持近黑，负责可读性。
      * ------------------------------------------------------------ */
-    --ui-bg:#f8fbfe;              /* 全站背景（可在「样式」面板改） */
-    --ui-surface:#ffffff;         /* 卡片/面板 */
-    --ui-surface-2:#ffffff;       /* 次级面 */
+    /* 五层「结构色」——全部由「样式配置」面板直接写入，互不派生：
+     *   --ui-bg      页面底色
+     *   --ui-surface 主色 / 卡片 / 面板
+     *   --ui-topbar  顶栏
+     *   --ui-side    侧边栏 / 图标栏
+     *   --ui-border  描边
+     * 每个值都是用户设定色本身，calc/mix/filter 一律不用。
+     */
+    --ui-bg:#f8fbfe;              /* 页面底色（可在「样式」面板改） */
+    --ui-surface:#ffffff;         /* 卡片/面板（主色，可改） */
+    --ui-topbar:var(--ui-surface);/* 顶栏（可改） */
+    --ui-side:var(--ui-surface);  /* 侧边栏（可改） */
+    --ui-surface-2:var(--ui-surface); /* 次级面 */
     --ui-surface-3:var(--ui-bg);  /* 悬停/条纹：仍取背景色，不引入第二种底 */
-    --ui-border:#b9ceea;          /* 淡蓝描边 */
-    --ui-border-strong:#b9ceea;   /* 描边 */
+    --ui-border:var(--ui-border);          /* 描边 */
+    --ui-border-strong:var(--ui-border);   /* 描边 */
     --ui-heading:#14181d;         /* 标题：近黑 */
     --ui-ink:#1f2328;             /* 正文：近黑 */
     --ui-ink-2:#333d47;           /* 次级正文 */
@@ -24,12 +34,14 @@
     --ui-brand-dark:var(--ui-bg); /* 悬停沿用背景色 */
     --ui-brand-soft:var(--ui-bg); /* 浅底 */
     --ui-brand-active:var(--ui-bg); /* 选中浅底 */
-    --ui-brand-ink:#87AAEB;       /* 高亮文字/链接：天蓝 */
-    --ui-brand-line:#87AAEB;      /* 高亮描边 */
+    --ui-brand-ink:var(--ui-highlight);       /* 高亮文字/链接：天蓝 */
+    --ui-brand-line:var(--ui-highlight);      /* 高亮描边 */
 
-    /* 高亮按钮 / 图标唯一指定色：只此一处，改这里全站生效 */
+    /* 高亮色：唯一出处，改 --ui-highlight 全站生效（面板里可直接改）
+     * --ui-highlight-rgb 只用于描边/阴影的透明度叠加，由脚本同步写入，颜色本身不变 */
     --ui-highlight:#87AAEB;
-    --ui-icon-brand:#87AAEB;
+    --ui-highlight-rgb:135,170,235;
+    --ui-icon-brand:var(--ui-highlight);
     --ui-on-brand:#0B3040;        /* 天蓝底上的文字：深墨 */
     --ui-success:#17815f;
     --ui-success-soft:#eaf6f1;
@@ -83,10 +95,10 @@
     --bg-light:var(--ui-bg);
     --bg-card:var(--ui-surface);
     --bg-sidebar:var(--ui-surface);
-    --border-glow:rgba(135,170,235, .22);
+    --border-glow:rgba(var(--ui-highlight-rgb), .22);
     --accent-primary:var(--ui-brand);   /* 仅作选中/激活底色，保持浅蓝 */
     --accent-secondary:var(--ui-api);
-    --accent-glow:0 0 0 3px rgba(135,170,235, .18);
+    --accent-glow:0 0 0 3px rgba(var(--ui-highlight-rgb), .18);
     --text-dark:var(--ui-ink);
     --text-muted:var(--ui-ink-2);
     --font-mono:var(--ui-mono);
@@ -157,11 +169,11 @@
     --success:var(--ui-success); --success-soft:var(--ui-success-soft);
     --danger:var(--ui-danger); --danger-soft:var(--ui-danger-soft);
     --warn:var(--ui-warn); --warn-soft:var(--ui-warn-soft);
-    --brand-50:#ffffff; --brand-100:var(--ui-bg); --brand-200:var(--ui-bg);
+    --brand-50:var(--ui-surface); --brand-100:var(--ui-bg); --brand-200:var(--ui-bg);
     --brand-300:var(--ui-bg); --brand-400:var(--ui-bg); --brand-500:var(--ui-bg);
     --brand-600: var(--ui-ink); --brand-700: var(--ui-ink);
     --sh-xs:0 1px 2px rgba(20,30,50,.04); --sh-sm:var(--ui-shadow-sm);
-    --sh-md:var(--ui-shadow); --sh-lg:var(--ui-shadow-lg); --sh-focus:0 0 0 3px rgba(135,170,235,.14);
+    --sh-md:var(--ui-shadow); --sh-lg:var(--ui-shadow-lg); --sh-focus:0 0 0 3px rgba(var(--ui-highlight-rgb),.14);
     --r-xs:4px; --r-sm:var(--ui-radius-sm); --r-md:var(--ui-radius);
     --r-lg:var(--ui-radius-lg); --r-xl:20px; --r-pill:999px;
     --sp-8:var(--sp-5); --sp-10:var(--sp-6);
@@ -190,7 +202,7 @@ body {
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:var(--ui-bg); border:2px solid transparent; border-radius:8px; background-clip:padding-box; }
 ::-webkit-scrollbar-thumb:hover { background:var(--ui-bg); border:2px solid transparent; background-clip:padding-box; }
-* { scrollbar-width:thin; scrollbar-color:#1f2328 transparent; }
+* { scrollbar-width:thin; scrollbar-color:var(--ui-ink) transparent; }
 
 /* 卡片 / 面板 */
 .card, .panel, .config-panel, .result-section, .sidebar, .project-sidebar,
@@ -273,7 +285,7 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus {
     border-color:var(--ui-ink);
-    box-shadow:0 0 0 3px rgba(135,170,235, .24);
+    box-shadow:0 0 0 3px rgba(var(--ui-highlight-rgb), .24);
 }
 input::placeholder, textarea::placeholder { color: var(--ui-muted); }
 label { color:var(--ui-ink-2); font-size:var(--fs-xs); }
@@ -310,16 +322,38 @@ h3 { font-size:var(--fs-md); }
 h4, h5, h6 { font-size:var(--fs-sm); }
 strong, b, .highlight, .emphasis { color:var(--ui-heading); font-weight:var(--fw-semibold); }
 th strong, th b { font-weight: inherit; }
-a { color:var(--ui-ink); text-decoration:none; border-bottom:1px solid rgba(135,170,235,.85); }
-a:hover { border-bottom-color:#B9CEEA; }
+a { color:var(--ui-ink); text-decoration:none; border-bottom:1px solid rgba(var(--ui-highlight-rgb),.85); }
+a:hover { border-bottom-color:var(--ui-border); }
 hr { border-color:var(--ui-border); }
 
 /* ---------- 高亮：天蓝负责「显眼」，文字保持近黑保证可读 ---------- */
 :not(pre) > code, kbd, samp, mark, .keyword, .hl-chip {
     background:var(--ui-bg);
-    color:#14181d;
+    color:var(--ui-heading);
     border-radius:6px;
 }
 :not(pre) > code, kbd, samp { padding:1px 6px; font-family:var(--ui-mono); font-size:.92em; }
 mark, .keyword { padding:0 4px; }
-pre { background:#ffffff; border:1px solid #b9ceea; border-radius:var(--ui-radius-sm); }
+pre { background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:var(--ui-radius-sm); }
+
+/* =============================================================
+ * 结构色绑定：顶栏 → --ui-topbar，侧边栏 → --ui-side
+ * 这些规则必须在本文件末尾，才能覆盖各模块自己的 --xx-panel。
+ * 只在「样式配置」改这两个变量时变色，不做任何派生计算。
+ * ============================================================= */
+.topbar, .cy-header, .dm-header, .os-header, .tr-header, .wp-header,
+.ra-topbar, .oc-topbar, .ide-topbar, .chat-header, .converter-header,
+.tool-header, .cm-main-header, .sys-content-header, .resource-header,
+.header, .db-toolbar, .builder-toolbar, .dg-toolbar, .oc-ide-toolbar,
+.ide-topbar, .converter-header, .wa-stage-head, .ph-stage-head,
+.pa-head, .wc-head {
+    background: var(--ui-topbar);
+}
+
+.cy-sidebar, .dm-sidebar, .tr-sidebar, .wp-sidebar, .ra-sidebar,
+.oc-sidebar, .oc-sidebar-rail, .ide-sidebar, .api-sidebar, .conv-sidebar,
+.custom-sidebar, .resources-sidebar, .sys-sidebar, .sidebar, .sidebar-panel,
+.sidebar-footer, .agent-sidebar, .project-sidebar, .ph-rail, .wa-rail,
+#side-area {
+    background: var(--ui-side);
+}

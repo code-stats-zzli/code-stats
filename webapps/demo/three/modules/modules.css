@@ -5,10 +5,10 @@ body { background:var(--ui-bg); overflow:hidden; font-family:'Inter', sans-serif
     position:absolute;
     background:var(--ui-bg);
     backdrop-filter:blur(8px);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     padding:16px 24px;
     border-radius:16px;
-    border:1px solid rgba(135,170,235,0.66);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.66);
     pointer-events:none;
     opacity:0;
     transition:opacity 0.3s;
@@ -20,8 +20,8 @@ body { background:var(--ui-bg); overflow:hidden; font-family:'Inter', sans-serif
 }
 .tooltip.visible { opacity:1; }
 .tooltip .icon { font-size:28px; display:block; margin-bottom:6px; }
-.tooltip .name { font-weight:600; color:#1a1a1a; }
-.tooltip .desc { color:#1a1a1a; margin-top:4px; }
+.tooltip .name { font-weight:600; color:var(--ui-ink); }
+.tooltip .desc { color:var(--ui-ink); margin-top:4px; }
 .info {
     position:absolute;
     bottom:30px;

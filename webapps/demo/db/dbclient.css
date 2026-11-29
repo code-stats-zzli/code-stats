@@ -8,7 +8,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .db-toolbar {
     display:flex; align-items:center; gap:16px; padding:10px 16px;
     background:var(--bg-card); backdrop-filter:blur(16px);
-    border-bottom:1px solid rgba(135,170,235,0.3); margin-bottom:12px;
+    border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3); margin-bottom:12px;
 }
 .db-selector { display:flex; align-items:center; gap:8px; }
 .db-selector select { min-width:180px; }
@@ -27,7 +27,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .db-info-inline {
     display:flex; align-items:center; gap:4px; margin-bottom:10px; padding:6px 10px;
     background:var(--ui-bg); border-radius:10px; font-size:13px;
-    border:1px dashed rgba(135,170,235,0.39); line-height:1.4;
+    border:1px dashed rgba(var(--ui-highlight-rgb),0.39); line-height:1.4;
 }
 .db-info-label { color:var(--text-muted); white-space:nowrap; flex-shrink:0; }
 .db-info-value { color:var(--ui-ink); font-weight:600; font-family:monospace; word-break:break-all; }
@@ -35,7 +35,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .table-filter-inline { margin-bottom:10px; }
 .table-filter-inline input {
     width:100%; padding:6px 10px; font-size:14px; border-radius:16px;
-    background:white; border:1px solid rgba(135,170,235,0.39);
+    background:var(--ui-surface); border:1px solid rgba(var(--ui-highlight-rgb),0.39);
 }
 .table-list { flex:1; overflow-y:auto; }
 .table-item {
@@ -55,7 +55,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     border-radius:20px; overflow:hidden; min-width:0; min-height:0;
 }
 .tab-header {
-    background:var(--ui-bg); border-bottom:1px solid rgba(135,170,235,0.39);
+    background:var(--ui-bg); border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.39);
     padding:0 16px; display:flex; flex-shrink:0;
 }
 .tab-btn {
@@ -64,7 +64,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 .tab-btn.active {
     color:var(--ui-ink); background:var(--accent-primary); border-radius:20px 20px 0 0;
-    border-bottom:2px solid var(--accent-primary); box-shadow:0 -2px 8px rgba(135,170,235,0.3);
+    border-bottom:2px solid var(--accent-primary); box-shadow:0 -2px 8px rgba(var(--ui-highlight-rgb),0.3);
 }
 .tab-content {
     flex:1; padding:16px; overflow:hidden; display:flex; flex-direction:column; min-height:0;
@@ -86,8 +86,8 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 .canvas-area { flex:1; min-height:0; display:flex; flex-direction:column; }
 .canvas-container {
-    flex:1; background:#ffffff; border-radius:16px;
-    border:1px solid rgba(135,170,235,0.3);
+    flex:1; background:var(--ui-surface); border-radius:16px;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.3);
     overflow:auto; position:relative; min-height:0;
 }
 #diagramSvg {
@@ -103,19 +103,19 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 .canvas-placeholder {
     position:absolute; top:40px; left:40px;
-    color:#1a1a1a; pointer-events:none; font-size:14px;
+    color:var(--ui-ink); pointer-events:none; font-size:14px;
 }
 
 /* ==================== 视图 SQL 面板 ==================== */
 .sql-preview-panel {
     flex-shrink:0; background:var(--bg-card); border-radius:16px;
-    border:1px solid rgba(135,170,235,0.3); padding:10px 14px;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.3); padding:10px 14px;
     display:flex; flex-direction:column; max-height:220px;
 }
 .sql-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
 #viewSqlText {
     width:100%; font-family:monospace; background:var(--ui-bg); border-radius:12px;
-    padding:8px 10px; resize:vertical; border:1px solid rgba(135,170,235,0.39);
+    padding:8px 10px; resize:vertical; border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     font-size:13px; line-height:1.4; min-height:80px;
 }
 
@@ -147,16 +147,16 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 /* ==================== 表格/其他通用 ==================== */
 .data-table, .props-table, .sql-result-table { width:100%; border-collapse:collapse; font-size:14px; }
 .data-table th, .props-table td:first-child, .sql-result-table th { background: var(--ui-bg); padding:8px; }
-.data-table td, .props-table td, .sql-result-table td { padding:6px 8px; border-bottom:1px solid rgba(135,170,235,0.21); }
+.data-table td, .props-table td, .sql-result-table td { padding:6px 8px; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.21); }
 
 .pagination button {
     margin:0 4px; padding:4px 10px; background:var(--ui-bg);
-    border:1px solid rgba(135,170,235,0.39); border-radius:20px; cursor:pointer;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39); border-radius:20px; cursor:pointer;
 }
 .pagination button.active { background:var(--accent-primary); color:var(--ui-ink); }
 
 .sql-editor textarea {
-    width:100%; font-family:monospace; background:#ffffff; color:#1a1a1a;
+    width:100%; font-family:monospace; background:var(--ui-surface); color:var(--ui-ink);
     border-radius:16px; padding:12px;
 }
 .loading, .error, .empty-state { padding:20px; text-align:center; color:var(--text-muted); }
@@ -192,11 +192,11 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 /* 右键菜单 */
 .context-menu {
-    background:white; border-radius:12px; border:1px solid rgba(135,170,235,0.39);
+    background:var(--ui-surface); border-radius:12px; border:1px solid rgba(var(--ui-highlight-rgb),0.39);
     box-shadow:0 8px 20px rgba(0, 0, 0, 0.15); min-width:180px;
 }
-.context-item { padding:8px 16px; cursor:pointer; transition:0.2s; font-size:14px; color:#1a1a1a; }
-.context-item:hover { background: #0066ff10; color:#1a1a1a; }
+.context-item { padding:8px 16px; cursor:pointer; transition:0.2s; font-size:14px; color:var(--ui-ink); }
+.context-item:hover { background: #0066ff10; color:var(--ui-ink); }
 
 /* ==================== ★ 弹窗（可拖动 + 内容滚动） ==================== */
 .modal {
@@ -205,7 +205,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     display:flex; align-items:center; justify-content:center;
 }
 .modal-content {
-    background:white; border-radius:24px; box-shadow:0 20px 35px rgba(135,170,235,0.3);
+    background:var(--ui-surface); border-radius:24px; box-shadow:0 20px 35px rgba(var(--ui-highlight-rgb),0.3);
     animation:modalFadeIn 0.2s;
     /* ★ 让弹窗内容超出时内部滚动，避免页面撑爆 */
     display:flex;
@@ -214,7 +214,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     min-height:0;
 }
 .modal-header {
-    padding:16px 24px; border-bottom:1px solid #b9ceea;
+    padding:16px 24px; border-bottom:1px solid var(--ui-border);
     display:flex; justify-content:space-between; align-items:center; font-weight:600;
     /* ★ 拖拽手柄 */
     cursor:move;
@@ -230,7 +230,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     overflow-y:auto;
 }
 .modal-footer {
-    padding:16px 24px; border-top:1px solid #b9ceea; text-align:right;
+    padding:16px 24px; border-top:1px solid var(--ui-border); text-align:right;
     gap:8px; display:flex; justify-content:flex-end;
     flex-shrink:0;
 }
@@ -241,13 +241,13 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 /* 字段转换弹窗内部 */
 .source-fields-list .field-item {
-    background:white; border-radius:12px; padding:8px 12px; margin-bottom:8px;
-    cursor:grab; border:1px solid #b9ceea; transition:0.2s;
+    background:var(--ui-surface); border-radius:12px; padding:8px 12px; margin-bottom:8px;
+    cursor:grab; border:1px solid var(--ui-border); transition:0.2s;
 }
 .source-fields-list .field-item:active { cursor: grabbing; }
 .source-fields-list .field-item:hover { border-color:var(--ui-ink); background:var(--ui-bg); }
 .transform-item {
-    background:#ffffff; border-radius:16px; padding:12px; margin-bottom:12px;
+    background:var(--ui-surface); border-radius:16px; padding:12px; margin-bottom:12px;
     border-left:4px solid var(--accent-primary);
 }
 .transform-header { display:flex; justify-content:space-between; margin-bottom:8px; }
@@ -261,7 +261,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 .function-bar button:hover { background: var(--accent-primary); color:var(--ui-ink); }
 .icon-btn {
-    background:none; border:1px solid rgba(135,170,235,0.39); border-radius:20px;
+    background:none; border:1px solid rgba(var(--ui-highlight-rgb),0.39); border-radius:20px;
     padding:2px 10px; cursor:pointer; font-size:14px;
 }
 .icon-btn:hover { background: var(--accent-primary); color:var(--ui-ink); }
@@ -272,13 +272,13 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     display:flex; align-items:center; margin-bottom:12px; gap:8px;
 }
 #joinModal .form-row label {
-    width:100px; font-weight:500; color:#1a1a1a; flex-shrink:0;
+    width:100px; font-weight:500; color:var(--ui-ink); flex-shrink:0;
 }
 #joinModal .form-row input,
 #joinModal .form-row select {
     flex:1; padding:8px 12px; border-radius:10px;
-    border:1px solid rgba(135,170,235,0.39); background:white;
-    font-size:14px; color:#1a1a1a;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39); background:var(--ui-surface);
+    font-size:14px; color:var(--ui-ink);
 }
 #joinModal .form-row input:focus,
 #joinModal .form-row select:focus {
@@ -295,12 +295,12 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 #joinModal .join-table-name {
     flex:1; padding:8px 12px; background:var(--ui-bg);
-    border-radius:10px; font-family:monospace; font-weight:600; color:#1a1a1a;
+    border-radius:10px; font-family:monospace; font-weight:600; color:var(--ui-ink);
 }
 #joinModal .mini-btn {
     padding:4px 12px; font-size:13px; border-radius:20px;
-    border:1px solid rgba(135,170,235,0.39); background:var(--ui-bg);
-    color:#1a1a1a; cursor:pointer; transition:0.2s;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.39); background:var(--ui-bg);
+    color:var(--ui-ink); cursor:pointer; transition:0.2s;
 }
 #joinModal .mini-btn:hover { background: var(--ui-bg); }
 
@@ -309,8 +309,8 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .dropdown-toggle { cursor:pointer; }
 .dropdown-menu {
     position:absolute; top:100%; left:0; background:var(--bg-card);
-    backdrop-filter:blur(16px); border:1px solid rgba(135,170,235,0.39);
-    border-radius:16px; min-width:160px; box-shadow:0 8px 20px rgba(135,170,235,0.21);
+    backdrop-filter:blur(16px); border:1px solid rgba(var(--ui-highlight-rgb),0.39);
+    border-radius:16px; min-width:160px; box-shadow:0 8px 20px rgba(var(--ui-highlight-rgb),0.21);
     z-index:1000; display:none; padding:8px 0;
 }
 .dropdown:hover .dropdown-menu { display: block; }

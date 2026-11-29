@@ -12,14 +12,14 @@
     align-items:center;
     gap:16px;
     padding:8px 16px;
-    background:#ffffff;
-    border-bottom:1px solid rgba(135,170,235,0.26);
+    background:var(--ui-surface);
+    border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.26);
     flex-shrink:0;
     flex-wrap:wrap;
 }
 .dg-brand {
     font-weight:700;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-size:15px;
     white-space:nowrap;
 }
@@ -32,10 +32,10 @@
 .dg-tool, .dg-actions button {
     padding:6px 12px;
     background:var(--ui-bg);
-    border:1px solid rgba(135,170,235,0.3);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.3);
     border-radius:8px;
     font-size:13px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     cursor:pointer;
     transition:0.15s;
     white-space:nowrap;
@@ -63,8 +63,8 @@
     flex:1;
     position:relative;
     overflow:hidden;
-    background:#ffffff;
-    background-image:linear-gradient(rgba(135,170,235,0.17) 1px, transparent 1px),
+    background:var(--ui-surface);
+    background-image:linear-gradient(rgba(var(--ui-highlight-rgb),0.17) 1px, transparent 1px),
         linear-gradient(90deg, rgba(76, 76, 76, 0.05) 1px, transparent 1px);
     background-size:20px 20px;
 }
@@ -78,14 +78,14 @@
 .dg-inspector {
     width:240px;
     flex-shrink:0;
-    background:#ffffff;
-    border-left:1px solid rgba(135,170,235,0.26);
+    background:var(--ui-surface);
+    border-left:1px solid rgba(var(--ui-highlight-rgb),0.26);
     padding:16px;
     overflow-y:auto;
     font-size:14px;
 }
 .dg-inspector h3 {
-    color:#1a1a1a;
+    color:var(--ui-ink);
     margin:0 0 12px 0;
     font-size:14px;
     font-weight:600;
@@ -98,23 +98,23 @@
 }
 .dg-field span {
     width:50px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-size:13px;
     flex-shrink:0;
 }
 .dg-field input {
     flex:1;
     padding:4px 8px;
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     border-radius:6px;
     font-size:13px;
-    background:#fff;
-    color:#1a1a1a;
+    background:var(--ui-surface);
+    color:var(--ui-ink);
     outline:none;
     font-family:inherit;
 }
 .dg-field input:focus {
-    border-color: #1a1a1a;
+    border-color: var(--ui-ink);
     box-shadow:0 0 0 3px rgba(76, 76, 76, 0.12);
 }
 .dg-field input[type="color"] {
@@ -123,7 +123,7 @@
     cursor:pointer;
 }
 .dg-empty-tip {
-    color:#1a1a1a;
+    color:var(--ui-ink);
     text-align:center;
     padding:40px 10px;
     font-size:13px;
@@ -131,9 +131,9 @@
 .dg-inspector .dg-debug {
     margin-top:24px;
     padding-top:12px;
-    border-top:1px solid rgba(135,170,235,0.21);
+    border-top:1px solid rgba(var(--ui-highlight-rgb),0.21);
     font-family:'JetBrains Mono', monospace;
     font-size:12px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     line-height:1.6;
 }

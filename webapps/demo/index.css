@@ -99,7 +99,7 @@ body { padding:0; }
     color:var(--ui-ink);
     border-color:var(--ui-highlight);
 }
-/* 高亮态图标：保持 SVG 自身 #87AAEB，不反相、不叠透明度 */
+/* 高亮态图标：保持 SVG 自身 var(--ui-highlight)，不反相、不叠透明度 */
 .topbar-tab.active img.ico { opacity:1; filter:none; }
 
 .topbar-status {

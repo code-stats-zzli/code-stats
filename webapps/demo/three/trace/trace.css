@@ -9,7 +9,7 @@ html, body {
     overflow:hidden;
     background:var(--ui-bg);
     font-family:'Inter', 'Segoe UI', sans-serif;
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 
 #app {
@@ -33,7 +33,7 @@ html, body {
 .header h1 {
     font-size:20px;
     font-weight:600;
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 .controls {
     display:flex;
@@ -41,8 +41,8 @@ html, body {
     gap:16px;
 }
 .btn-primary {
-    background:#ffffff;
-    color:#1f2328;
+    background:var(--ui-surface);
+    color:var(--ui-ink);
     border:none;
     padding:8px 24px;
     border-radius:40px;
@@ -62,7 +62,7 @@ html, body {
 }
 .status {
     font-size:14px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     min-width:80px;
     text-align:right;
 }

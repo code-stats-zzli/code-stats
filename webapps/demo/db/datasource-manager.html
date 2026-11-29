@@ -23,7 +23,7 @@
         }
         .ds-list-header {
             padding:20px;
-            border-bottom:1px solid rgba(135,170,235,0.3);
+            border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3);
             display:flex;
             justify-content:space-between;
             align-items:center;
@@ -37,13 +37,13 @@
             padding:12px;
         }
         .ds-item {
-            background:white;
+            background:var(--ui-surface);
             border-radius:16px;
             padding:12px;
             margin-bottom:12px;
             cursor:pointer;
             transition:all 0.2s;
-            border:1px solid rgba(135,170,235,0.3);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.3);
         }
         .ds-item:hover {
             border-color:var(--ui-ink);

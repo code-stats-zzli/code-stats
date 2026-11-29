@@ -45,13 +45,13 @@ body { margin:0; background:var(--wa-bg); color:var(--wa-ink);
 .wa-stage-title p { margin:3px 0 0; font-size:12px; color:var(--wa-ink-3); }
 .wa-stage-actions { display:flex; gap:8px; align-items:center; }
 .wa-btn { border:1px solid var(--wa-line); border-radius:6px; padding:6px 11px; font-size:12px;
-    cursor:pointer; background:#fff; color:var(--wa-ink); font-family:inherit; }
+    cursor:pointer; background:var(--ui-surface); color:var(--wa-ink); font-family:inherit; }
 .wa-btn:hover { border-color:var(--ui-ink); color:var(--ui-ink); }
 .wa-connector-pick { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--wa-ink-2); }
 .wa-connector-pick select { max-width:200px; padding:5px 8px; border:1px solid var(--wa-line);
-    border-radius:6px; font-size:12px; font-family:inherit; color:var(--wa-ink); background:#fff; }
+    border-radius:6px; font-size:12px; font-family:inherit; color:var(--wa-ink); background:var(--ui-surface); }
 
 .wa-views { flex:1; min-height:0; position:relative; border:1px solid var(--wa-line);
-    border-radius:var(--wa-radius); background:#fff; overflow:hidden; }
-.wa-frame { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; display:none; }
+    border-radius:var(--wa-radius); background:var(--ui-surface); overflow:hidden; }
+.wa-frame { position:absolute; inset:0; width:100%; height:100%; border:0; background:var(--ui-surface); display:none; }
 .wa-frame.active { display:block; }

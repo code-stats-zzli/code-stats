@@ -9,7 +9,7 @@ html, body {
     overflow:hidden;
     background:var(--ui-bg);
     font-family:'Inter', 'Segoe UI', sans-serif;
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 
 /* ---------- 主布局 ---------- */
@@ -44,7 +44,7 @@ html, body {
 .sidebar-header h3 {
     font-size:18px;
     font-weight:600;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     margin:0;
 }
 
@@ -77,7 +77,7 @@ html, body {
     border-radius:12px;
     cursor:pointer;
     transition:all 0.2s ease;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-size:14px;
     flex-shrink:0;            /* 不被压缩 */
     white-space:nowrap;       /* 文字不换行 */
@@ -88,11 +88,11 @@ html, body {
 }
 .nav-item:hover {
     background: rgba(20,40,70,0.06);
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 .nav-item.active {
     background:rgba(20,40,70,0.09);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     box-shadow:inset 3px 0 0 #7d7d7d;
 }
 

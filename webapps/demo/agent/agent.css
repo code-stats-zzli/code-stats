@@ -53,13 +53,13 @@
     border-radius:16px;
     font-family:monospace;
     font-size:14px;
-    border:1px solid rgba(135,170,235,0.3);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.3);
 }
 #pullLog {
     max-height:200px;
     overflow-y:auto;
-    background:#ffffff;
-    color:#1a1a1a;
+    background:var(--ui-surface);
+    color:var(--ui-ink);
 }
 
 /* 聊天区域 - 明亮风格 */
@@ -71,7 +71,7 @@
 }
 .chat-header {
     padding:16px 20px;
-    border-bottom:1px solid rgba(135,170,235,0.3);
+    border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3);
     background:var(--ui-surface);
     border-radius:24px 24px 0 0;
 }
@@ -112,7 +112,7 @@
     justify-content:center;
     font-size:22px;
     flex-shrink:0;
-    background:white;
+    background:var(--ui-surface);
     box-shadow:0 2px 8px rgba(0,0,0,0.1);
 }
 .message.user .message-avatar {
@@ -120,7 +120,7 @@
     color:white;
 }
 .message.assistant .message-avatar {
-    background:#ffffff;
+    background:var(--ui-surface);
     color:white;
 }
 .message-content {
@@ -128,31 +128,31 @@
     border-radius:20px;
     line-height:1.5;
     font-size:14px;
-    background:white;
+    background:var(--ui-surface);
     box-shadow:0 1px 2px rgba(0,0,0,0.05);
 }
 .message.user .message-content {
-    background:#ffffff;
+    background:var(--ui-surface);
     color:white;
     border-radius:20px 20px 4px 20px;
 }
 .message.assistant .message-content {
     background:var(--ui-bg);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     border-radius:20px 20px 20px 4px;
 }
 .chat-input-area {
     display:flex;
     gap:12px;
     padding:16px 20px;
-    border-top:1px solid rgba(135,170,235,0.3);
+    border-top:1px solid rgba(var(--ui-highlight-rgb),0.3);
     background:var(--ui-surface);
     border-radius:0 0 24px 24px;
 }
 .chat-input-area textarea {
     flex:1;
     resize:none;
-    background:white;
+    background:var(--ui-surface);
 }
 .chat-input-area button {
     align-self:flex-end;

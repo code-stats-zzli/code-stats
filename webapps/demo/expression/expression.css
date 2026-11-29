@@ -6,7 +6,7 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 .expr-var-panel, .expr-main, .expr-fn-panel {
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     border-radius:20px;
     display:flex; flex-direction:column; overflow:hidden;
 }
@@ -16,14 +16,14 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 
 .panel-header {
     display:flex; justify-content:space-between; align-items:center;
-    padding:12px 16px; border-bottom:1px solid rgba(135,170,235,0.26);
+    padding:12px 16px; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.26);
     background:var(--ui-bg);
     font-weight:600; font-size:14px; color:var(--ui-ink);
     flex-shrink:0;
 }
 .panel-header .hint { font-size:12px; color:var(--text-muted); font-weight:normal; }
 .panel-footer {
-    padding:10px 12px; border-top:1px solid rgba(135,170,235,0.26);
+    padding:10px 12px; border-top:1px solid rgba(var(--ui-highlight-rgb),0.26);
     display:flex; gap:8px; flex-shrink:0;
 }
 .panel-footer button { flex:1; font-size:13px; padding:6px 10px; }
@@ -79,14 +79,14 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 /* 编辑器 */
 .editor-toolbar {
     display:flex; align-items:center; gap:6px;
-    padding:10px 14px; border-bottom:1px solid rgba(135,170,235,0.26);
+    padding:10px 14px; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.26);
     background:var(--ui-bg);
     flex-wrap:wrap; flex-shrink:0;
 }
 .op-group { display:flex; gap:3px; flex-wrap:wrap; }
 .op-group button {
     background:var(--ui-bg);
-    border:1px solid rgba(135,170,235,0.34);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     color:var(--ui-ink); border-radius:6px;
     padding:3px 9px; font-size:14px;
     font-family:'JetBrains Mono', monospace;
@@ -100,18 +100,18 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 
 .expr-editor {
     flex:1; min-height:200px; margin:12px 14px;
-    padding:14px 16px; background:var(--ui-bg); color:#1a1a1a;
-    border:1px solid rgba(135,170,235,0.34); border-radius:14px;
+    padding:14px 16px; background:var(--ui-bg); color:var(--ui-ink);
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34); border-radius:14px;
     font-family:'JetBrains Mono', 'Consolas', monospace;
     font-size:14px; line-height:1.7; resize:none; outline:none;
     transition:0.15s;
 }
-.expr-editor:focus { border-color:var(--ui-ink); box-shadow:0 0 0 3px rgba(135,170,235,0.26); }
+.expr-editor:focus { border-color:var(--ui-ink); box-shadow:0 0 0 3px rgba(var(--ui-highlight-rgb),0.26); }
 
 /* 结果 */
 .result-panel {
     height:200px; margin:0 14px 12px;
-    background:var(--ui-bg); border:1px solid rgba(135,170,235,0.34);
+    background:var(--ui-bg); border:1px solid rgba(var(--ui-highlight-rgb),0.34);
     border-radius:14px; display:flex; flex-direction:column;
     overflow:hidden; flex-shrink:0;
 }
@@ -123,7 +123,7 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 }
 .result-meta { font-size:12px; color:var(--text-muted); font-weight:normal; font-family:monospace; }
 .result-content {
-    flex:1; padding:12px 16px; color:#1a1a1a;
+    flex:1; padding:12px 16px; color:var(--ui-ink);
     font-family:'JetBrains Mono', monospace; font-size:14px;
     line-height:1.6; overflow:auto; white-space:pre-wrap; word-break:break-all;
 }
@@ -134,7 +134,7 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 .fn-search {
     width:130px; padding:4px 10px; font-size:13px;
     border-radius:12px; background:var(--ui-surface);
-    border:1px solid rgba(135,170,235,0.34); outline:none;
+    border:1px solid rgba(var(--ui-highlight-rgb),0.34); outline:none;
 }
 .fn-search:focus { border-color:var(--ui-ink); }
 
@@ -148,7 +148,7 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
     padding:8px 10px; border-radius:10px; cursor:pointer;
     transition:0.15s; margin:2px 0; border:1px solid transparent;
 }
-.fn-item:hover { background: var(--ui-bg); border-color:rgba(135,170,235,0.39); }
+.fn-item:hover { background: var(--ui-bg); border-color:rgba(var(--ui-highlight-rgb),0.39); }
 .fn-item .fn-name {
     font-family:'JetBrains Mono', monospace;
     font-size:13px; color:var(--ui-ink); font-weight:600;
@@ -156,7 +156,7 @@ html, body { height:100%; background:transparent; font-family:'Inter', 'Segoe UI
 .fn-item .fn-desc { font-size:12px; color:var(--text-muted); margin-top:2px; }
 .fn-item .fn-example {
     font-family:'JetBrains Mono', monospace;
-    font-size:12px; color:#1a1a1a; margin-top:3px;
+    font-size:12px; color:var(--ui-ink); margin-top:3px;
     padding:2px 6px; background:var(--ui-bg);
     border-radius:4px; display:inline-block;
 }

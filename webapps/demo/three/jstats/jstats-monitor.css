@@ -7,7 +7,7 @@ html, body {
     height:100%;
     overflow:hidden;
     background:var(--ui-bg);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     font-family:'Inter', 'Segoe UI', sans-serif;
 }
 #app {
@@ -29,7 +29,7 @@ html, body {
 .header h1 {
     font-size:20px;
     font-weight:600;
-    color:#1a1a1a;
+    color:var(--ui-ink);
 }
 .controls {
     display:flex;
@@ -39,7 +39,7 @@ html, body {
 .btn {
     background:rgba(20,40,70,0.07);
     border:1px solid rgba(20,40,70,0.14);
-    color:#1a1a1a;
+    color:var(--ui-ink);
     padding:6px 16px;
     border-radius:20px;
     cursor:pointer;
@@ -51,7 +51,7 @@ html, body {
 }
 .status {
     font-size:14px;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     min-width:80px;
     text-align:right;
 }
@@ -74,7 +74,7 @@ html, body {
 }
 .panel-title {
     font-weight:600;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     display:block;
     font-size:14px;
     margin-bottom:6px;
@@ -96,7 +96,7 @@ html, body {
     padding:4px 6px;
     text-align:left;
     font-weight:500;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     position:sticky;
     top:0;
 }
@@ -116,13 +116,13 @@ html, body {
     font-size:12px;
     font-weight:500;
 }
-.status-running { background:#22c55e; color:#1a1a1a; }
+.status-running { background:#22c55e; color:var(--ui-ink); }
 .status-blocked { background:#ef4444; color:#ffffff; }
-.status-waiting { background:#f59e0b; color:#1a1a1a; }
-.status-timed_waiting { background:#f59e0b; color:#1a1a1a; }
-.status-new { background:#838383; color:#1a1a1a; }
-.status-terminated { background:#838383; color:#1a1a1a; }
-.status-idle { background:#838383; color:#1a1a1a; }
+.status-waiting { background:#f59e0b; color:var(--ui-ink); }
+.status-timed_waiting { background:#f59e0b; color:var(--ui-ink); }
+.status-new { background:#838383; color:var(--ui-ink); }
+.status-terminated { background:#838383; color:var(--ui-ink); }
+.status-idle { background:#838383; color:var(--ui-ink); }
 .status-completed { background:#6d6d6d; color:#ffffff; }
 
 .stats-grid {
@@ -134,8 +134,8 @@ html, body {
     border-radius:8px;
     font-size:14px;
 }
-.stats-grid .label { color:#1a1a1a; }
-.stats-grid .value { color:#1a1a1a; font-weight:500; text-align:right; }
+.stats-grid .label { color:var(--ui-ink); }
+.stats-grid .value { color:var(--ui-ink); font-weight:500; text-align:right; }
 
 .cpu-mem-grid {
     display:flex;
@@ -185,7 +185,7 @@ html, body {
     left:12px;
     font-size:14px;
     font-weight:500;
-    color:#1a1a1a;
+    color:var(--ui-ink);
     z-index:5;
 }
 .chart-container {

@@ -90,7 +90,7 @@ button { cursor:pointer; }
 
 /* 细滚动条 */
 ::-webkit-scrollbar { width:9px; height:9px; }
-::-webkit-scrollbar-thumb { background:#b9ceea; border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
+::-webkit-scrollbar-thumb { background:var(--ui-bg); border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: #bbbbbb; border:2px solid transparent; background-clip:padding-box; }
 ::-webkit-scrollbar-track { background:transparent; }
 

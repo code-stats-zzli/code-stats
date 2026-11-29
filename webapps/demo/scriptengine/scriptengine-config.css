@@ -25,7 +25,7 @@ body {
 .config-group label {
     font-weight:500;
     font-size:14px;
-    color:var(--accent-primary, #1a1a1a);
+    color:var(--ui-ink);
 }
 .config-group select,
 .config-group input[type="text"],
@@ -67,12 +67,12 @@ body {
     font-size:13px;
     border-radius:20px;
     border:1px solid rgba(135,170,235,0.39);
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     cursor:pointer;
     transition:0.2s;
 }
 .btn-sm:hover {
-    background: rgba(135,170,235,0.3);
+    background: var(--ui-bg);
 }
 .action-group {
     display:flex;

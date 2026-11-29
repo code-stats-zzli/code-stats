@@ -411,7 +411,7 @@ function renderRequestStats(data) {
             <span>错误</span><span style="color:#ef4444;font-weight:600;">${errors}</span>
             <span>平均响应</span><span style="color:#fbbf24;font-weight:600;">${avgResponseTime}ms</span>
         </div>
-        <div style="margin-top:8px;height:4px;background:#B9CEEA;border-radius:4px;overflow:hidden;">
+        <div style="margin-top:8px;height:4px;background:var(--ui-bg);border-radius:4px;overflow:hidden;">
             <div style="width:${errorRate}%;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);"></div>
         </div>
         <div style="font-size:11px;color:#838383;margin-top:4px;text-align:right;">错误率 ${errorRate}%</div>

@@ -52,13 +52,14 @@
             white-space:nowrap;
         }
         .topbar-tab:hover {
-            background: rgba(135,170,235,0.21);
+            background: var(--ui-bg);
             color:var(--ui-ink);
         }
         .topbar-tab.active {
-            background:var(--accent-primary);
-            color:white;
-            box-shadow:0 0 12px var(--accent-primary);
+            background:var(--ui-bg);
+            color:var(--ui-ink);
+            border-color:var(--ui-highlight);
+            box-shadow:0 0 0 1px var(--ui-highlight);
         }
         .main-content {
             flex:1;
@@ -86,6 +87,7 @@
     </style>
     <link rel="stylesheet" href="../assets/css/theme.css">
     <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
 <div class="autotest-container">

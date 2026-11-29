@@ -1,9 +1,9 @@
 * { margin:0; padding:0; box-sizing:border-box; }
-body { background:#b9ceea; overflow:hidden; font-family:'Inter', sans-serif; }
+body { background:var(--ui-bg); overflow:hidden; font-family:'Inter', sans-serif; }
 #container { width:100vw; height:100vh; position:relative; }
 .tooltip {
     position:absolute;
-    background:rgba(135,170,235,0.84);
+    background:var(--ui-bg);
     backdrop-filter:blur(8px);
     color:#1a1a1a;
     padding:16px 24px;

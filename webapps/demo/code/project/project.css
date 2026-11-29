@@ -35,15 +35,15 @@ html, body {
 }
 .ide-btn-success { background:var(--ui-brand); color:var(--ui-ink); }
 .ide-btn-success:hover { background:var(--ui-brand-dark); }
-.ide-btn-secondary { background:#B9CEEA; color:#1a1a1a; border:1px solid #b9ceea; }
-.ide-btn-secondary:hover { background: #b9ceea; }
+.ide-btn-secondary { background:var(--ui-bg); color:#1a1a1a; border:1px solid #b9ceea; }
+.ide-btn-secondary:hover { background: var(--ui-bg); }
 .ide-btn-sm { height:24px; padding:0 10px; font-size:12px; }
 
 .ide-icon-btn {
     background:transparent; border:none; cursor:pointer; font-size:14px;
     padding:2px 6px; border-radius:4px; color:#1a1a1a; transition:0.15s;
 }
-.ide-icon-btn:hover { background: #b9ceea; color:#1a1a1a; }
+.ide-icon-btn:hover { background: var(--ui-bg); color:#1a1a1a; }
 
 /* ================== 主体三栏 ================== */
 .ide-main { display:flex; flex:1; min-height:0; }
@@ -67,8 +67,8 @@ html, body {
     display:flex; align-items:center; padding:6px 8px; border-radius:10px;
     cursor:pointer; transition:0.15s; font-size:14px; color:#1a1a1a; user-select:none;
 }
-.tree-item:hover { background: rgba(135,170,235,0.19); }
-.tree-item.selected { background:rgba(135,170,235,0.26); color:#1a1a1a; font-weight:600; }
+.tree-item:hover { background: var(--ui-bg); }
+.tree-item.selected { background:var(--ui-bg); color:#1a1a1a; font-weight:600; }
 .tree-item .toggle { width:20px; text-align:center; font-size:12px; color:#1a1a1a; cursor:pointer; }
 .tree-item .icon { margin:0 6px 0 2px; font-size:14px; }
 .tree-item .name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -101,7 +101,7 @@ html, body {
 .ide-console-resizer { height:6px; background:transparent; cursor:ns-resize; flex-shrink:0; position:relative; }
 .ide-console-resizer::before {
     content: ''; position:absolute; left:0; right:0; top:50%;
-    transform:translateY(-50%); height:1px; background:#b9ceea; transition:all 0.15s;
+    transform:translateY(-50%); height:1px; background:var(--ui-bg); transition:all 0.15s;
 }
 .ide-console-resizer:hover::before, .ide-console-resizer.dragging::before { height: 3px; background:#ffffff; }
 
@@ -117,7 +117,7 @@ html, body {
     color:#1a1a1a; flex-shrink:0;
 }
 .ide-console-content {
-    flex:1; margin:0; padding:10px 14px; background:#b9ceea; color:#1a1a1a;
+    flex:1; margin:0; padding:10px 14px; background:var(--ui-bg); color:#1a1a1a;
     font-family:'JetBrains Mono', 'Consolas', monospace; font-size:13px;
     line-height:1.5; overflow:auto; white-space:pre-wrap; min-height:0;
 }
@@ -138,7 +138,7 @@ html, body {
     padding:6px 16px 6px 30px; font-size:14px; color:#1a1a1a;
     cursor:pointer; transition:background 0.1s; position:relative;
 }
-#mavenLifecycleList li:hover { background: #B9CEEA; color:#1a1a1a; }
+#mavenLifecycleList li:hover { background: var(--ui-bg); color:#1a1a1a; }
 #mavenLifecycleList li::before {
     content: 'M'; position:absolute; left:14px; top:50%;
     transform:translateY(-50%); font-size:12px; font-weight:700; color:#1a1a1a;
@@ -147,7 +147,7 @@ html, body {
 /* ================== 弹窗 ================== */
 .ide-modal {
     position:fixed; top:0; left:0; width:100%; height:100%;
-    background:rgba(135,170,235,0.48); z-index:10000; display:flex;
+    background:var(--ui-bg); z-index:10000; display:flex;
     align-items:center; justify-content:center;
 }
 .ide-modal-content {

@@ -12,15 +12,15 @@
         .btn { padding:6px 16px; border-radius:20px; border:none; cursor:pointer; font-size:14px; transition:0.2s; }
         .btn-primary { background:var(--accent-primary); color:white; }
         .btn-primary:hover { background: #434343; transform:translateY(-1px); }
-        .btn-success { background:#B9CEEA; color:#0B3040; }
+        .btn-success { background:var(--ui-bg); color:#0B3040; }
         .btn-danger { background:#ef4444; color:white; }
-        .btn-secondary { background:rgba(135,170,235,0.21); color:var(--ui-ink); }
-        .btn-secondary:hover { background: rgba(135,170,235,0.3); }
+        .btn-secondary { background:var(--ui-bg); color:var(--ui-ink); }
+        .btn-secondary:hover { background: var(--ui-bg); }
         table { width:100%; border-collapse:collapse; margin-top:20px; }
         th { background:var(--accent-primary); color:white; padding:10px; text-align:left; }
         td { padding:10px; border-bottom:1px solid rgba(135,170,235,0.3); }
-        tr:hover td { background: rgba(135,170,235,0.17); }
-        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(135,170,235,0.57); backdrop-filter:blur(4px); justify-content:center; align-items:center; z-index:1000; }
+        tr:hover td { background: var(--ui-bg); }
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--ui-bg); backdrop-filter:blur(4px); justify-content:center; align-items:center; z-index:1000; }
         .modal-content { background:white; border-radius:16px; padding:24px; width:500px; max-width:90%; box-shadow:0 20px 35px rgba(135,170,235,0.3); }
         .modal-content label { display:block; margin:12px 0 4px; font-weight:600; color:var(--text-dark); }
         .modal-content input, .modal-content textarea, .modal-content select { width:100%; padding:8px; border:1px solid rgba(135,170,235,0.39); border-radius:12px; font-size:14px; }
@@ -29,6 +29,7 @@
     </style>
     <link rel="stylesheet" href="../assets/css/theme.css">
     <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
 <div class="container">

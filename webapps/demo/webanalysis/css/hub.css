@@ -29,7 +29,7 @@ body { margin:0; background:var(--wa-bg); color:var(--wa-ink);
 .wa-rail-tab { width:100%; border:1px solid transparent; background:transparent; border-radius:9px;
     padding:10px 3px; cursor:pointer; color:var(--wa-ink-2); display:flex; flex-direction:column;
     align-items:center; gap:5px; transition:.15s; font-family:inherit; }
-.wa-rail-tab:hover { background: #B9CEEA; color:var(--ui-ink); }
+.wa-rail-tab:hover { background: var(--ui-bg); color:var(--ui-ink); }
 .wa-rail-tab.active { background:var(--wa-brand-soft); color:var(--ui-ink); border-color:var(--ui-highlight); }
 .wa-rail-icon { font-size:21px; line-height:1; }
 .wa-rail-label { font-size:12px; font-weight:500; white-space:nowrap; }

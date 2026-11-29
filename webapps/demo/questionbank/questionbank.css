@@ -36,7 +36,7 @@
     margin-top:16px;
 }
 .progress-bar {
-    background:#b9ceea;
+    background:var(--ui-bg);
     border-radius:20px;
     height:8px;
 }
@@ -61,7 +61,7 @@
 .file-list {
     max-height:200px;
     overflow-y:auto;
-    background:rgba(135,170,235,0.15);
+    background:var(--ui-bg);
     border-radius:16px;
     padding:12px;
     list-style:none;
@@ -172,7 +172,7 @@ html, body {
     overflow:hidden;
 }
 #searchResult .data-table th {
-    background:rgba(135,170,235,0.21);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     font-weight:500;
     padding:10px 12px;
@@ -187,7 +187,7 @@ html, body {
     text-overflow:ellipsis;
 }
 #searchResult .data-table tr:hover td {
-    background: rgba(135,170,235,0.17);
+    background: var(--ui-bg);
 }
 /* ========== 屏幕识别浮窗样式（与项目助手一致） ========== */
 .ocr-fab {
@@ -197,7 +197,7 @@ html, body {
     width:56px;
     height:56px;
     border-radius:50%;
-    background:linear-gradient(135deg, #ffffff, #B9CEEA);
+    background:var(--ui-bg);
     box-shadow:0 4px 15px rgba(76, 76, 76, 0.5);
     cursor:pointer;
     display:flex;
@@ -233,7 +233,7 @@ html, body {
 
 .ocr-header {
     padding:14px 20px;
-    background:rgba(135,170,235,0.21);
+    background:var(--ui-bg);
     border-bottom:1px solid rgba(135,170,235,0.39);
     display:flex;
     justify-content:space-between;
@@ -276,7 +276,7 @@ html, body {
 .ocr-result {
     margin-top:16px;
     text-align:left;
-    background:rgba(255,255,255,0.6);
+    background:var(--ui-surface);
     border-radius:16px;
     padding:12px;
     word-break:break-word;
@@ -305,14 +305,14 @@ html, body {
     left:0;
     width:100%;
     height:100%;
-    background:rgba(135,170,235,0.57);
+    background:var(--ui-bg);
     z-index:10000;
     cursor:crosshair;
 }
 .selection-rect {
     position:fixed;
     border:2px solid #b9ceea;
-    background:rgba(135,170,235,0.3);
+    background:var(--ui-bg);
     pointer-events:none;
     z-index:10001;
 }
@@ -332,7 +332,7 @@ html, body {
     left:0;
     width:100%;
     height:100%;
-    background:rgba(135,170,235,0.66);
+    background:var(--ui-bg);
     display:flex;
     align-items:center;
     justify-content:center;

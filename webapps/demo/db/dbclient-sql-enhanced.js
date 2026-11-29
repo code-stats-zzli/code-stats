@@ -336,7 +336,7 @@ const EnhancedSqlModule = (function() {
                 color:#b9ceea;
             }
             .sql-hint-popup .hint-item.active {
-                background-color:#B9CEEA;
+                background-color:var(--ui-bg);
                 color:white;
             }
             .sql-hint-popup .hint-item:hover { background-color: #1a1a1a; }

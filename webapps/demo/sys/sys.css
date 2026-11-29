@@ -60,7 +60,7 @@ html, body {
     user-select:none;
 }
 .sys-menu-item:hover {
-    background: rgba(135,170,235,0.19);
+    background: var(--ui-bg);
 }
 .sys-menu-item.active {
     background:var(--accent-primary);

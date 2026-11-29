@@ -22,13 +22,13 @@
     padding:8px 18px;
     border-radius:20px;
     border:1px solid rgba(135,170,235,0.39);
-    background:rgba(135,170,235,0.17);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     font-size:14px;
     cursor:pointer;
     transition:0.15s;
 }
-.params-tab:hover { background: rgba(135,170,235,0.26); }
+.params-tab:hover { background: var(--ui-bg); }
 .params-tab.active {
     background:var(--accent-primary);
     color:var(--ui-ink);
@@ -81,13 +81,13 @@
     overflow:auto;
     border:1px solid rgba(135,170,235,0.26);
     border-radius:14px;
-    background:rgba(255, 255, 255, 0.65);
+    background:var(--ui-surface);
 }
 
 .params-table { width:100%; border-collapse:collapse; font-size:14px; }
 .params-table th {
     position:sticky; top:0; z-index:2;
-    background:rgba(135,170,235,0.21);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     padding:10px 12px;
     text-align:left;
@@ -99,7 +99,7 @@
     border-bottom:1px solid rgba(135,170,235,0.17);
     vertical-align:middle;
 }
-.params-table tr:hover td { background: rgba(135,170,235,0.16); }
+.params-table tr:hover td { background: var(--ui-bg); }
 
 .params-key {
     font-family:'JetBrains Mono', monospace;
@@ -191,7 +191,7 @@
 .params-modal {
     position:fixed; top:0; left:0;
     width:100%; height:100%;
-    background:rgba(135,170,235,0.57);
+    background:var(--ui-bg);
     backdrop-filter:blur(4px);
     z-index:10002;
     display:flex;
@@ -244,7 +244,7 @@
     padding:6px 16px;
     border-radius:16px;
     border:1px solid rgba(135,170,235,0.39);
-    background:rgba(135,170,235,0.17);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     font-size:13px;
     cursor:pointer;
@@ -287,7 +287,7 @@
     transition:0.2s;
     background:#ffffff;
 }
-.params-import-file-drop:hover { border-color:var(--ui-ink); background:#b9ceea; }
+.params-import-file-drop:hover { border-color:var(--ui-ink); background:var(--ui-bg); }
 .params-import-file-name {
     font-size:14px;
     color:var(--text-dark);
@@ -330,7 +330,7 @@
     justify-content:space-between;
     align-items:center;
     padding:8px 14px;
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     font-weight:600;
     font-size:14px;
@@ -359,7 +359,7 @@
     font-family:'Inter', sans-serif;
 }
 .tag-apply   { background:#d4f4dd; color:#1a7f37; }
-.tag-skip    { background:#b9ceea; color:#1a1a1a; }
+.tag-skip    { background:var(--ui-bg); color:#1a1a1a; }
 .tag-unknown { background:#fee2e2; color:#c62828; }
 .preview-error {
     color:#dc2626;
@@ -373,4 +373,4 @@
 }
 
 ::-webkit-scrollbar { width:6px; height:6px; }
-::-webkit-scrollbar-thumb { background:rgba(135,170,235,0.39); border-radius:4px; }
+::-webkit-scrollbar-thumb { background:var(--ui-bg); border-radius:4px; }

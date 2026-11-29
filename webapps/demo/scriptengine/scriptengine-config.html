@@ -15,18 +15,19 @@
         .config-group textarea { resize:vertical; min-height:70px; }
         .java-options { display:none; flex-direction:column; gap:6px; }
         .inline-actions { display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; }
-        .btn-sm { padding:4px 12px; font-size:13px; border-radius:20px; border:1px solid rgba(135,170,235,0.39); background:rgba(135,170,235,0.19); cursor:pointer; transition:0.2s; color:#1a1a1a; }
-        .btn-sm:hover { background:rgba(135,170,235,0.3); }
+        .btn-sm { padding:4px 12px; font-size:13px; border-radius:20px; border:1px solid rgba(135,170,235,0.39); background:var(--ui-bg); cursor:pointer; transition:0.2s; color:#1a1a1a; }
+        .btn-sm:hover { background:var(--ui-bg); }
         .action-group { display:flex; gap:8px; flex-wrap:wrap; }
         .action-group .btn-sm { flex:1; text-align:center; }
         .file-upload-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
         .file-upload-row input[type="file"] { flex:1; padding:6px 0; }
         ::-webkit-scrollbar { width:4px; }
         ::-webkit-scrollbar-track { background:transparent; }
-        ::-webkit-scrollbar-thumb { background:#B9CEEA; border-radius:4px; }
+        ::-webkit-scrollbar-thumb { background:var(--ui-bg); border-radius:4px; }
     </style>
     <link rel="stylesheet" href="../assets/css/theme.css">
     <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
 <div class="config-wrapper" id="configWrapper">

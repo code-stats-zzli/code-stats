@@ -29,13 +29,13 @@ body {
     font-size:13px;
     border-radius:20px;
     border:1px solid rgba(135,170,235,0.39);
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     cursor:pointer;
     transition:0.2s;
-    color:var(--accent-primary, #1a1a1a);
+    color:var(--ui-ink);
 }
 .btn-sm:hover {
-    background: rgba(135,170,235,0.3);
+    background: var(--ui-bg);
 }
 .char-count {
     margin-left:auto;
@@ -50,7 +50,7 @@ body {
     padding:14px 16px;
     border:1px solid rgba(135,170,235,0.39);
     border-radius:16px;
-    background:#b9ceea;
+    background:var(--ui-bg);
     color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     font-size:14px;

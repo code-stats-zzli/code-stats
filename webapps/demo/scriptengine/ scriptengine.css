@@ -51,12 +51,12 @@ body {
 }
 .sidebar-tabs .tab-btn:hover {
     color:var(--ui-ink);
-    background:rgba(135,170,235,0.17);
+    background:var(--ui-bg);
 }
 .sidebar-tabs .tab-btn.active {
     color:var(--ui-ink);
     border-bottom-color:var(--ui-ink);
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
 }
 
 /* iframe 容器 */
@@ -64,7 +64,7 @@ body {
     flex:1;
     position:relative;
     overflow:hidden;
-    background:rgba(255, 255, 255, 0.3);
+    background:var(--ui-surface);
 }
 .iframe-container iframe {
     width:100%;
@@ -79,7 +79,7 @@ body {
     padding:12px 20px 16px;
     border-top:1px solid rgba(135,170,235,0.3);
     flex-shrink:0;
-    background:rgba(255, 255, 255, 0.5);
+    background:var(--ui-surface);
 }
 .btn-block {
     width:100%;
@@ -108,7 +108,7 @@ body {
     padding:16px 24px;
     border-bottom:1px solid rgba(135,170,235,0.3);
     flex-shrink:0;
-    background:rgba(255, 255, 255, 0.3);
+    background:var(--ui-surface);
 }
 .result-header span {
     font-weight:600;
@@ -122,7 +122,7 @@ body {
     font-size:14px;
     white-space:pre-wrap;
     word-break:break-all;
-    background:rgba(135,170,235,0.14);
+    background:var(--ui-bg);
 }
 .empty-tip {
     color:var(--text-muted);
@@ -157,7 +157,7 @@ body {
     height:6px;
 }
 ::-webkit-scrollbar-track {
-    background:#b9ceea;
+    background:var(--ui-bg);
     border-radius:8px;
 }
 ::-webkit-scrollbar-thumb {

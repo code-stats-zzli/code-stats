@@ -975,7 +975,7 @@
                 align-items:center;
                 gap:8px;
                 padding:6px 10px;
-                background:#B9CEEA;
+                background:var(--ui-bg);
                 border-radius:8px;
                 margin:5px 0;
                 border:1px solid rgba(76, 76, 76, 0.15);

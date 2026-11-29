@@ -52,7 +52,7 @@
     transform:translateX(2px);
 }
 .ssh-conn-item.active {
-    background:rgba(135,170,235,0.21);
+    background:var(--ui-bg);
     border-color:var(--ui-ink);
     border-left:3px solid var(--accent-primary);
 }
@@ -86,7 +86,7 @@
     flex-wrap:wrap;
 }
 .ssh-mini-btn {
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     border:1px solid rgba(135,170,235,0.34);
     color:var(--ui-ink);
     padding:1px 8px;
@@ -139,11 +139,11 @@
     transition:0.15s;
     border-radius:8px 8px 0 0;
 }
-.ssh-tab:hover { color:var(--ui-ink); background:rgba(135,170,235,0.17); }
+.ssh-tab:hover { color:var(--ui-ink); background:var(--ui-bg); }
 .ssh-tab.active {
     color:var(--ui-ink);
     border-bottom-color:var(--ui-ink);
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     font-weight:600;
 }
 
@@ -183,7 +183,7 @@
     overflow-y:auto;
     border:1px solid rgba(135,170,235,0.26);
     border-radius:10px;
-    background:rgba(255,255,255,0.6);
+    background:var(--ui-surface);
     min-height:0;
 }
 .ssh-file-row {
@@ -197,7 +197,7 @@
     cursor:pointer;
     transition:0.1s;
 }
-.ssh-file-row:hover { background: rgba(135,170,235,0.17); }
+.ssh-file-row:hover { background: var(--ui-bg); }
 .ssh-file-row.is-dir .ssh-file-name { color:var(--ui-ink); font-weight:500; }
 .ssh-file-icon { font-size:16px; text-align:center; }
 .ssh-file-name {
@@ -230,7 +230,7 @@
     padding:10px 12px;
     border:1px solid rgba(135,170,235,0.39);
     border-radius:10px;
-    background:#b9ceea;
+    background:var(--ui-bg);
     color:#1a1a1a;
     font-family:'JetBrains Mono', monospace;
     font-size:13px;
@@ -250,7 +250,7 @@
     flex:1;
     margin:0;
     padding:12px 14px;
-    background:#b9ceea;
+    background:var(--ui-bg);
     color:#15803d;
     font-family:'JetBrains Mono', monospace;
     font-size:13px;
@@ -306,7 +306,7 @@
     position:fixed;
     top:0; left:0;
     width:100%; height:100%;
-    background:rgba(135,170,235,0.57);
+    background:var(--ui-bg);
     backdrop-filter:blur(4px);
     z-index:10001;
     display:flex;
@@ -381,14 +381,14 @@
 .ssh-file-list::-webkit-scrollbar-thumb,
 .ssh-terminal::-webkit-scrollbar-thumb,
 .ssh-modal-body::-webkit-scrollbar-thumb {
-    background: rgba(135,170,235,0.39);
+    background: var(--ui-bg);
     border-radius:4px;
 }
 /* ==================== 服务/端口 Tab ==================== */
 .ssh-service-section {
     margin-bottom:14px;
     padding:12px 14px;
-    background:rgba(135,170,235,0.15);
+    background:var(--ui-bg);
     border:1px solid rgba(135,170,235,0.26);
     border-radius:12px;
     flex-shrink:0;

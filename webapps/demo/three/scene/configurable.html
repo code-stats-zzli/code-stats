@@ -6,12 +6,12 @@
     <title>配置化 3D 场景 - CodeStats</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
-        html, body { height:100%; overflow:hidden; background:#B9CEEA; font-family:'Inter', sans-serif; color:#1f2328; }
+        html, body { height:100%; overflow:hidden; background:var(--ui-bg); font-family:'Inter', sans-serif; color:#1f2328; }
         #app { display:flex; flex-direction:column; height:100vh; }
         .header {
             display:flex; justify-content:space-between; align-items:center;
             padding:12px 24px;
-            background:rgba(135,170,235,0.89);
+            background:var(--ui-bg);
             backdrop-filter:blur(8px);
             border-bottom:1px solid rgba(135,170,235,0.39);
             flex-shrink:0; z-index:10;
@@ -19,7 +19,7 @@
         .header h1 { font-size:18px; color:#7d7d7d; }
         .controls { display:flex; gap:12px; align-items:center; }
         .btn {
-            background:rgba(135,170,235,0.3);
+            background:var(--ui-bg);
             border:1px solid rgba(135,170,235,0.48);
             color:#1f2328;
             padding:6px 16px;
@@ -28,8 +28,8 @@
             font-size:14px;
             transition:0.2s;
         }
-        .btn:hover { background: rgba(135,170,235,0.48); }
-        .btn.active { background:#B9CEEA; color:#0B3040; }
+        .btn:hover { background: var(--ui-bg); }
+        .btn.active { background:var(--ui-bg); color:#0B3040; }
         #canvas-container { flex:1; position:relative; overflow:hidden; }
         #loading-overlay {
             position:absolute; top:0; left:0;
@@ -52,7 +52,7 @@
         .hint {
             position:absolute; bottom:20px; right:20px;
             color:rgba(255,255,255,0.3); font-size:13px;
-            background:rgba(135,170,235,0.48);
+            background:var(--ui-bg);
             padding:6px 14px; border-radius:20px;
             pointer-events:none;
         }
@@ -68,6 +68,7 @@
     <link rel="stylesheet" href="../../assets/css/theme.css">
     <link rel="stylesheet" href="../../assets/css/icons.css">
     <link rel="stylesheet" href="../../assets/css/theme-dark.css">
+    <script src="../../assets/js/theme-config.js"></script>
 </head>
 <body>
 <div id="app">

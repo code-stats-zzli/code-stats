@@ -11,7 +11,7 @@
 }
 
 html, body { height:100%; font-family:'Inter', system-ui, sans-serif; color:var(--text); }
-body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hidden; }
+body { background:var(--ui-bg); overflow:hidden; }
 
 .builder-app {
     display:flex;
@@ -32,19 +32,19 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     border:1px solid var(--border);
     border-radius:28px;
 }
-.toolbar-brand { font-weight:700; color:var(--accent); font-size:16px; }
+.toolbar-brand { font-weight:700; color:var(--ui-highlight); font-size:16px; }
 .toolbar-actions { display:flex; gap:8px; }
 .toolbar-btn {
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     border:1px solid var(--border);
-    color:var(--accent);
+    color:var(--ui-highlight);
     padding:6px 16px;
     border-radius:40px;
     font-size:14px;
     cursor:pointer;
     transition:0.2s;
 }
-.toolbar-btn:hover { background: rgba(135,170,235,0.3); transform:translateY(-1px); }
+.toolbar-btn:hover { background: var(--ui-bg); transform:translateY(-1px); }
 .toolbar-btn.danger { color:#dc2626; border-color:rgba(220, 38, 38, 0.3); }
 .toolbar-btn.primary { background:var(--accent); color:var(--ui-on-brand); }
 
@@ -111,7 +111,7 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     justify-content:space-between;
     align-items:center;
     font-weight:600;
-    color:var(--accent);
+    color:var(--ui-highlight);
 }
 .drawer-close {
     background:none;
@@ -148,8 +148,8 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     font-size:14px;
 }
 .element-item:hover {
-    border-color: var(--accent);
-    background:rgba(135,170,235,0.17);
+    border-color:var(--ui-highlight);
+    background:var(--ui-bg);
     transform:translateX(2px);
 }
 .element-item:active { cursor: grabbing; }
@@ -226,7 +226,7 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     font-size:14px;
 }
 .builder-right h3 {
-    color:var(--accent);
+    color:var(--ui-highlight);
     font-size:14px;
     margin-bottom:12px;
     padding-bottom:8px;
@@ -255,7 +255,7 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     font-family:inherit;
     background:white;
 }
-.prop-group input:focus { outline: none; border-color:var(--accent); }
+.prop-group input:focus { outline: none; border-color:var(--ui-highlight); }
 .empty-tip {
     color:var(--muted);
     text-align:center;
@@ -293,11 +293,11 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     color:var(--muted);
     transition:0.15s;
 }
-.pp-tab:hover { background: rgba(135,170,235,0.17); }
+.pp-tab:hover { background: var(--ui-bg); }
 .pp-tab.active {
     background:var(--accent);
     color:var(--ui-on-brand);
-    border-color:var(--accent);
+    border-color:var(--ui-highlight);
 }
 
 .prop-group select {
@@ -312,7 +312,7 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
     outline:none;
 }
 .prop-group select:focus {
-    border-color: var(--accent);
+    border-color:var(--ui-highlight);
 }
 .prop-group select:disabled {
     opacity: 0.55;
@@ -325,6 +325,6 @@ body { background:linear-gradient(145deg, #eaf4f9 0%, #B9CEEA 100%); overflow:hi
 
 /* 数据元素在抽屉里的标记 */
 .element-item[data-type="DataTableElement"] {
-    background:linear-gradient(135deg, rgba(135,170,235,0.19), rgba(135,170,235,0.06));
+    background:var(--ui-bg);
     border-color:rgba(135,170,235,0.43);
 }

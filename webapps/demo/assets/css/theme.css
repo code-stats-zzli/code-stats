@@ -3,29 +3,29 @@
  * 本文件必须最后加载，用于覆盖各模块遗留的主题变量。
  * ============================================================= */
 :root {
-    /* ---------- 色彩：两个指定色，禁止派生 ----------
-     *   #B9CEEA → 页面/面板/按钮基础背景（保持不改）
+    /* ---------- 色彩：背景只有一个来源，禁止派生 ----------
+     *   #f8fbfe → 全站唯一背景色（由「样式配置」可改；改 --ui-bg 即全站生效）
+     *             必须原值输出：不转 RGB、不 color-mix、不叠渐变
      *   #87AAEB → 高亮按钮、图标、链接唯一色
-     *             必须原值输出：不转 RGB、不 color-mix、不用 filter 反相
      *   正文保持近黑，负责可读性。
      * ------------------------------------------------------------ */
-    --ui-bg:#B9CEEA;              /* 页面大背景（指定色） */
+    --ui-bg:#f8fbfe;              /* 全站背景（可在「样式」面板改） */
     --ui-surface:#ffffff;         /* 卡片/面板 */
     --ui-surface-2:#ffffff;       /* 次级面 */
-    --ui-surface-3:#B9CEEA;       /* 悬停/条纹（指定色） */
+    --ui-surface-3:var(--ui-bg);  /* 悬停/条纹：仍取背景色，不引入第二种底 */
     --ui-border:#b9ceea;          /* 淡蓝描边 */
-    --ui-border-strong:#B9CEEA;   /* 天蓝描边 */
+    --ui-border-strong:#b9ceea;   /* 描边 */
     --ui-heading:#14181d;         /* 标题：近黑 */
     --ui-ink:#1f2328;             /* 正文：近黑 */
     --ui-ink-2:#333d47;           /* 次级正文 */
     --ui-muted:#4f5a67;           /* 辅助文字 */
-    --ui-brand:#B9CEEA;           /* 天蓝：高亮主色 */
-    --ui-brand-strong:#B9CEEA;    /* 天蓝：按钮/激活块底色 */
-    --ui-brand-dark:#B9CEEA;      /* 悬停沿用天蓝 */
-    --ui-brand-soft:#B9CEEA;      /* 浅底（指定色） */
-    --ui-brand-active:#B9CEEA;    /* 选中浅底（指定色） */
+    --ui-brand:var(--ui-bg);      /* 主色位=背景色，避免出现第二种底色 */
+    --ui-brand-strong:var(--ui-bg); /* 按钮/激活块底色 */
+    --ui-brand-dark:var(--ui-bg); /* 悬停沿用背景色 */
+    --ui-brand-soft:var(--ui-bg); /* 浅底 */
+    --ui-brand-active:var(--ui-bg); /* 选中浅底 */
     --ui-brand-ink:#87AAEB;       /* 高亮文字/链接：天蓝 */
-    --ui-brand-line:#B9CEEA;      /* 天蓝描边 */
+    --ui-brand-line:#87AAEB;      /* 高亮描边 */
 
     /* 高亮按钮 / 图标唯一指定色：只此一处，改这里全站生效 */
     --ui-highlight:#87AAEB;
@@ -37,8 +37,8 @@
     --ui-warn-soft:#fbf4e7;
     --ui-danger:#bf3b3b;
     --ui-danger-soft:#fbeeee;
-    --ui-api:#B9CEEA;
-    --ui-api-soft:#f4f0fa;
+    --ui-api:var(--ui-bg);
+    --ui-api-soft:var(--ui-bg);
 
     /* ---------- 字号：6 档刻度（正文 14，辅助不低于 12） ---------- */
     --fs-2xs:12px;
@@ -157,8 +157,8 @@
     --success:var(--ui-success); --success-soft:var(--ui-success-soft);
     --danger:var(--ui-danger); --danger-soft:var(--ui-danger-soft);
     --warn:var(--ui-warn); --warn-soft:var(--ui-warn-soft);
-    --brand-50:#ffffff; --brand-100:#B9CEEA; --brand-200:#B9CEEA;
-    --brand-300:#B9CEEA; --brand-400:#B9CEEA; --brand-500:#B9CEEA;
+    --brand-50:#ffffff; --brand-100:var(--ui-bg); --brand-200:var(--ui-bg);
+    --brand-300:var(--ui-bg); --brand-400:var(--ui-bg); --brand-500:var(--ui-bg);
     --brand-600: var(--ui-ink); --brand-700: var(--ui-ink);
     --sh-xs:0 1px 2px rgba(20,30,50,.04); --sh-sm:var(--ui-shadow-sm);
     --sh-md:var(--ui-shadow); --sh-lg:var(--ui-shadow-lg); --sh-focus:0 0 0 3px rgba(135,170,235,.14);
@@ -182,14 +182,14 @@ body {
     -moz-osx-font-smoothing:grayscale;
     text-rendering:optimizeLegibility;
 }
-::selection { background:rgba(135,170,235, .22); color:var(--ui-heading); }
+::selection { background:var(--ui-bg); color:var(--ui-heading); }
 :focus-visible { outline:2px solid var(--ui-brand); outline-offset:2px; }
 
 /* 细腻滚动条 */
 ::-webkit-scrollbar { width:8px; height:8px; }
 ::-webkit-scrollbar-track { background:transparent; }
-::-webkit-scrollbar-thumb { background:#b9ceea; border:2px solid transparent; border-radius:8px; background-clip:padding-box; }
-::-webkit-scrollbar-thumb:hover { background:#B9CEEA; border:2px solid transparent; background-clip:padding-box; }
+::-webkit-scrollbar-thumb { background:var(--ui-bg); border:2px solid transparent; border-radius:8px; background-clip:padding-box; }
+::-webkit-scrollbar-thumb:hover { background:var(--ui-bg); border:2px solid transparent; background-clip:padding-box; }
 * { scrollbar-width:thin; scrollbar-color:#1f2328 transparent; }
 
 /* 卡片 / 面板 */
@@ -225,16 +225,17 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity:.5; }
 .btn-primary, .tr-btn-primary, .cy-btn-primary, .dm-btn-primary, .os-btn-primary,
 .wp-btn-primary, .oc-btn-primary, .ide-btn-primary, .pa-btn-primary, .an-btn-primary,
 .ra-btn-primary, .btn-ok, .ide-btn-success {
-    background:var(--ui-brand-strong);
+    background:var(--ui-bg);
     color:var(--ui-ink);
-    border:1px solid var(--ui-brand-strong);
-    box-shadow:0 1px 2px rgba(20, 40, 70, .08);
+    border:1px solid var(--ui-highlight);
+    box-shadow:0 1px 2px rgba(20, 40, 70, .06);
 }
 .btn-primary:hover:not(:disabled), .tr-btn-primary:hover:not(:disabled),
 .cy-btn-primary:hover:not(:disabled), .dm-btn-primary:hover:not(:disabled),
 .os-btn-primary:hover:not(:disabled), .oc-btn-primary:hover:not(:disabled) {
-    background: var(--ui-brand-dark);
-    border-color:var(--ui-ink);
+    background: var(--ui-bg);
+    border-color:var(--ui-highlight);
+    box-shadow:0 0 0 2px var(--ui-bg), 0 2px 8px rgba(20, 40, 70, .10);
 }
 .btn-secondary, .tr-btn, .cy-btn, .dm-btn, .os-btn, .wp-btn, .pa-btn,
 .an-btn, .ide-btn, .oc-btn, .wc-btn, .dv-btn, .ra-btn {
@@ -245,8 +246,8 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity:.5; }
 .btn-secondary:hover:not(:disabled), .tr-btn:hover:not(:disabled),
 .cy-btn:hover:not(:disabled), .dm-btn:hover:not(:disabled),
 .os-btn:hover:not(:disabled), .wp-btn:hover:not(:disabled) {
-    background: var(--ui-brand-soft);
-    border-color:var(--ui-ink);
+    background: var(--ui-bg);
+    border-color:var(--ui-highlight);
     color:var(--ui-ink);
 }
 .btn-danger, .dm-btn-danger, .tr-btn-danger, .os-btn-danger { color:var(--ui-danger); }
@@ -315,7 +316,7 @@ hr { border-color:var(--ui-border); }
 
 /* ---------- 高亮：天蓝负责「显眼」，文字保持近黑保证可读 ---------- */
 :not(pre) > code, kbd, samp, mark, .keyword, .hl-chip {
-    background:rgba(135,170,235,.45);
+    background:var(--ui-bg);
     color:#14181d;
     border-radius:6px;
 }

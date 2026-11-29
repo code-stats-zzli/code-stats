@@ -9,7 +9,7 @@
     gap:12px;
     flex-wrap:wrap;
     flex-shrink:0;
-    background:rgba(135,170,235,0.15);
+    background:var(--ui-bg);
 }
 
 .log-toolbar-left,
@@ -54,7 +54,7 @@
     padding:6px 16px;
     font-size:12px;
     color:var(--text-muted);
-    background:rgba(135,170,235,0.14);
+    background:var(--ui-bg);
     border-bottom:1px solid rgba(135,170,235,0.19);
     flex-shrink:0;
     font-family:'JetBrains Mono', 'Consolas', monospace;
@@ -66,7 +66,7 @@
     min-height:0;
     overflow:auto;
     padding:12px 16px;
-    background:#b9ceea;
+    background:var(--ui-bg);
     color:#1a1a1a;
     font-family:'JetBrains Mono', 'Consolas', monospace;
     font-size:13px;
@@ -79,9 +79,9 @@
 .log-viewer::-webkit-scrollbar { width: 8px; height:8px; }
 .log-viewer::-webkit-scrollbar-track { background: transparent; }
 .log-viewer::-webkit-scrollbar-thumb {
-    background: rgba(135,170,235,0.48);
+    background: var(--ui-bg);
     border-radius:4px;
 }
 .log-viewer::-webkit-scrollbar-thumb:hover {
-    background: rgba(135,170,235,0.75);
+    background: var(--ui-bg);
 }

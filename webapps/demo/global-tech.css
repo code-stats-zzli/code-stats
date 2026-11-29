@@ -21,7 +21,7 @@
 }
 
 body {
-    background:#b9ceea;
+    background:var(--ui-bg);
     color:var(--text-dark);
     font-family:'Inter', 'Segoe UI', 'PingFang SC', sans-serif;
     min-height:100vh;
@@ -35,11 +35,11 @@ body {
     height:6px;
 }
 ::-webkit-scrollbar-track {
-    background:#b9ceea;
+    background:var(--ui-bg);
     border-radius:8px;
 }
 ::-webkit-scrollbar-thumb {
-    background:#B9CEEA;
+    background:var(--ui-bg);
     border-radius:8px;
 }
 
@@ -57,7 +57,7 @@ body {
 .btn-primary, .btn-secondary, .topbar-tab, .tab-btn, .menu-item, .btn-icon,
 button, .mode-item {
     transition:all 0.2s ease;
-    background:rgba(135,170,235,0.19);
+    background:var(--ui-bg);
     border:1px solid rgba(135,170,235,0.39);
     color:var(--ui-ink);
     font-weight:500;
@@ -68,7 +68,7 @@ button, .mode-item {
 }
 .btn-primary:hover, .btn-secondary:hover, .topbar-tab:hover, .tab-btn:hover,
 .menu-item:hover, button:hover, .mode-item:hover {
-    background: rgba(135,170,235,0.3);
+    background: var(--ui-bg);
     box-shadow:var(--accent-glow);
     border-color:var(--ui-ink);
     transform:translateY(-1px);
@@ -106,7 +106,7 @@ table {
     border-collapse:collapse;
 }
 th {
-    background:rgba(135,170,235,0.21);
+    background:var(--ui-bg);
     color:var(--ui-ink);
     font-weight:500;
     padding:12px;
@@ -116,18 +116,18 @@ td {
     border-bottom:1px solid #b9ceea;
 }
 tr:hover td {
-    background: rgba(135,170,235,0.17);
+    background: var(--ui-bg);
 }
 
 /* 进度条 */
 .progress-bar {
-    background:#b9ceea;
+    background:var(--ui-bg);
     border-radius:20px;
     overflow:hidden;
     height:8px;
 }
 .progress-fill {
-    background:linear-gradient(90deg, #B9CEEA, #B9CEEA);
+    background:var(--ui-bg);
     box-shadow:0 0 4px var(--accent-primary);
     height:100%;
     width:0%;
@@ -135,7 +135,7 @@ tr:hover td {
 
 /* 侧边栏菜单 */
 .sidebar, .agent-sidebar, .project-sidebar {
-    background:rgba(255,255,255,0.85);
+    background:var(--ui-surface);
     border-right:1px solid rgba(135,170,235,0.3);
 }
 .menu-list, .mode-list, .tree-root {

@@ -35,7 +35,7 @@
 .pv-work-head p { margin:3px 0 0; font-size:12px; color:var(--os-ink-3); }
 .pv-work-actions { display:flex; align-items:center; gap:8px; }
 .pv-badge { font-size:12px; font-weight:500; color:var(--ui-ink); background:var(--os-brand-soft); padding:4px 10px; border-radius:12px; }
-.pv-stage { flex:1; position:relative; min-height:0; background:#b9ceea; }
+.pv-stage { flex:1; position:relative; min-height:0; background:var(--ui-bg); }
 .pv-frame { width:100%; height:100%; border:none; background:#fff; }
 .pv-placeholder { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--os-ink-3); background:#fff; }
 .pv-placeholder-icon { width:64px; height:64px; display:grid; place-items:center; border-radius:16px; background:var(--os-brand-soft); color:var(--ui-ink); font-size:18px; font-weight:700; }

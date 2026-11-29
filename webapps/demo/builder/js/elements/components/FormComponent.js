@@ -25,7 +25,7 @@ export class FormComponent extends BaseElement {
                     <input type="text" style="width:100%;padding:6px 10px;border:1px solid #c9c9c9;border-radius:8px;font-size:13px;box-sizing:border-box;">
                 </div>`;
         });
-        html += `<button type="button" style="width:100%;padding:8px;background:#B9CEEA;color:#B9CEEA;border:none;border-radius:8px;cursor:pointer;font-size:13px;">提交</button>`;
+        html += `<button type="button" style="width:100%;padding:8px;background:var(--ui-bg);color:#B9CEEA;border:none;border-radius:8px;cursor:pointer;font-size:13px;">提交</button>`;
         el.innerHTML = html;
         el.style.background = '#ffffff';
         el.style.border = '1px solid #b9ceea';

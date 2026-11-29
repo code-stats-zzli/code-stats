@@ -1,5 +1,5 @@
 * { margin:0; padding:0; box-sizing:border-box; }
-body { background:#b9ceea; overflow:hidden; font-family:'Inter', sans-serif; }
+body { background:var(--ui-bg); overflow:hidden; font-family:'Inter', sans-serif; }
 #chart-container { width:100vw; height:100vh; }
 .info {
     position:absolute;

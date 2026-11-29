@@ -4,7 +4,7 @@
     display:flex;
     flex-direction:column;
     height:100vh;
-    background:#f5f7fb;
+    background:var(--ui-bg);
     font-family:'Inter', 'Segoe UI', sans-serif;
 }
 .dg-toolbar {
@@ -31,7 +31,7 @@
 .dg-tools { flex:1; }
 .dg-tool, .dg-actions button {
     padding:6px 12px;
-    background:rgba(135,170,235,0.17);
+    background:var(--ui-bg);
     border:1px solid rgba(135,170,235,0.3);
     border-radius:8px;
     font-size:13px;
@@ -42,16 +42,16 @@
     font-family:inherit;
 }
 .dg-tool:hover, .dg-actions button:hover {
-    background: rgba(135,170,235,0.26);
+    background: var(--ui-bg);
 }
 .dg-tool.active {
-    background:#ffffff;
-    color:#fff;
-    border-color:#1f2328;
+    background:var(--ui-bg);
+    color:var(--ui-ink);
+    border-color:var(--ui-highlight);
 }
 .dg-sep {
     width:1px;
-    background:rgba(135,170,235,0.3);
+    background:var(--ui-bg);
     margin:0 4px;
 }
 .dg-body {

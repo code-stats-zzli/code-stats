@@ -61,18 +61,18 @@ public class PageCatalogService {
         catalog.connectorName = connectorName(cid);
         catalog.updatedAt = System.currentTimeMillis();
 
-        // 与网站分析共用同一套页面 id：同一 URL 只对应一个目录页面，
-        // 这样页面分析才会"更新"网站分析已存的那个页面，而不是新建一条。
+        // 页面分析只处理"它分析的这一个页面"：先删除该 URL 对应的所有旧页面条目
+        // （统一 id、旧格式 site_ id、以及网站分析存的同 URL 粗略页面），再重建，
+        // 确保 API 列表是本次精细分析的完整结果，不留旧数据，也不动其它页面。
         String pageId = pageId(startUrl);
-        PageCatalog.Page page = findPage(catalog, pageId);
-        // 兼容旧格式 site_ id：迁移后同 URL 只保留一条
-        PageCatalog.Page legacy = findPage(catalog, stableId("site", pageKey(startUrl)));
-        if (legacy != null && legacy != page) catalog.pages.remove(legacy);
-        if (page == null) {
-            page = new PageCatalog.Page();
-            page.id = pageId;
-            catalog.pages.add(page);
-        }
+        String key = pageKey(startUrl);
+        String legacyId = stableId("site", key);
+        catalog.pages.removeIf(p -> p != null && (
+                pageId.equals(p.id) || legacyId.equals(p.id)
+                        || (p.url != null && !p.url.trim().isEmpty() && key.equals(pageKey(p.url)))));
+        PageCatalog.Page page = new PageCatalog.Page();
+        page.id = pageId;
+        catalog.pages.add(page);
         page.url = startUrl == null ? "" : startUrl;
         page.path = pathOf(startUrl);
         page.name = (name == null || name.trim().isEmpty()) ? page.path : name.trim();
@@ -126,6 +126,15 @@ public class PageCatalogService {
         if (catalog == null) {
             catalog = new PageCatalog();
             catalog.connectorId = cid;
+        }
+        // 网站分析 = 整站完整快照：先删除该连接器下所有旧的 SITE 页面，
+        // 再用本次遍历结果重新生成，避免上次残留的页面/API 混进新结果。
+        // 页面分析精细分析过的 PAGE 页面保留（只有页面分析自己会删/更新它）。
+        int removed = 0;
+        if (catalog.pages != null) {
+            int before = catalog.pages.size();
+            catalog.pages.removeIf(p -> p != null && "SITE".equals(p.source));
+            removed = before - catalog.pages.size();
         }
         String seed = startUrl == null ? "" : startUrl;
 
@@ -208,12 +217,14 @@ public class PageCatalogService {
         // 4) 清理历史遗留的「JS/资源页面」：它们本不该作为页面存在，
         //    其 API 按 referer 上溯归到加载它的 HTML 页面。
         purgeNonPages(catalog, parentByKey);
-        if (touched > 0) {
+        // 即使本次没有页面（也要清掉旧快照），只要发生删除就必须落盘
+        if (touched > 0 || removed > 0) {
             catalog.connectorName = connectorName(cid);
             catalog.updatedAt = now;
             persist(catalog);
         }
-        log.info("网站分析页面目录已保存：连接器 " + cid + "，页面 " + touched + "，来源 " + startUrl);
+        log.info("网站分析页面目录已重建：连接器 " + cid + "，移除旧页面 " + removed
+                + "，新页面 " + touched + "，来源 " + startUrl);
         return touched;
     }
 

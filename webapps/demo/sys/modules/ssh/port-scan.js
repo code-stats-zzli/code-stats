@@ -69,8 +69,8 @@
             .ps-port { font-weight:700; color:var(--accent-primary, #1a1a1a); }
             .ps-addr { color:#333333; }
             .ps-cat { display:inline-block; padding:1px 8px; border-radius:10px;
-                      font-size:11px; background:rgba(135,206,235,0.1);
-                      color:#B9CEEA; border:1px solid rgba(135,206,235,0.25); }
+                      font-size:11px; background:rgba(135,170,235,0.1);
+                      color:#B9CEEA; border:1px solid rgba(135,170,235,0.25); }
             .ps-error { color:#dc2626; padding:20px; font-size:13px; text-align:center; }
             .ps-table-wrap::-webkit-scrollbar { width: 6px; height:6px; }
             .ps-table-wrap::-webkit-scrollbar-thumb {

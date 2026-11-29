@@ -70,7 +70,7 @@ body { margin:0; background:var(--wp-bg); color:var(--wp-ink); font-family:-appl
 .wp-btn:hover:not(:disabled) { border-color:var(--ui-ink); color:var(--ui-ink); }
 .wp-btn:disabled { opacity: .5; cursor:not-allowed; }
 .wp-btn-primary { background:var(--wp-brand); color:var(--ui-ink); border-color:var(--ui-ink); }
-.wp-btn-primary:hover:not(:disabled) { background: #4b4b4b; color:#fff; }
+.wp-btn-primary:hover:not(:disabled) { background:var(--ui-brand-strong); color:var(--ui-ink); border-color:var(--ui-highlight); }
 .wp-btn-danger { background:var(--wp-err); color:#fff; border-color:var(--wp-err); }
 .wp-btn-danger:hover:not(:disabled) { background: #c33838; color:#fff; }
 .wp-btn-ghost { background:#fff; }
@@ -83,12 +83,12 @@ body { margin:0; background:var(--wp-bg); color:var(--wp-ink); font-family:-appl
 .wp-gateway-line { font-size:12px; color:var(--wp-ink-3); word-break:break-all; margin-bottom:8px; min-height:14px; }
 .wp-frame { flex:1; width:100%; border:1px solid var(--wp-line); border-radius:var(--wp-radius); background:#fff; }
 
-.wp-rewrite-panel { position:fixed; inset:0; background:rgba(135,206,235,0.53); display:grid; place-items:center; z-index:100; }
+.wp-rewrite-panel { position:fixed; inset:0; background:rgba(135,170,235,0.53); display:grid; place-items:center; z-index:100; }
 .wp-rewrite-box { background:#fff; border-radius:12px; padding:18px; width:720px; max-width:92vw; max-height:80vh; overflow:auto; }
 .wp-rewrite-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
 .wp-rewrite-head h3 { margin:0; font-size:14px; }
-.wp-rewrite-box pre { margin:0; background:#f4fafd; border:1px solid var(--wp-line); border-radius:7px; padding:12px; font-size:12px; line-height:1.7; word-break:break-all; white-space:pre-wrap; }
-.wp-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#b9ceea; color:#fff; padding:9px 16px; border-radius:8px; font-size:13px; z-index:200; box-shadow:0 4px 18px rgba(135,206,235,0.26); }
+.wp-rewrite-box pre { margin:0; background:#B9CEEA; border:1px solid var(--wp-line); border-radius:7px; padding:12px; font-size:12px; line-height:1.7; word-break:break-all; white-space:pre-wrap; }
+.wp-toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#b9ceea; color:#fff; padding:9px 16px; border-radius:8px; font-size:13px; z-index:200; box-shadow:0 4px 18px rgba(135,170,235,0.26); }
 
 /* 配置折叠：整体收起后只保留浏览区 */
 .wp-app.wp-cfg-folded .wp-sidebar,

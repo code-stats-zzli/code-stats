@@ -42,4 +42,4 @@
 .pv-placeholder p { margin:4px 0 0; font-size:14px; color:var(--os-ink-2); }
 .pv-placeholder span { font-size:13px; }
 
-.os-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--os-ink); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:999; box-shadow:0 6px 20px rgba(135,206,235,0.26); }
+.os-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--os-ink); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:999; box-shadow:0 6px 20px rgba(135,170,235,0.26); }

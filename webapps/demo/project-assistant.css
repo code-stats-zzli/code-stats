@@ -29,7 +29,7 @@
     content: "项目助手";
     position:absolute;
     right:70px;
-    background:rgba(135,206,235,0.75);
+    background:rgba(135,170,235,0.75);
     color:white;
     padding:4px 12px;
     border-radius:20px;
@@ -64,15 +64,15 @@
     display:flex;
     flex-direction:column;
     overflow:hidden;
-    border:1px solid rgba(135,206,235,0.48);
+    border:1px solid rgba(135,170,235,0.48);
     z-index:1001;
     transition:opacity 0.2s, transform 0.2s;
 }
 
 .widget-header {
     padding:16px 20px;
-    background:rgba(135,206,235,0.21);
-    border-bottom:1px solid rgba(135,206,235,0.39);
+    background:rgba(135,170,235,0.21);
+    border-bottom:1px solid rgba(135,170,235,0.39);
     display:flex;
     justify-content:space-between;
     align-items:center;
@@ -142,21 +142,21 @@
     border-radius:18px 18px 4px 18px;
 }
 .message.assistant .message-content {
-    background:#eaf5fa;
+    background:#B9CEEA;
     color:#1a1a1a;
     border-radius:18px 18px 18px 4px;
 }
 
 .assistant-input-area {
     padding:12px 16px;
-    border-top:1px solid rgba(135,206,235,0.3);
+    border-top:1px solid rgba(135,170,235,0.3);
     display:flex;
     gap:10px;
     background:rgba(255,255,255,0.5);
 }
 .assistant-input-area textarea {
     flex:1;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     border-radius:20px;
     padding:8px 12px;
     resize:none;
@@ -173,7 +173,8 @@
     transition:0.2s;
 }
 .assistant-input-area button:hover {
-    background: #1a1a1a;
+    background: var(--ui-brand-strong);
+    color: var(--ui-ink);
     transform:translateY(-1px);
 }
 
@@ -181,8 +182,8 @@
     font-size:13px;
     padding:6px 16px;
     color:var(--text-muted);
-    border-top:1px solid rgba(135,206,235,0.21);
-    background:rgba(135,206,235,0.14);
+    border-top:1px solid rgba(135,170,235,0.21);
+    background:rgba(135,170,235,0.14);
 }
 
 .assistant-quick-buttons {
@@ -190,12 +191,12 @@
     flex-wrap:wrap;
     gap:8px;
     padding:8px 16px 0;
-    border-bottom:1px solid rgba(135,206,235,0.3);
+    border-bottom:1px solid rgba(135,170,235,0.3);
     background:rgba(255,255,255,0.3);
 }
 .assistant-quick-buttons button {
-    background:rgba(135,206,235,0.21);
-    border:1px solid rgba(135,206,235,0.39);
+    background:rgba(135,170,235,0.21);
+    border:1px solid rgba(135,170,235,0.39);
     border-radius:20px;
     padding:4px 12px;
     font-size:13px;

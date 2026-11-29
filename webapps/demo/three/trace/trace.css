@@ -52,7 +52,8 @@ html, body {
     transition:all 0.2s;
 }
 .btn-primary:hover {
-    background: #1a1a1a;
+    background: var(--ui-brand-strong);
+    color: var(--ui-ink);
     transform:translateY(-2px);
     box-shadow:0 4px 12px rgba(20,40,70,0.14);
 }

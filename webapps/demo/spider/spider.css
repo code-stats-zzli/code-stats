@@ -5,7 +5,7 @@
     background:var(--bg-card);
     backdrop-filter:blur(16px);
     border-radius:32px;
-    border:1px solid rgba(135,206,235,0.34);
+    border:1px solid rgba(135,170,235,0.34);
 }
 
 .spider-header {
@@ -61,7 +61,7 @@
     overflow:hidden;
 }
 .progress-fill {
-    background:linear-gradient(90deg, var(--accent-primary), #a855f7);
+    background:var(--ui-highlight);
     width:0%;
     height:100%;
     transition:width 0.3s;
@@ -97,13 +97,13 @@
     flex-wrap:wrap;
 }
 .stat-badge {
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     padding:4px 12px;
     border-radius:20px;
     font-size:13px;
     font-weight:500;
     color:#1a1a1a;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
 }
 
 .article-wrapper {
@@ -117,7 +117,7 @@
     overflow:hidden;
 }
 .data-table th {
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     padding:12px;
     text-align:left;
 }
@@ -133,7 +133,7 @@
     text-decoration: underline;
 }
 .download-single {
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     border:none;
     border-radius:20px;
     padding:4px 12px;
@@ -151,7 +151,7 @@
 
 /* 实时状态样式 */
 .live-status {
-    background:rgba(135,206,235,0.19);
+    background:rgba(135,170,235,0.19);
     border-left:4px solid var(--accent-primary);
     border-radius:16px;
     padding:12px;

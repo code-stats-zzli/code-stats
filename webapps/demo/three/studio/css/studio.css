@@ -21,8 +21,8 @@ button { cursor:pointer; }
     text-align:left; padding:9px 12px; border-radius:9px; border:1px solid transparent;
     background:transparent; color:#1a1a1a;
 }
-.mode-nav button:hover { background: #1a1a1a; color:#1a1a1a; }
-.mode-nav button.active { background:rgba(135,206,235,0.28); border-color:rgba(135,206,235,0.53); color:#1a1a1a; }
+.mode-nav button:hover { background: var(--ui-brand-strong); color:var(--ui-ink); }
+.mode-nav button.active { background:rgba(135,170,235,0.28); border-color:rgba(135,170,235,0.53); color:#1a1a1a; }
 
 .tool-section { padding:12px; overflow-y:auto; flex:1; min-height:0; }
 .tool-section h4 { margin:0 0 10px; color:#1a1a1a; font-size:13px; letter-spacing:.3px; }
@@ -43,7 +43,7 @@ button { cursor:pointer; }
     padding:7px 12px; border-radius:8px; border:1px solid #3f3f3f;
     background:#b9ceea; color:#1a1a1a; transition:.15s;
 }
-.btn:hover { background: #1a1a1a; border-color:#6d6d6d; }
+.btn:hover { background: var(--ui-brand-strong); border-color:var(--ui-highlight); color:var(--ui-ink); }
 .btn.primary { background:var(--ui-brand); border-color:var(--ui-ink); color:var(--ui-ink); }
 .btn.primary:hover { background: var(--ui-brand-dark); }
 .btn.danger { background:#c63f3f; border-color:#7f1d1d; color:#fecaca; }
@@ -62,7 +62,7 @@ button { cursor:pointer; }
 
 .class-list { max-height:180px; overflow-y:auto; border:1px solid #b9ceea; border-radius:8px; margin-bottom:8px; }
 .class-list button { display:block; width:100%; text-align:left; padding:5px 8px; border:none; background:transparent; color:#1a1a1a; border-bottom:1px solid #b9ceea; }
-.class-list button:hover { background: #1a1a1a; color:#1a1a1a; }
+.class-list button:hover { background: var(--ui-brand-strong); color:var(--ui-ink); }
 .legend { display:flex; flex-wrap:wrap; gap:6px 10px; color:#1a1a1a; font-size:12px; margin-top:10px; }
 .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
 
@@ -72,7 +72,7 @@ button { cursor:pointer; }
     padding:0 12px; background:#b9ceea; border-bottom:1px solid #b9ceea;
 }
 .topbar input { width:180px; padding:6px 8px; border-radius:7px; border:1px solid #b9ceea; background:#b9ceea; color:#1a1a1a; }
-.badge { padding:3px 9px; border-radius:12px; background:rgba(135,206,235,0.26); color:#1a1a1a; font-size:12px; border:1px solid rgba(135,206,235,0.39); }
+.badge { padding:3px 9px; border-radius:12px; background:rgba(135,170,235,0.26); color:#1a1a1a; font-size:12px; border:1px solid rgba(135,170,235,0.39); }
 .spacer { flex:1; }
 .metric { color:#1a1a1a; font-size:12px; white-space:nowrap; }
 .metric b { color:#1a1a1a; font-weight:600; }
@@ -89,7 +89,7 @@ button { cursor:pointer; }
 
 .right-tabs { display:flex; border-bottom:1px solid #b9ceea; }
 .right-tabs button { flex:1; padding:11px 4px; border:none; background:transparent; color:#1a1a1a; border-bottom:2px solid transparent; }
-.right-tabs button.active { color:#1a1a1a; border-bottom-color:#6d6d6d; background:rgba(135,206,235,0.19); }
+.right-tabs button.active { color:#1a1a1a; border-bottom-color:#6d6d6d; background:rgba(135,170,235,0.19); }
 .right-panel { padding:12px; overflow-y:auto; flex:1; min-height:0; }
 .right-panel h4 { margin:0 0 10px; color:#1a1a1a; font-size:13px; }
 .empty { color:#1a1a1a; padding:18px 8px; text-align:center; line-height:1.7; }

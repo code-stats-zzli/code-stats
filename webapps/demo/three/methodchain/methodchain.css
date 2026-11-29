@@ -33,7 +33,7 @@ html, body { height:100%; overflow:hidden; background:#b9ceea; color:#1a1a1a;
     padding:6px 16px; border-radius:20px;
     cursor:pointer; font-size:14px; transition:0.2s;
 }
-#toolbar button:hover, #entry-bar button:hover { background: #1a1a1a; }
+#toolbar button:hover, #entry-bar button:hover { background: var(--ui-brand-strong); color:var(--ui-ink); }
 #reloadBtn { padding:6px 12px; }
 
 #side-area {
@@ -47,7 +47,7 @@ html, body { height:100%; overflow:hidden; background:#b9ceea; color:#1a1a1a;
 .panel-title {
     padding:12px 16px; font-weight:600;
     color:#1a1a1a; font-size:14px;
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     display:flex; justify-content:space-between; align-items:center;
 }
 .panel-body { padding:12px 16px; }
@@ -58,7 +58,7 @@ html, body { height:100%; overflow:hidden; background:#b9ceea; color:#1a1a1a;
     cursor:pointer; font-size:12px;
     margin-left:6px;
 }
-.mini-btn:hover { background: #1a1a1a; color:#ffffff; }
+.mini-btn:hover { background: var(--ui-brand-strong); color:var(--ui-ink); }
 
 #umlText {
     background:#b9ceea; color:#1a1a1a;
@@ -74,7 +74,7 @@ html, body { height:100%; overflow:hidden; background:#b9ceea; color:#1a1a1a;
 .neighbor-section-title { color:#1a1a1a; font-weight:600; margin-bottom:6px; }
 .neighbor-item {
     padding:4px 8px; border-radius:6px; cursor:pointer;
-    background:rgba(135,206,235,0.19); margin:3px 0;
+    background:rgba(135,170,235,0.19); margin:3px 0;
     transition:0.15s;
 }
 .neighbor-item:hover { background: rgba(20,40,70,0.09); }

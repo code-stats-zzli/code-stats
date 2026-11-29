@@ -30,7 +30,7 @@ body { padding:0; }
     display:grid;
     place-items:center;
     border-radius:8px;
-    background:linear-gradient(145deg, #B9CEEA, #B9CEEA);
+    background:var(--ui-bg);
 }
 .brand-icon img { width:20px; height:20px; }
 .brand-text { font-size:15px; font-weight:600; letter-spacing:-.2px; color:var(--ui-heading); }
@@ -91,15 +91,16 @@ body { padding:0; }
     border:1px solid transparent;
     white-space:nowrap;
 }
-.topbar-tab img.ico { margin-right:0; width:15px; height:15px; opacity:.85; }
+.topbar-tab img.ico { margin-right:0; width:15px; height:15px; opacity:1; filter:none; }
 .topbar-tab:hover { background:var(--ui-surface-3); color:var(--ui-ink); }
 .topbar-tab:hover img.ico { opacity:1; }
 .topbar-tab.active {
     background:var(--ui-brand-strong);
     color:var(--ui-ink);
-    border-color:var(--ui-ink);
+    border-color:var(--ui-highlight);
 }
-.topbar-tab.active img.ico { opacity:1; filter:brightness(0) invert(1); }
+/* 高亮态图标：保持 SVG 自身 #87AAEB，不反相、不叠透明度 */
+.topbar-tab.active img.ico { opacity:1; filter:none; }
 
 .topbar-status {
     display:flex;

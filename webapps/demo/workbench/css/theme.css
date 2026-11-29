@@ -36,8 +36,8 @@
     --ink-400: #838383;
     --ink-300: #c0c0c0;
 
-    --line:#ebedf4;
-    --line-strong:#dde1ec;
+    --line:#b9ceea;
+    --line-strong:#b9ceea;
 
     /* 圆角 */
     --r-xs:6px;
@@ -90,7 +90,7 @@ button { cursor:pointer; }
 
 /* 细滚动条 */
 ::-webkit-scrollbar { width:9px; height:9px; }
-::-webkit-scrollbar-thumb { background:#d7dbe6; border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
+::-webkit-scrollbar-thumb { background:#b9ceea; border-radius:9px; border:2px solid transparent; background-clip:padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: #bbbbbb; border:2px solid transparent; background-clip:padding-box; }
 ::-webkit-scrollbar-track { background:transparent; }
 

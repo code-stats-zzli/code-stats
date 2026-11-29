@@ -21,14 +21,14 @@
 .params-tab {
     padding:8px 18px;
     border-radius:20px;
-    border:1px solid rgba(135,206,235,0.39);
-    background:rgba(135,206,235,0.17);
+    border:1px solid rgba(135,170,235,0.39);
+    background:rgba(135,170,235,0.17);
     color:var(--ui-ink);
     font-size:14px;
     cursor:pointer;
     transition:0.15s;
 }
-.params-tab:hover { background: rgba(135,206,235,0.26); }
+.params-tab:hover { background: rgba(135,170,235,0.26); }
 .params-tab.active {
     background:var(--accent-primary);
     color:var(--ui-ink);
@@ -40,7 +40,7 @@
     min-width:160px;
     max-width:320px;
     padding:7px 12px;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     border-radius:16px;
     background:white;
     font-size:14px;
@@ -57,7 +57,7 @@
     padding:6px 12px;
     font-size:13px;
     border-radius:16px;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     background:white;
     color:var(--text-dark);
     outline:none;
@@ -79,7 +79,7 @@
     flex:1;
     min-height:0;
     overflow:auto;
-    border:1px solid rgba(135,206,235,0.26);
+    border:1px solid rgba(135,170,235,0.26);
     border-radius:14px;
     background:rgba(255, 255, 255, 0.65);
 }
@@ -87,7 +87,7 @@
 .params-table { width:100%; border-collapse:collapse; font-size:14px; }
 .params-table th {
     position:sticky; top:0; z-index:2;
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     color:var(--ui-ink);
     padding:10px 12px;
     text-align:left;
@@ -96,10 +96,10 @@
 }
 .params-table td {
     padding:8px 12px;
-    border-bottom:1px solid rgba(135,206,235,0.17);
+    border-bottom:1px solid rgba(135,170,235,0.17);
     vertical-align:middle;
 }
-.params-table tr:hover td { background: rgba(135,206,235,0.16); }
+.params-table tr:hover td { background: rgba(135,170,235,0.16); }
 
 .params-key {
     font-family:'JetBrains Mono', monospace;
@@ -135,7 +135,7 @@
     min-width:200px;
     max-width:460px;
     padding:6px 10px;
-    border:1px solid rgba(135,206,235,0.34);
+    border:1px solid rgba(135,170,235,0.34);
     border-radius:8px;
     background:white;
     font-family:'JetBrains Mono', monospace;
@@ -166,7 +166,7 @@
     cursor:pointer;
     transition:0.15s;
 }
-.params-save-btn:hover { background: #1a1a1a; }
+.params-save-btn:hover { background: var(--ui-brand-strong); color: var(--ui-ink); }
 .params-save-btn:disabled { opacity: 0.5; cursor:not-allowed; }
 
 .params-empty { padding:50px 20px; text-align:center; color:var(--text-muted); font-size:14px; }
@@ -191,7 +191,7 @@
 .params-modal {
     position:fixed; top:0; left:0;
     width:100%; height:100%;
-    background:rgba(135,206,235,0.57);
+    background:rgba(135,170,235,0.57);
     backdrop-filter:blur(4px);
     z-index:10002;
     display:flex;
@@ -243,8 +243,8 @@
 .params-import-tab {
     padding:6px 16px;
     border-radius:16px;
-    border:1px solid rgba(135,206,235,0.39);
-    background:rgba(135,206,235,0.17);
+    border:1px solid rgba(135,170,235,0.39);
+    background:rgba(135,170,235,0.17);
     color:var(--ui-ink);
     font-size:13px;
     cursor:pointer;
@@ -263,7 +263,7 @@
     min-height:240px;
     max-height:400px;
     padding:10px 14px;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     border-radius:12px;
     font-family:'JetBrains Mono', monospace;
     font-size:13px;
@@ -279,7 +279,7 @@
 }
 
 .params-import-file-drop {
-    border:2px dashed rgba(135,206,235,0.48);
+    border:2px dashed rgba(135,170,235,0.48);
     border-radius:14px;
     padding:36px 20px;
     text-align:center;
@@ -312,7 +312,7 @@
 .params-import-options select {
     padding:5px 10px;
     border-radius:10px;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     background:white;
     font-size:13px;
     outline:none;
@@ -321,7 +321,7 @@
 /* 导入预览 */
 .params-import-preview {
     margin-top:16px;
-    border:1px solid rgba(135,206,235,0.3);
+    border:1px solid rgba(135,170,235,0.3);
     border-radius:12px;
     overflow:hidden;
 }
@@ -330,7 +330,7 @@
     justify-content:space-between;
     align-items:center;
     padding:8px 14px;
-    background:rgba(135,206,235,0.19);
+    background:rgba(135,170,235,0.19);
     color:var(--ui-ink);
     font-weight:600;
     font-size:14px;
@@ -345,7 +345,7 @@
 }
 .params-preview-body .preview-item {
     padding:4px 0;
-    border-bottom:1px dashed rgba(135,206,235,0.17);
+    border-bottom:1px dashed rgba(135,170,235,0.17);
     font-family:'JetBrains Mono', monospace;
     word-break:break-all;
 }
@@ -373,4 +373,4 @@
 }
 
 ::-webkit-scrollbar { width:6px; height:6px; }
-::-webkit-scrollbar-thumb { background:rgba(135,206,235,0.39); border-radius:4px; }
+::-webkit-scrollbar-thumb { background:rgba(135,170,235,0.39); border-radius:4px; }

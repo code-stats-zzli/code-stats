@@ -19,7 +19,7 @@ html, body {
     flex-shrink:0;
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border-right:1px solid rgba(135,206,235,0.3);
+    border-right:1px solid rgba(135,170,235,0.3);
     border-radius:0 20px 20px 0;
     display:flex;
     flex-direction:column;
@@ -31,7 +31,7 @@ html, body {
     align-items:center;
     gap:8px;
     padding:18px 20px;
-    border-bottom:1px solid rgba(135,206,235,0.26);
+    border-bottom:1px solid rgba(135,170,235,0.26);
     font-weight:700;
     color:var(--ui-ink);
     font-size:15px;
@@ -60,7 +60,7 @@ html, body {
     user-select:none;
 }
 .sys-menu-item:hover {
-    background: rgba(135,206,235,0.19);
+    background: rgba(135,170,235,0.19);
 }
 .sys-menu-item.active {
     background:var(--accent-primary);
@@ -72,7 +72,7 @@ html, body {
 
 .sys-menu-footer {
     padding:12px 16px;
-    border-top:1px solid rgba(135,206,235,0.21);
+    border-top:1px solid rgba(135,170,235,0.21);
     flex-shrink:0;
 }
 .sys-tip {
@@ -97,7 +97,7 @@ html, body {
     padding:12px 18px;
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border:1px solid rgba(135,206,235,0.3);
+    border:1px solid rgba(135,170,235,0.3);
     border-radius:16px;
 }
 .sys-content-header h2 {
@@ -115,7 +115,7 @@ html, body {
     min-height:0;
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border:1px solid rgba(135,206,235,0.3);
+    border:1px solid rgba(135,170,235,0.3);
     border-radius:16px;
     overflow:hidden;
     display:flex;

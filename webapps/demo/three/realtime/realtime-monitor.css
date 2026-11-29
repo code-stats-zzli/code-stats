@@ -246,7 +246,7 @@ html, body {
     position:absolute;
     bottom:16px;
     left:16px;
-    background:rgba(135,206,235,0.66);
+    background:rgba(135,170,235,0.66);
     backdrop-filter:blur(4px);
     padding:6px 12px;
     border-radius:12px;

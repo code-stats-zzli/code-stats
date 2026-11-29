@@ -5,7 +5,7 @@
     --bg-light:#b9ceea;
     --bg-card:#ffffff;
     --bg-sidebar:#ffffff;
-    --border-glow:rgba(135,206,235,0.48);
+    --border-glow:rgba(135,170,235,0.48);
     --accent-primary:var(--ui-brand-ink);
     --accent-secondary:var(--ui-brand-ink);
     --accent-glow:0 0 12px rgba(76, 76, 76, 0.3);
@@ -48,7 +48,7 @@ body {
 .chat-container, .tree-nav, .main, .topbar {
     background:var(--bg-card);
     backdrop-filter:blur(16px);
-    border:1px solid rgba(135,206,235,0.34);
+    border:1px solid rgba(135,170,235,0.34);
     border-radius:24px;
     box-shadow:0 8px 20px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255,255,255,0.7);
 }
@@ -57,8 +57,8 @@ body {
 .btn-primary, .btn-secondary, .topbar-tab, .tab-btn, .menu-item, .btn-icon,
 button, .mode-item {
     transition:all 0.2s ease;
-    background:rgba(135,206,235,0.19);
-    border:1px solid rgba(135,206,235,0.39);
+    background:rgba(135,170,235,0.19);
+    border:1px solid rgba(135,170,235,0.39);
     color:var(--ui-ink);
     font-weight:500;
     letter-spacing:0.3px;
@@ -68,7 +68,7 @@ button, .mode-item {
 }
 .btn-primary:hover, .btn-secondary:hover, .topbar-tab:hover, .tab-btn:hover,
 .menu-item:hover, button:hover, .mode-item:hover {
-    background: rgba(135,206,235,0.3);
+    background: rgba(135,170,235,0.3);
     box-shadow:var(--accent-glow);
     border-color:var(--ui-ink);
     transform:translateY(-1px);
@@ -84,7 +84,7 @@ button, .mode-item {
 /* 输入框 */
 input, select, textarea {
     background:white;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     color:var(--text-dark);
     border-radius:16px;
     padding:8px 14px;
@@ -106,7 +106,7 @@ table {
     border-collapse:collapse;
 }
 th {
-    background:rgba(135,206,235,0.21);
+    background:rgba(135,170,235,0.21);
     color:var(--ui-ink);
     font-weight:500;
     padding:12px;
@@ -116,7 +116,7 @@ td {
     border-bottom:1px solid #b9ceea;
 }
 tr:hover td {
-    background: rgba(135,206,235,0.17);
+    background: rgba(135,170,235,0.17);
 }
 
 /* 进度条 */
@@ -136,7 +136,7 @@ tr:hover td {
 /* 侧边栏菜单 */
 .sidebar, .agent-sidebar, .project-sidebar {
     background:rgba(255,255,255,0.85);
-    border-right:1px solid rgba(135,206,235,0.3);
+    border-right:1px solid rgba(135,170,235,0.3);
 }
 .menu-list, .mode-list, .tree-root {
     list-style:none;

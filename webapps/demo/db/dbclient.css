@@ -8,7 +8,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .db-toolbar {
     display:flex; align-items:center; gap:16px; padding:10px 16px;
     background:var(--bg-card); backdrop-filter:blur(16px);
-    border-bottom:1px solid rgba(135,206,235,0.3); margin-bottom:12px;
+    border-bottom:1px solid rgba(135,170,235,0.3); margin-bottom:12px;
 }
 .db-selector { display:flex; align-items:center; gap:8px; }
 .db-selector select { min-width:180px; }
@@ -26,8 +26,8 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 .db-info-inline {
     display:flex; align-items:center; gap:4px; margin-bottom:10px; padding:6px 10px;
-    background:rgba(135,206,235,0.17); border-radius:10px; font-size:13px;
-    border:1px dashed rgba(135,206,235,0.39); line-height:1.4;
+    background:rgba(135,170,235,0.17); border-radius:10px; font-size:13px;
+    border:1px dashed rgba(135,170,235,0.39); line-height:1.4;
 }
 .db-info-label { color:var(--text-muted); white-space:nowrap; flex-shrink:0; }
 .db-info-value { color:var(--ui-ink); font-weight:600; font-family:monospace; word-break:break-all; }
@@ -35,7 +35,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .table-filter-inline { margin-bottom:10px; }
 .table-filter-inline input {
     width:100%; padding:6px 10px; font-size:14px; border-radius:16px;
-    background:white; border:1px solid rgba(135,206,235,0.39);
+    background:white; border:1px solid rgba(135,170,235,0.39);
 }
 .table-list { flex:1; overflow-y:auto; }
 .table-item {
@@ -44,7 +44,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     user-select:none;
 }
 .table-item:active { cursor: grabbing; }
-.table-item:hover { background: rgba(135,206,235,0.21); }
+.table-item:hover { background: rgba(135,170,235,0.21); }
 .table-item.active { background:var(--accent-primary); color:var(--ui-ink); }
 .table-item .icon { font-size:14px; }
 .table-item .name { flex:1; word-break:break-word; }
@@ -55,7 +55,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     border-radius:20px; overflow:hidden; min-width:0; min-height:0;
 }
 .tab-header {
-    background:rgba(135,206,235,0.39); border-bottom:1px solid rgba(135,206,235,0.39);
+    background:rgba(135,170,235,0.39); border-bottom:1px solid rgba(135,170,235,0.39);
     padding:0 16px; display:flex; flex-shrink:0;
 }
 .tab-btn {
@@ -64,7 +64,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 }
 .tab-btn.active {
     color:var(--ui-ink); background:var(--accent-primary); border-radius:20px 20px 0 0;
-    border-bottom:2px solid var(--accent-primary); box-shadow:0 -2px 8px rgba(135,206,235,0.3);
+    border-bottom:2px solid var(--accent-primary); box-shadow:0 -2px 8px rgba(135,170,235,0.3);
 }
 .tab-content {
     flex:1; padding:16px; overflow:hidden; display:flex; flex-direction:column; min-height:0;
@@ -87,7 +87,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 .canvas-area { flex:1; min-height:0; display:flex; flex-direction:column; }
 .canvas-container {
     flex:1; background:#ffffff; border-radius:16px;
-    border:1px solid rgba(135,206,235,0.3);
+    border:1px solid rgba(135,170,235,0.3);
     overflow:auto; position:relative; min-height:0;
 }
 #diagramSvg {
@@ -109,13 +109,13 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 /* ==================== 视图 SQL 面板 ==================== */
 .sql-preview-panel {
     flex-shrink:0; background:var(--bg-card); border-radius:16px;
-    border:1px solid rgba(135,206,235,0.3); padding:10px 14px;
+    border:1px solid rgba(135,170,235,0.3); padding:10px 14px;
     display:flex; flex-direction:column; max-height:220px;
 }
 .sql-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
 #viewSqlText {
-    width:100%; font-family:monospace; background:#eaf5fa; border-radius:12px;
-    padding:8px 10px; resize:vertical; border:1px solid rgba(135,206,235,0.39);
+    width:100%; font-family:monospace; background:#B9CEEA; border-radius:12px;
+    padding:8px 10px; resize:vertical; border:1px solid rgba(135,170,235,0.39);
     font-size:13px; line-height:1.4; min-height:80px;
 }
 
@@ -146,12 +146,12 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 /* ==================== 表格/其他通用 ==================== */
 .data-table, .props-table, .sql-result-table { width:100%; border-collapse:collapse; font-size:14px; }
-.data-table th, .props-table td:first-child, .sql-result-table th { background: rgba(135,206,235,0.26); padding:8px; }
-.data-table td, .props-table td, .sql-result-table td { padding:6px 8px; border-bottom:1px solid rgba(135,206,235,0.21); }
+.data-table th, .props-table td:first-child, .sql-result-table th { background: rgba(135,170,235,0.26); padding:8px; }
+.data-table td, .props-table td, .sql-result-table td { padding:6px 8px; border-bottom:1px solid rgba(135,170,235,0.21); }
 
 .pagination button {
-    margin:0 4px; padding:4px 10px; background:rgba(135,206,235,0.21);
-    border:1px solid rgba(135,206,235,0.39); border-radius:20px; cursor:pointer;
+    margin:0 4px; padding:4px 10px; background:rgba(135,170,235,0.21);
+    border:1px solid rgba(135,170,235,0.39); border-radius:20px; cursor:pointer;
 }
 .pagination button.active { background:var(--accent-primary); color:var(--ui-ink); }
 
@@ -192,7 +192,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 
 /* 右键菜单 */
 .context-menu {
-    background:white; border-radius:12px; border:1px solid rgba(135,206,235,0.39);
+    background:white; border-radius:12px; border:1px solid rgba(135,170,235,0.39);
     box-shadow:0 8px 20px rgba(0, 0, 0, 0.15); min-width:180px;
 }
 .context-item { padding:8px 16px; cursor:pointer; transition:0.2s; font-size:14px; color:#1a1a1a; }
@@ -201,11 +201,11 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 /* ==================== ★ 弹窗（可拖动 + 内容滚动） ==================== */
 .modal {
     position:fixed; z-index:10001; left:0; top:0; width:100%; height:100%;
-    background-color:rgba(135,206,235,0.57); backdrop-filter:blur(4px);
+    background-color:rgba(135,170,235,0.57); backdrop-filter:blur(4px);
     display:flex; align-items:center; justify-content:center;
 }
 .modal-content {
-    background:white; border-radius:24px; box-shadow:0 20px 35px rgba(135,206,235,0.3);
+    background:white; border-radius:24px; box-shadow:0 20px 35px rgba(135,170,235,0.3);
     animation:modalFadeIn 0.2s;
     /* ★ 让弹窗内容超出时内部滚动，避免页面撑爆 */
     display:flex;
@@ -245,7 +245,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     cursor:grab; border:1px solid #b9ceea; transition:0.2s;
 }
 .source-fields-list .field-item:active { cursor: grabbing; }
-.source-fields-list .field-item:hover { border-color:var(--ui-ink); background:rgba(135,206,235,0.17); }
+.source-fields-list .field-item:hover { border-color:var(--ui-ink); background:rgba(135,170,235,0.17); }
 .transform-item {
     background:#ffffff; border-radius:16px; padding:12px; margin-bottom:12px;
     border-left:4px solid var(--accent-primary);
@@ -256,12 +256,12 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     border-radius:12px; border:1px solid #c9c9c9; width:100%;
 }
 .function-bar button {
-    background:rgba(135,206,235,0.21); border:none; border-radius:20px;
+    background:rgba(135,170,235,0.21); border:none; border-radius:20px;
     padding:4px 12px; margin:0 4px; cursor:pointer;
 }
 .function-bar button:hover { background: var(--accent-primary); color:var(--ui-ink); }
 .icon-btn {
-    background:none; border:1px solid rgba(135,206,235,0.39); border-radius:20px;
+    background:none; border:1px solid rgba(135,170,235,0.39); border-radius:20px;
     padding:2px 10px; cursor:pointer; font-size:14px;
 }
 .icon-btn:hover { background: var(--accent-primary); color:var(--ui-ink); }
@@ -277,7 +277,7 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
 #joinModal .form-row input,
 #joinModal .form-row select {
     flex:1; padding:8px 12px; border-radius:10px;
-    border:1px solid rgba(135,206,235,0.39); background:white;
+    border:1px solid rgba(135,170,235,0.39); background:white;
     font-size:14px; color:#1a1a1a;
 }
 #joinModal .form-row input:focus,
@@ -294,23 +294,23 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     text-align:center;
 }
 #joinModal .join-table-name {
-    flex:1; padding:8px 12px; background:rgba(135,206,235,0.19);
+    flex:1; padding:8px 12px; background:rgba(135,170,235,0.19);
     border-radius:10px; font-family:monospace; font-weight:600; color:#1a1a1a;
 }
 #joinModal .mini-btn {
     padding:4px 12px; font-size:13px; border-radius:20px;
-    border:1px solid rgba(135,206,235,0.39); background:rgba(135,206,235,0.19);
+    border:1px solid rgba(135,170,235,0.39); background:rgba(135,170,235,0.19);
     color:#1a1a1a; cursor:pointer; transition:0.2s;
 }
-#joinModal .mini-btn:hover { background: rgba(135,206,235,0.3); }
+#joinModal .mini-btn:hover { background: rgba(135,170,235,0.3); }
 
 /* 下拉菜单 */
 .dropdown { position:relative; display:inline-block; }
 .dropdown-toggle { cursor:pointer; }
 .dropdown-menu {
     position:absolute; top:100%; left:0; background:var(--bg-card);
-    backdrop-filter:blur(16px); border:1px solid rgba(135,206,235,0.39);
-    border-radius:16px; min-width:160px; box-shadow:0 8px 20px rgba(135,206,235,0.21);
+    backdrop-filter:blur(16px); border:1px solid rgba(135,170,235,0.39);
+    border-radius:16px; min-width:160px; box-shadow:0 8px 20px rgba(135,170,235,0.21);
     z-index:1000; display:none; padding:8px 0;
 }
 .dropdown:hover .dropdown-menu { display: block; }
@@ -318,4 +318,4 @@ body { font-family:'Inter', sans-serif; display:flex; height:100vh; background:t
     display:block; padding:8px 20px; color:var(--text-dark);
     text-decoration:none; font-size:14px; transition:0.2s;
 }
-.dropdown-menu a:hover { background: rgba(135,206,235,0.21); color:var(--ui-ink); }
+.dropdown-menu a:hover { background: rgba(135,170,235,0.21); color:var(--ui-ink); }

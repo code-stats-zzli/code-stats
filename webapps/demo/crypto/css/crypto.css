@@ -43,7 +43,7 @@ code, .mono { font-family:Consolas, "Courier New", monospace; }
 .cy-view { display:none; padding:18px 22px; }
 .cy-view.active { display:block; }
 
-.cy-alert { background:var(--cy-brand-soft); border:1px solid #ececec; color:#1a1a1a; padding:12px 14px; border-radius:var(--cy-radius); line-height:1.8; margin-bottom:16px; font-size:13px; }
+.cy-alert { background:var(--cy-brand-soft); border:1px solid #B9CEEA; color:#1a1a1a; padding:12px 14px; border-radius:var(--cy-radius); line-height:1.8; margin-bottom:16px; font-size:13px; }
 .cy-card { background:var(--cy-panel); border:1px solid var(--cy-line); border-radius:var(--cy-radius); padding:18px 20px; margin-bottom:16px; }
 .cy-card h3 { margin:0 0 6px; font-size:14px; font-weight:600; }
 .cy-desc { margin:0 0 14px; color:var(--cy-ink-2); font-size:13px; line-height:1.7; }
@@ -61,7 +61,7 @@ textarea.cy-input { resize:vertical; line-height:1.6; }
 .cy-btn { border:1px solid var(--cy-line); border-radius:7px; padding:8px 14px; font-size:13px; cursor:pointer; background:#fff; color:var(--cy-ink); }
 .cy-btn:hover { border-color:var(--ui-ink); color:var(--ui-ink); }
 .cy-btn-primary { background:var(--cy-brand); border-color:var(--ui-ink); color:var(--ui-ink); }
-.cy-btn-primary:hover { background: #1a1a1a; color:#fff; }
+.cy-btn-primary:hover { background:var(--ui-brand-strong); color:var(--ui-ink); border-color:var(--ui-highlight); }
 .cy-btn-warn { background:#fff5e8; border-color:#f0c88a; color:var(--cy-warn); }
 .cy-btn:disabled { opacity: .5; cursor:not-allowed; }
 .cy-inline { display:inline-flex; align-items:center; gap:5px; font-size:13px; color:var(--cy-ink-2); }
@@ -70,7 +70,7 @@ textarea.cy-input { resize:vertical; line-height:1.6; }
 .cy-result-head { font-size:12px; color:var(--cy-ink-2); font-weight:600; display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
 .cy-copy { border:none; background:var(--cy-brand-soft); color:var(--ui-ink); border-radius:5px; padding:3px 9px; font-size:12px; cursor:pointer; }
 .cy-output { margin:0; white-space:pre-wrap; word-break:break-all; font-family:Consolas, "Courier New", monospace; font-size:13px; line-height:1.7; color:var(--cy-ink); min-height:20px; }
-.cy-console { color:#1a1a1a; background:#f4fafd; }
+.cy-console { color:#1a1a1a; background:#B9CEEA; }
 
 .cy-group-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
 .cy-group-card { background:var(--cy-panel); border:1px solid var(--cy-line); border-radius:var(--cy-radius); padding:14px 16px; }

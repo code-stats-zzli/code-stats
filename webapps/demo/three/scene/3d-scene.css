@@ -129,5 +129,5 @@ html, body {
     transition:background 0.2s;
 }
 .nav-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(135,206,235,0.84);
+    background: rgba(135,170,235,0.84);
 }

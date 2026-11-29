@@ -5,11 +5,11 @@
     justify-content:space-between;
     align-items:center;
     padding:10px 16px;
-    border-bottom:1px solid rgba(135,206,235,0.23);
+    border-bottom:1px solid rgba(135,170,235,0.23);
     gap:12px;
     flex-wrap:wrap;
     flex-shrink:0;
-    background:rgba(135,206,235,0.15);
+    background:rgba(135,170,235,0.15);
 }
 
 .log-toolbar-left,
@@ -28,7 +28,7 @@
 
 .log-select {
     padding:4px 10px;
-    border:1px solid rgba(135,206,235,0.39);
+    border:1px solid rgba(135,170,235,0.39);
     border-radius:8px;
     background:white;
     font-size:13px;
@@ -54,8 +54,8 @@
     padding:6px 16px;
     font-size:12px;
     color:var(--text-muted);
-    background:rgba(135,206,235,0.14);
-    border-bottom:1px solid rgba(135,206,235,0.19);
+    background:rgba(135,170,235,0.14);
+    border-bottom:1px solid rgba(135,170,235,0.19);
     flex-shrink:0;
     font-family:'JetBrains Mono', 'Consolas', monospace;
     flex-wrap:wrap;
@@ -79,9 +79,9 @@
 .log-viewer::-webkit-scrollbar { width: 8px; height:8px; }
 .log-viewer::-webkit-scrollbar-track { background: transparent; }
 .log-viewer::-webkit-scrollbar-thumb {
-    background: rgba(135,206,235,0.48);
+    background: rgba(135,170,235,0.48);
     border-radius:4px;
 }
 .log-viewer::-webkit-scrollbar-thumb:hover {
-    background: rgba(135,206,235,0.75);
+    background: rgba(135,170,235,0.75);
 }

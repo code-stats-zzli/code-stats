@@ -28,8 +28,8 @@ body { margin:0; background:var(--ph-bg); color:var(--ph-ink);
 .ph-rail-tab { width:100%; border:1px solid transparent; background:transparent; border-radius:9px;
     padding:10px 3px; cursor:pointer; color:var(--ph-ink-2); display:flex; flex-direction:column;
     align-items:center; gap:5px; transition:.15s; }
-.ph-rail-tab:hover { background: #f4fafd; color:var(--ui-ink); }
-.ph-rail-tab.active { background:var(--ph-brand-soft); color:var(--ui-ink); border-color:#ececec; }
+.ph-rail-tab:hover { background: #B9CEEA; color:var(--ui-ink); }
+.ph-rail-tab.active { background:var(--ph-brand-soft); color:var(--ui-ink); border-color:var(--ui-highlight); }
 .ph-rail-icon { font-size:21px; line-height:1; }
 .ph-rail-label { font-size:12px; font-weight:500; }
 .ph-rail-foot { margin-top:auto; text-align:center; font-size:12px; color:var(--ph-ink-3); line-height:1.7; }

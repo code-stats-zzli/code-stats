@@ -14,7 +14,7 @@ img.ico,
     user-select:none;
     -webkit-user-drag:none;
 }
-img.ico { margin-right:.32em; }
+img.ico { margin-right:.32em; filter:none; }
 img.ico:last-child { margin-right: 0; }
 img.ico-plain { margin-right:0; }
 img.ico-sm { width:.95em; height:.95em; vertical-align:-.16em; }

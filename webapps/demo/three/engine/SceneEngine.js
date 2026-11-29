@@ -62,10 +62,10 @@ export class SceneEngine {
         const H = Math.max(1, this.container.clientHeight);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(cfg.scene?.background || '#e2f4fb');
+        this.scene.background = new THREE.Color(cfg.scene?.background || '#B9CEEA');
         if (cfg.scene?.fog && cfg.scene.fog.enabled !== false) {
             const f = cfg.scene.fog;
-            this.scene.fog = new THREE.Fog(f.color || '#e2f4fb', f.near ?? 20, f.far ?? 60);
+            this.scene.fog = new THREE.Fog(f.color || '#B9CEEA', f.near ?? 20, f.far ?? 60);
         }
 
         this.camera = this._buildCamera(cfg.camera, W, H);

@@ -33,6 +33,8 @@ public class PageCatalog {
         public String name = "";
         /** 来源分析任务 id */
         public String taskId = "";
+        /** 来源类型：PAGE（页面分析）/ SITE（网站分析） */
+        public String source = "PAGE";
         /** 最近分析时间 */
         public long analyzedAt;
         public int apiCount;

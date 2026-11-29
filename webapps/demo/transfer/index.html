@@ -129,7 +129,7 @@
                     <div id="impDlResult" class="tr-import-result"></div>
                 </div>
                 <div class="tr-card tr-catalog-card">
-                    <h3>页面分析 API 目录 <span class="tr-note">选择连接器 → 页面 → API，自动填充下方下载地址/方法/参数/请求头</span></h3>
+                    <h3>页面 API 目录 <span class="tr-note">网站分析与页面分析自动保存；选择连接器 → 页面（或全部页面）→ API，填充下方下载配置</span></h3>
                     <div class="tr-grid">
                         <label class="tr-field"><span>连接器（先选择）</span><select id="pcConnector" class="tr-input"><option value="">（选择连接器）</option></select></label>
                         <label class="tr-field"><span>已分析页面</span><select id="pcPage" class="tr-input"><option value="">（选择页面）</option></select></label>
@@ -144,7 +144,7 @@
                         <button class="tr-btn tr-btn-ghost" id="pcRefreshBtn">刷新目录</button>
                         <span class="tr-note" id="pcInfo"></span>
                     </div>
-                    <p class="tr-tip">目录来自页面分析结果，按连接器保存；同一页面重新分析会自动覆盖其 API 列表。填充后仍可手动修改任意字段。</p>
+                    <p class="tr-tip">网站分析（整站）与页面分析（单页）完成后自动保存到该目录，无需手动操作；同一页面用统一 id，页面分析会覆盖网站分析在它上面的粗略结果。选「全部页面」可汇总该连接器下所有页面的 API，点选任一即可填充下载配置。</p>
                 </div>
 
                 <div class="tr-card">

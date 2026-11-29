@@ -16,6 +16,9 @@
         pages: function (connectorId) {
             return get('/catalog/pages?connectorId=' + encodeURIComponent(connectorId || ''));
         },
+        catalog: function (connectorId) {
+            return get('/catalog?connectorId=' + encodeURIComponent(connectorId || ''));
+        },
         page: function (connectorId, pageId) {
             return get('/catalog/page?connectorId=' + encodeURIComponent(connectorId || '')
                 + '&pageId=' + encodeURIComponent(pageId || ''));

@@ -23,5 +23,7 @@
         return BASE + '/export?taskId=' + encodeURIComponent(taskId) + '&format=' + encodeURIComponent(format);
     }
 
-    window.WA_API = { BASE: BASE, get: get, post: post, exportUrl: exportUrl };
+    window.WA_API = {
+        BASE: BASE, get: get, post: post, exportUrl: exportUrl
+    };
 })();

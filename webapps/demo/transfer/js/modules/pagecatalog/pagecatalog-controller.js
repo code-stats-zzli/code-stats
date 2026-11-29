@@ -6,10 +6,11 @@
     var state = {
         connectors: [],
         pages: [],
-        apis: [],       // 当前页面的全部 API（来自 catalog/page 详情）
+        apis: [],       // 当前视图的全部 API（单页来自 catalog/page；全部页面来自 catalog）
         selected: null,
         search: ''
     };
+    var ALL_PAGES = '__all__';
 
     function el(id) { return U.$(id); }
 
@@ -62,6 +63,12 @@
         el('pcInfo').textContent = '';
     }
 
+    function pageLabel(p) {
+        var src = p.source === 'SITE' ? '整站' : '单页';
+        return '[' + src + '] ' + (p.name || p.path || p.url)
+            + (p.apiCount ? ' · ' + p.apiCount + ' API' : '');
+    }
+
     function loadPages() {
         var cid = el('pcConnector').value;
         el('pcInfo').textContent = '正在加载目录…';
@@ -70,17 +77,21 @@
             state.pages = list;
             var sel = el('pcPage');
             var keep = sel.value;
-            sel.innerHTML = '<option value="">（选择页面）</option>';
+            sel.innerHTML = '<option value="">（选择页面）</option>'
+                + '<option value="' + ALL_PAGES + '">全部页面（汇总所有 API）</option>';
+            var totalApis = 0;
             list.forEach(function (p) {
                 var opt = document.createElement('option');
                 opt.value = p.id;
-                opt.textContent = (p.name || p.path || p.url) + (p.apiCount ? ' · ' + p.apiCount + ' API' : '');
+                opt.textContent = pageLabel(p);
                 sel.appendChild(opt);
+                totalApis += p.apiCount || 0;
             });
-            if (list.some(function (p) { return p.id === keep; })) sel.value = keep;
-            else if (list.length) sel.value = list[0].id;
+            if (list.some(function (p) { return p.id === keep; }) || keep === ALL_PAGES) sel.value = keep;
+            else if (list.length) sel.value = ALL_PAGES; // 默认汇总视图：一眼看全所有 API
             el('pcInfo').textContent = list.length
-                ? ('已分析 ' + list.length + ' 个页面') : '该连接器尚无已分析页面，请先在页面分析中分析';
+                ? ('已分析 ' + list.length + ' 个页面 · 共 ' + totalApis + ' 个 API（已排除被页面分析覆盖的重复项）')
+                : '该连接器尚无已分析页面，请先在网站分析或页面分析中分析';
             if (sel.value) loadPageDetail();
             else resetTree();
         }).catch(function (e) {
@@ -103,6 +114,29 @@
 
     function loadPageDetail() {
         var cid = el('pcConnector').value, pid = el('pcPage').value;
+        if (pid === ALL_PAGES) {
+            TR.services.pageCatalog.catalog(cid).then(function (r) {
+                var pages = (r && r.success && r.catalog) ? (r.catalog.pages || []) : [];
+                var apis = [];
+                pages.forEach(function (p) {
+                    (p.apis || []).forEach(function (a) {
+                        var copy = Object.assign({}, a);
+                        copy.pageName = p.name || p.path || p.url;
+                        copy.pageSource = p.source || 'PAGE';
+                        apis.push(copy);
+                    });
+                });
+                state.apis = apis;
+                renderTree();
+                el('pcDetail').innerHTML = '<div class="tr-empty">选择左侧 API 查看详情并填充</div>';
+                el('pcFillBtn').disabled = true;
+                el('pcInfo').textContent = '全部页面共 ' + pages.length + ' 个页面 · ' + apis.length
+                    + ' 个 API（按页面分组，点选即可填充下载配置）';
+            }).catch(function (e) {
+                el('pcInfo').textContent = '目录加载失败：' + (e && e.message ? e.message : '');
+            });
+            return;
+        }
         TR.services.pageCatalog.page(cid, pid).then(function (r) {
             var page = (r && r.success) ? r.page : null;
             state.apis = page ? (page.apis || []) : [];
@@ -137,7 +171,9 @@
         }
         var groups = {};
         apis.forEach(function (a) {
-            var key = (a.kind || 'API') + ' · ' + (a.group || '其他');
+            // 汇总模式按「页面 → 分组」分组，单页模式仅按分组
+            var key = (a.pageName ? ('[' + (a.pageSource === 'SITE' ? '整站' : '单页') + '] ' + a.pageName + ' · ') : '')
+                + (a.kind || 'API') + ' · ' + (a.group || '其他');
             (groups[key] = groups[key] || []).push(a);
         });
         var html = '';
@@ -174,6 +210,7 @@
         html += '<div class="tr-catalog-meta">类型 ' + U.esc(a.kind || 'API')
             + ' · 分组 ' + U.esc(a.group || '其他')
             + ' · 来源 ' + U.esc(a.sourceLabel || a.source || '-')
+            + (a.pageName ? ' · 所属页面 ' + U.esc(a.pageName) : '')
             + (a.canceled ? ' · 已取消（仅模拟）' : '') + '</div>';
         if (a.action) html += '<div class="tr-catalog-meta">触发动作：' + U.esc(a.action) + '</div>';
         var params = a.params || [];

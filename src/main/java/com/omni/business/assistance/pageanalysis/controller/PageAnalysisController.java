@@ -158,31 +158,37 @@ public class PageAnalysisController {
 
     @RequestMapping("/catalog")
     @ResponseBody
-    public String catalog(@RequestParam("connectorId") String connectorId) {
-        Map<String, Object> c = catalogService.catalog(connectorId);
+    public String catalog(@RequestParam(value = "connectorId", required = false) String connectorId) {
+        Map<String, Object> c = catalogService.catalog(norm(connectorId));
         if (c == null) return err("该连接器尚无已分析的页面目录");
         return JsonUtil.toJson(Map.of("success", true, "catalog", c));
     }
 
     @RequestMapping("/catalog/pages")
     @ResponseBody
-    public String catalogPages(@RequestParam("connectorId") String connectorId) {
-        return JsonUtil.toJson(Map.of("success", true, "pages", catalogService.pages(connectorId)));
+    public String catalogPages(@RequestParam(value = "connectorId", required = false) String connectorId) {
+        return JsonUtil.toJson(Map.of("success", true, "pages", catalogService.pages(norm(connectorId))));
     }
 
     @RequestMapping("/catalog/page")
     @ResponseBody
-    public String catalogPage(@RequestParam("connectorId") String connectorId,
+    public String catalogPage(@RequestParam(value = "connectorId", required = false) String connectorId,
                               @RequestParam("pageId") String pageId) {
-        Map<String, Object> p = catalogService.page(connectorId, pageId);
+        Map<String, Object> p = catalogService.page(norm(connectorId), pageId);
         if (p == null) return err("页面不存在");
         return JsonUtil.toJson(Map.of("success", true, "page", p));
     }
 
     @RequestMapping("/catalog/tree")
     @ResponseBody
-    public String catalogTree(@RequestParam("connectorId") String connectorId) {
-        return JsonUtil.toJson(Map.of("success", true, "tree", catalogService.tree(connectorId)));
+    public String catalogTree(@RequestParam(value = "connectorId", required = false) String connectorId) {
+        return JsonUtil.toJson(Map.of("success", true, "tree", catalogService.tree(norm(connectorId))));
+    }
+
+    private static String norm(String connectorId) {
+        return connectorId == null || connectorId.trim().isEmpty()
+                ? com.omni.business.assistance.pageanalysis.service.PageCatalogService.ANONYMOUS_ID
+                : connectorId.trim();
     }
 
     @RequestMapping("/catalog/delete-page")
@@ -191,7 +197,7 @@ public class PageAnalysisController {
         Map<String, Object> m = parse(body);
         String connectorId = str(m, "connectorId");
         String pageId = str(m, "pageId");
-        boolean ok = connectorId != null && pageId != null && catalogService.deletePage(connectorId, pageId);
+        boolean ok = pageId != null && catalogService.deletePage(norm(connectorId), pageId);
         return JsonUtil.toJson(Map.of("success", ok));
     }
 

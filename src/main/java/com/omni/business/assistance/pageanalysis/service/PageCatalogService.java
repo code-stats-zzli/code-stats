@@ -7,6 +7,8 @@ import com.omni.business.assistance.pageanalysis.model.PageApi;
 import com.omni.business.assistance.pageanalysis.model.PageCatalog;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
+import com.omni.framework.crawler.DiscoveredUrl;
+import com.omni.framework.crawler.UrlParam;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.resource.JsonTableStore;
@@ -33,6 +35,8 @@ public class PageCatalogService {
 
     private static final Logger log = LoggerFactory.getLogger(PageCatalogService.class);
     private static final String TABLE = "connector_page_catalog";
+    /** 未选择连接器时，网站/页面分析的结果归入的公共目录 id */
+    public static final String ANONYMOUS_ID = "__anonymous__";
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -48,8 +52,7 @@ public class PageCatalogService {
      */
     public synchronized String upsert(String connectorId, String taskId, String startUrl,
                                        String name, PageAnalysisResult result) {
-        if (connectorId == null || connectorId.trim().isEmpty()) return "";
-        String cid = connectorId.trim();
+        String cid = effectiveId(connectorId);
         PageCatalog catalog = load(cid);
         if (catalog == null) {
             catalog = new PageCatalog();
@@ -58,11 +61,13 @@ public class PageCatalogService {
         catalog.connectorName = connectorName(cid);
         catalog.updatedAt = System.currentTimeMillis();
 
-        String pageId = stableId("page", pageKey(startUrl));
-        PageCatalog.Page page = null;
-        for (PageCatalog.Page p : catalog.pages) {
-            if (pageId.equals(p.id)) { page = p; break; }
-        }
+        // 与网站分析共用同一套页面 id：同一 URL 只对应一个目录页面，
+        // 这样页面分析才会"更新"网站分析已存的那个页面，而不是新建一条。
+        String pageId = pageId(startUrl);
+        PageCatalog.Page page = findPage(catalog, pageId);
+        // 兼容旧格式 site_ id：迁移后同 URL 只保留一条
+        PageCatalog.Page legacy = findPage(catalog, stableId("site", pageKey(startUrl)));
+        if (legacy != null && legacy != page) catalog.pages.remove(legacy);
         if (page == null) {
             page = new PageCatalog.Page();
             page.id = pageId;
@@ -72,6 +77,8 @@ public class PageCatalogService {
         page.path = pathOf(startUrl);
         page.name = (name == null || name.trim().isEmpty()) ? page.path : name.trim();
         page.taskId = taskId == null ? "" : taskId;
+        // 页面分析是专业分析：标记来源为 PAGE（覆盖网站分析在此页的粗略结果）
+        page.source = "PAGE";
         page.analyzedAt = System.currentTimeMillis();
 
         List<PageApi> apis = result == null ? new ArrayList<>() : result.items;
@@ -97,6 +104,143 @@ public class PageCatalogService {
         persist(catalog);
         log.info("页面目录已更新：连接器 " + cid + "，页面 " + page.url + "，API " + page.apiCount);
         return pageId;
+    }
+
+    /**
+     * 网站分析完成后自动保存：把整站遍历发现的「页面」连同每页关联的 API 写入页面目录。
+     *
+     * <p>与页面分析共用同一份目录、同一套页面 id（见 {@link #pageId}）：
+     * <ul>
+     *   <li>页面清单 = 遍历发现的 PAGE 地址（含无 API 的页面）+ 起始页兜底；</li>
+     *   <li>每个页面的 API = referer 指向该页面的 API / 表单 / WebSocket；</li>
+     *   <li>只保留页面地址与 API，不保存页面正文与 JS 源码；</li>
+     *   <li>已被页面分析精细分析过的页面（source=PAGE）不覆盖，保留专业结果。</li>
+     * </ul>
+     *
+     * @return 写入/更新的页面条目数
+     */
+    public synchronized int upsertSite(String connectorId, String taskId, String startUrl,
+                                        String name, java.util.Collection<DiscoveredUrl> discovered) {
+        String cid = effectiveId(connectorId);
+        PageCatalog catalog = load(cid);
+        if (catalog == null) {
+            catalog = new PageCatalog();
+            catalog.connectorId = cid;
+        }
+        String seed = startUrl == null ? "" : startUrl;
+
+        // 1) 页面清单：遍历发现的所有 PAGE（去重，按规范 URL），起始页兜底
+        Map<String, String> pageByKey = new LinkedHashMap<>(); // pageKey -> 展示 url
+        if (!seed.isEmpty()) pageByKey.put(pageKey(seed), seed);
+        if (discovered != null) {
+            for (DiscoveredUrl d : discovered) {
+                if (d == null || !"PAGE".equals(d.kind) || d.url == null || d.url.trim().isEmpty()) continue;
+                pageByKey.putIfAbsent(pageKey(d.url), d.url);
+            }
+        }
+
+        // 2) API 按来源页面（referer）归属；找不到归属时归到起始页
+        Map<String, List<DiscoveredUrl>> apisByPage = new LinkedHashMap<>();
+        if (discovered != null) {
+            for (DiscoveredUrl d : discovered) {
+                if (d == null) continue;
+                if (!"API".equals(d.kind) && !"FORM".equals(d.kind) && !"WS".equals(d.kind)) continue;
+                String owner = pageKey(d.referer);
+                if (!pageByKey.containsKey(owner)) owner = pageKey(seed);
+                apisByPage.computeIfAbsent(owner, k -> new ArrayList<>()).add(d);
+            }
+        }
+
+        long now = System.currentTimeMillis();
+        int touched = 0;
+        for (Map.Entry<String, String> e : pageByKey.entrySet()) {
+            String key = e.getKey();
+            String pageUrl = e.getValue();
+            String pid = pageId(pageUrl);
+            PageCatalog.Page page = findPage(catalog, pid);
+            // 兼容旧格式：早期版本用 site_ 前缀的 id，迁移时把同 URL 的旧条目移除，避免重复
+            PageCatalog.Page legacy = findPage(catalog, stableId("site", key));
+            if (legacy != null && legacy != page) catalog.pages.remove(legacy);
+            // 页面分析做过专业分析的页面不覆盖（它的 API 更完整）
+            if (page != null && "PAGE".equals(page.source)) continue;
+            if (page == null) {
+                page = new PageCatalog.Page();
+                page.id = pid;
+                catalog.pages.add(page);
+            }
+            page.url = pageUrl;
+            page.path = pathOf(pageUrl);
+            page.name = key.equals(pageKey(seed))
+                    ? ((name == null || name.trim().isEmpty()) ? page.path : name.trim())
+                    : page.path;
+            page.taskId = taskId == null ? "" : taskId;
+            page.source = "SITE";
+            page.analyzedAt = now;
+
+            List<PageApi> copy = new ArrayList<>();
+            List<DiscoveredUrl> owned = apisByPage.get(key);
+            if (owned != null) {
+                for (DiscoveredUrl d : owned) copy.add(fromDiscovered(d, pid));
+            }
+            copy.sort(Comparator.comparing((PageApi a) -> a.method == null ? "" : a.method)
+                    .thenComparing(a -> a.url == null ? "" : a.url));
+            page.apis = copy;
+            page.apiCount = copy.size();
+            int pc = 0;
+            for (PageApi a : copy) pc += a.params == null ? 0 : a.params.size();
+            page.paramCount = pc;
+            page.groups = PageCatalog.collectGroups(copy);
+            touched++;
+        }
+        if (touched > 0) {
+            catalog.connectorName = connectorName(cid);
+            catalog.updatedAt = now;
+            persist(catalog);
+        }
+        log.info("网站分析页面目录已保存：连接器 " + cid + "，页面 " + touched + "，来源 " + startUrl);
+        return touched;
+    }
+
+    /** 统一的页面 id：网站分析与页面分析对同一 URL 得到同一 id */
+    public static String pageId(String url) {
+        return stableId("page", pageKey(url));
+    }
+
+    /** DiscoveredUrl（网站分析）→ PageApi（页面目录） */
+    private static PageApi fromDiscovered(DiscoveredUrl d, String ownerPageId) {
+        PageApi a = new PageApi(d.url, d.method);
+        a.kind = d.kind == null ? "API" : d.kind;
+        a.category = d.category == null ? "接口" : d.category;
+        a.group = d.group == null ? "其他" : d.group;
+        a.sourceLabel = "网站分析" + (d.source == null ? "" : " · " + d.source);
+        a.referer = d.referer == null ? "" : d.referer;
+        a.status = d.status;
+        a.contentType = d.contentType == null ? "" : d.contentType;
+        a.note = d.note == null ? "" : d.note;
+        a.firstSeenAt = d.firstSeenAt;
+        if (d.params != null) {
+            for (UrlParam p : d.params) {
+                if (p == null || p.name == null || p.name.isEmpty()) continue;
+                com.omni.business.assistance.pageanalysis.model.ParamDetail pd =
+                        new com.omni.business.assistance.pageanalysis.model.ParamDetail(
+                                p.name, p.location, p.sample, "URL", "MEDIUM");
+                pd.type = p.type;
+                if (p.sample != null && !p.sample.isEmpty()) pd.samples.add(p.sample);
+                a.addParam(pd);
+            }
+        }
+        a.id = stableId("api", ownerPageId + "|" + a.method + "|" + normalizeUrl(a.url));
+        return a;
+    }
+
+    private static PageCatalog.Page findPage(PageCatalog catalog, String pageId) {
+        for (PageCatalog.Page p : catalog.pages) if (pageId.equals(p.id)) return p;
+        return null;
+    }
+
+    /** 连接器 id 为空时归入公共匿名目录 */
+    public static String effectiveId(String connectorId) {
+        return connectorId == null || connectorId.trim().isEmpty() ? ANONYMOUS_ID : connectorId.trim();
     }
 
     public boolean deletePage(String connectorId, String pageId) {
@@ -143,6 +287,7 @@ public class PageCatalogService {
             m.put("path", p.path);
             m.put("name", p.name == null || p.name.isEmpty() ? p.path : p.name);
             m.put("taskId", p.taskId);
+            m.put("source", p.source == null ? "PAGE" : p.source);
             m.put("analyzedAt", p.analyzedAt);
             m.put("apiCount", p.apiCount);
             m.put("paramCount", p.paramCount);
@@ -164,6 +309,7 @@ public class PageCatalogService {
                 m.put("path", p.path);
                 m.put("name", p.name == null || p.name.isEmpty() ? p.path : p.name);
                 m.put("taskId", p.taskId);
+                m.put("source", p.source == null ? "PAGE" : p.source);
                 m.put("analyzedAt", p.analyzedAt);
                 m.put("apiCount", p.apiCount);
                 m.put("paramCount", p.paramCount);
@@ -267,6 +413,7 @@ public class PageCatalogService {
     }
 
     private String connectorName(String id) {
+        if (ANONYMOUS_ID.equals(id)) return "未选连接器（公共目录）";
         try {
             WebConnector c = connectorService == null ? null : connectorService.get(id);
             return c == null ? id : (c.name == null || c.name.isEmpty() ? c.id : c.name);
@@ -299,6 +446,7 @@ public class PageCatalogService {
             pm.put("path", p.path);
             pm.put("name", p.name);
             pm.put("taskId", p.taskId);
+            pm.put("source", p.source == null ? "PAGE" : p.source);
             pm.put("analyzedAt", p.analyzedAt);
             pm.put("apiCount", p.apiCount);
             pm.put("paramCount", p.paramCount);

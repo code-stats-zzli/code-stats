@@ -149,6 +149,7 @@ public class WebAnalysisController {
         m.put("timeoutSeconds", 25);
         m.put("browserAvailable", com.omni.common.util.PlaywrightStealthUtil.isAvailable());
         m.put("storageTable", "resources/database/web_analysis_task.json");
+        m.put("catalogTable", "resources/database/connector_page_catalog.json");
         return JsonUtil.toJson(Map.of("success", true, "config", m));
     }
 

@@ -2,6 +2,7 @@ package com.omni.business.assistance.webanalysis.service;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.pageanalysis.service.PageCatalogService;
 import com.omni.business.assistance.transfer.model.TransferConfig;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
@@ -51,6 +52,9 @@ public class WebAnalysisService {
 
     @Autowired
     private WebConnectorService connectorService;
+
+    @Autowired
+    private PageCatalogService pageCatalogService;
 
     // ==================== 任务模型 ====================
 
@@ -165,6 +169,9 @@ public class WebAnalysisService {
                 task.log("任务" + ("COMPLETED".equals(task.state) ? "完成" : task.state)
                         + "：页面 " + task.fetched + "，地址 " + task.discovered + "，接口 " + task.apiCount);
                 persist(task);
+                // 网站分析完成后自动保存页面及其关联的 API 到页面目录（供下载管理使用）
+                // 失败/停止任务不完整，不覆盖目录里已完成的完整结果
+                if ("COMPLETED".equals(task.state)) syncCatalog(task, result);
             } catch (Exception e) {
                 log.error("网站分析任务失败: " + taskId, e);
                 task.state = "ERROR";
@@ -479,6 +486,21 @@ public class WebAnalysisService {
         if (s == null) return "";
         String v = s.replace("\"", "\"\"");
         return v.contains(",") || v.contains("\"") || v.contains("\n") ? "\"" + v + "\"" : v;
+    }
+
+    // ==================== 页面 API 目录（自动保存） ====================
+
+    /** 任务完成后自动把页面与每页 API 写入页面目录（供下载管理使用） */
+    private void syncCatalog(Task task, CrawlResult result) {
+        if (pageCatalogService == null || result == null) return;
+        try {
+            int pages = pageCatalogService.upsertSite(task.options.connectorId, task.id,
+                    task.options.startUrl, task.options.name, result.urls);
+            task.log("已保存页面 API 目录：页面 " + pages + "，接口 " + task.apiCount);
+        } catch (Exception e) {
+            log.warn("网站分析保存页面 API 目录失败: " + task.id + " -> " + e.getMessage());
+            task.log("保存页面 API 目录失败：" + e.getMessage());
+        }
     }
 
     // ==================== 持久化 ====================

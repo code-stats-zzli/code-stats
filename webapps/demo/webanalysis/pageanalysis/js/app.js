@@ -228,7 +228,8 @@
                 var opt = document.createElement('option');
                 opt.value = p.id;
                 var label = p.name || p.path || p.url;
-                opt.textContent = label + (p.apiCount ? ' · ' + p.apiCount + ' API' : '');
+                var src = p.source === 'SITE' ? '整站' : '单页';
+                opt.textContent = '[' + src + '] ' + label + (p.apiCount ? ' · ' + p.apiCount + ' API' : '');
                 sel.appendChild(opt);
             });
             if (list.some(function (p) { return p.id === keep; })) sel.value = keep;

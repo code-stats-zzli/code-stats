@@ -317,7 +317,7 @@ const EnhancedSqlModule = (function() {
         popup = document.createElement('div');
         popup.className = 'sql-hint-popup';
         popup.style.position = 'fixed';
-        popup.style.backgroundColor = '#1e1e2f';
+        popup.style.backgroundColor = '#B9CEEA';
         popup.style.border = '1px solid #1a1a1a';
         popup.style.borderRadius = '8px';
         popup.style.maxHeight = '200px';
@@ -333,10 +333,10 @@ const EnhancedSqlModule = (function() {
                 padding:6px 12px;
                 cursor:pointer;
                 font-family:monospace;
-                color:#e2e8f0;
+                color:#b9ceea;
             }
             .sql-hint-popup .hint-item.active {
-                background-color:#2f80c9;
+                background-color:#B9CEEA;
                 color:white;
             }
             .sql-hint-popup .hint-item:hover { background-color: #1a1a1a; }

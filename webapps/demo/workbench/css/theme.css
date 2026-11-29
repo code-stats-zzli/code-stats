@@ -14,7 +14,7 @@
     --brand-600: #535353;
     --brand-700: #494949;
 
-    --accent:#7c3aed;
+    --accent:#B9CEEA;
     --accent-soft:#f3edff;
     --success:#15803d;
     --success-soft:#e7f8ee;
@@ -95,6 +95,6 @@ button { cursor:pointer; }
 ::-webkit-scrollbar-track { background:transparent; }
 
 /* 通用文本工具 */
-.oc-empty { padding:14px 10px; font-size:11.5px; color:var(--ink-400); text-align:center; }
-.oc-link { border:none; background:none; color:var(--brand-600); font-size:11.5px; padding:2px 5px; border-radius:var(--r-xs); }
+.oc-empty { padding:14px 10px; font-size:12px; color:var(--ink-400); text-align:center; }
+.oc-link { border:none; background:none; color:var(--brand-600); font-size:12px; padding:2px 5px; border-radius:var(--r-xs); }
 .oc-link:hover { background: var(--brand-50); text-decoration:none; }

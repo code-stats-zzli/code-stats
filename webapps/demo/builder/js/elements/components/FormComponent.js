@@ -25,10 +25,10 @@ export class FormComponent extends BaseElement {
                     <input type="text" style="width:100%;padding:6px 10px;border:1px solid #c9c9c9;border-radius:8px;font-size:13px;box-sizing:border-box;">
                 </div>`;
         });
-        html += `<button type="button" style="width:100%;padding:8px;background:#2f80c9;color:white;border:none;border-radius:8px;cursor:pointer;font-size:13px;">提交</button>`;
+        html += `<button type="button" style="width:100%;padding:8px;background:#B9CEEA;color:#B9CEEA;border:none;border-radius:8px;cursor:pointer;font-size:13px;">提交</button>`;
         el.innerHTML = html;
         el.style.background = '#ffffff';
-        el.style.border = '1px solid #e2e8f0';
+        el.style.border = '1px solid #b9ceea';
         el.style.borderRadius = '12px';
         el.style.padding = '16px';
         el.addEventListener('submit', e => e.preventDefault());

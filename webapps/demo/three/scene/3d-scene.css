@@ -7,7 +7,7 @@
 html, body {
     height:100%;
     overflow:hidden;
-    background:#e7f3ff;
+    background:#b9ceea;
     font-family:'Inter', 'Segoe UI', sans-serif;
     color:#1a1a1a;
 }
@@ -23,9 +23,9 @@ html, body {
 /* ---------- 左侧导航栏 ---------- */
 .sidebar {
     width:220px;
-    background:rgba(31, 31, 31, 0.85);
+    background:rgba(255,255,255,0.94);
     backdrop-filter:blur(12px);
-    border-right:1px solid rgba(76, 76, 76, 0.3);
+    border-right:1px solid rgba(20,40,70,0.10);
     display:flex;
     flex-direction:column;
     flex-shrink:0;
@@ -38,7 +38,7 @@ html, body {
 
 .sidebar-header {
     padding:20px;
-    border-bottom:1px solid rgba(76, 76, 76, 0.2);
+    border-bottom:1px solid rgba(20,40,70,0.07);
     flex-shrink:0;            /* ★ 关键修改 4：标题固定不滚 */
 }
 .sidebar-header h3 {
@@ -87,11 +87,11 @@ html, body {
     flex-shrink:0;
 }
 .nav-item:hover {
-    background: rgba(76, 76, 76, 0.15);
+    background: rgba(20,40,70,0.06);
     color:#1a1a1a;
 }
 .nav-item.active {
-    background:rgba(76, 76, 76, 0.25);
+    background:rgba(20,40,70,0.09);
     color:#1a1a1a;
     box-shadow:inset 3px 0 0 #7d7d7d;
 }
@@ -101,7 +101,7 @@ html, body {
     flex:1;
     position:relative;
     overflow:hidden;
-    background:#e7f3ff;
+    background:#b9ceea;
     min-width:0;
 }
 .iframe-wrapper {
@@ -113,7 +113,7 @@ html, body {
     height:100%;
     border:none;
     display:block;
-    background:#e7f3ff;
+    background:#b9ceea;
 }
 
 /* ---------- 滚动条美化（WebKit） ---------- */
@@ -124,10 +124,10 @@ html, body {
     background: transparent;
 }
 .nav-list::-webkit-scrollbar-thumb {
-    background: rgba(76, 76, 76, 0.4);
+    background: rgba(20,40,70,0.14);
     border-radius:4px;
     transition:background 0.2s;
 }
 .nav-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(76, 76, 76, 0.8);
+    background: rgba(135,206,235,0.84);
 }

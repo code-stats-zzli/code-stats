@@ -6,7 +6,7 @@ export const Directory = {
         <div class="card directory-card">
             <h2>📁 目录管理</h2>
             <div style="display: flex; gap: 20px; height: calc(100vh - 200px);">
-                <div style="width: 280px; border-right: 1px solid rgba(0,102,255,0.2); overflow-y: auto;">
+                <div style="width: 280px; border-right: 1px solid rgba(135,206,235,0.2); overflow-y: auto;">
                     <div id="fileTreeContainer" class="tree"></div>
                 </div>
                 <div style="flex:1; display: flex; flex-direction: column;">

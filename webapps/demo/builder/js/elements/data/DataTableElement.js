@@ -12,7 +12,7 @@ export class DataTableElement extends BaseElement {
             height: 300,
             fontSize: 13,
             stripe: true,
-            borderColor: '#e2e8f0',
+            borderColor: '#b9ceea',
             headerBg: '#f0f4fa',
             headerColor: '#1a1a1a'
         }

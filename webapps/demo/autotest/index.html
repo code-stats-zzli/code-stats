@@ -23,13 +23,13 @@
             background:var(--bg-card);
             backdrop-filter:blur(16px);
             border-radius:32px;
-            border:1px solid rgba(76, 76, 76, 0.25);
+            border:1px solid rgba(135,206,235,0.34);
             flex-shrink:0;
         }
         .topbar-brand {
             font-size:18px;
             font-weight:700;
-            color:var(--accent-primary);
+            color:var(--ui-ink);
         }
         .topbar-tabs {
             display:flex;
@@ -45,15 +45,15 @@
             border:none;
             padding:6px 16px;
             border-radius:30px;
-            font-size:13px;
+            font-size:14px;
             cursor:pointer;
             transition:all 0.2s;
             color:var(--text-muted);
             white-space:nowrap;
         }
         .topbar-tab:hover {
-            background: rgba(76, 76, 76, 0.1);
-            color:var(--accent-primary);
+            background: rgba(135,206,235,0.21);
+            color:var(--ui-ink);
         }
         .topbar-tab.active {
             background:var(--accent-primary);
@@ -67,7 +67,7 @@
             border-radius:20px;
             background:var(--bg-card);
             backdrop-filter:blur(16px);
-            border:1px solid rgba(76, 76, 76, 0.25);
+            border:1px solid rgba(135,206,235,0.34);
         }
         .tab-panel {
             display:none;
@@ -97,7 +97,7 @@
             <button class="topbar-tab" data-tab="execute"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 执行中心</button>
             <button class="topbar-tab" data-tab="reports"><img class="ico" src="../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 报告中心</button>
         </nav>
-        <div style="font-size:12px;color:var(--text-muted);">v1.0</div>
+        <div style="font-size:13px;color:var(--text-muted);">v1.0</div>
     </header>
     <main class="main-content">
         <div class="tab-panel active" id="panel-projects">

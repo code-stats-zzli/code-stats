@@ -344,7 +344,7 @@
                     <span>📄 总文章数: ${total}</span>
                     <span>✅ 成功: ${success}</span>
                     <span>❌ 失败: ${failed}</span>
-                    <div class="progress-ring" style="background:conic-gradient(#22c55e 0deg ${angle}deg, #e2e8f0 ${angle}deg 360deg);"></div>
+                    <div class="progress-ring" style="background:conic-gradient(#22c55e 0deg ${angle}deg, #b9ceea ${angle}deg 360deg);"></div>
                 </div>
             `;
         }

@@ -279,21 +279,21 @@ public class ThreeDController {
         // 节点定义（名称、类型、颜色）
         List<Map<String, Object>> nodes = new ArrayList<>();
         Map<String, String> colorMap = new HashMap<>();
-        colorMap.put("Bootstrap", "#2f80c9");
-        colorMap.put("SpringApplication", "#2f80c9");
-        colorMap.put("Catalina", "#2f80c9");
-        colorMap.put("Connector", "#2f80c9");
-        colorMap.put("Request", "#2f80c9");
-        colorMap.put("Response", "#2f80c9");
-        colorMap.put("DispatcherServlet", "#2f80c9");
-        colorMap.put("HandlerMapping", "#2f80c9");
-        colorMap.put("ParamBinder", "#2f80c9");
-        colorMap.put("AgentController", "#22c55e");
-        colorMap.put("AIChatService", "#22c55e");
-        colorMap.put("JdbcTemplate", "#f59e0b");
-        colorMap.put("DataSourceUtils", "#f59e0b");
-        colorMap.put("SimpleDataSource", "#f59e0b");
-        colorMap.put("PooledConnection", "#f59e0b");
+        colorMap.put("Bootstrap", "#B9CEEA");
+        colorMap.put("SpringApplication", "#B9CEEA");
+        colorMap.put("Catalina", "#B9CEEA");
+        colorMap.put("Connector", "#B9CEEA");
+        colorMap.put("Request", "#B9CEEA");
+        colorMap.put("Response", "#B9CEEA");
+        colorMap.put("DispatcherServlet", "#B9CEEA");
+        colorMap.put("HandlerMapping", "#B9CEEA");
+        colorMap.put("ParamBinder", "#B9CEEA");
+        colorMap.put("AgentController", "#7fc4a8");
+        colorMap.put("AIChatService", "#7fc4a8");
+        colorMap.put("JdbcTemplate", "#d9b878");
+        colorMap.put("DataSourceUtils", "#d9b878");
+        colorMap.put("SimpleDataSource", "#d9b878");
+        colorMap.put("PooledConnection", "#d9b878");
 
         // 计算节点位置（分层：前5个在y=4，中间5个在y=0，最后5个在y=-4，水平均匀分布）
         int total = tracePath.size();
@@ -314,7 +314,7 @@ public class ThreeDController {
             node.put("x", x);
             node.put("y", y);
             node.put("z", z);
-            node.put("color", colorMap.getOrDefault(name, "#2f80c9"));
+            node.put("color", colorMap.getOrDefault(name, "#B9CEEA"));
             node.put("type", i < 5 ? "controller" : (i < 10 ? "service" : "mapper"));
             nodes.add(node);
         }

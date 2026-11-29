@@ -155,7 +155,7 @@ public class SystemCheckController {
             for (Finding f : r.getFindings()) {
                 if ("警告".equals(f.getStatus())) continue;
                 String color = "合规".equals(f.getStatus()) ? "#1a7f37"
-                        : "不合规".equals(f.getStatus()) ? "#c62828" : "#6a737d";
+                        : "不合规".equals(f.getStatus()) ? "#c62828" : "#B9CEEA";
                 if ("合规".equals(f.getStatus())) cOk++;
                 else if ("不合规".equals(f.getStatus())) cBad++;
                 else cInfo++;
@@ -170,7 +170,7 @@ public class SystemCheckController {
 
         String html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>系统检查报告</title>"
                 + "<style>body{font-family:'Microsoft YaHei',sans-serif;margin:20px;background:#f6f8fa}"
-                + "h1{color:#0969da}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}"
+                + "h1{color:#B9CEEA}table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}"
                 + "th,td{border:1px solid #d0d7de;padding:6px 8px;text-align:left;vertical-align:top}"
                 + "th{background:#eef2f6}</style></head><body>"
                 + "<h1>系统安全检查报告</h1>"

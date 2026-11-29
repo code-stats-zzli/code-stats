@@ -5,11 +5,11 @@
     justify-content:space-between;
     align-items:center;
     padding:10px 16px;
-    border-bottom:1px solid rgba(76, 76, 76, 0.12);
+    border-bottom:1px solid rgba(135,206,235,0.23);
     gap:12px;
     flex-wrap:wrap;
     flex-shrink:0;
-    background:rgba(76, 76, 76, 0.03);
+    background:rgba(135,206,235,0.15);
 }
 
 .log-toolbar-left,
@@ -21,17 +21,17 @@
 }
 
 .log-label {
-    font-size:12px;
+    font-size:13px;
     color:var(--text-muted);
     white-space:nowrap;
 }
 
 .log-select {
     padding:4px 10px;
-    border:1px solid rgba(76, 76, 76, 0.3);
+    border:1px solid rgba(135,206,235,0.39);
     border-radius:8px;
     background:white;
-    font-size:12px;
+    font-size:13px;
     font-family:'JetBrains Mono', monospace;
     outline:none;
     min-width:140px;
@@ -39,12 +39,12 @@
     color:var(--text-dark);
 }
 .log-select-sm { min-width:70px; max-width:100px; }
-.log-select:focus { border-color: var(--accent-primary); }
+.log-select:focus { border-color:var(--ui-ink); }
 .log-select:disabled { opacity: 0.6; cursor:not-allowed; }
 
 .log-btn-sm {
     padding:4px 12px !important;
-    font-size:12px !important;
+    font-size:13px !important;
     border-radius:16px !important;
 }
 
@@ -52,10 +52,10 @@
     display:flex;
     gap:18px;
     padding:6px 16px;
-    font-size:11px;
+    font-size:12px;
     color:var(--text-muted);
-    background:rgba(76, 76, 76, 0.02);
-    border-bottom:1px solid rgba(76, 76, 76, 0.08);
+    background:rgba(135,206,235,0.14);
+    border-bottom:1px solid rgba(135,206,235,0.19);
     flex-shrink:0;
     font-family:'JetBrains Mono', 'Consolas', monospace;
     flex-wrap:wrap;
@@ -66,10 +66,10 @@
     min-height:0;
     overflow:auto;
     padding:12px 16px;
-    background:#e7f3ff;
+    background:#b9ceea;
     color:#1a1a1a;
     font-family:'JetBrains Mono', 'Consolas', monospace;
-    font-size:12.5px;
+    font-size:13px;
     line-height:1.55;
     white-space:pre;
     word-break:normal;
@@ -79,9 +79,9 @@
 .log-viewer::-webkit-scrollbar { width: 8px; height:8px; }
 .log-viewer::-webkit-scrollbar-track { background: transparent; }
 .log-viewer::-webkit-scrollbar-thumb {
-    background: rgba(76, 76, 76, 0.4);
+    background: rgba(135,206,235,0.48);
     border-radius:4px;
 }
 .log-viewer::-webkit-scrollbar-thumb:hover {
-    background: rgba(76, 76, 76, 0.7);
+    background: rgba(135,206,235,0.75);
 }

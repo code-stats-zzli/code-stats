@@ -177,7 +177,7 @@ function createBars(data) {
 
         const labelDiv = document.createElement('div');
         labelDiv.textContent = `${name}\n${(used/1024/1024).toFixed(1)}MB / ${(total/1024/1024).toFixed(1)}MB`;
-        labelDiv.style.color = '#e2e8f0';
+        labelDiv.style.color = '#b9ceea';
         labelDiv.style.fontSize = '11px';
         labelDiv.style.textAlign = 'center';
         labelDiv.style.background = 'rgba(0,0,0,0.6)';

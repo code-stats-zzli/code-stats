@@ -126,7 +126,7 @@ function createNodes(modules, scene, labelRenderer) {
         // CSS2D标签
         const labelDiv = document.createElement('div');
         labelDiv.textContent = mod.icon + ' ' + mod.name;
-        labelDiv.style.color = '#e2e8f0';
+        labelDiv.style.color = '#b9ceea';
         labelDiv.style.fontSize = '16px';
         labelDiv.style.fontWeight = '600';
         labelDiv.style.textShadow = '0 0 10px rgba(76, 76, 76, 0.5)';

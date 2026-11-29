@@ -28,7 +28,7 @@
             // toast（轻量，不引依赖）
             var toastEl = document.createElement('div');
             toastEl.className = 'cy-toast';
-            toastEl.style.cssText = 'position:fixed;right:18px;bottom:18px;background:#1f2330;color:#fff;' +
+            toastEl.style.cssText = 'position:fixed;right:18px;bottom:18px;background:#B9CEEA;color:#fff;' +
                 'padding:9px 16px;border-radius:8px;font-size:12px;z-index:9999;display:none;max-width:420px;';
             document.body.appendChild(toastEl);
             var toastTimer = null;

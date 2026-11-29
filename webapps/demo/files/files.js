@@ -209,11 +209,11 @@
             } else if (currentType === 'pages') {
                 thumbHtml = `<div class="res-thumb-fallback page-icon">📄</div>`;
             } else if (currentType === 'drivers') {
-                thumbHtml = `<div class="res-thumb-fallback" style="color:#7c3aed;">🔌</div>`;
+                thumbHtml = `<div class="res-thumb-fallback" style="color:#B9CEEA;">🔌</div>`;
             } else if (currentType === 'deploy') {
                 thumbHtml = `<div class="res-thumb-fallback" style="color:#ef4444;font-size:36px;">🚀</div>`;
             } else if (currentType === 'api') {
-                thumbHtml = `<div class="res-thumb-fallback" style="color:#7c3aed;font-size:36px;">📡</div>`;
+                thumbHtml = `<div class="res-thumb-fallback" style="color:#B9CEEA;font-size:36px;">📡</div>`;
             } else {
                 thumbHtml = `<div class="res-thumb-fallback">${getTypeIcon(currentType)}</div>`;
             }
@@ -227,7 +227,7 @@
             } else if (currentType === 'deploy' && !isDir) {
                 metaLine = `<span style="color:#ef4444;font-weight:600;">JAR</span> · ${formatSize(item.size)} · ${item.modified || ''}`;
             } else if (currentType === 'api' && !isDir) {
-                metaLine = `<span style="color:#7c3aed;font-weight:600;">API JSON</span> · ${formatSize(item.size)} · ${item.modified || ''}`;
+                metaLine = `<span style="color:#B9CEEA;font-weight:600;">API JSON</span> · ${formatSize(item.size)} · ${item.modified || ''}`;
             } else {
                 metaLine = isDir ? '目录' : formatSize(item.size) + ' · ' + (item.modified || '');
             }

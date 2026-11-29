@@ -14,9 +14,9 @@
 .oc-brand-mark {
     width:30px; height:30px; display:grid; place-items:center;
     background:linear-gradient(140deg, var(--brand-500), var(--accent));
-    color:#fff; border-radius:9px; font-size:17px; box-shadow:var(--sh-sm);
+    color:var(--ui-on-brand); border-radius:9px; font-size:17px; box-shadow:var(--sh-sm);
 }
-.oc-brand-name { font-size:17px; font-weight:750; letter-spacing:-.4px; color:var(--ink-900); }
+.oc-brand-name { font-size:17px; font-weight:700; letter-spacing:-.4px; color:var(--ink-900); }
 
 /* 模式下拉选择（兼容保留） */
 .oc-mode-picker {
@@ -29,27 +29,27 @@
 .oc-mode-picker-mark { color:var(--brand-500); font-size:15px; line-height:1; }
 .oc-mode-select {
     appearance:none; border:none; outline:none; background:transparent;
-    color:var(--brand-700); font-size:12.5px; font-weight:700;
+    color:var(--brand-700); font-size:13px; font-weight:700;
     padding:0 16px 0 0; cursor:pointer; min-width:62px;
 }
 .oc-mode-caret {
     position:absolute; right:11px; top:50%; transform:translateY(-50%);
-    color:var(--brand-500); font-size:13px; pointer-events:none; line-height:1;
+    color:var(--brand-500); font-size:14px; pointer-events:none; line-height:1;
 }
 
 .oc-topbar-center { flex:1; display:flex; align-items:baseline; gap:10px; min-width:0; padding-left:4px; }
-.oc-chat-title { font-size:13.5px; font-weight:600; color:var(--ink-700); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.oc-chat-meta { font-size:11px; color:var(--ink-400); white-space:nowrap; }
+.oc-chat-title { font-size:14px; font-weight:600; color:var(--ink-700); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.oc-chat-meta { font-size:12px; color:var(--ink-400); white-space:nowrap; }
 .oc-topbar-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
 .oc-top-action {
     display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line);
     background:var(--bg-panel); color:var(--ink-700); padding:6px 12px;
-    border-radius:var(--r-pill); font-size:12px; font-weight:600; transition:.16s var(--ease);
+    border-radius:var(--r-pill); font-size:13px; font-weight:600; transition:.16s var(--ease);
 }
 .oc-top-action:hover { border-color: var(--brand-300); color:var(--brand-700); background:var(--brand-50); }
-.oc-token-glyph { color:var(--accent); font-size:13px; }
+.oc-token-glyph { color:var(--accent); font-size:14px; }
 .oc-top-model { max-width:168px; padding:6px 10px; }
-.oc-status { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--ink-500); white-space:nowrap; }
+.oc-status { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-500); white-space:nowrap; }
 .oc-status-dot { width:7px; height:7px; border-radius:50%; background:var(--success); box-shadow:0 0 0 3px var(--success-soft); }
 .oc-status.is-error .oc-status-dot { background:var(--danger); box-shadow:0 0 0 3px var(--danger-soft); }
 .oc-inspector-toggle.is-active { background:var(--brand-50); color:var(--brand-700); }
@@ -68,7 +68,7 @@
     height:54px; flex-shrink:0; display:flex; align-items:center; gap:6px;
     padding:0 12px 0 16px; border-bottom:1px solid var(--line);
 }
-.oc-sidebar-label { font-weight:700; font-size:13px; color:var(--ink-700); flex:1; }
+.oc-sidebar-label { font-weight:700; font-size:14px; color:var(--ink-700); flex:1; }
 
 /* 左栏视图切换：功能面板 / 目录树 */
 .oc-side-tabs {
@@ -78,7 +78,7 @@
 .oc-side-tabs[hidden] { display:none; }
 .oc-side-tab {
     flex:1; border:none; background:transparent; color:var(--ink-500);
-    padding:6px 4px; border-radius:var(--r-xs); font-size:11.5px; font-weight:600;
+    padding:6px 4px; border-radius:var(--r-xs); font-size:12px; font-weight:600;
     transition:.16s var(--ease);
 }
 .oc-side-tab:hover { color:var(--brand-600); }
@@ -92,15 +92,15 @@
 /* 会话折叠区（工作区底部） */
 .oc-side-mini { flex-shrink:0; border-top:1px solid var(--line); }
 .oc-side-mini > summary {
-    list-style:none; cursor:pointer; padding:9px 14px; font-size:11px; font-weight:700;
+    list-style:none; cursor:pointer; padding:9px 14px; font-size:12px; font-weight:700;
     letter-spacing:.4px; color:var(--ink-500); display:flex; align-items:center; gap:7px;
 }
 .oc-side-mini > summary::-webkit-details-marker { display: none; }
-.oc-side-mini > summary::before { content: '▸'; color:var(--ink-400); font-size:10px; transition:transform .18s var(--ease); }
+.oc-side-mini > summary::before { content: '▸'; color:var(--ink-400); font-size:12px; transition:transform .18s var(--ease); }
 .oc-side-mini[open] > summary::before { transform: rotate(90deg); }
 .oc-side-mini-count {
     margin-left:auto; background:var(--brand-50); color:var(--brand-600);
-    border-radius:var(--r-pill); padding:0 7px; font-size:10px;
+    border-radius:var(--r-pill); padding:0 7px; font-size:12px;
 }
 .oc-side-mini .oc-session-list { max-height:180px; overflow-y:auto; padding:0 8px 6px; }
 .oc-side-refresh { display:block; margin:0 12px 8px; }
@@ -109,7 +109,7 @@
 .oc-side-scroll[hidden] { display:none; }
 .oc-sidebar-foot {
     flex-shrink:0; padding:12px 16px; border-top:1px solid var(--line);
-    font-size:10.5px; color:var(--ink-400); display:flex; align-items:center; gap:7px;
+    font-size:12px; color:var(--ink-400); display:flex; align-items:center; gap:7px;
 }
 .oc-foot-dot { width:6px; height:6px; border-radius:50%; background:var(--success); }
 .oc-sidebar-rail {
@@ -133,10 +133,10 @@
 .oc-ide-fileinfo { display:flex; align-items:center; gap:9px; min-width:0; }
 .oc-ide-file-ico { color:var(--brand-500); font-size:15px; }
 .oc-ide-filepath {
-    font-family:var(--font-mono); font-size:12px; color:var(--ink-700);
+    font-family:var(--font-mono); font-size:13px; color:var(--ink-700);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.oc-ide-dirty { font-size:10px; color:var(--warn); font-weight:600; white-space:nowrap; }
+.oc-ide-dirty { font-size:12px; color:var(--warn); font-weight:600; white-space:nowrap; }
 .oc-ide-actions { display:flex; gap:8px; flex-shrink:0; }
 /* 顶层运行条：运行 + 运行主类 + 状态 + 配置，全部同一行不换行 */
 .oc-ide-runbar {
@@ -145,7 +145,7 @@
     border-bottom:1px solid var(--line); white-space:nowrap; overflow-x:auto;
 }
 .oc-ide-runbar .oc-run-btn { width:auto; flex-shrink:0; padding:9px 20px; }
-.oc-run-main { font-size:12px; color:var(--ink-500); flex-shrink:0; }
+.oc-run-main { font-size:13px; color:var(--ink-500); flex-shrink:0; }
 .oc-run-main b { font-family:var(--font-mono); color:var(--brand-700); font-weight:700; }
 .oc-ide-runbar .oc-console-status { margin-left:auto; flex-shrink:0; }
 .oc-run-config { flex-shrink:0; margin-left:4px; }
@@ -155,35 +155,35 @@
 }
 .oc-ide-gutter {
     flex-shrink:0; width:52px; padding:16px 10px 16px 0; overflow:hidden;
-    text-align:right; font-family:var(--font-mono); font-size:12px; line-height:1.7;
+    text-align:right; font-family:var(--font-mono); font-size:13px; line-height:1.7;
     color:#1a1a1a; background:var(--bg-code-soft); user-select:none; white-space:pre;
 }
 .oc-ide-editor {
     flex:1; min-width:0; border:none; outline:none; resize:none;
     padding:16px 18px; background:transparent; color:#1a1a1a;
-    font-family:var(--font-mono); font-size:12.5px; line-height:1.7; tab-size:4;
+    font-family:var(--font-mono); font-size:13px; line-height:1.7; tab-size:4;
     white-space:pre; overflow:auto;
 }
 .oc-ide-editor::placeholder { color:#1a1a1a; }
 /* 构建输出：全宽控制台（占满中栏宽度，贴合底部） */
 .oc-ide-console {
     height:34%; min-height:180px; flex-shrink:0; display:flex; flex-direction:column;
-    margin:14px 0 0; background:#e7f3ff;
-    border-top:1px solid #cfe3f7; overflow:hidden;
+    margin:14px 0 0; background:#b9ceea;
+    border-top:1px solid #b9ceea; overflow:hidden;
 }
 .oc-ide-console-head {
     height:40px; flex-shrink:0; display:flex; align-items:center; gap:12px;
-    padding:0 20px; border-bottom:1px solid #cfe3f7; background:#e7f3ff;
+    padding:0 20px; border-bottom:1px solid #b9ceea; background:#b9ceea;
 }
-.oc-console-title { font-size:12px; font-weight:700; color:#1a1a1a; }
-.oc-console-status { font-size:10.5px; color:#1a1a1a; padding:2px 9px; border-radius:var(--r-pill); background:#f2f9ff; }
-.oc-console-status.is-running { color:#1a1a1a; background:#f2f9ff; }
-.oc-console-status.is-ok { color:#7ee2a8; background:#17815f; }
-.oc-console-status.is-fail { color:#ff9b9b; background:#c63f3f; }
+.oc-console-title { font-size:13px; font-weight:700; color:#1a1a1a; }
+.oc-console-status { font-size:12px; color:#1a1a1a; padding:2px 9px; border-radius:var(--r-pill); background:#ffffff; }
+.oc-console-status.is-running { color:#1a1a1a; background:#ffffff; }
+.oc-console-status.is-ok { color:#15803d; background:#17815f; }
+.oc-console-status.is-fail { color:#c23434; background:#c63f3f; }
 .oc-ide-console-head .oc-link { margin-left:auto; color:#1a1a1a; }
 .oc-ide-console-body {
     flex:1; overflow:auto; margin:0; padding:14px 20px;
-    font-family:var(--font-mono); font-size:11.5px; line-height:1.6;
+    font-family:var(--font-mono); font-size:12px; line-height:1.6;
     color:#1a1a1a; background:transparent; white-space:pre-wrap; word-break:break-word;
 }
 
@@ -202,14 +202,14 @@
     font-size:28px; color:var(--brand-400); background:var(--brand-50); border-radius:var(--r-lg);
 }
 .oc-conn-placeholder h3 { margin:0 0 6px; font-size:15px; color:var(--ink-700); }
-.oc-conn-placeholder p { margin:0; font-size:12px; }
+.oc-conn-placeholder p { margin:0; font-size:13px; }
 #ocConnWorkspace { flex:1; min-height:0; display:flex; flex-direction:column; }
 .oc-conn-detail-head {
     display:flex; align-items:flex-start; justify-content:space-between;
     padding:16px 20px; border-bottom:1px solid var(--line);
 }
 .oc-conn-detail-head h3 { margin:0 0 4px; font-size:15px; color:var(--ink-900); }
-.oc-conn-detail-meta { font-family:var(--font-mono); font-size:11px; color:var(--ink-500); }
+.oc-conn-detail-meta { font-family:var(--font-mono); font-size:12px; color:var(--ink-500); }
 .oc-op-pane { flex:1; min-height:0; display:flex; flex-direction:column; padding:16px 20px; }
 .oc-op-pane[hidden] { display:none; }
 .oc-op-toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
@@ -217,32 +217,32 @@
 .oc-sql-editor {
     width:100%; min-height:110px; resize:vertical; border:1px solid var(--line-strong);
     border-radius:var(--r-sm); padding:12px 14px; background:var(--bg-code); color:#1a1a1a;
-    font-family:var(--font-mono); font-size:12.5px; line-height:1.6; outline:none;
+    font-family:var(--font-mono); font-size:13px; line-height:1.6; outline:none;
 }
 .oc-sql-editor:focus { border-color: var(--brand-400); }
 .oc-result-wrap { flex:1; min-height:0; overflow:auto; margin-top:14px; border:1px solid var(--line); border-radius:var(--r-sm); }
-.oc-result-table { width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:11.5px; }
+.oc-result-table { width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:12px; }
 .oc-result-table th, .oc-result-table td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); color:var(--ink-700); white-space:nowrap; }
 .oc-result-table th { position:sticky; top:0; background:var(--bg-soft); font-weight:700; color:var(--ink-600); }
 .oc-result-err { color:var(--danger); }
 .oc-result-empty { color:var(--ink-400); }
 .oc-ssh-terminal {
     flex:1; min-height:0; overflow-y:auto; background:var(--bg-code); border-radius:var(--r-sm);
-    padding:16px; font-family:var(--font-mono); font-size:12px; line-height:1.7; color:#1a1a1a;
+    padding:16px; font-family:var(--font-mono); font-size:13px; line-height:1.7; color:#1a1a1a;
 }
 .oc-ssh-line { white-space:pre-wrap; word-break:break-all; margin-bottom:6px; }
-.oc-ssh-out { color:#a7e8bd; }
-.oc-ssh-err { color:#ff9b9b; }
+.oc-ssh-out { color:#15803d; }
+.oc-ssh-err { color:#c23434; }
 .oc-ssh-input-row { display:flex; align-items:center; gap:10px; margin-top:12px; }
 .oc-ssh-prompt { color:var(--brand-500); font-family:var(--font-mono); font-weight:700; }
 .oc-ssh-cmd {
     flex:1; min-width:0; border:1px solid var(--line-strong); border-radius:var(--r-sm);
-    padding:9px 12px; outline:none; font-family:var(--font-mono); font-size:12.5px;
+    padding:9px 12px; outline:none; font-family:var(--font-mono); font-size:13px;
 }
 .oc-ssh-cmd:focus { border-color: var(--brand-400); box-shadow:var(--sh-focus); }
 
 /* 右栏命令操作（紧凑版，贴合侧栏宽度） */
-.oc-cmdlib-active-sm { margin:10px 12px 0; padding:6px 10px; font-size:10.5px; overflow:hidden; text-overflow:ellipsis; }
+.oc-cmdlib-active-sm { margin:10px 12px 0; padding:6px 10px; font-size:12px; overflow:hidden; text-overflow:ellipsis; }
 
 /* 右栏（默认折叠） */
 .oc-inspector {
@@ -280,7 +280,7 @@
 .oc-mode-tab {
     position:relative; display:inline-flex; align-items:center; gap:7px;
     padding:7px 15px; border:none; background:transparent; border-radius:10px;
-    color:var(--ink-500); font-size:13px; font-weight:600; line-height:1;
+    color:var(--ink-500); font-size:14px; font-weight:600; line-height:1;
     transition:background .16s var(--ease), color .16s var(--ease), box-shadow .16s var(--ease);
 }
 .oc-mode-tab:hover { color:var(--brand-600); background:rgba(255, 255, 255, .6); }
@@ -324,7 +324,7 @@
 
 /* 运行条环境摘要 */
 .oc-env-chip {
-    flex-shrink:0; font-size:10.5px; color:var(--ink-500); font-family:var(--font-mono);
+    flex-shrink:0; font-size:12px; color:var(--ink-500); font-family:var(--font-mono);
     padding:3px 9px; border-radius:var(--r-pill); background:var(--bg-soft);
     border:1px solid var(--line); white-space:nowrap;
 }
@@ -333,4 +333,4 @@
 
 /* 连接器详情头部的操作组 */
 .oc-conn-detail-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-.oc-op-hint { font-size:10.5px; color:var(--ink-400); margin-left:auto; }
+.oc-op-hint { font-size:12px; color:var(--ink-400); margin-left:auto; }

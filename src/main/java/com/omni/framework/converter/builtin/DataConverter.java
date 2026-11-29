@@ -213,7 +213,7 @@ public class DataConverter implements Converter {
     private String toHtml(JsonNode node) throws Exception {
         String json = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(node);
         return "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>JSON View</title></head>"
-                + "<body style=\"background:#0a0f1a;color:#e2e8f0;font-family:monospace;padding:20px;\">"
+                + "<body style=\"background:#B9CEEA;color:#e2e8f0;font-family:monospace;padding:20px;\">"
                 + "<pre>" + esc(json) + "</pre></body></html>";
     }
 

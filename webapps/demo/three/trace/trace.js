@@ -172,7 +172,7 @@ function renderTrace(data) {
         // 标签
         const labelDiv = document.createElement('div');
         labelDiv.textContent = node.label || node.id;
-        labelDiv.style.color = '#e2e8f0';
+        labelDiv.style.color = '#b9ceea';
         labelDiv.style.fontSize = '12px';
         labelDiv.style.fontWeight = '500';
         labelDiv.style.textShadow = '0 0 8px rgba(0,0,0,0.9)';

@@ -6,8 +6,8 @@ export function defaultEngineConfig() {
     return {
         version:1,
         scene: {
-            background: '#1c1c1c',
-            fog: { enabled: true, color: '#1c1c1c', near: 22, far: 70 }
+            background: '#b9ceea',
+            fog: { enabled: true, color: '#b9ceea', near: 22, far: 70 }
         },
         camera:{
             type: 'perspective', fov: 48, near: 0.1, far: 1000,
@@ -16,13 +16,13 @@ export function defaultEngineConfig() {
         },
         render:{ antialias: true, shadow: false, pixelRatioCap: 2, fpsCap: 60 },
         helpers:{
-            grid: { enabled: true, size: 40, divisions: 20, color: '#6d6d6d', color2: '#3b3b3b', y: -3 },
+            grid: { enabled: true, size: 40, divisions: 20, color: '#b9ceea', color2: '#b9ceea', y: -3 },
             axes:{ enabled: false, size: 5 }
         },
         lights:[
-            { type: 'ambient', color: '#818181', intensity: 0.9 },
+            { type: 'ambient', color: '#ffffff', intensity: 1.0 },
             { type:'directional', color: '#ffffff', intensity: 1.3, position: [8, 14, 10], castShadow: true },
-            { type:'point', color: '#7d7d7d', intensity: 0.9, position: [-8, 6, -8] }
+            { type:'point', color: '#e8f1fa', intensity: 0.5, position: [-8, 6, -8] }
         ]
     };
 }
@@ -106,14 +106,14 @@ export function fillEngineForm(config) {
     const light = (type) => cfg.lights.find(l => l.type === type) || {};
     const ambient = light('ambient'), dir = light('directional'), point = light('point');
     setNumber('cfgAmbientIntensity', ambient.intensity, 0.9);
-    set('cfgAmbientColor', ambient.color || '#818181');
+    set('cfgAmbientColor', ambient.color || '#ffffff');
     setNumber('cfgDirIntensity', dir.intensity, 1.3);
     set('cfgDirColor', dir.color || '#ffffff');
     setNumber('cfgDirX', (dir.position || [8, 14, 10])[0], 8);
     setNumber('cfgDirY', (dir.position || [8, 14, 10])[1], 14);
     setNumber('cfgDirZ', (dir.position || [8, 14, 10])[2], 10);
     setNumber('cfgPointIntensity', point.intensity, 0.9);
-    set('cfgPointColor', point.color || '#7d7d7d');
+    set('cfgPointColor', point.color || '#e8f1fa');
 }
 
 function num(id, fallback) {
@@ -125,10 +125,10 @@ function checked(id) { return $(id).checked; }
 
 export function readEngineForm() {
     const cfg = defaultEngineConfig();
-    cfg.scene.background = color('cfgBackground', '#1c1c1c');
+    cfg.scene.background = color('cfgBackground', '#b9ceea');
     cfg.scene.fog = {
         enabled:checked('cfgFogEnabled'),
-        color: color('cfgFogColor', '#1c1c1c'),
+        color: color('cfgFogColor', '#b9ceea'),
         near: num('cfgFogNear', 22),
         far: num('cfgFogFar', 70)
     };
@@ -150,19 +150,19 @@ export function readEngineForm() {
             enabled: checked('cfgGridEnabled'),
             size: num('cfgGridSize', 40),
             divisions: num('cfgGridDivisions', 20),
-            color: color('cfgGridColor', '#6d6d6d'),
-            color2: '#3b3b3b',
+            color: color('cfgGridColor', '#b9ceea'),
+            color2: '#b9ceea',
             y: num('cfgGridY', -3)
         },
         axes:{ enabled: checked('cfgAxesEnabled'), size: 5 }
     };
     cfg.lights = [
-        { type:'ambient', color: color('cfgAmbientColor', '#818181'), intensity: num('cfgAmbientIntensity', 0.9) },
+        { type:'ambient', color: color('cfgAmbientColor', '#ffffff'), intensity: num('cfgAmbientIntensity', 0.9) },
         {
             type:'directional', color: color('cfgDirColor', '#ffffff'), intensity: num('cfgDirIntensity', 1.3),
             position: [num('cfgDirX', 8), num('cfgDirY', 14), num('cfgDirZ', 10)], castShadow: checked('cfgShadow')
         },
-        { type:'point', color: color('cfgPointColor', '#7d7d7d'), intensity: num('cfgPointIntensity', 0.9), position: [-8, 6, -8] }
+        { type:'point', color: color('cfgPointColor', '#e8f1fa'), intensity: num('cfgPointIntensity', 0.9), position: [-8, 6, -8] }
     ];
     return cfg;
 }
@@ -170,10 +170,10 @@ export function readEngineForm() {
 export function applyPreset(preset, config) {
     const cfg = clone(config || defaultEngineConfig());
     if (preset === 'neon') {
-        cfg.scene.background = '#120b24';
-        cfg.scene.fog.color = '#120b24';
+        cfg.scene.background = '#b9ceea';
+        cfg.scene.fog.color = '#b9ceea';
         cfg.helpers.grid.color = '#a855f7';
-        cfg.helpers.grid.color2 = '#4c1d95';
+        cfg.helpers.grid.color2 = '#B9CEEA';
         cfg.lights.find(l => l.type === 'ambient').color = '#bababa';
         cfg.lights.find(l => l.type === 'point').color = '#a855f7';
     } else if (preset === 'light') {

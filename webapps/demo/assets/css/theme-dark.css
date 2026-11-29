@@ -1,39 +1,28 @@
-/* CodeStats Design System · 可视化模块主题
- * 原暗色模块已统一为浅蓝背景 + 白色面板，文件名保留以兼容既有页面引用。
+/* CodeStats Design System · 可视化模块补充层
+ * 不再重复定义整套令牌，颜色/字号一律继承 theme.css，
+ * 避免两套值互相覆盖导致主题不一致。
  */
-:root {
-    --ui-bg:#e7f3ff;
-    --ui-surface:#ffffff;
-    --ui-surface-2: #f2f9ff;
-    --ui-surface-3: #dcecff;
-    --ui-border:#cfe3f7;
-    --ui-border-strong:#b6d4f0;
-    --ui-heading:#000000;
-    --ui-ink:#1a1a1a;
-    --ui-ink-2: #333333;
-    --ui-muted:#666666;
-    --ui-brand:#2f80c9;
-    --ui-brand-dark:#2369a8;
-    --ui-brand-soft:#e7f3ff;
-    --ui-success:#17815f;
-    --ui-warn:#b06a0a;
-    --ui-danger:#c63f3f;
-    --ui-api:#6f4bb5;
-    --ui-api-soft:#f4f0fa;
-    --ui-shadow-sm:0 1px 2px rgba(47, 128, 201, .06);
-    --ui-shadow:0 2px 8px rgba(47, 128, 201, .08), 0 12px 28px rgba(47, 128, 201, .06);
-    --ui-shadow-lg:0 24px 60px rgba(47, 128, 201, .14);
-}
 body {
-    background:var(--ui-bg);
-    color:var(--ui-ink);
+    background: var(--ui-bg);
+    color: var(--ui-ink);
 }
-::-webkit-scrollbar-thumb { background:#b6d4f0; border-color:transparent; }
-::-webkit-scrollbar-thumb:hover { background: #79aade; }
-* { scrollbar-color:#b6d4f0 transparent; }
-::selection { background:rgba(47, 128, 201, .18); color:var(--ui-heading); }
-input, select, textarea { color:var(--ui-ink); }
-.card, .panel, .card-panel, .side, .inspector { background:var(--ui-surface); border-color:var(--ui-border); }
-h1, h2, h3, h4, h5, strong, b { color:var(--ui-heading); font-weight:650; }
+
+/* 3D / 可视化画布：浅色底，避免深色块造成视觉断层 */
+canvas { background: transparent; }
+
+/* 画布内标签：保证浅色背景下的可读性 */
+.scene-label,
+.graph-label,
+.canvas-label {
+    color: var(--ui-ink-2);
+    fill: var(--ui-ink-2);
+}
+
+/* 卡片与面板：与主主题保持一致 */
+.card, .panel, .card-panel, .side, .inspector {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+}
+
 /* 亮色页面上图标保持原始配色，不再反相 */
-img.ico, .ico > img { filter:none; }
+img.ico, .ico > img { filter: none; }

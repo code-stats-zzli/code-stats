@@ -149,17 +149,17 @@ export class InteractionManager {
             panel.id = '__scene_panel__';
             panel.style.cssText = `
                 position:absolute; right:20px; top:20px; min-width:240px; max-width:340px;
-                background:rgba(28, 28, 28, .94); backdrop-filter:blur(12px);
-                border:1px solid rgba(109, 109, 109, .5); border-radius:14px; padding:14px 16px;
-                color:#ececec; font-size:13px; z-index:60;
-                box-shadow:0 12px 32px rgba(0,0,0,.45);
+                background:rgba(255,255,255,.97); backdrop-filter:blur(12px);
+                border:1px solid rgba(20,40,70,.12); border-radius:10px; padding:14px 16px;
+                color:#1f2328; font-size:13px; z-index:60;
+                box-shadow:0 8px 28px rgba(20,30,50,.14);
             `;
             this.container.appendChild(panel);
         }
         panel.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="color:#7f7f7f;">${title}</strong>
-                <span style="cursor:pointer;color:#838383;" onclick="this.closest('#__scene_panel__').remove()">✖</span>
+                <strong style="color:#14181d;">${title}</strong>
+                <span style="cursor:pointer;color:#3f4a56;" onclick="this.closest('#__scene_panel__').remove()">✖</span>
             </div><div>${content}</div>`;
     }
 

@@ -3,15 +3,15 @@
 :root {
     --accent:#1a1a1a;
     --accent-glow:rgba(76, 76, 76, 0.3);
-    --bg:#eef2f7;
+    --bg:#eaf4f9;
     --card:rgba(255, 255, 255, 0.85);
-    --border:rgba(76, 76, 76, 0.25);
+    --border:rgba(135,206,235,0.34);
     --text:#1a1a1a;
     --muted:#595959;
 }
 
 html, body { height:100%; font-family:'Inter', system-ui, sans-serif; color:var(--text); }
-body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hidden; }
+body { background:linear-gradient(145deg, #eaf4f9 0%, #ececec 100%); overflow:hidden; }
 
 .builder-app {
     display:flex;
@@ -35,18 +35,18 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
 .toolbar-brand { font-weight:700; color:var(--accent); font-size:16px; }
 .toolbar-actions { display:flex; gap:8px; }
 .toolbar-btn {
-    background:rgba(76, 76, 76, 0.08);
+    background:rgba(135,206,235,0.19);
     border:1px solid var(--border);
     color:var(--accent);
     padding:6px 16px;
     border-radius:40px;
-    font-size:13px;
+    font-size:14px;
     cursor:pointer;
     transition:0.2s;
 }
-.toolbar-btn:hover { background: rgba(76, 76, 76, 0.2); transform:translateY(-1px); }
+.toolbar-btn:hover { background: rgba(135,206,235,0.3); transform:translateY(-1px); }
 .toolbar-btn.danger { color:#dc2626; border-color:rgba(220, 38, 38, 0.3); }
-.toolbar-btn.primary { background:var(--accent); color:white; }
+.toolbar-btn.primary { background:var(--accent); color:var(--ui-on-brand); }
 
 /* ============ 主体三栏 ============ */
 .builder-body {
@@ -73,9 +73,9 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     border-radius:50%;
     border:none;
     background:var(--accent);
-    color:white;
+    color:var(--ui-on-brand);
     font-size:28px;
-    font-weight:300;
+    font-weight:400;
     cursor:pointer;
     box-shadow:0 4px 16px var(--accent-glow);
     transition:0.25s;
@@ -128,7 +128,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
 
 /* 元素分组 */
 .element-group-title {
-    font-size:12px;
+    font-size:13px;
     color:var(--muted);
     margin:8px 4px;
     padding-bottom:4px;
@@ -145,11 +145,11 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     border-radius:12px;
     cursor:grab;
     transition:0.15s;
-    font-size:13px;
+    font-size:14px;
 }
 .element-item:hover {
     border-color: var(--accent);
-    background:rgba(76, 76, 76, 0.05);
+    background:rgba(135,206,235,0.17);
     transform:translateX(2px);
 }
 .element-item:active { cursor: grabbing; }
@@ -170,7 +170,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     width:100%;
     height:100%;
     overflow:auto;
-    background-image:linear-gradient(rgba(76, 76, 76, 0.05) 1px, transparent 1px),
+    background-image:linear-gradient(rgba(135,206,235,0.17) 1px, transparent 1px),
             linear-gradient(90deg, rgba(76, 76, 76, 0.05) 1px, transparent 1px);
     background-size:20px 20px;
 }
@@ -204,12 +204,12 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     top:-10px; left:-10px;
     width:20px; height:20px;
     background:var(--accent);
-    color:white;
+    color:var(--ui-on-brand);
     border-radius:50%;
     display:flex;
     align-items:center;
     justify-content:center;
-    font-size:12px;
+    font-size:13px;
     cursor:move;
 }
 
@@ -223,7 +223,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     border-radius:20px;
     padding:16px;
     overflow-y:auto;
-    font-size:13px;
+    font-size:14px;
 }
 .builder-right h3 {
     color:var(--accent);
@@ -240,7 +240,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
 }
 .prop-group label {
     width:80px;
-    font-size:12px;
+    font-size:13px;
     color:var(--muted);
     flex-shrink:0;
 }
@@ -251,7 +251,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     padding:6px 10px;
     border:1px solid var(--border);
     border-radius:8px;
-    font-size:12px;
+    font-size:13px;
     font-family:inherit;
     background:white;
 }
@@ -260,7 +260,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     color:var(--muted);
     text-align:center;
     padding:40px 20px;
-    font-size:13px;
+    font-size:14px;
 }
 .btn-danger {
     width:100%;
@@ -271,7 +271,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     border-radius:20px;
     cursor:pointer;
     margin-top:16px;
-    font-size:13px;
+    font-size:14px;
 }
 .btn-danger:hover { background: #b91c1c; }
 /* ============ 数据立方 / 数据 Tab 样式 ============ */
@@ -288,15 +288,15 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     border:1px solid transparent;
     padding:6px 10px;
     border-radius:20px;
-    font-size:12px;
+    font-size:13px;
     cursor:pointer;
     color:var(--muted);
     transition:0.15s;
 }
-.pp-tab:hover { background: rgba(76, 76, 76, 0.06); }
+.pp-tab:hover { background: rgba(135,206,235,0.17); }
 .pp-tab.active {
     background:var(--accent);
-    color:white;
+    color:var(--ui-on-brand);
     border-color:var(--accent);
 }
 
@@ -305,7 +305,7 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
     padding:6px 10px;
     border:1px solid var(--border);
     border-radius:8px;
-    font-size:12px;
+    font-size:13px;
     font-family:inherit;
     background:white;
     color:var(--text);
@@ -325,6 +325,6 @@ body { background:linear-gradient(145deg, #eef2f7 0%, #ececec 100%); overflow:hi
 
 /* 数据元素在抽屉里的标记 */
 .element-item[data-type="DataTableElement"] {
-    background:linear-gradient(135deg, rgba(76, 76, 76, 0.08), rgba(124,58,237,0.06));
-    border-color:rgba(76, 76, 76, 0.35);
+    background:linear-gradient(135deg, rgba(135,206,235,0.19), rgba(135,206,235,0.06));
+    border-color:rgba(135,206,235,0.43);
 }

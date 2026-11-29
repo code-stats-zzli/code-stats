@@ -29,7 +29,7 @@
         if (!topbarStatus) return;
         const dot = topbarStatus.querySelector('.status-dot');
         const label = topbarStatus.querySelector('.status-text');
-        if (dot) dot.style.backgroundColor = ok ? '#22c55e' : '#ef4444';
+        if (dot) dot.style.backgroundColor = ok ? '#17815f' : '#bf3b3b';
         if (label) label.textContent = text;
     }
 

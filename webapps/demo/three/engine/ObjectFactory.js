@@ -144,14 +144,14 @@ export class ObjectFactory {
         const div = document.createElement('div');
         div.textContent = labelCfg.text || '';
         div.style.cssText = `
-            color:${labelCfg.color || '#e2e8f0'};
+            color:${labelCfg.color || '#1f2328'};
             font-size:${labelCfg.fontSize || '12px'};
             font-weight:500;
-            text-shadow:0 0 8px rgba(0,0,0,0.9);
-            background:${labelCfg.background || 'rgba(0,0,0,0.6)'};
-            padding:2px 10px;
-            border-radius:12px;
-            border:1px solid rgba(255,255,255,0.15);
+            text-shadow:none;
+            background:${labelCfg.background || 'rgba(255,255,255,0.92)'};
+            padding:2px 9px;
+            border-radius:6px;
+            border:1px solid rgba(20,40,70,0.12);
             white-space:nowrap;
             pointer-events:none;
         `;

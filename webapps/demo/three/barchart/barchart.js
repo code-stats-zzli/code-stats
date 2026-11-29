@@ -39,11 +39,11 @@ async function renderChart() {
                 viewControl:{ autoRotate: true, autoRotateSpeed: 5, distance: 200 },
                 boxWidth:100, boxHeight: 60, boxDepth: 80,
                 axisLine: { lineStyle: { color: '#7d7d7d' } },
-                axisLabel:{ color: '#e2e8f0', fontSize: 12 },
+                axisLabel:{ color: '#b9ceea', fontSize: 12 },
                 splitLine:{ lineStyle: { color: 'rgba(255,255,255,0.1)' } }
             },
             xAxis3D: { type:'category', data: categories, axisLabel: { rotate: 30, interval: 0 } },
-            yAxis3D: { type:'value', name: '代码行数', nameTextStyle: { color: '#e2e8f0' } },
+            yAxis3D: { type:'value', name: '代码行数', nameTextStyle: { color: '#b9ceea' } },
             zAxis3D: { type:'category', data: [''], axisLabel: { show: false } },
             series:[{
                 type: 'bar3D',

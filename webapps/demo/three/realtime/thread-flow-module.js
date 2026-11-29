@@ -75,7 +75,7 @@ export function initThreadFlow(container) {
         position:absolute;
         background:rgba(0,0,0,0.85);
         backdrop-filter:blur(8px);
-        color:#e2e8f0;
+        color:#b9ceea;
         padding:10px 16px;
         border-radius:12px;
         border:1px solid rgba(76, 76, 76, 0.6);
@@ -269,7 +269,7 @@ export function initThreadFlow(container) {
             // CSS2D 标签
             const labelDiv = document.createElement('div');
             labelDiv.textContent = name;
-            labelDiv.style.color = '#e2e8f0';
+            labelDiv.style.color = '#b9ceea';
             labelDiv.style.fontSize = '11px';
             labelDiv.style.fontWeight = '500';
             labelDiv.style.textShadow = '0 0 8px rgba(0,0,0,0.9)';

@@ -23,7 +23,7 @@ public class HtmlExporter implements DocExporter {
           .append(",sans-serif;max-width:860px;margin:40px auto;padding:0 24px;color:#222;line-height:1.7}")
           .append("h1{text-align:center}h2,h3{border-bottom:1px solid #eee;padding-bottom:6px}")
           .append("pre{background:#f6f6f6;padding:12px;border-radius:6px;overflow:auto}")
-          .append("blockquote{border-left:3px solid #5b6ef5;padding-left:12px;color:#555}")
+          .append("blockquote{border-left:3px solid #B9CEEA;padding-left:12px;color:#555}")
           .append("table{border-collapse:collapse;width:100%;margin:12px 0}")
           .append("td,th{border:1px solid #ddd;padding:7px 10px}th{background:#f2f4ff}")
           .append("</style></head><body>");

@@ -5,7 +5,7 @@
     background:var(--bg-card);
     backdrop-filter:blur(16px);
     border-radius:32px;
-    border:1px solid rgba(76, 76, 76, 0.25);
+    border:1px solid rgba(135,206,235,0.34);
 }
 
 .spider-header {
@@ -13,7 +13,7 @@
     margin-bottom:30px;
 }
 .spider-header h1 {
-    color:var(--accent-primary);
+    color:var(--ui-ink);
     margin-bottom:8px;
 }
 
@@ -32,8 +32,8 @@
 }
 .config-row label {
     width:120px;
-    font-weight:600;
-    color:var(--accent-primary);
+    font-weight:500;
+    color:var(--ui-ink);
 }
 .config-row input[type="text"],
 .config-row input[type="number"] {
@@ -41,7 +41,7 @@
     background:white;
 }
 .hint {
-    font-size:12px;
+    font-size:13px;
     color:var(--text-muted);
 }
 .action-bar {
@@ -55,7 +55,7 @@
     margin:20px 0;
 }
 .progress-bar {
-    background:#e2e8f0;
+    background:#b9ceea;
     border-radius:20px;
     height:8px;
     overflow:hidden;
@@ -70,7 +70,7 @@
     text-align:center;
     margin-top:8px;
     font-size:14px;
-    color:var(--accent-primary);
+    color:var(--ui-ink);
 }
 
 .result-area {
@@ -85,7 +85,7 @@
 }
 .author-details h3 {
     margin-bottom:4px;
-    color:var(--accent-primary);
+    color:var(--ui-ink);
 }
 .author-details p {
     color:var(--text-muted);
@@ -97,13 +97,13 @@
     flex-wrap:wrap;
 }
 .stat-badge {
-    background:rgba(76, 76, 76, 0.1);
+    background:rgba(135,206,235,0.21);
     padding:4px 12px;
     border-radius:20px;
-    font-size:12px;
+    font-size:13px;
     font-weight:500;
     color:#1a1a1a;
-    border:1px solid rgba(76, 76, 76, 0.3);
+    border:1px solid rgba(135,206,235,0.39);
 }
 
 .article-wrapper {
@@ -117,23 +117,23 @@
     overflow:hidden;
 }
 .data-table th {
-    background:rgba(76, 76, 76, 0.1);
+    background:rgba(135,206,235,0.21);
     padding:12px;
     text-align:left;
 }
 .data-table td {
     padding:10px 12px;
-    border-bottom:1px solid #e2e8f0;
+    border-bottom:1px solid #b9ceea;
 }
 .data-table a {
-    color:var(--accent-primary);
+    color:var(--ui-ink);
     text-decoration:none;
 }
 .data-table a:hover {
     text-decoration: underline;
 }
 .download-single {
-    background:rgba(76, 76, 76, 0.1);
+    background:rgba(135,206,235,0.21);
     border:none;
     border-radius:20px;
     padding:4px 12px;
@@ -142,7 +142,7 @@
 }
 .download-single:hover {
     background: var(--accent-primary);
-    color:white;
+    color:var(--ui-ink);
 }
 .download-actions {
     margin-top:24px;
@@ -151,7 +151,7 @@
 
 /* 实时状态样式 */
 .live-status {
-    background:rgba(76, 76, 76, 0.08);
+    background:rgba(135,206,235,0.19);
     border-left:4px solid var(--accent-primary);
     border-radius:16px;
     padding:12px;
@@ -172,7 +172,7 @@
     background:transparent;
     padding:4px 0;
     border-radius:0;
-    color:var(--accent-primary);
+    color:var(--ui-ink);
     font-weight:500;
     display:inline-flex;
     align-items:center;
@@ -185,7 +185,7 @@
     width:44px;
     height:44px;
     border-radius:50%;
-    background:conic-gradient(#f2f9ff 0deg, #e2e8f0 0deg);
+    background:conic-gradient(#ffffff 0deg, #b9ceea 0deg);
     margin-left:auto;
     box-shadow:0 0 6px rgba(76, 76, 76, 0.3);
     transition:background 0.2s;

@@ -1,1 +1,5 @@
-[ ]
+[ {
+  "name" : "default",
+  "config" : "{\"version\":1,\"scene\":{\"background\":\"#f5f9fd\",\"fog\":{\"enabled\":true,\"color\":\"#f5f9fd\",\"near\":22,\"far\":70}},\"camera\":{\"type\":\"perspective\",\"fov\":48,\"near\":0.1,\"far\":1000,\"position\":[14,10,18],\"lookAt\":[0,0,0],\"controls\":{\"damping\":0.08,\"autoRotate\":false,\"autoRotateSpeed\":1.2}},\"render\":{\"antialias\":true,\"shadow\":false,\"pixelRatioCap\":2,\"fpsCap\":60},\"helpers\":{\"grid\":{\"enabled\":true,\"size\":40,\"divisions\":20,\"color\":\"#d6e3ef\",\"color2\":\"#e6eef7\",\"y\":-3},\"axes\":{\"enabled\":false,\"size\":5}},\"lights\":[{\"type\":\"ambient\",\"color\":\"#ffffff\",\"intensity\":1.1},{\"type\":\"directional\",\"color\":\"#ffffff\",\"intensity\":1.4,\"position\":[8,14,10],\"castShadow\":true},{\"type\":\"point\",\"color\":\"#e8f1fa\",\"intensity\":0.5,\"position\":[-8,6,-8]}]}",
+  "updatedAt" : "2026-11-29 23:31:49"
+} ]

@@ -363,7 +363,7 @@
                 '<th style="padding:8px 12px;text-align:left;">大小</th>' +
                 '</tr></thead><tbody>';
             data.items.forEach(it => {
-                html += '<tr style="border-bottom:1px solid #e2e8f0;">' +
+                html += '<tr style="border-bottom:1px solid #b9ceea;">' +
                     '<td style="padding:8px 12px;"><span class="badge ' + escapeAttr(it.dbType || 'default') + '">' + escapeHtml(it.dbType) + '</span></td>' +
                     '<td style="padding:8px 12px;">' + escapeHtml(it.version) + '</td>' +
                     '<td style="padding:8px 12px;">' + escapeHtml(it.fileName) + '</td>' +

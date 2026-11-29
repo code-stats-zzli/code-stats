@@ -52,7 +52,7 @@
                        color:var(--accent-primary, #1a1a1a);
                        border:1px solid rgba(76, 76, 76, 0.2);
                        font-family:'JetBrains Mono', monospace; }
-            .ps-chip-primary { background:var(--accent-primary, #2f80c9); color:#fff; }
+            .ps-chip-primary { background:var(--accent-primary, #B9CEEA); color:#B9CEEA; }
             .ps-table-wrap { flex:1; min-height:0; overflow:auto;
                              border:1px solid rgba(76, 76, 76, 0.15);
                              border-radius:10px; background:rgba(255,255,255,0.65); }
@@ -69,8 +69,8 @@
             .ps-port { font-weight:700; color:var(--accent-primary, #1a1a1a); }
             .ps-addr { color:#333333; }
             .ps-cat { display:inline-block; padding:1px 8px; border-radius:10px;
-                      font-size:11px; background:rgba(124,58,237,0.1);
-                      color:#7c3aed; border:1px solid rgba(124,58,237,0.25); }
+                      font-size:11px; background:rgba(135,206,235,0.1);
+                      color:#B9CEEA; border:1px solid rgba(135,206,235,0.25); }
             .ps-error { color:#dc2626; padding:20px; font-size:13px; text-align:center; }
             .ps-table-wrap::-webkit-scrollbar { width: 6px; height:6px; }
             .ps-table-wrap::-webkit-scrollbar-thumb {

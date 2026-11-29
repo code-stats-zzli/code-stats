@@ -23,7 +23,7 @@ export class TableComponent extends BaseElement {
         rows.forEach(r => {
             html += '<tr>';
             cols.forEach((_, i) => {
-                html += `<td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;">${escapeHtml(r[i] || '')}</td>`;
+                html += `<td style="padding:8px 12px;border-bottom:1px solid #b9ceea;font-size:13px;">${escapeHtml(r[i] || '')}</td>`;
             });
             html += '</tr>';
         });

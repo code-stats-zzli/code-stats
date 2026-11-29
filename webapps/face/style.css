@@ -5,12 +5,12 @@
     --bg-light: #f0f4fa;
     --bg-card: rgba(255, 255, 255, 0.7);
     --bg-sidebar: rgba(255, 255, 255, 0.85);
-    --border-glow: rgba(0, 150, 255, 0.4);
-    --accent-primary: #0066ff;
-    --accent-secondary: #7c3aed;
-    --accent-glow: 0 0 12px rgba(0, 102, 255, 0.3);
-    --text-dark: #1e293b;
-    --text-muted: #5b6e8c;
+    --border-glow: rgba(135,206,235, 0.4);
+    --accent-primary: #B9CEEA;
+    --accent-secondary: #B9CEEA;
+    --accent-glow: 0 0 12px rgba(135,206,235, 0.3);
+    --text-dark: #B9CEEA;
+    --text-muted: #B9CEEA;
     --font-mono: 'Fira Code', 'JetBrains Mono', monospace;
 }
 
@@ -36,8 +36,8 @@ body::before {
     width: 100%;
     height: 100%;
     background-image:
-            linear-gradient(rgba(0, 102, 255, 0.03) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 102, 255, 0.03) 1px, transparent 1px);
+            linear-gradient(rgba(135,206,235, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(135,206,235, 0.03) 1px, transparent 1px);
     background-size: 30px 30px;
     pointer-events: none;
     z-index: -1;
@@ -62,7 +62,7 @@ body::before {
 .agent-sidebar, .chat-container, .tree-nav, .db-sidebar, .db-main {
     background: var(--bg-card);
     backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 102, 255, 0.25);
+    border: 1px solid rgba(135,206,235, 0.25);
     border-radius: 24px;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255,255,255,0.7);
 }
@@ -78,7 +78,7 @@ body::before {
     background: var(--bg-card);
     backdrop-filter: blur(16px);
     border-radius: 40px;
-    border: 1px solid rgba(0,102,255,0.25);
+    border: 1px solid rgba(135,206,235,0.25);
 }
 .topbar-brand {
     display: flex;
@@ -136,7 +136,7 @@ body::before {
 .db-tree-header {
     padding: 16px;
     font-weight: 600;
-    border-bottom: 1px solid rgba(0,102,255,0.2);
+    border-bottom: 1px solid rgba(135,206,235,0.2);
     color: var(--accent-primary);
 }
 .db-tree {
@@ -152,7 +152,7 @@ body::before {
     gap: 6px;
 }
 .tree-item:hover {
-    background: rgba(0,102,255,0.1);
+    background: rgba(135,206,235,0.1);
 }
 .tree-item .toggle {
     width: 20px;
@@ -181,7 +181,7 @@ body::before {
 }
 .tab-header {
     display: flex;
-    border-bottom: 1px solid rgba(0,102,255,0.2);
+    border-bottom: 1px solid rgba(135,206,235,0.2);
     padding: 0 20px;
     gap: 8px;
 }
@@ -218,7 +218,7 @@ body::before {
     overflow: hidden;
 }
 .data-table th, .props-table td:first-child {
-    background: rgba(0,102,255,0.1);
+    background: rgba(135,206,235,0.1);
     padding: 10px;
     font-weight: 600;
 }
@@ -230,8 +230,8 @@ body::before {
 /* 按钮样式 */
 .btn-primary, .btn-secondary {
     transition: all 0.2s ease;
-    background: rgba(0, 102, 255, 0.08);
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    background: rgba(135,206,235, 0.08);
+    border: 1px solid rgba(135,206,235, 0.3);
     color: var(--accent-primary);
     font-weight: 500;
     cursor: pointer;
@@ -239,7 +239,7 @@ body::before {
     padding: 8px 20px;
 }
 .btn-primary:hover, .btn-secondary:hover {
-    background: rgba(0, 102, 255, 0.2);
+    background: rgba(135,206,235, 0.2);
     box-shadow: var(--accent-glow);
     transform: translateY(-1px);
 }
@@ -249,7 +249,7 @@ body::before {
 }
 input, select, textarea {
     background: white;
-    border: 1px solid rgba(0, 102, 255, 0.3);
+    border: 1px solid rgba(135,206,235, 0.3);
     border-radius: 16px;
     padding: 8px 14px;
     font-family: var(--font-mono);
@@ -312,7 +312,7 @@ input, select, textarea {
 }
 .tab-header {
     display: flex;
-    border-bottom: 1px solid rgba(0,102,255,0.2);
+    border-bottom: 1px solid rgba(135,206,235,0.2);
     padding: 0 16px;
 }
 .tab-btn {
@@ -344,7 +344,7 @@ input, select, textarea {
     padding: 4px 8px;
     border-radius: 8px;
 }
-.tree-item:hover { background: rgba(0,102,255,0.1); }
+.tree-item:hover { background: rgba(135,206,235,0.1); }
 .tree-children { margin-left: 20px; }
 .toolbar { margin-bottom: 12px; }
 .data-table {
@@ -382,6 +382,6 @@ input, select, textarea {
 }
 
 .topbar-tab:hover:not(.active) {
-    background: rgba(0, 102, 255, 0.1);
+    background: rgba(135,206,235, 0.1);
     transform: translateY(-1px);
 }

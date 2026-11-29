@@ -144,7 +144,7 @@ function renderThreads(data) {
 
         const div = document.createElement('div');
         div.textContent = `${labels[idx]}: ${count}`;
-        div.style.color = '#e2e8f0';
+        div.style.color = '#b9ceea';
         div.style.fontSize = '12px';
         div.style.fontWeight = '500';
         div.style.textShadow = '0 0 8px rgba(0,0,0,0.9)';
@@ -234,7 +234,7 @@ function renderMemory(data) {
 
     const labelDiv = document.createElement('div');
     labelDiv.textContent = `堆 ${(heapRatio*100).toFixed(0)}% | 非堆 ${(nonHeapRatio*100).toFixed(0)}%`;
-    labelDiv.style.color = '#e2e8f0';
+    labelDiv.style.color = '#b9ceea';
     labelDiv.style.fontSize = '13px';
     labelDiv.style.fontWeight = '500';
     labelDiv.style.textShadow = '0 0 8px rgba(0,0,0,0.9)';
@@ -370,7 +370,7 @@ function renderPool(data) {
 
     const labelDiv = document.createElement('div');
     labelDiv.textContent = `活跃 ${active} / 空闲 ${idle} / 最大 ${max}`;
-    labelDiv.style.color = '#e2e8f0';
+    labelDiv.style.color = '#b9ceea';
     labelDiv.style.fontSize = '13px';
     labelDiv.style.fontWeight = '500';
     labelDiv.style.textShadow = '0 0 8px rgba(0,0,0,0.9)';
@@ -392,7 +392,7 @@ function renderRequestStats(data) {
 
     const div = document.createElement('div');
     div.style.cssText = `
-        color:#e2e8f0;
+        color:#b9ceea;
         font-size:13px;
         background:rgba(0,0,0,0.7);
         backdrop-filter:blur(8px);
@@ -411,7 +411,7 @@ function renderRequestStats(data) {
             <span>错误</span><span style="color:#ef4444;font-weight:600;">${errors}</span>
             <span>平均响应</span><span style="color:#fbbf24;font-weight:600;">${avgResponseTime}ms</span>
         </div>
-        <div style="margin-top:8px;height:4px;background:#2f80c9;border-radius:4px;overflow:hidden;">
+        <div style="margin-top:8px;height:4px;background:#B9CEEA;border-radius:4px;overflow:hidden;">
             <div style="width:${errorRate}%;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);"></div>
         </div>
         <div style="font-size:11px;color:#838383;margin-top:4px;text-align:right;">错误率 ${errorRate}%</div>

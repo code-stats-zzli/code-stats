@@ -11,7 +11,7 @@ export class CardComponent extends BaseElement {
             x: 40, y: 40,
             width: 240,
             bgColor: '#ffffff',
-            borderColor: '#e2e8f0',
+            borderColor: '#b9ceea',
             borderRadius: '12px',
             padding: '16px'
         }

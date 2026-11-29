@@ -156,7 +156,7 @@ function renderTree(root) {
         const div = document.createElement('div');
         div.textContent = node.displayName || node.methodName || node.id;
         div.style.cssText = `
-            color:#e2e8f0; font-size:10px;
+            color:#b9ceea; font-size:10px;
             padding:2px 8px; background:rgba(0,0,0,0.7);
             border-radius:10px; white-space:nowrap;
             border:1px solid rgba(255,255,255,0.15);

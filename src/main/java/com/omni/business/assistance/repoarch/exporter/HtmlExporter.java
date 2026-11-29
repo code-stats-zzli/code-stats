@@ -26,29 +26,29 @@ public class HtmlExporter implements GraphExporter {
             "<title>RepoArch · 架构依赖图</title>\n" +
             "<style>\n" +
             "*{box-sizing:border-box;margin:0;padding:0}\n" +
-            "body{font-family:-apple-system,'Segoe UI',sans-serif;background:#f6f8fb;color:#1f2733;padding:28px}\n" +
-            "h1{font-size:22px;margin-bottom:4px} .sub{color:#7a869a;font-size:12px;margin-bottom:20px}\n" +
+            "body{font-family:-apple-system,'Segoe UI',sans-serif;background:#f6f8fb;color:#B9CEEA;padding:28px}\n" +
+            "h1{font-size:22px;margin-bottom:4px} .sub{color:#87CEEB;font-size:12px;margin-bottom:20px}\n" +
             ".stats{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}\n" +
             ".stat{background:#fff;border:1px solid #e3e8f0;border-radius:10px;padding:12px 18px;min-width:110px}\n" +
-            ".stat b{display:block;font-size:22px;color:#2f6df0} .stat span{font-size:11px;color:#7a869a}\n" +
+            ".stat b{display:block;font-size:22px;color:#87CEEB} .stat span{font-size:11px;color:#87CEEB}\n" +
             ".wrap{display:flex;gap:18px;flex-wrap:wrap}\n" +
             ".panel{background:#fff;border:1px solid #e3e8f0;border-radius:12px;box-shadow:0 2px 10px rgba(30,50,90,.04)}\n" +
             ".graph-panel{flex:1;min-width:560px;height:600px;position:relative;overflow:hidden}\n" +
             ".side-panel{width:300px;padding:16px;max-height:600px;overflow:auto}\n" +
-            ".side-panel h3{font-size:13px;margin:0 0 12px;color:#364152}\n" +
+            ".side-panel h3{font-size:13px;margin:0 0 12px;color:#87CEEB}\n" +
             ".node-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12px;cursor:default}\n" +
-            ".node-row:hover{background:#f3f6fc} .node-row .rank{width:20px;color:#9aa5b5;font-variant-numeric:tabular-nums}\n" +
+            ".node-row:hover{background:#f3f6fc} .node-row .rank{width:20px;color:#B9CEEA;font-variant-numeric:tabular-nums}\n" +
             ".node-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n" +
-            ".node-row .sc{font-weight:700;color:#2f6df0}\n" +
+            ".node-row .sc{font-weight:700;color:#87CEEB}\n" +
             ".node-row.top .nm{color:#c0392b;font-weight:700}\n" +
             "svg{width:100%;height:100%;display:block}\n" +
-            ".edge{stroke:#c4cede;stroke-width:1.4;fill:none;marker-end:url(#arrow)}\n" +
-            ".node-box{fill:#fff;stroke:#b9c6da;stroke-width:1.4;rx:8}\n" +
+            ".edge{stroke:#B9CEEA;stroke-width:1.4;fill:none;marker-end:url(#arrow)}\n" +
+            ".node-box{fill:#fff;stroke:#B9CEEA;stroke-width:1.4;rx:8}\n" +
             ".node-box.top{fill:#fff0f0;stroke:#d94a4a;stroke-width:2}\n" +
-            ".node-label{font-size:11px;fill:#263243;font-weight:600}\n" +
-            ".node-sub{font-size:9px;fill:#8a95a8}\n" +
-            ".legend{font-size:11px;color:#7a869a;margin-top:10px}\n" +
-            ".empty{padding:30px;color:#9aa5b5;text-align:center}\n" +
+            ".node-label{font-size:11px;fill:#B9CEEA;font-weight:600}\n" +
+            ".node-sub{font-size:9px;fill:#B9CEEA}\n" +
+            ".legend{font-size:11px;color:#87CEEB;margin-top:10px}\n" +
+            ".empty{padding:30px;color:#87CEEB;text-align:center}\n" +
             "</style></head><body>\n" +
             "<h1>◈ RepoArch · 架构依赖图</h1>\n" +
             "<div class=\"sub\" id=\"meta\"></div>\n" +
@@ -69,7 +69,7 @@ public class HtmlExporter implements GraphExporter {
             "  var ns='http://www.w3.org/2000/svg', W=800, H=600;\n" +
             "  svg.setAttribute('viewBox','0 0 '+W+' '+H);\n" +
             "  var defs=document.createElementNS(ns,'defs');\n" +
-            "  defs.innerHTML='<marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#c4cede\"/></marker>';\n" +
+            "  defs.innerHTML='<marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"#B9CEEA\"/></marker>';\n" +
             "  svg.appendChild(defs);\n" +
             "  var comps=G.components||[], edges=G.edges||[];\n" +
             "  if(!comps.length){document.getElementById('ranking').innerHTML='<div class=\"empty\">无组件数据</div>';return;}\n" +

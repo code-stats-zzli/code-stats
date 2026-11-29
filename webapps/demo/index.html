@@ -12,8 +12,7 @@
             -ms-overflow-style:none; scrollbar-width:none; }
         .topbar-tabs::-webkit-scrollbar { display: none; }
         .topbar-tabs .topbar-tab { flex-shrink:0; display:inline-flex; }
-        .topbar-tabs { display:flex; flex-wrap:nowrap; gap:8px;
-            padding-bottom:4px; scroll-behavior:smooth; }
+        .topbar-tabs { display:flex; flex-wrap:nowrap; gap:14px; scroll-behavior:smooth; }
         .topbar { overflow:visible; }
     </style>
     <script src="global.js"></script>
@@ -29,27 +28,41 @@
         <span class="brand-sub">开发者工具平台</span>
     </div>
     <nav class="topbar-tabs" id="topbarTabs" aria-label="模块导航">
-        <button class="topbar-tab active" data-tab="intro"><img class="ico" src="assets/icons/common/rocket-brand.svg" alt="">项目介绍</button>
-        <button class="topbar-tab" data-tab="diskmanager"><img class="ico" src="assets/icons/common/disk-brand.svg" alt="">磁盘管理</button>
-        <button class="topbar-tab" data-tab="transfer"><img class="ico" src="assets/icons/common/arrow-down-brand.svg" alt="">下载管理</button>
-        <button class="topbar-tab" data-tab="webanalysis"><img class="ico" src="assets/icons/common/web-brand.svg" alt="">网页分析</button>
-        <button class="topbar-tab" data-tab="crypto"><img class="ico" src="assets/icons/common/lock-brand.svg" alt="">加解密工具</button>
-        <button class="topbar-tab" data-tab="preview"><img class="ico" src="assets/icons/common/play-brand.svg" alt="">预览</button>
-        <button class="topbar-tab" data-tab="sys"><img class="ico" src="assets/icons/common/monitor-brand.svg" alt="">系统管理</button>
-        <button class="topbar-tab" data-tab="database"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">数据库</button>
-        <button class="topbar-tab" data-tab="files"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">资源管理</button>
-        <button class="topbar-tab" data-tab="codestats"><img class="ico" src="assets/icons/common/chart-brand.svg" alt="">代码分析</button>
-        <button class="topbar-tab" data-tab="repoarch"><img class="ico" src="assets/icons/common/building-brand.svg" alt="">架构分析</button>
-        <button class="topbar-tab" data-tab="agent"><img class="ico" src="assets/icons/common/robot-brand.svg" alt="">OmniCode</button>
-        <button class="topbar-tab" data-tab="apiexplorer"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">API 调试</button>
-        <button class="topbar-tab" data-tab="3d"><img class="ico" src="assets/icons/common/globe-brand.svg" alt="">3D 工作台</button>
-        <button class="topbar-tab" data-tab="scriptengine"><img class="ico" src="assets/icons/common/settings-brand.svg" alt="">脚本引擎</button>
-        <button class="topbar-tab" data-tab="expression"><img class="ico" src="assets/icons/common/calculator-brand.svg" alt="">表达式引擎</button>
-        <button class="topbar-tab" data-tab="autotest"><img class="ico" src="assets/icons/common/beaker-brand.svg" alt="">自动化测试</button>
-        <button class="topbar-tab" data-tab="builder"><img class="ico" src="assets/icons/common/layers-brand.svg" alt="">页面搭建</button>
-        <button class="topbar-tab" data-tab="diagram"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">画图</button>
-        <button class="topbar-tab" data-tab="converter"><img class="ico" src="assets/icons/common/refresh-brand.svg" alt="">格式转换</button>
-        <button class="topbar-tab" data-tab="officesuite"><img class="ico" src="assets/icons/common/file-brand.svg" alt="">Office 套件</button>
+        <div class="nav-group">
+            <button class="topbar-tab active" data-tab="intro"><img class="ico" src="assets/icons/common/rocket-brand.svg" alt="">项目介绍</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">数据</span>
+            <button class="topbar-tab" data-tab="diskmanager"><img class="ico" src="assets/icons/common/disk-brand.svg" alt="">磁盘</button>
+            <button class="topbar-tab" data-tab="transfer"><img class="ico" src="assets/icons/common/arrow-down-brand.svg" alt="">下载</button>
+            <button class="topbar-tab" data-tab="database"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">数据库</button>
+            <button class="topbar-tab" data-tab="files"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">资源</button>
+            <button class="topbar-tab" data-tab="preview"><img class="ico" src="assets/icons/common/play-brand.svg" alt="">预览</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">分析</span>
+            <button class="topbar-tab" data-tab="webanalysis"><img class="ico" src="assets/icons/common/web-brand.svg" alt="">网页</button>
+            <button class="topbar-tab" data-tab="codestats"><img class="ico" src="assets/icons/common/chart-brand.svg" alt="">代码</button>
+            <button class="topbar-tab" data-tab="repoarch"><img class="ico" src="assets/icons/common/building-brand.svg" alt="">架构</button>
+            <button class="topbar-tab" data-tab="autotest"><img class="ico" src="assets/icons/common/beaker-brand.svg" alt="">测试</button>
+            <button class="topbar-tab" data-tab="3d"><img class="ico" src="assets/icons/common/globe-brand.svg" alt="">3D</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">工具</span>
+            <button class="topbar-tab" data-tab="agent"><img class="ico" src="assets/icons/common/robot-brand.svg" alt="">OmniCode</button>
+            <button class="topbar-tab" data-tab="apiexplorer"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">API</button>
+            <button class="topbar-tab" data-tab="scriptengine"><img class="ico" src="assets/icons/common/settings-brand.svg" alt="">脚本</button>
+            <button class="topbar-tab" data-tab="expression"><img class="ico" src="assets/icons/common/calculator-brand.svg" alt="">表达式</button>
+            <button class="topbar-tab" data-tab="builder"><img class="ico" src="assets/icons/common/layers-brand.svg" alt="">搭建</button>
+            <button class="topbar-tab" data-tab="diagram"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">画图</button>
+            <button class="topbar-tab" data-tab="converter"><img class="ico" src="assets/icons/common/refresh-brand.svg" alt="">转换</button>
+            <button class="topbar-tab" data-tab="officesuite"><img class="ico" src="assets/icons/common/file-brand.svg" alt="">Office</button>
+            <button class="topbar-tab" data-tab="crypto"><img class="ico" src="assets/icons/common/lock-brand.svg" alt="">加解密</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">系统</span>
+            <button class="topbar-tab" data-tab="sys"><img class="ico" src="assets/icons/common/monitor-brand.svg" alt="">系统</button>
+        </div>
     </nav>
     <div class="topbar-status" id="topbarStatus">
         <span class="status-dot"></span>

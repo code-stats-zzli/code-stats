@@ -129,9 +129,11 @@ public class PageCatalogService {
         }
         String seed = startUrl == null ? "" : startUrl;
 
-        // 1) 页面清单：遍历发现的所有 PAGE（去重，按规范 URL），起始页兜底
+        // 1) 页面清单：遍历发现的所有 PAGE（去重，按规范 URL），起始页兜底。
+        //    凡未被识别为 API / 资源的地址都会被 UrlClassifier 归为 PAGE，
+        //    即便只是路径（无扩展名）也算页面，这里全部收进来。
         Map<String, String> pageByKey = new LinkedHashMap<>(); // pageKey -> 展示 url
-        if (!seed.isEmpty()) pageByKey.put(pageKey(seed), seed);
+        if (!seed.isEmpty() && isPageUrl(seed)) pageByKey.put(pageKey(seed), seed);
         if (discovered != null) {
             for (DiscoveredUrl d : discovered) {
                 if (d == null || !"PAGE".equals(d.kind) || d.url == null || d.url.trim().isEmpty()) continue;
@@ -139,14 +141,25 @@ public class PageCatalogService {
             }
         }
 
-        // 2) API 按来源页面（referer）归属；找不到归属时归到起始页
+        // 2) 每个地址 → 它的来源地址（referer）。JS/SCRIPT 里的 API 的 referer 是 JS 文件，
+        //    而 JS 文件的 referer 才是加载它的 HTML 页面；据此把 API 上溯归属到真正页面。
+        //    注意：SCRIPT / STYLE / ASSET 等一律不作为页面。
+        Map<String, String> parentByKey = new LinkedHashMap<>();
+        if (discovered != null) {
+            for (DiscoveredUrl d : discovered) {
+                if (d == null || d.url == null || d.url.trim().isEmpty()) continue;
+                String ref = d.referer == null ? "" : pageKey(d.referer);
+                if (!ref.isEmpty()) parentByKey.putIfAbsent(pageKey(d.url), ref);
+            }
+        }
+
+        // 3) API 归属：从 API 的 referer 沿 parent 链上溯，直到命中页面；否则归起始页。
         Map<String, List<DiscoveredUrl>> apisByPage = new LinkedHashMap<>();
         if (discovered != null) {
             for (DiscoveredUrl d : discovered) {
                 if (d == null) continue;
                 if (!"API".equals(d.kind) && !"FORM".equals(d.kind) && !"WS".equals(d.kind)) continue;
-                String owner = pageKey(d.referer);
-                if (!pageByKey.containsKey(owner)) owner = pageKey(seed);
+                String owner = resolveOwner(pageKey(d.referer), pageByKey.keySet(), parentByKey, pageKey(seed));
                 apisByPage.computeIfAbsent(owner, k -> new ArrayList<>()).add(d);
             }
         }
@@ -192,6 +205,9 @@ public class PageCatalogService {
             page.groups = PageCatalog.collectGroups(copy);
             touched++;
         }
+        // 4) 清理历史遗留的「JS/资源页面」：它们本不该作为页面存在，
+        //    其 API 按 referer 上溯归到加载它的 HTML 页面。
+        purgeNonPages(catalog, parentByKey);
         if (touched > 0) {
             catalog.connectorName = connectorName(cid);
             catalog.updatedAt = now;
@@ -199,6 +215,105 @@ public class PageCatalogService {
         }
         log.info("网站分析页面目录已保存：连接器 " + cid + "，页面 " + touched + "，来源 " + startUrl);
         return touched;
+    }
+
+    /**
+     * 把 API 的 referer 上溯到它真正所属的页面。
+     * <p>常见链：HTML 页面 → JS 文件 → API。JS 里的 API 应算 HTML 页面的 API，
+     * JS 本身不能作为页面。沿 referer 链逐级上溯，命中页面即返回；带环与深度保护。</p>
+     */
+    private static String resolveOwner(String refererKey, java.util.Set<String> pageKeys,
+                                        Map<String, String> parentByKey, String seedKey) {
+        String cur = refererKey;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int depth = 0; depth < 16 && cur != null && !cur.isEmpty(); depth++) {
+            if (!seen.add(cur)) break;           // 环保护
+            if (pageKeys.contains(cur)) return cur;
+            cur = parentByKey.get(cur);          // 上溯一层（如 JS → HTML）
+        }
+        return pageKeys.contains(seedKey) ? seedKey : "";
+    }
+
+    /**
+     * 清理目录里的「非页面」条目：JS / CSS / 静态资源不能被当作页面，
+     * 它们下面的 API 应归到加载它们的 HTML 页面。这里做兼容迁移，避免历史数据出现
+     * 「JS 对应着 API」的情况。
+     */
+    private void purgeNonPages(PageCatalog catalog, Map<String, String> parentByKey) {
+        if (catalog == null || catalog.pages == null || catalog.pages.isEmpty()) return;
+        // 现存真页面 key（URL 规范形式）→ 页面对象
+        Map<String, PageCatalog.Page> byKey = new LinkedHashMap<>();
+        for (PageCatalog.Page p : catalog.pages) {
+            if (p != null && p.url != null && !p.url.trim().isEmpty() && isPageUrl(p.url)) {
+                byKey.put(pageKey(p.url), p);
+            }
+        }
+        Map<String, PageCatalog.Page> touchedTargets = new LinkedHashMap<>();
+        java.util.List<PageCatalog.Page> toRemove = new ArrayList<>();
+        for (PageCatalog.Page p : catalog.pages) {
+            if (p == null || p.url == null || p.url.trim().isEmpty()) continue;
+            if (isPageUrl(p.url)) continue; // 真页面（含纯路径页面）保留
+            String pkey = pageKey(p.url);
+            // 非页面条目：把 API 沿 referer 链归到加载它的 HTML 页面
+            java.util.Set<String> pageKeys = toKeySet(byKey);
+            for (PageApi a : (p.apis == null ? new ArrayList<PageApi>() : p.apis)) {
+                if (a == null) continue;
+                // 从 JS 自身 key 上溯（JS 的 referer 指向 HTML 页面）
+                String owner = resolveOwner(pkey, pageKeys, parentByKey, "");
+                if (owner.isEmpty()) owner = resolveOwner(pageKey(a.referer), pageKeys, parentByKey, "");
+                if (!owner.isEmpty()) {
+                    PageCatalog.Page target = byKey.get(owner);
+                    if (target.apis == null) target.apis = new ArrayList<>();
+                    target.apis.add(a);
+                    touchedTargets.put(owner, target);
+                }
+            }
+            toRemove.add(p);
+        }
+        for (PageCatalog.Page target : touchedTargets.values()) recount(target);
+        if (!toRemove.isEmpty()) {
+            catalog.pages.removeAll(toRemove);
+            log.info("页面目录清理：移除 " + toRemove.size() + " 个非页面条目（JS/资源），其 API 已归到来源页面");
+        }
+    }
+
+    private static java.util.Set<String> toKeySet(Map<String, PageCatalog.Page> byKey) {
+        return new java.util.LinkedHashSet<>(byKey.keySet());
+    }
+
+    private static void recount(PageCatalog.Page p) {
+        if (p.apis == null) p.apis = new ArrayList<>();
+        p.apiCount = p.apis.size();
+        int pc = 0;
+        for (PageApi a : p.apis) pc += a.params == null ? 0 : a.params.size();
+        p.paramCount = pc;
+        p.groups = PageCatalog.collectGroups(p.apis);
+    }
+
+    /** 是否可作为页面：JS/CSS/图片/字体等资源不算页面；其余（含纯路径）都算页面 */
+    private static boolean isPageUrl(String url) {
+        if (url == null || url.trim().isEmpty()) return false;
+        String s = url.trim().toLowerCase(Locale.ROOT);
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        int h = s.indexOf('#');
+        if (h >= 0) s = s.substring(0, h);
+        String ext = "";
+        int dot = s.lastIndexOf('.');
+        int slash = Math.max(s.lastIndexOf('/'), s.lastIndexOf(':'));
+        if (dot > slash) ext = s.substring(dot + 1);
+        if (ext.isEmpty()) return true; // 纯路径按页面处理
+        // 明确的接口后缀也不作为页面
+        if (ext.equals("json") || ext.equals("do") || ext.equals("action") || ext.equals("ashx")
+                || ext.equals("cgi") || ext.equals("jsp") || ext.equals("php") || ext.equals("aspx")) return false;
+        // 静态资源后缀不作为页面
+        if (ext.equals("js") || ext.equals("mjs") || ext.equals("css") || ext.equals("scss")
+                || ext.equals("less") || ext.equals("map") || ext.equals("png") || ext.equals("jpg")
+                || ext.equals("jpeg") || ext.equals("gif") || ext.equals("svg") || ext.equals("ico")
+                || ext.equals("webp") || ext.equals("woff") || ext.equals("woff2") || ext.equals("ttf")
+                || ext.equals("eot") || ext.equals("pdf") || ext.equals("zip") || ext.equals("txt")) return false;
+        // .html/.htm/无扩展/其他路径型一律当作页面
+        return true;
     }
 
     /** 统一的页面 id：网站分析与页面分析对同一 URL 得到同一 id */
@@ -281,6 +396,7 @@ public class PageCatalogService {
         List<Map<String, Object>> out = new ArrayList<>();
         if (c == null) return out;
         for (PageCatalog.Page p : c.pages) {
+            if (p == null || !isPageUrl(p.url)) continue; // JS/资源不作为页面
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", p.id);
             m.put("url", p.url);
@@ -302,6 +418,7 @@ public class PageCatalogService {
         PageCatalog c = load(connectorId);
         if (c == null) return null;
         for (PageCatalog.Page p : c.pages) {
+            if (p == null || !isPageUrl(p.url)) continue; // JS/资源不作为页面
             if (pageId.equals(p.id)) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("id", p.id);
@@ -327,6 +444,7 @@ public class PageCatalogService {
         List<PageCatalog.TreeNode> roots = new ArrayList<>();
         if (c == null) return roots;
         for (PageCatalog.Page p : c.pages) {
+            if (p == null || !isPageUrl(p.url)) continue; // JS/资源不作为页面
             PageCatalog.TreeNode pn = new PageCatalog.TreeNode();
             pn.id = p.id;
             pn.type = "page";
@@ -440,6 +558,7 @@ public class PageCatalogService {
         m.put("updatedAt", c.updatedAt);
         List<Map<String, Object>> pages = new ArrayList<>();
         for (PageCatalog.Page p : c.pages) {
+            if (p == null || !isPageUrl(p.url)) continue; // JS/资源不作为页面
             Map<String, Object> pm = new LinkedHashMap<>();
             pm.put("id", p.id);
             pm.put("url", p.url);

@@ -42,7 +42,7 @@ function initScene() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1c1c);
+    scene.background = new THREE.Color(0xeaf1f8);
 
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(15, 10, 20);
@@ -69,17 +69,17 @@ function initScene() {
     controls.update();
 
     // 灯光
-    const ambient = new THREE.AmbientLight(0x4a4a4a);
+    const ambient = new THREE.AmbientLight(0xb9cee0);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
+    const backLight = new THREE.DirectionalLight(0x8faac4, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
     // 网格辅助
-    const gridHelper = new THREE.GridHelper(40, 20, 0x9a9a9a, 0x5a5a5a);
+    const gridHelper = new THREE.GridHelper(40, 20, 0x8faac4, 0xb9cee0);
     gridHelper.position.y = -5.5;
     scene.add(gridHelper);
 
@@ -217,10 +217,10 @@ function renderCallChain(data) {
 
     // 颜色映射
     const typeColor = {
-        controller: 0x9a9a9a,
+        controller: 0x8faac4,
         service: 0x22c55e,
         mapper: 0xf59e0b,
-        class: 0x9a9a9a
+        class: 0x8faac4
     };
 
     // 计算优化后的位置
@@ -231,7 +231,7 @@ function renderCallChain(data) {
     nodes.forEach(n => {
         const pos = posMap.get(n.id);
         if (!pos) return;
-        const color = typeColor[n.type] || 0x9a9a9a;
+        const color = typeColor[n.type] || 0x8faac4;
         const material = new THREE.MeshPhongMaterial({
             color: color,
             emissive: new THREE.Color(color).multiplyScalar(0.2),

@@ -15,22 +15,22 @@
     <aside class="sidebar">
         <h3 class="sidebar-title">分析模式</h3>
         <ul class="mode-list" id="modeList">
-            <li class="mode-item active" data-mode="server"><img class="ico" src="../assets/icons/code/codeStats/monitor-ink.svg" alt="" aria-hidden="true"> 服务器分析</li>
-            <li class="mode-item" data-mode="local"><img class="ico" src="../assets/icons/code/codeStats/laptop-ink.svg" alt="" aria-hidden="true"> 本地分析</li>
+            <li class="mode-item active" data-mode="server"><img class="ico" src="../assets/icons/common/monitor-ink.svg" alt="" aria-hidden="true"> 服务器分析</li>
+            <li class="mode-item" data-mode="local"><img class="ico" src="../assets/icons/common/laptop-ink.svg" alt="" aria-hidden="true"> 本地分析</li>
             <!-- ★ 新增：项目分析 -->
-            <li class="mode-item" data-mode="project"><img class="ico" src="../assets/icons/code/codeStats/laptop-ink.svg" alt="" aria-hidden="true"> 项目运行</li>
-            <li class="mode-item" data-mode="webspider"><img class="ico" src="../assets/icons/code/codeStats/spider-ink.svg" alt="" aria-hidden="true"> 网页爬虫</li>
-            <li class="mode-item" data-mode="questionbank"><img class="ico" src="../assets/icons/code/codeStats/book-ink.svg" alt="" aria-hidden="true"> 题库分析</li>
-            <li class="mode-item" data-mode="systemcheck"><img class="ico" src="../assets/icons/code/codeStats/shield-ink.svg" alt="" aria-hidden="true"> 系统检查</li>
-            <li class="mode-item" data-mode="import"><img class="ico" src="../assets/icons/code/codeStats/download-ink.svg" alt="" aria-hidden="true"> 代码导入</li>
+            <li class="mode-item" data-mode="project"><img class="ico" src="../assets/icons/common/laptop-ink.svg" alt="" aria-hidden="true"> 项目运行</li>
+            <li class="mode-item" data-mode="webspider"><img class="ico" src="../assets/icons/common/spider-ink.svg" alt="" aria-hidden="true"> 网页爬虫</li>
+            <li class="mode-item" data-mode="questionbank"><img class="ico" src="../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 题库分析</li>
+            <li class="mode-item" data-mode="systemcheck"><img class="ico" src="../assets/icons/common/shield-ink.svg" alt="" aria-hidden="true"> 系统检查</li>
+            <li class="mode-item" data-mode="import"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 代码导入</li>
         </ul>
     </aside>
 
     <main class="workspace" id="serverWorkspace">
         <aside class="dir-tree-panel">
             <div class="dir-panel-header">
-                <span><img class="ico" src="../assets/icons/code/codeStats/folder-open-ink.svg" alt="" aria-hidden="true"> 服务器目录</span>
-                <button id="serverRefreshTreeBtn" class="mini-btn" title="刷新"><img class="ico" src="../assets/icons/code/codeStats/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                <span><img class="ico" src="../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 服务器目录</span>
+                <button id="serverRefreshTreeBtn" class="mini-btn" title="刷新"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
             </div>
             <div class="dir-tree-wrapper" id="serverDirTree">
                 <div class="loading">加载中...</div>
@@ -46,7 +46,7 @@
                     <div class="form-row full-width">
                         <label>根目录:</label>
                         <input type="text" id="rootDir" placeholder="点击右侧 📁 从目录树选择，或手动输入">
-                        <button class="dir-picker-btn" data-target="rootDir"><img class="ico" src="../assets/icons/code/codeStats/folder-ink.svg" alt="" aria-hidden="true"></button>
+                        <button class="dir-picker-btn" data-target="rootDir"><img class="ico" src="../assets/icons/common/folder-ink.svg" alt="" aria-hidden="true"></button>
                     </div>
                     <div class="form-row"><label>扩展名:</label><input type="text" id="extensions" value="java"></div>
                     <div class="form-row"><label>排除路径:</label><input type="text" id="excludePaths" placeholder="test, target"></div>
@@ -67,7 +67,7 @@
                     <div class="form-row full-width">
                         <label>额外路径:</label>
                         <input type="text" id="extraPaths" placeholder="追加目录，逗号分隔">
-                        <button class="dir-picker-btn" data-target="extraPaths"><img class="ico" src="../assets/icons/code/codeStats/folder-ink.svg" alt="" aria-hidden="true"></button>
+                        <button class="dir-picker-btn" data-target="extraPaths"><img class="ico" src="../assets/icons/common/folder-ink.svg" alt="" aria-hidden="true"></button>
                     </div>
                     <div class="form-row full-width">
                         <label>.gitignore 过滤:</label>
@@ -75,9 +75,9 @@
                     </div>
                 </div>
                 <div class="action-bar">
-                    <button id="analyzeBtn" class="btn-primary"><img class="ico" src="../assets/icons/code/codeStats/rocket-brand.svg" alt="" aria-hidden="true"> 开始分析</button>
-                    <button id="defaultConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/code/codeStats/clipboard-ink.svg" alt="" aria-hidden="true"> 默认配置</button>
-                    <button id="clearConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/code/codeStats/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
+                    <button id="analyzeBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 开始分析</button>
+                    <button id="defaultConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 默认配置</button>
+                    <button id="clearConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                 </div>
             </section>
             <section class="result-section" id="codeStatsResult">
@@ -91,8 +91,8 @@
                     <button class="tab" data-tab="dependency">依赖关系</button>
                 </div>
                 <div style="margin:12px 0;display:flex;gap:12px;">
-                    <button id="exportCsvBtn" class="btn-secondary" style="background:#10b981;color:white;"><img class="ico" src="../assets/icons/code/codeStats/clipboard-ink.svg" alt="" aria-hidden="true"> 导出CSV</button>
-                    <button id="downloadMergeBtn" class="btn-secondary" style="background:#6d6d6d;color:white;" disabled><img class="ico" src="../assets/icons/code/codeStats/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
+                    <button id="exportCsvBtn" class="btn-secondary" style="background:#10b981;color:white;"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 导出CSV</button>
+                    <button id="downloadMergeBtn" class="btn-secondary" style="background:#6d6d6d;color:white;" disabled><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载合并文件</button>
                 </div>
                 <div class="tab-content" id="codeStatsContent">
                     <div class="table-wrapper" id="filesTable">
@@ -109,8 +109,8 @@
                             <label>选择类：</label><select id="classSelect" style="min-width:300px;"></select>
                         </div>
                         <div style="display:flex;gap:30px;">
-                            <div style="flex:1;"><h4><img class="ico" src="../assets/icons/code/codeStats/upload-ink.svg" alt="" aria-hidden="true"> 出向依赖</h4><ul id="outgoingList" class="dependency-list"></ul></div>
-                            <div style="flex:1;"><h4><img class="ico" src="../assets/icons/code/codeStats/download-ink.svg" alt="" aria-hidden="true"> 入向依赖</h4><ul id="incomingList" class="dependency-list"></ul></div>
+                            <div style="flex:1;"><h4><img class="ico" src="../assets/icons/common/upload-ink.svg" alt="" aria-hidden="true"> 出向依赖</h4><ul id="outgoingList" class="dependency-list"></ul></div>
+                            <div style="flex:1;"><h4><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 入向依赖</h4><ul id="incomingList" class="dependency-list"></ul></div>
                         </div>
                     </div>
                 </div>
@@ -125,8 +125,8 @@
     <main class="workspace" id="localWorkspace" style="display:none;">
         <aside class="dir-tree-panel">
             <div class="dir-panel-header">
-                <span><img class="ico" src="../assets/icons/code/codeStats/folder-ink.svg" alt="" aria-hidden="true"> 本地目录</span>
-                <button id="localRefreshTreeBtn" class="mini-btn"><img class="ico" src="../assets/icons/code/codeStats/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                <span><img class="ico" src="../assets/icons/common/folder-ink.svg" alt="" aria-hidden="true"> 本地目录</span>
+                <button id="localRefreshTreeBtn" class="mini-btn"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
             </div>
             <div class="dir-tree-wrapper" id="localDirTree"><div class="loading">加载中...</div></div>
         </aside>
@@ -136,10 +136,10 @@
             </div>
             <div id="localFileListPanel" class="file-list-panel">
                 <div class="toolbar">
-                    <button id="localNewFolderBtn" class="btn-icon"><img class="ico" src="../assets/icons/code/codeStats/folder-ink.svg" alt="" aria-hidden="true"> 新建目录</button>
-                    <button id="localNewFileBtn" class="btn-icon"><img class="ico" src="../assets/icons/code/codeStats/file-ink.svg" alt="" aria-hidden="true"> 新建文件</button>
-                    <button id="localUploadBtn" class="btn-icon"><img class="ico" src="../assets/icons/code/codeStats/upload-ink.svg" alt="" aria-hidden="true"> 上传文件</button>
-                    <button id="localRefreshBtn" class="btn-icon"><img class="ico" src="../assets/icons/code/codeStats/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
+                    <button id="localNewFolderBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/folder-ink.svg" alt="" aria-hidden="true"> 新建目录</button>
+                    <button id="localNewFileBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 新建文件</button>
+                    <button id="localUploadBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/upload-ink.svg" alt="" aria-hidden="true"> 上传文件</button>
+                    <button id="localRefreshBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
                 </div>
                 <table class="local-file-table">
                     <thead><tr><th>名称</th><th>类型</th><th>大小</th><th>修改时间</th><th>操作</th></tr></thead>
@@ -149,10 +149,10 @@
             <div id="localEditorPanel" class="editor-panel" style="display:none;">
                 <div class="editor-header">
                     <span id="localEditFileName"></span>
-                    <button id="localCloseEditorBtn" class="btn-icon"><img class="ico" src="../assets/icons/code/codeStats/close-danger.svg" alt="" aria-hidden="true"> 关闭</button>
+                    <button id="localCloseEditorBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"> 关闭</button>
                 </div>
                 <textarea id="localFileEditor" rows="20"></textarea>
-                <div class="editor-actions"><button id="localSaveFileBtn" class="btn-primary"><img class="ico" src="../assets/icons/code/codeStats/save-ink.svg" alt="" aria-hidden="true"> 保存</button></div>
+                <div class="editor-actions"><button id="localSaveFileBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/save-ink.svg" alt="" aria-hidden="true"> 保存</button></div>
             </div>
         </div>
     </main>
@@ -171,8 +171,8 @@
     <main class="workspace" id="importWorkspace" style="display:none;">
         <aside class="dir-tree-panel import-dir-panel" id="importDirPanel">
             <div class="dir-panel-header">
-                <span><img class="ico" src="../assets/icons/code/codeStats/folder-open-ink.svg" alt="" aria-hidden="true"> 目标根目录</span>
-                <button id="importRefreshTreeBtn" class="mini-btn" title="刷新"><img class="ico" src="../assets/icons/code/codeStats/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                <span><img class="ico" src="../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 目标根目录</span>
+                <button id="importRefreshTreeBtn" class="mini-btn" title="刷新"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
                 <button id="importToggleTreeBtn" class="btn-toggle" title="折叠目录树">◀</button>
             </div>
             <div class="dir-tree-wrapper" id="importDirTree">
@@ -186,19 +186,19 @@
         <div class="import-panel" id="importPanel">
             <section class="import-card import-input-card" id="importInputCard">
                 <div class="import-card-header">
-                    <span class="card-title"><img class="ico" src="../assets/icons/code/codeStats/download-ink.svg" alt="" aria-hidden="true"> 内容输入</span>
+                    <span class="card-title"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 内容输入</span>
                     <div class="import-toolbar">
-                        <button id="importPasteBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/clipboard-ink.svg" alt="" aria-hidden="true"> 粘贴</button>
-                        <button id="importUploadBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/folder-open-ink.svg" alt="" aria-hidden="true"> 上传</button>
+                        <button id="importPasteBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 粘贴</button>
+                        <button id="importUploadBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 上传</button>
                         <input type="file" id="importFileInput" accept=".md,.txt,.markdown,.log" style="display:none;">
-                        <button id="importClearBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
-                        <button id="importCopyFormatBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/clipboard-ink.svg" alt="" aria-hidden="true"> 复制格式</button>
-                        <button id="importDownloadFormatBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载格式</button>
-                        <button id="importSampleBtn" type="button" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/play-ink.svg" alt="" aria-hidden="true"> 生成示例</button>
+                        <button id="importClearBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
+                        <button id="importCopyFormatBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 复制格式</button>
+                        <button id="importDownloadFormatBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载格式</button>
+                        <button id="importSampleBtn" type="button" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/play-ink.svg" alt="" aria-hidden="true"> 生成示例</button>
                         <select id="importFormatSelect" class="btn-sm" style="padding:4px 10px;">
                             <option value="auto">自动识别</option>
                         </select>
-                        <button id="importParseBtn" class="btn-primary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/search-ink.svg" alt="" aria-hidden="true"> 解析</button>
+                        <button id="importParseBtn" class="btn-primary btn-sm"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 解析</button>
                     </div>
                     <button id="importToggleInputBtn" class="btn-toggle" title="折叠输入区">▲</button>
                 </div>
@@ -209,7 +209,7 @@
 
             <section class="import-card import-main-card" id="importMainCard">
                 <div class="import-card-header">
-                    <span class="card-title"><img class="ico" src="../assets/icons/code/codeStats/folder-open-ink.svg" alt="" aria-hidden="true"> 解析结果</span>
+                    <span class="card-title"><img class="ico" src="../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 解析结果</span>
                     <div class="import-toolbar">
                         <button id="importExpandAllBtn" class="btn-secondary btn-sm">展开全部</button>
                         <button id="importCollapseAllBtn" class="btn-secondary btn-sm">折叠全部</button>
@@ -221,7 +221,7 @@
                 <div class="import-main-body" id="importMainBody">
                     <div class="import-main-tree" id="importFileTreePanel">
                         <div class="import-tree-header">
-                            <span><img class="ico" src="../assets/icons/code/codeStats/file-ink.svg" alt="" aria-hidden="true"> 文件树</span>
+                            <span><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 文件树</span>
                             <span id="importTreeSummary" class="summary-text">0 个文件</span>
                         </div>
                         <div id="importFileTree" class="import-file-tree">
@@ -230,10 +230,10 @@
                     </div>
                     <div class="import-main-preview">
                         <div class="import-preview-header">
-                            <span id="importPreviewTitle"><img class="ico" src="../assets/icons/code/codeStats/file-ink.svg" alt="" aria-hidden="true"> 文件预览</span>
+                            <span id="importPreviewTitle"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 文件预览</span>
                             <div class="import-toolbar">
                                 <span id="importPreviewMeta" class="meta-text"></span>
-                                <button id="importCopyFileBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/code/codeStats/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
+                                <button id="importCopyFileBtn" class="btn-secondary btn-sm"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
                             </div>
                         </div>
                         <pre id="importPreviewContent" class="import-preview-content"><div class="empty-tip">从左侧选择文件预览</div></pre>
@@ -251,7 +251,7 @@
                         <option value="SKIP">跳过</option>
                         <option value="RENAME">重命名</option>
                     </select>
-                    <button id="importExecBtn" class="btn-primary" disabled><img class="ico" src="../assets/icons/code/codeStats/rocket-brand.svg" alt="" aria-hidden="true"> 执行导入</button>
+                    <button id="importExecBtn" class="btn-primary" disabled><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 执行导入</button>
                 </div>
                 <div id="importResult" class="import-result" style="display:none;"></div>
             </section>

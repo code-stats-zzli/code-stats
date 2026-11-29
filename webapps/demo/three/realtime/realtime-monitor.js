@@ -35,7 +35,7 @@ function initScene() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1c1c);
+    scene.background = new THREE.Color(0xeaf1f8);
 
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(18, 12, 22);
@@ -62,16 +62,16 @@ function initScene() {
     controls.target.set(0, 0, 0);
     controls.update();
 
-    const ambient = new THREE.AmbientLight(0x4a4a4a);
+    const ambient = new THREE.AmbientLight(0xb9cee0);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
+    const backLight = new THREE.DirectionalLight(0x8faac4, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
-    const gridHelper = new THREE.GridHelper(30, 20, 0x9a9a9a, 0x5a5a5a);
+    const gridHelper = new THREE.GridHelper(30, 20, 0x8faac4, 0xb9cee0);
     gridHelper.position.y = -3;
     scene.add(gridHelper);
 
@@ -113,7 +113,7 @@ function renderThreads(data) {
     clearGroup(threadGroup);
     const states = data.states || {};
     const counts = ['RUNNABLE', 'WAITING', 'TIMED_WAITING', 'BLOCKED', 'NEW', 'TERMINATED'];
-    const colors = [0x22c55e, 0xf59e0b, 0xf59e0b, 0xef4444, 0x9a9a9a, 0x9a9a9a];
+    const colors = [0x22c55e, 0xf59e0b, 0xf59e0b, 0xef4444, 0x8faac4, 0x8faac4];
     const labels = ['运行', '等待', '定时等待', '阻塞', '新建', '终止'];
 
     const barWidth = 2.0;
@@ -179,8 +179,8 @@ function renderMemory(data) {
         const h = 0.3 + (i / segments) * heightScale;
         const geo = new THREE.BoxGeometry(0.25, h, 0.25);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0x9a9a9a,
-            emissive: new THREE.Color(0x9a9a9a).multiplyScalar(0.2)
+            color: 0x8faac4,
+            emissive: new THREE.Color(0x8faac4).multiplyScalar(0.2)
         });
         const cube = new THREE.Mesh(geo, mat);
         cube.position.set(x, h / 2 - 1.5, z);
@@ -205,7 +205,7 @@ function renderMemory(data) {
 
     if (pools) {
         const poolNames = Object.keys(pools).filter(k => k.endsWith('.used'));
-        const poolColors = [0x22d3ee, 0x9a9a9a, 0x34d399, 0xfbbf24, 0xf472b6];
+        const poolColors = [0x22d3ee, 0x8faac4, 0x34d399, 0xfbbf24, 0xf472b6];
         let idx = 0;
         const poolRadius = radius + 2.5;
         poolNames.forEach(key => {
@@ -261,10 +261,10 @@ function renderMemoryRegions(pools) {
     const oldMax = (pools['Tenured Gen.max'] || 1) / (1024 * 1024);
 
     const regionData = [
-        { name: 'Eden', used: edenUsed, max: edenMax, color: 0x8a8a8a, y: 2 },
-        { name: 'S0', used: s0Used, max: s0Max, color: 0x8a8a8a, y: 0 },
-        { name: 'S1', used: s1Used, max: s1Max, color: 0x8a8a8a, y: -2 },
-        { name: 'Old', used: oldUsed, max: oldMax, color: 0x4a4a4a, y: -4 }
+        { name: 'Eden', used: edenUsed, max: edenMax, color: 0x9ab2c9, y: 2 },
+        { name: 'S0', used: s0Used, max: s0Max, color: 0x9ab2c9, y: 0 },
+        { name: 'S1', used: s1Used, max: s1Max, color: 0x9ab2c9, y: -2 },
+        { name: 'Old', used: oldUsed, max: oldMax, color: 0xb9cee0, y: -4 }
     ];
 
     const width = 2.0;
@@ -331,7 +331,7 @@ function renderPool(data) {
     const waterHeight = poolHeight * (activeRatio + idleRatio * 0.3);
     const geo = new THREE.CylinderGeometry(poolRadius, poolRadius, poolHeight, 32);
     const mat = new THREE.MeshPhongMaterial({
-        color: 0x2b2b2b,
+        color: 0xd6e4f0,
         transparent: true,
         opacity: 0.4,
         wireframe: false,
@@ -362,7 +362,7 @@ function renderPool(data) {
         const z = r * Math.sin(angle);
         const dot = new THREE.Mesh(
             new THREE.SphereGeometry(0.15, 8, 8),
-            new THREE.MeshPhongMaterial({ color: 0x9a9a9a })
+            new THREE.MeshPhongMaterial({ color: 0x8faac4 })
         );
         dot.position.set(x, -poolHeight/2 + 0.2, z);
         poolGroup.add(dot);

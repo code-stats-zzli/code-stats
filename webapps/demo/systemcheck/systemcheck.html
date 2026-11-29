@@ -13,8 +13,8 @@
 <body>
 <div class="systemcheck-container">
     <div class="sys-tabs">
-        <button class="sys-tab active" data-tab="config"><img class="ico" src="../assets/icons/systemcheck/systemcheck/settings-ink.svg" alt="" aria-hidden="true"> 配置参数</button>
-        <button class="sys-tab" data-tab="result"><img class="ico" src="../assets/icons/systemcheck/systemcheck/search-ink.svg" alt="" aria-hidden="true"> 检查结果</button>
+        <button class="sys-tab active" data-tab="config"><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 配置参数</button>
+        <button class="sys-tab" data-tab="result"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 检查结果</button>
     </div>
 
     <div class="sys-content">
@@ -22,7 +22,7 @@
         <div class="sys-pane active" id="configPane">
             <div class="config-scroll">
                 <div class="config-section">
-                    <div class="section-title"><img class="ico" src="../assets/icons/systemcheck/systemcheck/globe-ink.svg" alt="" aria-hidden="true"> 全局参数</div>
+                    <div class="section-title"><img class="ico" src="../assets/icons/common/globe-ink.svg" alt="" aria-hidden="true"> 全局参数</div>
                     <div class="config-field-row">
                         <label>并发线程数</label>
                         <input type="number" id="threadCount" value="4" min="1" max="16">
@@ -31,7 +31,7 @@
                 </div>
                 <div class="config-section">
                     <div class="section-title">
-                        <img class="ico" src="../assets/icons/systemcheck/systemcheck/clipboard-ink.svg" alt="" aria-hidden="true"> 检查模块
+                        <img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 检查模块
                         <span class="section-hint">勾选模块，展开可调整详细参数</span>
                     </div>
                     <div class="module-list" id="moduleList">
@@ -44,7 +44,7 @@
                     ⏱ 预计总耗时约 <strong id="estimatedTotal">0</strong> 秒
                     <span class="estimate-hint">（已选 <span id="selectedCount">0</span> 个模块）</span>
                 </div>
-                <button id="runBtn" class="btn-primary"><img class="ico" src="../assets/icons/systemcheck/systemcheck/rocket-brand.svg" alt="" aria-hidden="true"> 开始检查</button>
+                <button id="runBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 开始检查</button>
             </div>
         </div>
 
@@ -80,10 +80,10 @@
                         <div class="item time"><span>实际耗时</span><span class="num" id="totalDuration">0.00s</span></div>
                     </div>
                     <div class="sys-export-btns">
-                        <button id="exportHtmlBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/systemcheck/systemcheck/file-ink.svg" alt="" aria-hidden="true"> HTML</button>
-                        <button id="exportCsvBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/systemcheck/systemcheck/chart-ink.svg" alt="" aria-hidden="true"> CSV</button>
-                        <button id="exportJsonBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/systemcheck/systemcheck/clipboard-ink.svg" alt="" aria-hidden="true"> JSON</button>
-                        <button id="backToConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/systemcheck/systemcheck/undo-ink.svg" alt="" aria-hidden="true"> 返回配置</button>
+                        <button id="exportHtmlBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> HTML</button>
+                        <button id="exportCsvBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> CSV</button>
+                        <button id="exportJsonBtn" class="btn-secondary" disabled><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> JSON</button>
+                        <button id="backToConfigBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/undo-ink.svg" alt="" aria-hidden="true"> 返回配置</button>
                     </div>
                 </div>
                 <div class="result-body" id="resultBody"></div>
@@ -92,8 +92,8 @@
             <!-- 空状态 -->
             <div class="result-body" id="emptyState">
                 <div class="sys-empty">
-                    <div style="font-size:48px;margin-bottom:16px;"><img class="ico" src="../assets/icons/systemcheck/systemcheck/shield-ink.svg" alt="" aria-hidden="true"></div>
-                    <div>在「<img class="ico" src="../assets/icons/systemcheck/systemcheck/settings-ink.svg" alt="" aria-hidden="true"> 配置参数」Tab 中勾选检查项后，点击「开始检查」</div>
+                    <div style="font-size:48px;margin-bottom:16px;"><img class="ico" src="../assets/icons/common/shield-ink.svg" alt="" aria-hidden="true"></div>
+                    <div>在「<img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 配置参数」Tab 中勾选检查项后，点击「开始检查」</div>
                 </div>
             </div>
         </div>

@@ -29,26 +29,26 @@
             <select id="entrySelect"><option>请先扫描项目</option></select>
             <input id="depthInput" type="number" value="5" min="1" max="10" style="width:60px;">
             <button id="loadBtn">加载调用链</button>
-            <button id="reloadBtn" title="重新扫描"><img class="ico" src="../../assets/icons/three/methodchain/methodchain/refresh-ink.svg" alt="" aria-hidden="true"></button>
+            <button id="reloadBtn" title="重新扫描"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
         </div>
     </div>
     <aside id="side-area">
         <div class="panel">
-            <div class="panel-title"><img class="ico" src="../../assets/icons/three/methodchain/methodchain/chart-ink.svg" alt="" aria-hidden="true"> 方法信息</div>
+            <div class="panel-title"><img class="ico" src="../../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 方法信息</div>
             <div id="methodInfo" class="panel-body" style="color:#838383; font-size:12px;">
                 选择入口方法后显示
             </div>
         </div>
         <div class="panel">
             <div class="panel-title">
-                <img class="ico" src="../../assets/icons/three/methodchain/methodchain/file-ink.svg" alt="" aria-hidden="true"> PlantUML 时序图
-                <button id="copyUml" class="mini-btn"><img class="ico" src="../../assets/icons/three/methodchain/methodchain/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
-                <button id="previewUml" class="mini-btn"><img class="ico" src="../../assets/icons/three/methodchain/methodchain/globe-ink.svg" alt="" aria-hidden="true"> 预览</button>
+                <img class="ico" src="../../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> PlantUML 时序图
+                <button id="copyUml" class="mini-btn"><img class="ico" src="../../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
+                <button id="previewUml" class="mini-btn"><img class="ico" src="../../assets/icons/common/globe-ink.svg" alt="" aria-hidden="true"> 预览</button>
             </div>
             <pre id="umlText" class="panel-body">（选择方法后生成）</pre>
         </div>
         <div class="panel">
-            <div class="panel-title"><img class="ico" src="../../assets/icons/three/methodchain/methodchain/link-ink.svg" alt="" aria-hidden="true"> 直接调用邻居</div>
+            <div class="panel-title"><img class="ico" src="../../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"> 直接调用邻居</div>
             <div id="neighbors" class="panel-body"></div>
         </div>
     </aside>

@@ -3,19 +3,20 @@
  * 本文件必须最后加载，用于覆盖各模块遗留的主题变量。
  * ============================================================= */
 :root {
-    /* 专业灰白主色：冷静、克制、以内容为中心 */
-    --ui-bg: #f5f5f5;
+    /* 浅蓝 + 白底：专业冷静；文字统一为灰色层级，标题用较深灰加粗强调 */
+    --ui-bg: #eaf1f8;
     --ui-surface: #ffffff;
-    --ui-surface-2: #fafafa;
-    --ui-surface-3: #f2f2f2;
-    --ui-border: #e6e6e6;
-    --ui-border-strong: #d4d4d4;
-    --ui-ink: #202124;
-    --ui-ink-2: #505056;
-    --ui-muted: #9a9a9a;
-    --ui-brand: #3f3f3f;
-    --ui-brand-dark: #242424;
-    --ui-brand-soft: #f2f2f2;
+    --ui-surface-2: #f5f9fd;
+    --ui-surface-3: #e7eff7;
+    --ui-border: #dbe5ef;
+    --ui-border-strong: #c5d5e4;
+    --ui-heading: #45525f;
+    --ui-ink: #5b6672;
+    --ui-ink-2: #75828f;
+    --ui-muted: #9aa5b1;
+    --ui-brand: #4a6fa5;
+    --ui-brand-dark: #3a587f;
+    --ui-brand-soft: #eaf1f8;
     --ui-success: #17815f;
     --ui-success-soft: #eaf6f1;
     --ui-warn: #b06a0a;
@@ -36,10 +37,10 @@
     --bg-light: var(--ui-bg);
     --bg-card: var(--ui-surface);
     --bg-sidebar: var(--ui-surface);
-    --border-glow: rgba(63, 63, 63, .18);
+    --border-glow: rgba(74, 111, 165, .2);
     --accent-primary: var(--ui-brand);
     --accent-secondary: var(--ui-api);
-    --accent-glow: 0 0 0 3px rgba(63, 63, 63, .1);
+    --accent-glow: 0 0 0 3px rgba(74, 111, 165, .12);
     --text-dark: var(--ui-ink);
     --text-muted: var(--ui-ink-2);
     --font-mono: var(--ui-mono);
@@ -109,11 +110,11 @@
     --success: var(--ui-success); --success-soft: var(--ui-success-soft);
     --danger: var(--ui-danger); --danger-soft: var(--ui-danger-soft);
     --warn: var(--ui-warn); --warn-soft: var(--ui-warn-soft);
-    --brand-50: #fafafa; --brand-100: #f0f0f0; --brand-200: #e2e2e2;
-    --brand-300: #cfcfcf; --brand-400: #a3a3a3; --brand-500: #737373;
+    --brand-50: #f5f9fd; --brand-100: #eaf1f8; --brand-200: #d6e4f0;
+    --brand-300: #b9cee0; --brand-400: #8faac4; --brand-500: #6b8aa8;
     --brand-600: var(--ui-brand); --brand-700: var(--ui-brand-dark);
-    --sh-xs: 0 1px 2px rgba(0,0,0,.04); --sh-sm: var(--ui-shadow-sm);
-    --sh-md: var(--ui-shadow); --sh-lg: var(--ui-shadow-lg); --sh-focus: 0 0 0 3px rgba(0,0,0,.14);
+    --sh-xs: 0 1px 2px rgba(74,111,165,.06); --sh-sm: var(--ui-shadow-sm);
+    --sh-md: var(--ui-shadow); --sh-lg: var(--ui-shadow-lg); --sh-focus: 0 0 0 3px rgba(74,111,165,.16);
     --r-xs: 4px; --r-sm: var(--ui-radius-sm); --r-md: var(--ui-radius);
     --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
     --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
@@ -133,15 +134,15 @@ body {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
-::selection { background: rgba(0, 0, 0, .16); color: var(--ui-ink); }
+::selection { background: rgba(74, 111, 165, .18); color: var(--ui-heading); }
 :focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 2px; }
 
 /* 细腻滚动条 */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; border: 2px solid transparent; background-clip: padding-box; }
-* { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+::-webkit-scrollbar-thumb { background: #c5d5e4; border: 2px solid transparent; border-radius: 8px; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #9ab2c9; border: 2px solid transparent; background-clip: padding-box; }
+* { scrollbar-width: thin; scrollbar-color: #c5d5e4 transparent; }
 
 /* 卡片 / 面板 */
 .card, .panel, .config-panel, .result-section, .sidebar, .project-sidebar,
@@ -183,14 +184,14 @@ button:disabled, .btn:disabled { cursor: not-allowed; opacity: .5; transform: no
     background: var(--ui-brand);
     color: #fff;
     border: 1px solid var(--ui-brand);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+    box-shadow: 0 2px 8px rgba(74, 111, 165, .18);
 }
 .btn-primary:hover:not(:disabled), .tr-btn-primary:hover:not(:disabled),
 .cy-btn-primary:hover:not(:disabled), .dm-btn-primary:hover:not(:disabled),
 .os-btn-primary:hover:not(:disabled), .oc-btn-primary:hover:not(:disabled) {
     background: var(--ui-brand-dark);
     border-color: var(--ui-brand-dark);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+    box-shadow: 0 4px 14px rgba(74, 111, 165, .24);
 }
 .btn-secondary, .tr-btn, .cy-btn, .dm-btn, .os-btn, .wp-btn, .pa-btn,
 .an-btn, .ide-btn, .oc-btn, .wc-btn, .dv-btn, .ra-btn {
@@ -227,7 +228,7 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus {
     border-color: var(--ui-brand);
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, .1);
+    box-shadow: 0 0 0 3px rgba(74, 111, 165, .14);
 }
 input::placeholder, textarea::placeholder { color: var(--ui-muted); }
 label { color: var(--ui-ink-2); }
@@ -245,6 +246,8 @@ tbody tr:hover td { background: var(--ui-brand-soft); }
     color: var(--ui-brand);
     border-radius: 999px;
 }
-h1, h2, h3, h4, h5 { color: var(--ui-ink); letter-spacing: -.01em; }
+/* 标题与强调文字：较深灰 + 加粗，和普通灰色正文拉开层级 */
+h1, h2, h3, h4, h5 { color: var(--ui-heading); font-weight: 650; letter-spacing: -.01em; }
+strong, b, th, .highlight, .emphasis { color: var(--ui-heading); font-weight: 650; }
 a { color: var(--ui-brand); }
 hr { border-color: var(--ui-border); }

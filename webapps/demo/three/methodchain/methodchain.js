@@ -37,7 +37,7 @@ function initScene() {
     const h = graphArea.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1c1c);
+    scene.background = new THREE.Color(0xeaf1f8);
 
     camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 2000);
     camera.position.set(0, 0, 25);
@@ -60,11 +60,11 @@ function initScene() {
     controls.dampingFactor = 0.08;
     controls.target.set(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0x808080));
+    scene.add(new THREE.AmbientLight(0x9ab2c9));
     const dir = new THREE.DirectionalLight(0xffffff, 1.2);
     dir.position.set(5, 10, 7);
     scene.add(dir);
-    const back = new THREE.DirectionalLight(0x9a9a9a, 0.5);
+    const back = new THREE.DirectionalLight(0x8faac4, 0.5);
     back.position.set(-5, 0, -5);
     scene.add(back);
 
@@ -139,7 +139,7 @@ function renderTree(root) {
         const pos = layout[node.id];
         if (!pos) return;
 
-        let color = 0x9a9a9a;
+        let color = 0x8faac4;
         if (node.cycleCut) color = 0xef4444;
         else if (node.depthCut) color = 0xf59e0b;
         else if (pos.depth === 0) color = 0x22c55e;
@@ -172,7 +172,7 @@ function renderTree(root) {
 
     // 绘制边
     const lineMat = new THREE.LineBasicMaterial({
-        color: 0x9a9a9a, transparent: true, opacity: 0.4
+        color: 0x8faac4, transparent: true, opacity: 0.4
     });
     edges.forEach(({ from, to }) => {
         const p1 = layout[from.id], p2 = layout[to.id];

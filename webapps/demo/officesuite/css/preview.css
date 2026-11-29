@@ -1,45 +1,45 @@
 /* 文档预览页样式：左侧按目录树 + 右侧 iframe 预览 */
-.pv-app { display: flex; flex-direction: column; height: 100vh; min-height: 600px; }
+.pv-app { display:flex; flex-direction:column; height:100vh; min-height:600px; }
 
-.pv-main { flex: 1; display: flex; gap: 14px; padding: 16px 20px 20px; min-height: 0; }
+.pv-main { flex:1; display:flex; gap:14px; padding:16px 20px 20px; min-height:0; }
 
 /* 左侧目录树 */
-.pv-side { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--os-panel); border: 1px solid var(--os-line); border-radius: var(--os-radius); overflow: hidden; }
-.pv-side-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--os-line); }
-.pv-side-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
-.pv-select { border: 1px solid var(--os-line); border-radius: 6px; padding: 5px 8px; font-size: 12px; background: #fff; color: var(--os-ink); }
-.pv-tree-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--os-line); }
-.pv-hint { font-size: 11px; color: var(--os-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-tree { flex: 1; overflow: auto; padding: 6px 0; }
-.pv-tree-empty { padding: 24px 16px; text-align: center; color: var(--os-ink-3); font-size: 12px; }
-.pv-tree-row { display: flex; align-items: center; gap: 6px; padding: 6px 10px; cursor: pointer; font-size: 12.5px; user-select: none; }
+.pv-side { width:300px; flex-shrink:0; display:flex; flex-direction:column; background:var(--os-panel); border:1px solid var(--os-line); border-radius:var(--os-radius); overflow:hidden; }
+.pv-side-head { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--os-line); }
+.pv-side-head h2 { margin:0; font-size:14px; font-weight:600; }
+.pv-select { border:1px solid var(--os-line); border-radius:6px; padding:5px 8px; font-size:12px; background:#fff; color:var(--os-ink); }
+.pv-tree-toolbar { display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--os-line); }
+.pv-hint { font-size:11px; color:var(--os-ink-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pv-tree { flex:1; overflow:auto; padding:6px 0; }
+.pv-tree-empty { padding:24px 16px; text-align:center; color:var(--os-ink-3); font-size:12px; }
+.pv-tree-row { display:flex; align-items:center; gap:6px; padding:6px 10px; cursor:pointer; font-size:12.5px; user-select:none; }
 .pv-tree-row:hover { background: var(--os-brand-soft); }
-.pv-tree-row.selected { background: var(--os-brand-soft); color: var(--os-brand); font-weight: 600; }
-.pv-tree-arrow { width: 12px; flex-shrink: 0; color: var(--os-ink-3); font-size: 10px; transition: transform .12s; }
-.pv-tree-arrow.open { transform: rotate(90deg); }
-.pv-tree-icon { width: 16px; flex-shrink: 0; text-align: center; font-size: 11px; }
-.pv-tree-icon.dir { color: var(--os-warn); }
-.pv-tree-icon.file { color: var(--os-brand); font-weight: 700; }
-.pv-tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.pv-tree-size { font-size: 10px; color: var(--os-ink-3); flex-shrink: 0; }
-.pv-tree-section { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 600; color: var(--os-ink-3); letter-spacing: .3px; }
-.pv-tree-disk .pv-tree-icon.dir { color: var(--os-brand); font-size: 13px; }
-.pv-tree-back { color: var(--os-brand); border-bottom: 1px solid var(--os-line); margin-bottom: 2px; }
-.pv-tree-back .pv-tree-name { font-weight: 600; }
-.pv-side-foot { padding: 9px 14px; border-top: 1px solid var(--os-line); font-size: 11px; color: var(--os-ink-3); }
+.pv-tree-row.selected { background:var(--os-brand-soft); color:var(--os-brand); font-weight:600; }
+.pv-tree-arrow { width:12px; flex-shrink:0; color:var(--os-ink-3); font-size:10px; transition:transform .12s; }
+.pv-tree-arrow.open { transform:rotate(90deg); }
+.pv-tree-icon { width:16px; flex-shrink:0; text-align:center; font-size:11px; }
+.pv-tree-icon.dir { color:var(--os-warn); }
+.pv-tree-icon.file { color:var(--os-brand); font-weight:700; }
+.pv-tree-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.pv-tree-size { font-size:10px; color:var(--os-ink-3); flex-shrink:0; }
+.pv-tree-section { padding:8px 10px 4px; font-size:10.5px; font-weight:600; color:var(--os-ink-3); letter-spacing:.3px; }
+.pv-tree-disk .pv-tree-icon.dir { color:var(--os-brand); font-size:13px; }
+.pv-tree-back { color:var(--os-brand); border-bottom:1px solid var(--os-line); margin-bottom:2px; }
+.pv-tree-back .pv-tree-name { font-weight:600; }
+.pv-side-foot { padding:9px 14px; border-top:1px solid var(--os-line); font-size:11px; color:var(--os-ink-3); }
 
 /* 右侧预览区 */
-.pv-work { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--os-panel); border: 1px solid var(--os-line); border-radius: var(--os-radius); overflow: hidden; }
-.pv-work-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--os-line); }
-.pv-work-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.pv-work-head p { margin: 3px 0 0; font-size: 11.5px; color: var(--os-ink-3); }
-.pv-work-actions { display: flex; align-items: center; gap: 8px; }
-.pv-badge { font-size: 11px; font-weight: 600; color: var(--os-brand); background: var(--os-brand-soft); padding: 4px 10px; border-radius: 12px; }
-.pv-stage { flex: 1; position: relative; min-height: 0; background: #eef0f5; }
-.pv-frame { width: 100%; height: 100%; border: none; background: #fff; }
-.pv-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--os-ink-3); background: #fff; }
-.pv-placeholder-icon { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 16px; background: var(--os-brand-soft); color: var(--os-brand); font-size: 18px; font-weight: 700; }
-.pv-placeholder p { margin: 4px 0 0; font-size: 14px; color: var(--os-ink-2); }
-.pv-placeholder span { font-size: 12px; }
+.pv-work { flex:1; min-width:0; display:flex; flex-direction:column; background:var(--os-panel); border:1px solid var(--os-line); border-radius:var(--os-radius); overflow:hidden; }
+.pv-work-head { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--os-line); }
+.pv-work-head h2 { margin:0; font-size:15px; font-weight:600; }
+.pv-work-head p { margin:3px 0 0; font-size:11.5px; color:var(--os-ink-3); }
+.pv-work-actions { display:flex; align-items:center; gap:8px; }
+.pv-badge { font-size:11px; font-weight:600; color:var(--os-brand); background:var(--os-brand-soft); padding:4px 10px; border-radius:12px; }
+.pv-stage { flex:1; position:relative; min-height:0; background:#eef0f5; }
+.pv-frame { width:100%; height:100%; border:none; background:#fff; }
+.pv-placeholder { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--os-ink-3); background:#fff; }
+.pv-placeholder-icon { width:64px; height:64px; display:grid; place-items:center; border-radius:16px; background:var(--os-brand-soft); color:var(--os-brand); font-size:18px; font-weight:700; }
+.pv-placeholder p { margin:4px 0 0; font-size:14px; color:var(--os-ink-2); }
+.pv-placeholder span { font-size:12px; }
 
-.os-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--os-ink); color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 12.5px; z-index: 999; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.os-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--os-ink); color:#fff; padding:10px 18px; border-radius:8px; font-size:12.5px; z-index:999; box-shadow:0 6px 20px rgba(0,0,0,.15); }

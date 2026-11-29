@@ -7,24 +7,11 @@
     'use strict';
 
     var map = window.CS_ICON_MAP || {};
-    var pageMap = window.CS_ICON_PAGES || {};
     var keys = Object.keys(map);
     if (!keys.length) return;
 
-    var pathname = location.pathname.replace(/^\/+/, '');
-    var pageKey = 'index';
-    // 选择最长匹配：避免 /transfer/index.html 被 /index.html 抢占。
-    // 路径可能带应用上下文（/omni/demo/...），因此使用 endsWith 而不是严格相等。
-    Object.keys(pageMap).sort(function (a, b) { return b.length - a.length; }).some(function (key) {
-        if (pathname === key || pathname.endsWith('/' + key)) {
-            pageKey = pageMap[key];
-            return true;
-        }
-        return false;
-    });
-
-    // 图标基址必须由 iconify.js 自身的 URL 推导，不能依赖页面层级猜测。
-    // 这样在 /omni/index.html、/omni/demo/transfer/index.html 等任意上下文下都正确。
+    // 所有图标均为公共唯一资源，统一从 assets/icons/common 加载。
+    // 基址由 iconify.js 自身 URL 推导，在任意 context path / iframe 下都正确。
     function resolveAssetsBase() {
         var scripts = document.getElementsByTagName('script');
         for (var i = scripts.length - 1; i >= 0; i--) {
@@ -34,9 +21,7 @@
         }
         return new URL('assets/', document.baseURI).href;
     }
-    var assetsBase = resolveAssetsBase();
-    var pageBase = new URL('icons/' + pageKey + '/', assetsBase).href;
-    var commonBase = new URL('icons/common/', assetsBase).href;
+    var commonBase = new URL('icons/common/', resolveAssetsBase()).href;
 
     keys.sort(function (a, b) { return b.length - a.length; });
     function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -55,11 +40,7 @@
         img.alt = '';
         img.setAttribute('aria-hidden', 'true');
         img.setAttribute('data-cs-icon', token);
-        img.src = pageBase + entry[0] + '-' + entry[1] + '.svg';
-        img.onerror = function () {
-            this.onerror = null;
-            this.src = commonBase + entry[0] + '-' + entry[1] + '.svg';
-        };
+        img.src = commonBase + entry[0] + '-' + entry[1] + '.svg';
         return img;
     }
 

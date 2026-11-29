@@ -32,10 +32,10 @@ public class RenderResourceService {
         cfg.put("version", 1);
 
         Map<String, Object> scene = new LinkedHashMap<>();
-        scene.put("background", "#1c1c1c");
+        scene.put("background", "#eaf1f8");
         Map<String, Object> fog = new LinkedHashMap<>();
         fog.put("enabled", true);
-        fog.put("color", "#1c1c1c");
+        fog.put("color", "#eaf1f8");
         fog.put("near", 22);
         fog.put("far", 70);
         scene.put("fog", fog);
@@ -67,8 +67,8 @@ public class RenderResourceService {
         grid.put("enabled", true);
         grid.put("size", 40);
         grid.put("divisions", 20);
-        grid.put("color", "#595959");
-        grid.put("color2", "#3b3b3b");
+        grid.put("color", "#b9cee0");
+        grid.put("color2", "#d6e4f0");
         grid.put("y", -3);
         helpers.put("grid", grid);
         Map<String, Object> axes = new LinkedHashMap<>();
@@ -78,11 +78,11 @@ public class RenderResourceService {
         cfg.put("helpers", helpers);
 
         List<Map<String, Object>> lights = new ArrayList<>();
-        lights.add(light("ambient", "#a0a0a0", 0.9, null, null));
+        lights.add(light("ambient", "#c5d5e4", 0.9, null, null));
         Map<String, Object> dir = light("directional", "#ffffff", 1.3, null, new int[]{8, 14, 10});
         dir.put("castShadow", true);
         lights.add(dir);
-        lights.add(light("point", "#9a9a9a", 0.9, null, new int[]{-8, 6, -8}));
+        lights.add(light("point", "#6b8aa8", 0.9, null, new int[]{-8, 6, -8}));
         cfg.put("lights", lights);
         return cfg;
     }

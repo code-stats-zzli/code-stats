@@ -12,11 +12,11 @@
 <body>
 <div class="converter-layout">
     <aside class="conv-sidebar">
-        <div class="conv-sidebar-header"><h2><img class="ico" src="../assets/icons/converter/index/toolbox-ink.svg" alt="" aria-hidden="true"> 工具箱</h2></div>
+        <div class="conv-sidebar-header"><h2><img class="ico" src="../assets/icons/common/toolbox-ink.svg" alt="" aria-hidden="true"> 工具箱</h2></div>
         <ul class="conv-tab-list">
-            <li class="conv-tab active" data-tab="convert"><img class="ico" src="../assets/icons/converter/index/package-ink.svg" alt="" aria-hidden="true"> 格式转换</li>
-            <li class="conv-tab" data-tab="unzip"><img class="ico" src="../assets/icons/converter/index/toolbox-ink.svg" alt="" aria-hidden="true"> 文件解压</li>
-            <li class="conv-tab" data-tab="compress"><img class="ico" src="../assets/icons/converter/index/book-ink.svg" alt="" aria-hidden="true"> 文件压缩</li>
+            <li class="conv-tab active" data-tab="convert"><img class="ico" src="../assets/icons/common/package-ink.svg" alt="" aria-hidden="true"> 格式转换</li>
+            <li class="conv-tab" data-tab="unzip"><img class="ico" src="../assets/icons/common/toolbox-ink.svg" alt="" aria-hidden="true"> 文件解压</li>
+            <li class="conv-tab" data-tab="compress"><img class="ico" src="../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 文件压缩</li>
         </ul>
     </aside>
 
@@ -25,7 +25,7 @@
         <div class="conv-panel active" id="panel-convert">
             <div class="converter-container">
                 <div class="converter-header">
-                    <h2><img class="ico" src="../assets/icons/converter/index/refresh-ink.svg" alt="" aria-hidden="true"> 格式转换工具</h2>
+                    <h2><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 格式转换工具</h2>
                     <p>支持 JSON / XML / CSV / YAML / Properties / XLSX / PNG / JPG / BMP / GIF / PDF / TXT / HTML / MD 互转</p>
                 </div>
                 <div class="converter-panel">
@@ -38,18 +38,18 @@
                         <textarea id="sourceText" rows="6" placeholder="粘贴 JSON / XML / CSV / YAML 内容..."></textarea>
                     </div>
                     <div class="action-row">
-                        <button id="convertBtn" class="btn-primary"><img class="ico" src="../assets/icons/converter/index/rocket-brand.svg" alt="" aria-hidden="true"> 开始转换</button>
+                        <button id="convertBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 开始转换</button>
                         <button id="toggleTextBtn" class="btn-secondary">切换文本模式</button>
-                        <button id="clearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
+                        <button id="clearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                         <label class="async-opt"><input type="checkbox" id="asyncMode"> 异步模式（大文件）</label>
                     </div>
                 </div>
                 <div class="result-panel" id="resultPanel" style="display:none;">
-                    <div class="result-header"><span><img class="ico" src="../assets/icons/converter/index/check-circle-success.svg" alt="" aria-hidden="true"> 转换结果</span>
-                        <button id="closeResultBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/close-danger.svg" alt="" aria-hidden="true"></button></div>
+                    <div class="result-header"><span><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 转换结果</span>
+                        <button id="closeResultBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button></div>
                     <div id="resultInfo" class="result-info"></div>
                     <div id="resultPreview" class="result-preview"></div>
-                    <div class="action-row"><button id="downloadBtn" class="btn-primary" style="display:none;"><img class="ico" src="../assets/icons/converter/index/download-ink.svg" alt="" aria-hidden="true"> 下载文件</button></div>
+                    <div class="action-row"><button id="downloadBtn" class="btn-primary" style="display:none;"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载文件</button></div>
                 </div>
             </div>
         </div>
@@ -58,8 +58,8 @@
         <div class="conv-panel" id="panel-unzip">
             <div class="unzip-container">
                 <div class="converter-header">
-                    <h2><img class="ico" src="../assets/icons/converter/index/toolbox-ink.svg" alt="" aria-hidden="true"> 文件解压</h2>
-                    <p>支持 ZIP / TAR / TAR.GZ / TGZ / GZ。解压后下载「合并文件」可直接被「代码分析 <img class="ico" src="../assets/icons/converter/index/arrow-right-muted.svg" alt="" aria-hidden="true"> 代码导入」完整还原（含二进制 base64）。</p>
+                    <h2><img class="ico" src="../assets/icons/common/toolbox-ink.svg" alt="" aria-hidden="true"> 文件解压</h2>
+                    <p>支持 ZIP / TAR / TAR.GZ / TGZ / GZ。解压后下载「合并文件」可直接被「代码分析 <img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"> 代码导入」完整还原（含二进制 base64）。</p>
                 </div>
                 <div class="converter-panel">
                     <div class="form-row">
@@ -74,8 +74,8 @@
                         </select>
                     </div>
                     <div class="action-row">
-                        <button id="unzipBtn" class="btn-primary"><img class="ico" src="../assets/icons/converter/index/rocket-brand.svg" alt="" aria-hidden="true"> 开始解压</button>
-                        <button id="unzipClearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
+                        <button id="unzipBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 开始解压</button>
+                        <button id="unzipClearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                     </div>
                     <div id="unzipProgress" class="unzip-progress" style="display:none;">
                         <div class="unzip-progress-bar"><div class="unzip-progress-fill"></div></div>
@@ -84,21 +84,21 @@
                 </div>
                 <div class="unzip-result-panel" id="unzipResultPanel" style="display:none;">
                     <div class="result-header">
-                        <span><img class="ico" src="../assets/icons/converter/index/check-circle-success.svg" alt="" aria-hidden="true"> 解压结果</span>
+                        <span><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 解压结果</span>
                         <div class="unzip-actions">
-                            <button id="unzipDownloadZipBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/package-ink.svg" alt="" aria-hidden="true"> 下载全部（ZIP）</button>
-                            <button id="unzipDownloadMergedBtn" class="btn-primary"><img class="ico" src="../assets/icons/converter/index/file-ink.svg" alt="" aria-hidden="true"> 下载合并文件（可导入）</button>
+                            <button id="unzipDownloadZipBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/package-ink.svg" alt="" aria-hidden="true"> 下载全部（ZIP）</button>
+                            <button id="unzipDownloadMergedBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 下载合并文件（可导入）</button>
                         </div>
                     </div>
                     <div id="unzipSummary" class="unzip-summary"></div>
                     <div class="unzip-tree-preview">
                         <div class="unzip-tree-panel">
-                            <div class="unzip-tree-header"><img class="ico" src="../assets/icons/converter/index/file-ink.svg" alt="" aria-hidden="true"> 文件树</div>
+                            <div class="unzip-tree-header"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 文件树</div>
                             <div id="unzipTree" class="unzip-tree"></div>
                         </div>
                         <div class="unzip-preview-panel">
                             <div class="unzip-preview-header">
-                                <span id="unzipPreviewTitle"><img class="ico" src="../assets/icons/converter/index/file-ink.svg" alt="" aria-hidden="true"> 文件预览</span>
+                                <span id="unzipPreviewTitle"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 文件预览</span>
                                 <span id="unzipPreviewMeta" class="unzip-meta"></span>
                             </div>
                             <pre id="unzipPreviewContent" class="unzip-preview-content">从左侧选择文件预览</pre>
@@ -112,8 +112,8 @@
         <div class="conv-panel" id="panel-compress">
             <div class="compress-container">
                 <div class="converter-header">
-                    <h2><img class="ico" src="../assets/icons/converter/index/book-ink.svg" alt="" aria-hidden="true"> 文件压缩</h2>
-                    <p>选择多个文件 <img class="ico" src="../assets/icons/converter/index/arrow-right-muted.svg" alt="" aria-hidden="true"> 压缩成 ZIP / TAR / TAR.GZ / GZ；同时生成「合并文件（可导入）」，可直接被「代码分析 <img class="ico" src="../assets/icons/converter/index/arrow-right-muted.svg" alt="" aria-hidden="true"> 代码导入」完整还原（含二进制 base64）。</p>
+                    <h2><img class="ico" src="../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 文件压缩</h2>
+                    <p>选择多个文件 <img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"> 压缩成 ZIP / TAR / TAR.GZ / GZ；同时生成「合并文件（可导入）」，可直接被「代码分析 <img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"> 代码导入」完整还原（含二进制 base64）。</p>
                 </div>
                 <div class="converter-panel">
                     <div class="form-row">
@@ -135,8 +135,8 @@
                             placeholder="每行一条：原文件名=相对路径&#10;示例：&#10;Foo.java=src/main/java/com/example/Foo.java&#10;README.md=README.md"></textarea>
                     </div>
                     <div class="action-row">
-                        <button id="compressBtn" class="btn-primary"><img class="ico" src="../assets/icons/converter/index/rocket-brand.svg" alt="" aria-hidden="true"> 开始压缩</button>
-                        <button id="compressClearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
+                        <button id="compressBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 开始压缩</button>
+                        <button id="compressClearBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 清空</button>
                     </div>
                     <div id="compressProgress" class="unzip-progress" style="display:none;">
                         <div class="unzip-progress-bar"><div class="unzip-progress-fill"></div></div>
@@ -145,10 +145,10 @@
                 </div>
                 <div class="unzip-result-panel" id="compressResultPanel" style="display:none;">
                     <div class="result-header">
-                        <span><img class="ico" src="../assets/icons/converter/index/check-circle-success.svg" alt="" aria-hidden="true"> 压缩结果</span>
+                        <span><img class="ico" src="../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 压缩结果</span>
                         <div class="unzip-actions">
-                            <button id="compressDownloadArchiveBtn" class="btn-secondary"><img class="ico" src="../assets/icons/converter/index/package-ink.svg" alt="" aria-hidden="true"> 下载压缩包</button>
-                            <button id="compressDownloadMergedBtn" class="btn-primary"><img class="ico" src="../assets/icons/converter/index/file-ink.svg" alt="" aria-hidden="true"> 下载合并文件（可导入）</button>
+                            <button id="compressDownloadArchiveBtn" class="btn-secondary"><img class="ico" src="../assets/icons/common/package-ink.svg" alt="" aria-hidden="true"> 下载压缩包</button>
+                            <button id="compressDownloadMergedBtn" class="btn-primary"><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 下载合并文件（可导入）</button>
                         </div>
                     </div>
                     <div id="compressSummary" class="unzip-summary"></div>

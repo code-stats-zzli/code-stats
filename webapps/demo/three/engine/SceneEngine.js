@@ -109,7 +109,7 @@ export class SceneEngine {
         if (gridCfg && gridCfg.enabled !== false) {
             const grid = new THREE.GridHelper(
                 gridCfg.size || 20, gridCfg.divisions || 20,
-                gridCfg.color || 0x9a9a9a, gridCfg.color2 || 0x5a5a5a
+                gridCfg.color || 0x8faac4, gridCfg.color2 || 0xb9cee0
             );
             grid.position.y = gridCfg.y ?? -2.5;
             this.scene.add(grid);

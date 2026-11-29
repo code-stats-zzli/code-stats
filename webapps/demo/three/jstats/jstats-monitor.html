@@ -16,10 +16,10 @@
 <body>
 <div id="app">
     <header class="header">
-        <h1><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/wifi-ink.svg" alt="" aria-hidden="true"> JVM 实时监控 · 3D 堆内存</h1>
+        <h1><img class="ico" src="../../assets/icons/common/wifi-ink.svg" alt="" aria-hidden="true"> JVM 实时监控 · 3D 堆内存</h1>
         <div class="controls">
-            <span id="status" class="status"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/check-circle-success.svg" alt="" aria-hidden="true"> 运行中</span>
-            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
+            <span id="status" class="status"><img class="ico" src="../../assets/icons/common/check-circle-success.svg" alt="" aria-hidden="true"> 运行中</span>
+            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
             <button id="autoBtn" class="btn">⏸️ 暂停</button>
         </div>
     </header>
@@ -27,7 +27,7 @@
     <div class="main-layout">
         <aside class="left-panel" id="leftPanel">
             <div class="panel-section">
-                <span class="panel-title"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/thread-ink.svg" alt="" aria-hidden="true"> 线程列表</span>
+                <span class="panel-title"><img class="ico" src="../../assets/icons/common/thread-ink.svg" alt="" aria-hidden="true"> 线程列表</span>
                 <div class="scrollable" id="threadListContainer">
                     <table class="thread-table" id="threadTable">
                         <thead><tr><th>ID</th><th>名称</th><th>状态</th></tr></thead>
@@ -36,15 +36,15 @@
                 </div>
             </div>
             <div class="panel-section">
-                <span class="panel-title"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/chart-ink.svg" alt="" aria-hidden="true"> 类加载</span>
+                <span class="panel-title"><img class="ico" src="../../assets/icons/common/chart-ink.svg" alt="" aria-hidden="true"> 类加载</span>
                 <div id="classLoadingDisplay" class="stats-grid"></div>
             </div>
             <div class="panel-section">
-                <span class="panel-title"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/laptop-ink.svg" alt="" aria-hidden="true"> CPU / 内存</span>
+                <span class="panel-title"><img class="ico" src="../../assets/icons/common/laptop-ink.svg" alt="" aria-hidden="true"> CPU / 内存</span>
                 <div id="cpuMemDisplay" class="cpu-mem-grid"></div>
             </div>
             <div class="panel-section">
-                <span class="panel-title"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/settings-ink.svg" alt="" aria-hidden="true"> JVM 参数</span>
+                <span class="panel-title"><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> JVM 参数</span>
                 <div id="jvmOptionsDisplay" class="jvm-options"></div>
             </div>
         </aside>
@@ -63,7 +63,7 @@
 
     <div class="bottom-3d">
         <div id="three-container"></div>
-        <div class="hint"><img class="ico" src="../../assets/icons/three/jstats/jstats-monitor/mouse-ink.svg" alt="" aria-hidden="true"> 拖拽旋转 · 滚轮缩放 · 柱体高度=使用量</div>
+        <div class="hint"><img class="ico" src="../../assets/icons/common/mouse-ink.svg" alt="" aria-hidden="true"> 拖拽旋转 · 滚轮缩放 · 柱体高度=使用量</div>
     </div>
 </div>
 

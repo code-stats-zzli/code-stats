@@ -414,7 +414,7 @@
 <body>
 <div id="app">
     <header class="header">
-        <h1><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/monitor-ink.svg" alt="" aria-hidden="true"> 系统实时运行监控</h1>
+        <h1><img class="ico" src="../../assets/icons/common/monitor-ink.svg" alt="" aria-hidden="true"> 系统实时运行监控</h1>
         <div class="controls">
             <span class="update-time" id="updateTime">等待采集...</span>
             <select id="intervalSel">
@@ -424,30 +424,30 @@
                 <option value="10000">10 秒</option>
             </select>
             <button id="pauseBtn" class="btn">⏸ 暂停</button>
-            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/refresh-ink.svg" alt="" aria-hidden="true"> 立即刷新</button>
+            <button id="refreshBtn" class="btn"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 立即刷新</button>
         </div>
     </header>
 
     <div class="main">
         <aside class="category-sidebar" id="categorySidebar">
             <div class="cat-item active" data-category="ALL">
-                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/package-ink.svg" alt="" aria-hidden="true"></span><span>全部</span>
+                <span><img class="ico" src="../../assets/icons/common/package-ink.svg" alt="" aria-hidden="true"></span><span>全部</span>
                 <span class="count" id="cnt-ALL">0</span>
             </div>
             <div class="cat-item" data-category="HARDWARE">
-                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/wrench-ink.svg" alt="" aria-hidden="true"></span><span>硬件</span>
+                <span><img class="ico" src="../../assets/icons/common/wrench-ink.svg" alt="" aria-hidden="true"></span><span>硬件</span>
                 <span class="count" id="cnt-HARDWARE">0</span>
             </div>
             <div class="cat-item" data-category="OS">
-                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/windows-ink.svg" alt="" aria-hidden="true"></span><span>操作系统</span>
+                <span><img class="ico" src="../../assets/icons/common/windows-ink.svg" alt="" aria-hidden="true"></span><span>操作系统</span>
                 <span class="count" id="cnt-OS">0</span>
             </div>
             <div class="cat-item" data-category="JAVA">
-                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/coffee-ink.svg" alt="" aria-hidden="true"></span><span>Java</span>
+                <span><img class="ico" src="../../assets/icons/common/coffee-ink.svg" alt="" aria-hidden="true"></span><span>Java</span>
                 <span class="count" id="cnt-JAVA">0</span>
             </div>
             <div class="cat-item" data-category="RUNTIME">
-                <span><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/settings-ink.svg" alt="" aria-hidden="true"></span><span>运行时</span>
+                <span><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"></span><span>运行时</span>
                 <span class="count" id="cnt-RUNTIME">0</span>
             </div>
         </aside>
@@ -464,7 +464,7 @@
             <h2 id="detailTitle">组件详情</h2>
             <div style="display:flex; align-items:center; gap:12px;">
                 <span class="status-badge OK" id="detailStatus">OK</span>
-                <button class="detail-close" id="detailCloseBtn"><img class="ico" src="../../assets/icons/three/systemmonitor/systemmonitor/close-danger.svg" alt="" aria-hidden="true"></button>
+                <button class="detail-close" id="detailCloseBtn"><img class="ico" src="../../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button>
             </div>
         </div>
         <div class="detail-body" id="detailBody"></div>

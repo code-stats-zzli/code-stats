@@ -1,180 +1,180 @@
 /* ---------- 全局重置 ---------- */
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
 }
 html, body {
-    height: 100%;
-    overflow: hidden;
-    background: #0a0f1a;
-    font-family: 'Inter', 'Segoe UI', sans-serif;
-    color: #e2e8f0;
+    height:100%;
+    overflow:hidden;
+    background:#eaf1f8;
+    font-family:'Inter', 'Segoe UI', sans-serif;
+    color:#5b6672;
 }
 
 #app {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
 }
 
 /* ---------- 头部 ---------- */
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 24px;
-    background: rgba(31, 31, 31, 0.85);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid rgba(76, 76, 76, 0.3);
-    flex-shrink: 0;
-    z-index: 10;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 24px;
+    background:rgba(31, 31, 31, 0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(76, 76, 76, 0.3);
+    flex-shrink:0;
+    z-index:10;
 }
 .header h1 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #7d7d7d;
+    font-size:20px;
+    font-weight:600;
+    color:#5b6672;
 }
 .controls {
-    display: flex;
-    align-items: center;
-    gap: 16px;
+    display:flex;
+    align-items:center;
+    gap:16px;
 }
 .btn-primary {
-    background: #4c4c4c;
-    color: white;
-    border: none;
-    padding: 8px 24px;
-    border-radius: 40px;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
+    background:#f5f9fd;
+    color:white;
+    border:none;
+    padding:8px 24px;
+    border-radius:40px;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.2s;
 }
 .btn-primary:hover {
-    background: #434343;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(76, 76, 76, 0.4);
+    background: #5b6672;
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(76, 76, 76, 0.4);
 }
 .btn-primary:active {
     transform: translateY(0);
 }
 .status {
-    font-size: 14px;
-    color: #838383;
-    min-width: 80px;
-    text-align: right;
+    font-size:14px;
+    color:#5b6672;
+    min-width:80px;
+    text-align:right;
 }
 
 /* ---------- 画布容器 ---------- */
 #canvas-container {
-    flex: 1;
-    position: relative;
-    overflow: hidden;
+    flex:1;
+    position:relative;
+    overflow:hidden;
 }
 
 /* ---------- 加载遮罩 ---------- */
 #loading-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(10, 15, 26, 0.85);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 20;
-    transition: opacity 0.5s;
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(10, 15, 26, 0.85);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    z-index:20;
+    transition:opacity 0.5s;
 }
 #loading-overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
+    opacity:0;
+    pointer-events:none;
 }
 .spinner {
-    width: 48px;
-    height: 48px;
-    border: 4px solid rgba(255,255,255,0.1);
-    border-top: 4px solid #7d7d7d;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    margin-bottom: 16px;
+    width:48px;
+    height:48px;
+    border:4px solid rgba(255,255,255,0.1);
+    border-top:4px solid #7d7d7d;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin-bottom:16px;
 }
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to { transform:rotate(360deg); }
 }
 .error-msg {
-    color: #ff6b6b;
-    font-size: 16px;
-    margin-top: 12px;
-    text-align: center;
-    max-width: 600px;
-    padding: 0 20px;
+    color:#ff6b6b;
+    font-size:16px;
+    margin-top:12px;
+    text-align:center;
+    max-width:600px;
+    padding:0 20px;
 }
 
 /* ---------- 图例 ---------- */
 .legend {
-    position: absolute;
-    bottom: 30px;
-    left: 30px;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
-    padding: 12px 18px;
-    border-radius: 16px;
-    border: 1px solid rgba(76, 76, 76, 0.3);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 20px;
-    z-index: 5;
-    font-size: 13px;
-    pointer-events: none;
+    position:absolute;
+    bottom:30px;
+    left:30px;
+    background:rgba(0, 0, 0, 0.7);
+    backdrop-filter:blur(8px);
+    padding:12px 18px;
+    border-radius:16px;
+    border:1px solid rgba(76, 76, 76, 0.3);
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px 20px;
+    z-index:5;
+    font-size:13px;
+    pointer-events:none;
 }
 .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    display:flex;
+    align-items:center;
+    gap:6px;
 }
 .color-dot {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
+    display:inline-block;
+    width:14px;
+    height:14px;
+    border-radius:50%;
 }
-.color-dot.controller { background: #7d7d7d; }
-.color-dot.service   { background: #22c55e; }
-.color-dot.mapper    { background: #f59e0b; }
+.color-dot.controller { background:#7d7d7d; }
+.color-dot.service   { background:#22c55e; }
+.color-dot.mapper    { background:#f59e0b; }
 .color-dot.particle  {
-    background: #ff6b6b;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    animation: pulse-dot 1s infinite;
+    background:#ff6b6b;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    animation:pulse-dot 1s infinite;
 }
 @keyframes pulse-dot {
-    0% { opacity: 0.4; transform: scale(0.8); }
-    50% { opacity: 1; transform: scale(1.2); }
-    100% { opacity: 0.4; transform: scale(0.8); }
+    0% { opacity:0.4; transform:scale(0.8); }
+    50% { opacity:1; transform:scale(1.2); }
+    100% { opacity:0.4; transform:scale(0.8); }
 }
 
 /* ---------- 操作提示 ---------- */
 .hint {
-    position: absolute;
-    bottom: 30px;
-    right: 30px;
-    color: rgba(255,255,255,0.3);
-    font-size: 12px;
-    background: rgba(0,0,0,0.4);
-    padding: 6px 14px;
-    border-radius: 20px;
-    border: 1px solid rgba(255,255,255,0.05);
-    pointer-events: none;
-    z-index: 5;
+    position:absolute;
+    bottom:30px;
+    right:30px;
+    color:rgba(255,255,255,0.3);
+    font-size:12px;
+    background:rgba(0,0,0,0.4);
+    padding:6px 14px;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,0.05);
+    pointer-events:none;
+    z-index:5;
 }
 
 /* Three.js 画布自动填满容器 */
 #canvas-container canvas {
-    display: block;
-    width: 100% !important;
-    height: 100% !important;
+    display:block;
+    width:100% !important;
+    height:100% !important;
 }

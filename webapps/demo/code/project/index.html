@@ -14,15 +14,15 @@
 <div class="ide-layout">
     <!-- 顶部工具栏 -->
     <header class="ide-topbar">
-        <div class="ide-brand"><img class="ico" src="../../assets/icons/code/project/index/rocket-brand.svg" alt="" aria-hidden="true"> 项目运行</div>
+        <div class="ide-brand"><img class="ico" src="../../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 项目运行</div>
         <div class="ide-config-bar">
-            <button id="selectProjectBtn" class="ide-btn ide-btn-secondary" title="选择项目根目录"><img class="ico" src="../../assets/icons/code/project/index/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目</button>
+            <button id="selectProjectBtn" class="ide-btn ide-btn-secondary" title="选择项目根目录"><img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目</button>
             <input id="projectRootDisplay" class="ide-input ide-input-root" readonly placeholder="尚未选择项目根目录">
             <span class="ide-sep">|</span>
             <select id="jdkSelect" class="ide-input" title="选择 JDK"></select>
             <input type="text" id="mainClassInput" class="ide-input" placeholder="主类名" value="com.omni.Bootstrap">
             <button id="runJavaBtn" class="ide-btn ide-btn-success" title="运行 Java 主类">▶ 运行</button>
-            <button id="configBtn" class="ide-btn ide-btn-secondary" title="打开配置"><img class="ico" src="../../assets/icons/code/project/index/settings-ink.svg" alt="" aria-hidden="true"> 配置</button>
+            <button id="configBtn" class="ide-btn ide-btn-secondary" title="打开配置"><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 配置</button>
         </div>
     </header>
 
@@ -31,18 +31,18 @@
         <!-- 左侧：项目树 + 外部库 -->
         <aside class="ide-sidebar">
             <div class="ide-sidebar-header">
-                <span><img class="ico" src="../../assets/icons/code/project/index/folder-ink.svg" alt="" aria-hidden="true"> 项目结构</span>
-                <button id="refreshTreeBtn" class="ide-icon-btn" title="刷新项目树"><img class="ico" src="../../assets/icons/code/project/index/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                <span><img class="ico" src="../../assets/icons/common/folder-ink.svg" alt="" aria-hidden="true"> 项目结构</span>
+                <button id="refreshTreeBtn" class="ide-icon-btn" title="刷新项目树"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
             </div>
             <div class="ide-tree-wrapper" id="projectTree">
-                <div class="ide-empty">请先点击「<img class="ico" src="../../assets/icons/code/project/index/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目」</div>
+                <div class="ide-empty">请先点击「<img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目」</div>
             </div>
             
             <div class="ide-sidebar-header" style="border-top: 1px solid #f1f5f9; margin-top: 10px;">
-                <span><img class="ico" src="../../assets/icons/code/project/index/book-ink.svg" alt="" aria-hidden="true"> 外部库 (External Libraries)</span>
+                <span><img class="ico" src="../../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 外部库 (External Libraries)</span>
                 <div>
-                    <button id="scanMvnBtn" class="ide-icon-btn" title="扫描 Maven 依赖"><img class="ico" src="../../assets/icons/code/project/index/refresh-ink.svg" alt="" aria-hidden="true"> 扫描 Maven</button>
-                    <button id="addLibBtn" class="ide-icon-btn" title="添加本地 Jar"><img class="ico" src="../../assets/icons/code/project/index/plus-ink.svg" alt="" aria-hidden="true"></button>
+                    <button id="scanMvnBtn" class="ide-icon-btn" title="扫描 Maven 依赖"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 扫描 Maven</button>
+                    <button id="addLibBtn" class="ide-icon-btn" title="添加本地 Jar"><img class="ico" src="../../assets/icons/common/plus-ink.svg" alt="" aria-hidden="true"></button>
                 </div>
             </div>
             <div class="ide-libs-wrapper" id="externalLibraries">
@@ -54,7 +54,7 @@
         <main class="ide-center">
             <div class="ide-editor-header">
                 <span id="currentFileName">欢迎使用项目分析</span>
-                <button id="saveFileBtn" class="ide-btn ide-btn-sm" style="display:none;"><img class="ico" src="../../assets/icons/code/project/index/save-ink.svg" alt="" aria-hidden="true"> 保存</button>
+                <button id="saveFileBtn" class="ide-btn ide-btn-sm" style="display:none;"><img class="ico" src="../../assets/icons/common/save-ink.svg" alt="" aria-hidden="true"> 保存</button>
             </div>
             <div class="ide-editor-body">
                 <textarea id="codeEditor" spellcheck="false" placeholder="// 从左侧选择文件进行编辑"></textarea>
@@ -66,7 +66,7 @@
                 <div class="ide-console-header">
                     <span class="ide-console-title">▸ 控制台 (Console)</span>
                     <div class="ide-console-actions">
-                        <button id="clearConsoleBtn" class="ide-icon-btn" title="清空"><img class="ico" src="../../assets/icons/code/project/index/brush-ink.svg" alt="" aria-hidden="true"></button>
+                        <button id="clearConsoleBtn" class="ide-icon-btn" title="清空"><img class="ico" src="../../assets/icons/common/brush-ink.svg" alt="" aria-hidden="true"></button>
                         <button id="toggleConsoleBtn" class="ide-icon-btn" title="折叠">▼</button>
                     </div>
                 </div>
@@ -78,7 +78,7 @@
         <aside class="ide-rightbar">
             <div class="ide-right-header">
                 <span>Maven</span>
-                <button id="mavenConfigBtn" class="ide-icon-btn" title="Maven 配置"><img class="ico" src="../../assets/icons/code/project/index/settings-ink.svg" alt="" aria-hidden="true"></button>
+                <button id="mavenConfigBtn" class="ide-icon-btn" title="Maven 配置"><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"></button>
             </div>
             <div class="maven-lifecycle">
                 <div class="maven-group-title">Lifecycle</div>
@@ -102,8 +102,8 @@
 <div id="configModal" class="ide-modal" style="display:none;">
     <div class="ide-modal-content">
         <div class="ide-modal-header">
-            <span><img class="ico" src="../../assets/icons/code/project/index/settings-ink.svg" alt="" aria-hidden="true"> 项目配置</span>
-            <span class="ide-modal-close" id="configModalClose"><img class="ico" src="../../assets/icons/code/project/index/close-danger.svg" alt="" aria-hidden="true"></span>
+            <span><img class="ico" src="../../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 项目配置</span>
+            <span class="ide-modal-close" id="configModalClose"><img class="ico" src="../../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></span>
         </div>
         <div class="ide-modal-body">
             <div class="ide-form-row">
@@ -135,18 +135,18 @@
 <div id="projectModal" class="ide-modal" style="display:none;">
     <div class="ide-modal-content ide-modal-wide">
         <div class="ide-modal-header">
-            <span><img class="ico" src="../../assets/icons/code/project/index/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目根目录</span>
-            <span class="ide-modal-close" id="projectModalClose"><img class="ico" src="../../assets/icons/code/project/index/close-danger.svg" alt="" aria-hidden="true"></span>
+            <span><img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 选择项目根目录</span>
+            <span class="ide-modal-close" id="projectModalClose"><img class="ico" src="../../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></span>
         </div>
         <div class="ide-modal-body">
             <div class="ide-path-bar">
                 <input type="text" id="projectPathInput" placeholder="输入绝对路径">
-                <button id="projectPathLoadBtn" class="ide-btn ide-btn-secondary"><img class="ico" src="../../assets/icons/code/project/index/download-ink.svg" alt="" aria-hidden="true"> 加载</button>
+                <button id="projectPathLoadBtn" class="ide-btn ide-btn-secondary"><img class="ico" src="../../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 加载</button>
             </div>
             <div id="projectDirTree" class="ide-dir-tree"></div>
         </div>
         <div class="ide-modal-footer">
-            <button id="projectConfirmBtn" class="ide-btn ide-btn-success"><img class="ico" src="../../assets/icons/code/project/index/check-success.svg" alt="" aria-hidden="true"> 确认选择</button>
+            <button id="projectConfirmBtn" class="ide-btn ide-btn-success"><img class="ico" src="../../assets/icons/common/check-success.svg" alt="" aria-hidden="true"> 确认选择</button>
             <button id="projectCancelBtn" class="ide-btn ide-btn-secondary">取消</button>
         </div>
     </div>
@@ -156,14 +156,14 @@
 <div id="libModal" class="ide-modal" style="display:none;">
     <div class="ide-modal-content" style="width: 600px;">
         <div class="ide-modal-header">
-            <span><img class="ico" src="../../assets/icons/code/project/index/book-ink.svg" alt="" aria-hidden="true"> 添加外部库</span>
-            <span class="ide-modal-close" id="libModalClose"><img class="ico" src="../../assets/icons/code/project/index/close-danger.svg" alt="" aria-hidden="true"></span>
+            <span><img class="ico" src="../../assets/icons/common/book-ink.svg" alt="" aria-hidden="true"> 添加外部库</span>
+            <span class="ide-modal-close" id="libModalClose"><img class="ico" src="../../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></span>
         </div>
         <div class="ide-modal-body">
             <p style="font-size:13px;color:#595959;margin-bottom:10px;">输入服务器上的 Jar 绝对路径，或从下方浏览。</p>
             <div class="ide-path-bar">
                 <input type="text" id="libPathInput" placeholder="例如 D:\libs\mysql-connector-java.jar">
-                <button id="libPathLoadBtn" class="ide-btn ide-btn-secondary"><img class="ico" src="../../assets/icons/code/project/index/download-ink.svg" alt="" aria-hidden="true"> 加载</button>
+                <button id="libPathLoadBtn" class="ide-btn ide-btn-secondary"><img class="ico" src="../../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 加载</button>
             </div>
             <div id="libDirTree" class="ide-dir-tree" style="height: 300px;"></div>
         </div>

@@ -73,7 +73,7 @@ function initThree() {
     const height = container.clientHeight;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1c1c);
+    scene.background = new THREE.Color(0xeaf1f8);
 
     camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(8, 6, 12);
@@ -100,16 +100,16 @@ function initThree() {
     controls.target.set(0, 1, 0);
     controls.update();
 
-    const ambient = new THREE.AmbientLight(0x4a4a4a);
+    const ambient = new THREE.AmbientLight(0xb9cee0);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
+    const backLight = new THREE.DirectionalLight(0x8faac4, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
-    const gridHelper = new THREE.GridHelper(20, 10, 0x9a9a9a, 0x5a5a5a);
+    const gridHelper = new THREE.GridHelper(20, 10, 0x8faac4, 0xb9cee0);
     gridHelper.position.y = -0.5;
     scene.add(gridHelper);
 
@@ -156,7 +156,7 @@ function createBars(data) {
 
         const geo = new THREE.BoxGeometry(1.2, totalHeight, 1.2);
         const mat = new THREE.MeshPhongMaterial({
-            color: 0x2b2b2b,
+            color: 0xd6e4f0,
             transparent: true,
             opacity: 0.3,
             wireframe: false

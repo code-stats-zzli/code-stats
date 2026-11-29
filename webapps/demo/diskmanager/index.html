@@ -13,7 +13,7 @@
 <div class="dm-app">
     <header class="dm-header">
         <div class="dm-brand">
-            <div class="dm-brand-mark"><img src="../assets/icons/diskmanager/index/brand-logo-white.svg" alt="" aria-hidden="true"></div>
+            <div class="dm-brand-mark"><img src="../assets/icons/common/brand-logo-white.svg" alt="" aria-hidden="true"></div>
             <div>
                 <h1>磁盘管理</h1>
                 <p>全盘检索 · 大文件/垃圾文件分析 · 分类统计 · 批量下载与隔离删除</p>
@@ -28,7 +28,7 @@
     <div class="dm-tabs" id="dmTabs">
         <button class="dm-tab active" data-view="search"><span>⌕</span> 文件检索</button>
         <button class="dm-tab" data-view="scan"><span>◫</span> 扫描分析</button>
-        <button class="dm-tab" data-view="trash"><span><img class="ico" src="../assets/icons/diskmanager/index/recycle-ink.svg" alt="" aria-hidden="true"></span> 隔离区</button>
+        <button class="dm-tab" data-view="trash"><span><img class="ico" src="../assets/icons/common/recycle-ink.svg" alt="" aria-hidden="true"></span> 隔离区</button>
     </div>
 
     <main class="dm-main">
@@ -84,8 +84,8 @@
                 <div class="dm-batch-bar">
                     <span id="dmSelectionInfo">已选 0 项</span>
                     <div class="dm-batch-actions">
-                        <button class="dm-btn dm-btn-ghost" id="dmDownloadBtn" disabled><img class="ico" src="../assets/icons/diskmanager/index/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载选中</button>
-                        <button class="dm-btn dm-btn-danger" id="dmDeleteBtn" disabled><img class="ico" src="../assets/icons/diskmanager/index/trash-ink.svg" alt="" aria-hidden="true"> 移入隔离区</button>
+                        <button class="dm-btn dm-btn-ghost" id="dmDownloadBtn" disabled><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载选中</button>
+                        <button class="dm-btn dm-btn-danger" id="dmDeleteBtn" disabled><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 移入隔离区</button>
                     </div>
                 </div>
             </div>
@@ -128,8 +128,8 @@
                 <div class="dm-batch-bar dm-scan-batch-bar">
                     <span id="dmScanSelectionInfo">扫描结果已选 0 项（大文件 / 垃圾文件可混合勾选）</span>
                     <div class="dm-batch-actions">
-                        <button class="dm-btn dm-btn-ghost" id="dmScanDownloadBtn" disabled><img class="ico" src="../assets/icons/diskmanager/index/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载选中</button>
-                        <button class="dm-btn dm-btn-danger" id="dmScanDeleteBtn" disabled><img class="ico" src="../assets/icons/diskmanager/index/trash-ink.svg" alt="" aria-hidden="true"> 移入隔离区</button>
+                        <button class="dm-btn dm-btn-ghost" id="dmScanDownloadBtn" disabled><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"> 下载选中</button>
+                        <button class="dm-btn dm-btn-danger" id="dmScanDeleteBtn" disabled><img class="ico" src="../assets/icons/common/trash-ink.svg" alt="" aria-hidden="true"> 移入隔离区</button>
                     </div>
                 </div>
             </div>
@@ -154,7 +154,7 @@
     <!-- 通用确认弹窗：移入隔离区（可恢复）/ 彻底清除（不可恢复）共用 -->
     <div class="dm-modal" id="dmConfirmModal" hidden>
         <div class="dm-modal-box">
-            <h3 id="dmConfirmTitle"><img class="ico" src="../assets/icons/diskmanager/index/alert-warn.svg" alt="" aria-hidden="true"> 确认移入隔离区</h3>
+            <h3 id="dmConfirmTitle"><img class="ico" src="../assets/icons/common/alert-warn.svg" alt="" aria-hidden="true"> 确认移入隔离区</h3>
             <p id="dmConfirmDesc">以下 <b id="dmConfirmCount">0</b> 项将被移动到隔离区（不是物理删除，可恢复）。请确认路径无误：</p>
             <ul class="dm-confirm-list" id="dmConfirmList"></ul>
             <div class="dm-modal-actions">

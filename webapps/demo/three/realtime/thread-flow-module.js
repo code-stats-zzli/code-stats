@@ -17,7 +17,7 @@ export function initThreadFlow(container) {
 
     // ---------- 场景 ----------
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1c1c);
+    scene.background = new THREE.Color(0xeaf1f8);
 
     // ---------- 相机 ----------
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -47,17 +47,17 @@ export function initThreadFlow(container) {
     controls.update();
 
     // ---------- 灯光 ----------
-    const ambient = new THREE.AmbientLight(0x4a4a4a);
+    const ambient = new THREE.AmbientLight(0xb9cee0);
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
     dirLight.position.set(5, 10, 7);
     scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x9a9a9a, 0.5);
+    const backLight = new THREE.DirectionalLight(0x8faac4, 0.5);
     backLight.position.set(-5, 0, -5);
     scene.add(backLight);
 
     // ---------- 网格辅助 ----------
-    const gridHelper = new THREE.GridHelper(20, 15, 0x9a9a9a, 0x5a5a5a);
+    const gridHelper = new THREE.GridHelper(20, 15, 0x8faac4, 0xb9cee0);
     gridHelper.position.y = -2.5;
     scene.add(gridHelper);
 
@@ -118,7 +118,7 @@ export function initThreadFlow(container) {
                 if (hoveredObject !== hit) {
                     if (hoveredObject) hoveredObject.material.emissive.setHex(0x000000);
                     hoveredObject = hit;
-                    hit.material.emissive.setHex(0x9a9a9a);
+                    hit.material.emissive.setHex(0x8faac4);
                 }
                 const name = hit.userData.nodeName;
                 const status = hit.userData.status || 'UNKNOWN';

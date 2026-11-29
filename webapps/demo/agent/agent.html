@@ -14,20 +14,20 @@
 <div class="agent-container">
     <aside class="agent-sidebar">
         <div class="sidebar-header">
-            <h3><img class="ico" src="../assets/icons/agent/agent/brain-ink.svg" alt="" aria-hidden="true"> AI Agent</h3>
+            <h3><img class="ico" src="../assets/icons/common/brain-ink.svg" alt="" aria-hidden="true"> AI Agent</h3>
         </div>
         <ul class="menu-list">
             <li class="menu-item active" data-view="chat">
-                <span class="menu-icon"><img class="ico" src="../assets/icons/agent/agent/chat-ink.svg" alt="" aria-hidden="true"></span>
+                <span class="menu-icon"><img class="ico" src="../assets/icons/common/chat-ink.svg" alt="" aria-hidden="true"></span>
                 <span>AI 对话</span>
             </li>
             <li class="menu-item" data-view="deploy">
-                <span class="menu-icon"><img class="ico" src="../assets/icons/agent/agent/settings-ink.svg" alt="" aria-hidden="true"></span>
+                <span class="menu-icon"><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"></span>
                 <span>AI 部署</span>
             </li>
             <!-- ★ 新增：开源工具入口（原独立 tab 迁移至此） -->
             <li class="menu-item" data-view="opensource">
-                <span class="menu-icon"><img class="ico" src="../assets/icons/agent/agent/toolbox-ink.svg" alt="" aria-hidden="true"></span>
+                <span class="menu-icon"><img class="ico" src="../assets/icons/common/toolbox-ink.svg" alt="" aria-hidden="true"></span>
                 <span>开源工具</span>
             </li>
         </ul>
@@ -50,7 +50,7 @@
                         </select>
                         <label>温度：</label>
                         <input type="number" id="temperature" step="0.1" min="0" max="2" value="0.7">
-                        <button id="newChatBtn" class="btn-icon"><img class="ico" src="../assets/icons/agent/agent/refresh-ink.svg" alt="" aria-hidden="true"> 新对话</button>
+                        <button id="newChatBtn" class="btn-icon"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 新对话</button>
                     </div>
                     <div class="model-config" style="margin-top: 12px;">
                         <label>后端服务：</label>
@@ -70,7 +70,7 @@
                 </div>
                 <div class="chat-messages" id="chatMessages">
                     <div class="message assistant">
-                        <div class="message-avatar"><img class="ico" src="../assets/icons/agent/agent/brain-ink.svg" alt="" aria-hidden="true"></div>
+                        <div class="message-avatar"><img class="ico" src="../assets/icons/common/brain-ink.svg" alt="" aria-hidden="true"></div>
                         <div class="message-content">你好！我是 DeepSeek AI 助手，支持多种后端（本地 Ollama / DeepSeek 官方 API / 自定义 / 项目助手）。请问有什么可以帮助你的？</div>
                     </div>
                 </div>
@@ -84,20 +84,20 @@
         <!-- AI 部署视图（保持不变） -->
         <div id="deployView" class="view-pane">
             <div class="card">
-                <h2><img class="ico" src="../assets/icons/agent/agent/rocket-brand.svg" alt="" aria-hidden="true"> 本地部署 DeepSeek 大模型</h2>
+                <h2><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 本地部署 DeepSeek 大模型</h2>
                 <p>通过 Ollama 一键部署 DeepSeek 系列模型，提供私有化 AI 能力。</p>
             </div>
             <div class="card">
                 <h3>1️⃣ 下载并安装 Ollama</h3>
                 <div class="button-group">
-                    <a href="https://ollama.com/download/windows" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/agent/agent/arrow-down-ink.svg" alt="" aria-hidden="true"> Windows 下载</a>
-                    <a href="https://ollama.com/download/mac" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/agent/agent/apple-ink.svg" alt="" aria-hidden="true"> macOS 下载</a>
-                    <a href="https://ollama.com/download/linux" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/agent/agent/linux-ink.svg" alt="" aria-hidden="true"> Linux 下载</a>
+                    <a href="https://ollama.com/download/windows" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"> Windows 下载</a>
+                    <a href="https://ollama.com/download/mac" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/common/apple-ink.svg" alt="" aria-hidden="true"> macOS 下载</a>
+                    <a href="https://ollama.com/download/linux" target="_blank" class="btn btn-primary"><img class="ico" src="../assets/icons/common/linux-ink.svg" alt="" aria-hidden="true"> Linux 下载</a>
                 </div>
             </div>
             <div class="card">
                 <h3>2️⃣ 检查 Ollama 状态</h3>
-                <button id="checkStatusBtn" class="btn btn-secondary"><img class="ico" src="../assets/icons/agent/agent/search-ink.svg" alt="" aria-hidden="true"> 检查服务状态</button>
+                <button id="checkStatusBtn" class="btn btn-secondary"><img class="ico" src="../assets/icons/common/search-ink.svg" alt="" aria-hidden="true"> 检查服务状态</button>
                 <div id="statusResult" class="status-area"></div>
             </div>
             <div class="card">
@@ -105,7 +105,7 @@
                 <div class="form-row">
                     <label>模型名称：</label>
                     <input type="text" id="modelName" placeholder="例如: deepseek-r1:1.5b" value="deepseek-r1:1.5b">
-                    <button id="pullModelBtn" class="btn btn-primary"><img class="ico" src="../assets/icons/agent/agent/download-ink.svg" alt="" aria-hidden="true"> 下载并安装</button>
+                    <button id="pullModelBtn" class="btn btn-primary"><img class="ico" src="../assets/icons/common/download-ink.svg" alt="" aria-hidden="true"> 下载并安装</button>
                 </div>
                 <div id="pullProgress" class="progress-area" style="display:none;">
                     <div class="progress-bar"><div class="progress-fill"></div></div>

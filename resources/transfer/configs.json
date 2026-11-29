@@ -1,9 +1,9 @@
 [ {
   "id" : "default",
   "name" : "默认配置",
-  "connectorId" : "",
+  "connectorId" : "2b2a6e7ef180",
   "createdAt" : 1795747977000,
-  "updatedAt" : 1795749889783,
+  "updatedAt" : 1795932967214,
   "workDirs" : [ "resources\\download" ],
   "download" : {
     "url" : "http://localhost:28080/omni/files/api/resources/download?path=CodeStats.jar&type=deploy",

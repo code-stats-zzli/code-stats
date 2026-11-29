@@ -150,3 +150,19 @@ body { margin: 0; background: var(--tr-bg); color: var(--tr-ink); font-family: -
 .tr-import-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; background: #f7f8fb; border: 1px solid var(--tr-line); border-radius: 6px; font-size: 11px; color: var(--tr-ink-2); word-break: break-all; }
 .tr-import-summary b { color: var(--tr-ink-1); font-weight: 600; }
 .tr-import-notes { margin: 6px 0 0; padding-left: 18px; font-size: 10.5px; color: var(--tr-warn); }
+
+/* ==================== 页面分析 API 目录 ==================== */
+.tr-catalog-card .tr-grid { margin-bottom: 10px; }
+.tr-catalog-layout { display: grid; grid-template-columns: minmax(240px, 42%) 1fr; gap: 10px; min-height: 240px; }
+.tr-catalog-tree, .tr-catalog-detail { border: 1px solid var(--tr-line); border-radius: 8px; padding: 8px 10px; overflow: auto; max-height: 360px; background: #fcfcfe; }
+.tr-catalog-group { font-size: 11px; font-weight: 600; color: var(--tr-ink-2); padding: 6px 2px 4px; border-bottom: 1px dashed var(--tr-line); margin-top: 4px; }
+.tr-catalog-api { display: flex; align-items: center; gap: 6px; padding: 6px 8px; margin: 3px 0; border-radius: 5px; font-size: 11px; color: var(--tr-ink); cursor: pointer; word-break: break-all; }
+.tr-catalog-api:hover { background: var(--tr-brand-soft); color: var(--tr-brand); }
+.tr-catalog-method { display: inline-block; min-width: 42px; text-align: center; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; background: var(--tr-brand-soft); color: var(--tr-brand); }
+.tr-catalog-detail-h { font-size: 11.5px; font-weight: 600; word-break: break-all; margin-bottom: 6px; }
+.tr-catalog-meta { font-size: 10.5px; color: var(--tr-ink-2); margin-bottom: 4px; line-height: 1.6; }
+.tr-catalog-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10.5px; }
+.tr-catalog-table th, .tr-catalog-table td { border: 1px solid var(--tr-line); padding: 4px 6px; text-align: left; word-break: break-all; }
+.tr-catalog-table th { background: #f7f8fb; color: var(--tr-ink-2); font-weight: 600; }
+.tr-catalog-raw { margin-top: 6px; padding: 6px 8px; background: #f7f8fb; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: var(--tr-ink-2); word-break: break-all; white-space: pre-wrap; }
+@media (max-width: 900px) { .tr-catalog-layout { grid-template-columns: 1fr; } }

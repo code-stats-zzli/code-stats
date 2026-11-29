@@ -14,6 +14,8 @@
         groups: [],
         connectors: [],
         pendingConnector: '',
+        catalogPages: [],
+        loadingCatalog: false,
         filter: { kind: 'all', q: '' },
         selected: null,
         selectedHtml: '',
@@ -190,11 +192,67 @@
             sel.value = exists ? keep : '';
             state.pendingConnector = '';
             updateConnectorHint();
+            loadCatalogPages();
             if (done) done();
         }).catch(function () {
             $('paConnectorHint').textContent = '连接器加载失败，可继续匿名抓取';
             if (done) done();
         });
+    }
+
+    // ==================== 已分析页面下拉 ====================
+
+    function loadCatalogPages(done) {
+        var connectorId = $('paConnector').value;
+        var field = $('paCatalogPageField');
+        var sel = $('paCatalogPage');
+        var hint = $('paCatalogPageHint');
+        if (!field || !sel || !hint) { if (done) done(); return; }
+        if (!connectorId) {
+            state.catalogPages = [];
+            sel.innerHTML = '<option value="">（选择已分析页面）</option>';
+            field.hidden = true;
+            hint.textContent = '';
+            if (done) done();
+            return;
+        }
+        state.loadingCatalog = true;
+        API.catalogPages(connectorId).then(function (data) {
+            state.loadingCatalog = false;
+            var list = (data && data.pages) || [];
+            state.catalogPages = list;
+            field.hidden = false;
+            var keep = sel.value;
+            sel.innerHTML = '<option value="">（选择已分析页面）</option>';
+            list.forEach(function (p) {
+                var opt = document.createElement('option');
+                opt.value = p.id;
+                var label = p.name || p.path || p.url;
+                opt.textContent = label + (p.apiCount ? ' · ' + p.apiCount + ' API' : '');
+                sel.appendChild(opt);
+            });
+            if (list.some(function (p) { return p.id === keep; })) sel.value = keep;
+            hint.textContent = list.length
+                ? '该连接器已分析 ' + list.length + ' 个页面，选择后自动回填起始地址'
+                : '该连接器尚无已分析页面，先分析一个页面后会自动出现在这里';
+            if (done) done();
+        }).catch(function () {
+            state.loadingCatalog = false;
+            hint.textContent = '已分析页面列表加载失败';
+            if (done) done();
+        });
+    }
+
+    function applyCatalogPage() {
+        var sel = $('paCatalogPage');
+        if (!sel || !sel.value || state.loadingCatalog) return;
+        var page = state.catalogPages.filter(function (p) { return p.id === sel.value; })[0];
+        if (!page) return;
+        if (page.url) $('paStartUrl').value = page.url;
+        if (page.name && !$('paName').value) $('paName').value = page.name;
+        $('paCatalogPageHint').textContent = '已回填：' + (page.url || page.path)
+            + (page.apiCount ? '（已有 ' + page.apiCount + ' 个 API，重新分析将覆盖）' : '');
+        saveConfig();
     }
 
     // ==================== 任务控制 ====================
@@ -277,6 +335,8 @@
                 stopPolling();
                 loadResult(true);
                 loadHistory();
+                // 分析完成后刷新该连接器的已分析页面列表（新增/覆盖都会体现）
+                loadCatalogPages();
                 $('paStartBtn').disabled = false;
                 $('paStopBtn').disabled = true;
             }
@@ -799,12 +859,15 @@
         $('paConnector').addEventListener('change', function () {
             updateConnectorHint();
             saveConfig();
+            loadCatalogPages();
             var id = $('paConnector').value;
             try { localStorage.setItem('wa_connector', id); } catch (e) { /* ignore */ }
             try {
                 window.parent.postMessage({ type: 'wa-connector-changed', connectorId: id }, '*');
             } catch (e) { /* ignore */ }
         });
+
+        $('paCatalogPage').addEventListener('change', applyCatalogPage);
 
         $('paShowJs').addEventListener('change', function () {
             syncShowJs();
@@ -855,11 +918,12 @@
             state.pendingConnector = id;
             $('paConnector').value = id;
             if (!state.connectors.length) {
-                loadConnectors(function () { updateConnectorHint(); saveConfig(); });
+                loadConnectors(function () { updateConnectorHint(); saveConfig(); loadCatalogPages(); });
             } else {
                 $('paConnector').value = id;
                 updateConnectorHint();
                 saveConfig();
+                loadCatalogPages();
             }
         });
     }

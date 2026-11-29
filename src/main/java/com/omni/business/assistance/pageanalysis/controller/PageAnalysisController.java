@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.pageanalysis.model.PageAnalysisRequest;
 import com.omni.business.assistance.pageanalysis.service.PageAnalysisService;
+import com.omni.business.assistance.pageanalysis.service.PageCatalogService;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;
@@ -31,6 +32,13 @@ import java.util.Map;
  * POST /pageanalysis/api/delete
  * GET  /pageanalysis/api/config
  * GET  /pageanalysis/api/export?taskId=&format=json|md|csv
+ * GET  /pageanalysis/api/catalog/summary
+ * GET  /pageanalysis/api/catalog/catalogs
+ * GET  /pageanalysis/api/catalog?connectorId=
+ * GET  /pageanalysis/api/catalog/pages?connectorId=
+ * GET  /pageanalysis/api/catalog/page?connectorId=&pageId=
+ * GET  /pageanalysis/api/catalog/tree?connectorId=
+ * POST /pageanalysis/api/catalog/delete-page
  * </pre>
  */
 @Controller
@@ -42,6 +50,9 @@ public class PageAnalysisController {
 
     @Autowired
     private PageAnalysisService service;
+
+    @Autowired
+    private PageCatalogService catalogService;
 
     @RequestMapping("/start")
     @ResponseBody
@@ -129,6 +140,59 @@ public class PageAnalysisController {
         response.setHeader("Content-Length", String.valueOf(bytes.length));
         response.write(content);
         response.send();
+    }
+
+    // ==================== 页面 API 目录 ====================
+
+    @RequestMapping("/catalog/summary")
+    @ResponseBody
+    public String catalogSummary() {
+        return JsonUtil.toJson(Map.of("success", true, "summary", catalogService.summary()));
+    }
+
+    @RequestMapping("/catalog/catalogs")
+    @ResponseBody
+    public String catalogs() {
+        return JsonUtil.toJson(Map.of("success", true, "catalogs", catalogService.catalogs()));
+    }
+
+    @RequestMapping("/catalog")
+    @ResponseBody
+    public String catalog(@RequestParam("connectorId") String connectorId) {
+        Map<String, Object> c = catalogService.catalog(connectorId);
+        if (c == null) return err("该连接器尚无已分析的页面目录");
+        return JsonUtil.toJson(Map.of("success", true, "catalog", c));
+    }
+
+    @RequestMapping("/catalog/pages")
+    @ResponseBody
+    public String catalogPages(@RequestParam("connectorId") String connectorId) {
+        return JsonUtil.toJson(Map.of("success", true, "pages", catalogService.pages(connectorId)));
+    }
+
+    @RequestMapping("/catalog/page")
+    @ResponseBody
+    public String catalogPage(@RequestParam("connectorId") String connectorId,
+                              @RequestParam("pageId") String pageId) {
+        Map<String, Object> p = catalogService.page(connectorId, pageId);
+        if (p == null) return err("页面不存在");
+        return JsonUtil.toJson(Map.of("success", true, "page", p));
+    }
+
+    @RequestMapping("/catalog/tree")
+    @ResponseBody
+    public String catalogTree(@RequestParam("connectorId") String connectorId) {
+        return JsonUtil.toJson(Map.of("success", true, "tree", catalogService.tree(connectorId)));
+    }
+
+    @RequestMapping("/catalog/delete-page")
+    @ResponseBody
+    public String deleteCatalogPage(@RequestBody String body) {
+        Map<String, Object> m = parse(body);
+        String connectorId = str(m, "connectorId");
+        String pageId = str(m, "pageId");
+        boolean ok = connectorId != null && pageId != null && catalogService.deletePage(connectorId, pageId);
+        return JsonUtil.toJson(Map.of("success", ok));
     }
 
     private static Map<String, Object> parse(String body) {

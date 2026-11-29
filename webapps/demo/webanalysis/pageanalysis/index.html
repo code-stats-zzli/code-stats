@@ -52,6 +52,13 @@
                         </select>
                     </label>
                     <div class="pa-connector-hint" id="paConnectorHint">未选择连接器，按匿名会话分析</div>
+                    <label class="pa-field" id="paCatalogPageField" hidden>
+                        <span>已分析页面（该连接器下，选择后自动回填地址）</span>
+                        <select id="paCatalogPage">
+                            <option value="">（选择已分析页面）</option>
+                        </select>
+                    </label>
+                    <div class="pa-connector-hint" id="paCatalogPageHint"></div>
 
                     <div class="pa-checks">
                         <label class="pa-check"><input type="checkbox" id="paUseBrowser" checked><span>使用浏览器渲染（推荐，交互 API 全靠它）</span></label>

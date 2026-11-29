@@ -30,12 +30,34 @@
         return BASE + '/export?taskId=' + encodeURIComponent(taskId) + '&format=' + encodeURIComponent(format);
     }
 
+    // ---------- 页面 API 目录 ----------
+    function catalogPages(connectorId) {
+        return get('/catalog/pages?connectorId=' + encodeURIComponent(connectorId || ''));
+    }
+
+    function catalogTree(connectorId) {
+        return get('/catalog/tree?connectorId=' + encodeURIComponent(connectorId || ''));
+    }
+
+    function catalogPage(connectorId, pageId) {
+        return get('/catalog/page?connectorId=' + encodeURIComponent(connectorId || '')
+            + '&pageId=' + encodeURIComponent(pageId || ''));
+    }
+
+    function catalogs() {
+        return get('/catalog/catalogs');
+    }
+
     window.PA_API = {
         BASE: BASE,
         CONNECTORS_BASE: CONNECTORS_BASE,
         get: get,
         post: post,
         loadConnectors: loadConnectors,
-        exportUrl: exportUrl
+        exportUrl: exportUrl,
+        catalogPages: catalogPages,
+        catalogTree: catalogTree,
+        catalogPage: catalogPage,
+        catalogs: catalogs
     };
 })();

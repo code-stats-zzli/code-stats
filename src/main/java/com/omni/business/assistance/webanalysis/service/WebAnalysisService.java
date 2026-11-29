@@ -70,6 +70,9 @@ public class WebAnalysisService {
         public volatile String loginMessage = "";
         public volatile CrawlResult result;
         public volatile CrawlEngine engine;
+        /** 增量落盘节流：上次写盘时间戳与当时已抓取数 */
+        public volatile long lastPersistAt;
+        public volatile int lastPersistFetched = -1;
         public final List<String> logs = Collections.synchronizedList(new ArrayList<>());
 
         Task(String id, CrawlOptions options) {
@@ -127,6 +130,8 @@ public class WebAnalysisService {
                         task.fetched = fetched;
                         task.discovered = discovered;
                         task.currentUrl = currentUrl;
+                        // 边抓边存：节流落盘，让进程重启/崩溃后仍能恢复已发现的页面与接口
+                        persistIncremental(task);
                     }
 
                     @Override
@@ -477,6 +482,60 @@ public class WebAnalysisService {
     }
 
     // ==================== 持久化 ====================
+
+    /**
+     * 边抓边存：在抓取过程中节流落盘，避免任务中途崩溃/进程重启导致已发现数据全部丢失。
+     * 节流条件：距上次落盘 ≥2 秒且新增 ≥3 个页面（后者防止每页都整表重写）。
+     * 落盘时用 engine.snapshot() 构造实时 result 快照；任务结束后再由 persist() 写完整结果覆盖。
+     */
+    private void persistIncremental(Task task) {
+        if (task.engine == null) return;
+        long now = System.currentTimeMillis();
+        int fetched = task.fetched;
+        if (task.lastPersistFetched >= 0
+                && fetched - task.lastPersistFetched < 3
+                && now - task.lastPersistAt < 5000) {
+            return;
+        }
+        if (task.lastPersistFetched >= 0 && now - task.lastPersistAt < 2000) return;
+        task.lastPersistAt = now;
+        task.lastPersistFetched = fetched;
+        try {
+            CrawlResult snap = new CrawlResult();
+            snap.startUrl = task.options.startUrl;
+            snap.finalUrl = task.options.startUrl;
+            snap.startedAt = task.startedAt;
+            snap.crawledPages = fetched;
+            snap.requestCount = fetched;
+            snap.failedCount = task.failed;
+            snap.usedBrowser = task.options.useBrowser;
+            snap.urls = task.engine.snapshot();
+            snap.stopped = false;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", task.id);
+            row.put("name", task.options.name == null || task.options.name.isEmpty()
+                    ? task.options.startUrl : task.options.name);
+            row.put("startUrl", task.options.startUrl);
+            row.put("state", "RUNNING");
+            row.put("connectorId", task.options.connectorId);
+            row.put("useBrowser", task.options.useBrowser);
+            row.put("createdAt", task.startedAt);
+            row.put("finishedAt", 0);
+            row.put("fetched", fetched);
+            row.put("failed", task.failed);
+            row.put("urlCount", task.discovered);
+            row.put("apiCount", task.apiCount);
+            row.put("paramCount", task.paramCount);
+            row.put("loginMessage", task.loginMessage);
+            row.put("options", MAPPER.writeValueAsString(task.options));
+            row.put("result", MAPPER.writeValueAsString(snap));
+            JsonTableStore.upsert(TABLE, "id", row);
+            log.debug("网站分析增量落盘: " + task.id + " fetched=" + fetched + " urls=" + snap.urls.size());
+        } catch (Exception e) {
+            log.warn("网站分析增量落盘失败: " + task.id + " -> " + e.getMessage());
+        }
+    }
 
     private void persist(Task task) {
         try {

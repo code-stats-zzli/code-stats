@@ -51,6 +51,9 @@ public class PageAnalysisService {
     @Autowired
     private WebConnectorService connectorService;
 
+    @Autowired
+    private PageCatalogService pageCatalogService;
+
     static class Task {
         final String id;
         final PageAnalysisRequest request;
@@ -63,6 +66,9 @@ public class PageAnalysisService {
         volatile boolean stopped;
         volatile PageAnalysisResult result;
         volatile BrowserInteractionAnalyzer analyzer;
+        /** 增量落盘节流：上次写盘时间戳与当时已发现的 API 数 */
+        volatile long lastPersistAt;
+        volatile int lastPersistApis = -1;
         final List<String> logs = Collections.synchronizedList(new ArrayList<>());
 
         Task(String id, PageAnalysisRequest request) {
@@ -117,7 +123,11 @@ public class PageAnalysisService {
                 result.startUrl = finalUrl;
                 result.logs.addAll(task.logs);
                 analyzer = new BrowserInteractionAnalyzer(request, session, result,
-                        () -> task.stopped, task::log);
+                        () -> task.stopped, msg -> {
+                            task.log(msg);
+                            // 边存边分析：analyzer 每次产出日志时尝试节流落盘已发现的 API
+                            persistIncremental(task);
+                        });
                 task.analyzer = analyzer;
                 task.result = result;
                 analyzer.analyze();
@@ -137,6 +147,9 @@ public class PageAnalysisService {
                         + "：API " + result.items.size() + "，参数 " + countParams(result)
                         + "，交互 " + result.interactionCount);
                 persist(task);
+                // 分析成功后自动写入连接器页面 API 目录（相同页面覆盖，不存在新增）
+                // 仅 COMPLETED 写入，避免失败/停止任务的部分结果覆盖已完成的完整目录
+                if ("COMPLETED".equals(task.state)) updateCatalog(task, result);
             } catch (Exception e) {
                 log.error("页面分析任务失败: " + id, e);
                 task.state = "ERROR";
@@ -441,6 +454,59 @@ public class PageAnalysisService {
             list.add(new CrawlOptions.Header(p.name.trim(), p.value == null ? "" : p.value));
         }
         return list;
+    }
+
+    private void updateCatalog(Task task, PageAnalysisResult result) {
+        String connectorId = task.request.connectorId == null ? "" : task.request.connectorId.trim();
+        if (connectorId.isEmpty()) return;
+        if (pageCatalogService == null) return;
+        try {
+            String pageId = pageCatalogService.upsert(connectorId, task.id, task.request.startUrl,
+                    task.request.name, result);
+            task.log("已更新连接器页面 API 目录：" + pageId + "（API " + (result == null ? 0 : result.items.size()) + "）");
+        } catch (Exception e) {
+            log.warn("写入页面 API 目录失败: " + task.id + " -> " + e.getMessage());
+            task.log("写入页面 API 目录失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 边分析边存：节流落盘，避免任务中途崩溃/进程重启导致已发现的 API 全部丢失。
+     * 节流条件：距上次落盘 ≥2 秒且新增 ≥3 个 API（防止每次交互都整表重写）。
+     * result 对象由 analyzer 持续填充，直接序列化其当前快照；结束后再由 persist() 写完整结果覆盖。
+     */
+    private void persistIncremental(Task task) {
+        if (task.result == null) return;
+        long now = System.currentTimeMillis();
+        int apis = task.result.items == null ? 0 : task.result.items.size();
+        if (task.lastPersistApis >= 0
+                && apis - task.lastPersistApis < 3
+                && now - task.lastPersistAt < 5000) {
+            return;
+        }
+        if (task.lastPersistApis >= 0 && now - task.lastPersistAt < 2000) return;
+        task.lastPersistAt = now;
+        task.lastPersistApis = apis;
+        try {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", task.id);
+            row.put("name", task.request.name == null || task.request.name.isEmpty()
+                    ? task.request.startUrl : task.request.name);
+            row.put("startUrl", task.request.startUrl);
+            row.put("state", "RUNNING");
+            row.put("connectorId", task.request.connectorId);
+            row.put("createdAt", task.startedAt);
+            row.put("finishedAt", 0);
+            row.put("apiCount", apis);
+            row.put("paramCount", countParams(task.result));
+            row.put("loginMessage", task.loginMessage);
+            row.put("error", "");
+            row.put("request", MAPPER.writeValueAsString(task.request));
+            row.put("result", MAPPER.writeValueAsString(task.result));
+            JsonTableStore.upsert(TABLE, "id", row);
+        } catch (Exception e) {
+            log.warn("页面分析增量落盘失败: " + task.id + " -> " + e.getMessage());
+        }
     }
 
     private void persist(Task task) {

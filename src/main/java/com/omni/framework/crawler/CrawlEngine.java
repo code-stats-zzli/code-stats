@@ -48,6 +48,8 @@ public class CrawlEngine {
     private final Set<String> visited = ConcurrentHashMap.newKeySet();
     private final AtomicInteger fetched = new AtomicInteger();
     private final AtomicInteger failed = new AtomicInteger();
+    /** 已提交的抓取槽位数：在提交任务前原子预留，作为页面上限的硬门禁（不受 fetch 完成滞后影响） */
+    private final AtomicInteger submitted = new AtomicInteger();
     private volatile PageFetcher fetcher;
     private volatile String seedHost = "";
 
@@ -142,8 +144,13 @@ public class CrawlEngine {
                     item = queue.pollFirst();
                 }
                 if (item == null) continue;
-                if (fetched.get() >= options.maxPages) continue;
                 if (!allow(item.url, include, exclude)) continue;
+                // 硬门禁：提交前原子预留槽位。getAndIncrement 返回预留前的序号，
+                // 只有序号 < maxPages 才真正提交，保证「已提交数」严格不超过上限，
+                // 不受 fetch 完成滞后与并发在途任务影响。超限时直接 break 收尾。
+                if (submitted.getAndIncrement() >= options.maxPages) {
+                    break;
+                }
                 active.incrementAndGet();
                 final Item task = item;
                 pool.submit(() -> {
@@ -319,7 +326,9 @@ public class CrawlEngine {
         if (depth + 1 > options.maxDepth) return;
         if (!isCrawlable(l.url)) return;
         if (!allow(l.url, include, exclude)) return;
-        if (fetched.get() >= options.maxPages) return;
+        // 入队门禁同步改用「已提交数」，与提交前的原子预留保持一致，
+        // 避免滞后的 fetched 让队列无限膨胀。
+        if (submitted.get() >= options.maxPages) return;
         if (visited.add(key)) {
             synchronized (lock) {
                 queue.addLast(new Item(l.url, depth + 1, referer, "GET", l.source));

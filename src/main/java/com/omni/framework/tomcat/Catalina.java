@@ -1,5 +1,6 @@
 package com.omni.framework.tomcat;
 
+import com.omni.framework.auth.AuthFilter;
 import com.omni.framework.jdbc.DataSourceUtils;
 import com.omni.framework.spring.config.ConfigLoader;
 import com.omni.framework.tomcat.connector.Connector;
@@ -48,6 +49,9 @@ public class Catalina {
         wrapper.setServletClass(servletClassName);
         context.addChild(wrapper);
         context.addServletMapping("/*", wrapper.getName());
+
+        // 全局认证：未登录访问页面自动跳转登录页（配置 auth.enabled=false 可关闭）
+        context.addFilter(new AuthFilter(), "authFilter");
 
         this.server = server;
     }

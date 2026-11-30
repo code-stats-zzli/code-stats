@@ -17,7 +17,8 @@ import java.util.Map;
 /**
  * 统一资源访问入口：JSON 多数据表存储。
  *
- * <p>每张表对应 {@code {user.dir}/resources/database/<表名>.json} 一个文件，
+ * <p>默认每张表对应 {@code {user.dir}/resources/database/<表名>.json} 一个文件，
+ * 也支持按业务分组，例如 {@code group="user"} → {@code resources/user/<表名>.json}。
  * 文件内容为记录数组，支持多条数据存储。</p>
  *
  * <p>统一能力：</p>
@@ -31,17 +32,31 @@ import java.util.Map;
 public final class JsonTableStore {
     private static final Logger log = LoggerFactory.getLogger(JsonTableStore.class);
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final Path ROOT = Paths.get(System.getProperty("user.dir"),
-            "resources", "database").toAbsolutePath().normalize();
+    private static final Path BASE = Paths.get(System.getProperty("user.dir"), "resources").toAbsolutePath().normalize();
+    private static final String DEFAULT_GROUP = "database";
 
     private JsonTableStore() {}
 
-    /** 存储根目录 */
-    public static Path root() { return ROOT; }
+    /** 默认存储根目录 resources/database */
+    public static Path root() { return resolveRoot(DEFAULT_GROUP); }
 
-    /** 表名对应的 JSON 文件路径 */
-    public static Path tablePath(String table) {
-        return ROOT.resolve(safeName(table) + ".json");
+    /** 指定分组的存储根目录，例如 user → resources/user */
+    public static Path root(String group) { return resolveRoot(group); }
+
+    private static Path resolveRoot(String group) {
+        String g = (group == null || group.trim().isEmpty()) ? DEFAULT_GROUP : group.trim();
+        if (!g.matches("[A-Za-z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException("非法分组名: " + group);
+        }
+        return BASE.resolve(g);
+    }
+
+    /** 表名对应的 JSON 文件路径（默认 database 分组） */
+    public static Path tablePath(String table) { return tablePath(DEFAULT_GROUP, table); }
+
+    /** 指定分组下表名对应的 JSON 文件路径 */
+    public static Path tablePath(String group, String table) {
+        return resolveRoot(group).resolve(safeName(table) + ".json");
     }
 
     private static String safeName(String table) {
@@ -55,7 +70,12 @@ public final class JsonTableStore {
 
     @SuppressWarnings("unchecked")
     public static synchronized List<Map<String, Object>> rows(String table) {
-        Path p = tablePath(table);
+        return rows(DEFAULT_GROUP, table);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static synchronized List<Map<String, Object>> rows(String group, String table) {
+        Path p = tablePath(group, table);
         if (!Files.isRegularFile(p)) return new ArrayList<>();
         try {
             byte[] bytes = Files.readAllBytes(p);
@@ -64,40 +84,53 @@ public final class JsonTableStore {
                     new TypeReference<List<Map<String, Object>>>() {});
             return list == null ? new ArrayList<>() : list;
         } catch (Exception e) {
-            log.warn("读取 JSON 表失败: " + table + " -> " + p, e);
+            log.warn("读取 JSON 表失败: " + group + "/" + table + " -> " + p, e);
             return new ArrayList<>();
         }
     }
 
     public static synchronized void writeRows(String table, List<Map<String, Object>> rows) {
-        Path p = tablePath(table);
+        writeRows(DEFAULT_GROUP, table, rows);
+    }
+
+    public static synchronized void writeRows(String group, String table, List<Map<String, Object>> rows) {
+        Path p = tablePath(group, table);
         try {
             Files.createDirectories(p.getParent());
             Path tmp = p.resolveSibling(p.getFileName().toString() + ".tmp");
             Files.write(tmp, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows));
             Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
-            throw new IllegalStateException("保存 JSON 表失败: " + table + " -> " + p + ": " + e.getMessage(), e);
+            throw new IllegalStateException("保存 JSON 表失败: " + group + "/" + table
+                    + " -> " + p + ": " + e.getMessage(), e);
         }
     }
 
     // ==================== 对象映射 ====================
 
     public static <T> List<T> list(String table, Class<T> clazz) {
+        return list(DEFAULT_GROUP, table, clazz);
+    }
+
+    public static <T> List<T> list(String group, String table, Class<T> clazz) {
         List<T> out = new ArrayList<>();
-        for (Map<String, Object> row : rows(table)) {
+        for (Map<String, Object> row : rows(group, table)) {
             try {
                 out.add(MAPPER.convertValue(row, clazz));
             } catch (Exception e) {
-                log.warn("JSON 表行转换失败: table=" + table + ", row=" + row, e);
+                log.warn("JSON 表行转换失败: table=" + group + "/" + table + ", row=" + row, e);
             }
         }
         return out;
     }
 
     public static <T> T get(String table, String idField, Object id, Class<T> clazz) {
+        return get(DEFAULT_GROUP, table, idField, id, clazz);
+    }
+
+    public static <T> T get(String group, String table, String idField, Object id, Class<T> clazz) {
         if (id == null) return null;
-        for (Map<String, Object> row : rows(table)) {
+        for (Map<String, Object> row : rows(group, table)) {
             if (String.valueOf(id).equals(String.valueOf(row.get(idField)))) {
                 try { return MAPPER.convertValue(row, clazz); } catch (Exception e) { return null; }
             }
@@ -107,15 +140,24 @@ public final class JsonTableStore {
 
     @SuppressWarnings("unchecked")
     public static <T> void saveBean(String table, String idField, T bean) {
+        saveBean(DEFAULT_GROUP, table, idField, bean);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static <T> void saveBean(String group, String table, String idField, T bean) {
         Map<String, Object> row = MAPPER.convertValue(bean, new TypeReference<Map<String, Object>>() {});
-        upsert(table, idField, row);
+        upsert(group, table, idField, row);
     }
 
     // ==================== 主键增删改写 ====================
 
     public static synchronized void upsert(String table, String idField, Map<String, Object> row) {
+        upsert(DEFAULT_GROUP, table, idField, row);
+    }
+
+    public static synchronized void upsert(String group, String table, String idField, Map<String, Object> row) {
         Object id = row.get(idField);
-        List<Map<String, Object>> all = rows(table);
+        List<Map<String, Object>> all = rows(group, table);
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (id != null && String.valueOf(id).equals(String.valueOf(all.get(i).get(idField)))) {
@@ -125,20 +167,28 @@ public final class JsonTableStore {
             }
         }
         if (!replaced) all.add(row);
-        writeRows(table, all);
+        writeRows(group, table, all);
     }
 
     public static synchronized boolean delete(String table, String idField, Object id) {
+        return delete(DEFAULT_GROUP, table, idField, id);
+    }
+
+    public static synchronized boolean delete(String group, String table, String idField, Object id) {
         if (id == null) return false;
-        List<Map<String, Object>> all = rows(table);
+        List<Map<String, Object>> all = rows(group, table);
         boolean removed = all.removeIf(r -> String.valueOf(id).equals(String.valueOf(r.get(idField))));
-        if (removed) writeRows(table, all);
+        if (removed) writeRows(group, table, all);
         return removed;
     }
 
     public static synchronized boolean exists(String table, String field, Object value) {
+        return exists(DEFAULT_GROUP, table, field, value);
+    }
+
+    public static synchronized boolean exists(String group, String table, String field, Object value) {
         if (value == null) return false;
-        for (Map<String, Object> row : rows(table)) {
+        for (Map<String, Object> row : rows(group, table)) {
             if (String.valueOf(value).equalsIgnoreCase(String.valueOf(row.get(field)))) return true;
         }
         return false;

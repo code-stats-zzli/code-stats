@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户与认证 · CodeStats Platform</title>
+    <script src="../global.js"></script>
+    <link rel="stylesheet" href="user.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="um-page">
+    <header class="um-topbar">
+        <div class="um-top-title">
+            <img src="../assets/icons/common/users-ink.svg" alt="">
+            <div>
+                <h1>用户与认证</h1>
+                <p>账号管理 · 角色权限 · 凭证策略</p>
+            </div>
+        </div>
+        <div class="um-top-right">
+            <div class="um-current" id="umCurrent">正在读取会话…</div>
+            <button class="um-btn" id="umLogoutBtn">注销</button>
+        </div>
+    </header>
+
+    <div class="um-layout">
+        <section class="um-panel um-users">
+            <div class="um-panel-head">
+                <div>
+                    <h2>用户列表</h2>
+                    <p id="umAccessHint">凭证方式读取中…</p>
+                </div>
+                <div class="um-actions">
+                    <button class="um-btn" id="umRefreshBtn">刷新</button>
+                    <button class="um-btn primary" id="umNewBtn">＋ 新增用户</button>
+                </div>
+            </div>
+            <div class="um-table-wrap">
+                <table class="um-table">
+                    <thead>
+                    <tr>
+                        <th>用户名</th><th>显示名</th><th>角色</th>
+                        <th>状态</th><th>密码</th><th>更新时间</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="umTableBody">
+                    <tr><td colspan="7" class="um-empty">加载中…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="um-panel-foot" id="umMessage"></div>
+        </section>
+
+        <aside class="um-side">
+            <section class="um-panel">
+                <div class="um-panel-head compact">
+                    <div><h2 id="umFormTitle">新增用户</h2><p>开发者角色无需密码即可登录</p></div>
+                </div>
+                <form id="umUserForm" class="um-form">
+                    <input type="hidden" id="umId">
+                    <label><span>用户名 <b>*</b></span><input id="umUsername" autocomplete="off" spellcheck="false" required></label>
+                    <label><span>显示名</span><input id="umDisplayName"></label>
+                    <label><span>角色</span><select id="umRole"></select></label>
+                    <label><span>说明</span><input id="umDescription" placeholder="可选"></label>
+                    <label><span>新密码</span><input type="password" id="umPassword" autocomplete="new-password" placeholder="留空表示不修改"></label>
+                    <label class="um-check"><input type="checkbox" id="umEnabled" checked><span>启用该账号</span></label>
+                    <p class="um-hint" id="umRoleHint"></p>
+                    <div class="um-form-actions">
+                        <button type="submit" class="um-btn primary" id="umSaveBtn">保存用户</button>
+                        <button type="button" class="um-btn" id="umResetBtn">重置</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="um-panel">
+                <div class="um-panel-head compact">
+                    <div><h2>认证配置</h2><p>统一保存在 application.properties</p></div>
+                </div>
+                <form id="umConfigForm" class="um-form">
+                    <label class="um-check"><input type="checkbox" id="umAuthEnabled"><span>启用认证拦截</span></label>
+                    <label><span>凭证承载方式</span>
+                        <select id="umAuthMode">
+                            <option value="token">Token（请求头）</option>
+                            <option value="cookie">Cookie（HttpOnly）</option>
+                        </select>
+                    </label>
+                    <label><span>Token / Cookie 名称</span><input id="umTokenName" spellcheck="false" placeholder="omniToken"></label>
+                    <label><span>有效期（秒）</span><input type="number" id="umTtl" min="60" step="60"></label>
+                    <label class="um-check"><input type="checkbox" id="umDevNoPass"><span>开发者允许空密码登录</span></label>
+                    <div class="um-form-actions">
+                        <button type="submit" class="um-btn primary">保存配置</button>
+                    </div>
+                    <p class="um-hint" id="umConfigHint"></p>
+                </form>
+            </section>
+        </aside>
+    </div>
+</div>
+<script src="user.js"></script>
+</body>
+</html>

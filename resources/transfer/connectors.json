@@ -14,10 +14,16 @@
   "keyName" : "Authorization",
   "keyPrefix" : "Bearer ",
   "headers" : [ ],
+  "loginType" : "auto",
+  "authMode" : "",
+  "cookieHeader" : "",
+  "probeInfo" : "",
+  "lastVerifyMessage" : "",
   "lastTestAt" : 0,
   "lastTestMessage" : "由资产发现保存（端口 28080）",
   "createdAt" : 1795829150081,
-  "updatedAt" : 1795829150082
+  "updatedAt" : 1795829150082,
+  "cookieCount" : 0
 }, {
   "id" : "69ac71b2e0d4",
   "name" : "HTTP 127.0.0.1:28080",
@@ -34,10 +40,16 @@
   "keyName" : "Authorization",
   "keyPrefix" : "Bearer ",
   "headers" : [ ],
-  "lastTestAt" : 0,
-  "lastTestMessage" : "由资产发现保存（端口 28080）",
-  "createdAt" : 1795829317838,
-  "updatedAt" : 1795829317839
+  "loginType" : "auto",
+  "authMode" : "none",
+  "cookieHeader" : "",
+  "probeInfo" : "",
+  "lastVerifyMessage" : "验证 http://127.0.0.1:28080：未获得 Cookie 或 token；认证方式=none",
+  "lastTestAt" : 1796022045930,
+  "lastTestMessage" : "",
+  "createdAt" : 1796022045953,
+  "updatedAt" : 1796022045953,
+  "cookieCount" : 0
 }, {
   "id" : "b2872dce0753",
   "name" : "HTTP gitee.com:80",
@@ -54,8 +66,14 @@
   "keyName" : "Authorization",
   "keyPrefix" : "Bearer ",
   "headers" : [ ],
-  "lastTestAt" : 1795835238185,
-  "lastTestMessage" : "连接成功 HTTP 200",
-  "createdAt" : 1795835238191,
-  "updatedAt" : 1795835238192
+  "loginType" : "auto",
+  "authMode" : "none",
+  "cookieHeader" : "",
+  "probeInfo" : "{\r\n  \"ok\" : true,\r\n  \"requestedUrl\" : \"http://gitee.com:80\",\r\n  \"finalUrl\" : \"https://gitee.com/\",\r\n  \"homeUrl\" : \"http://gitee.com:80\",\r\n  \"loginUrl\" : \"\",\r\n  \"status\" : 200,\r\n  \"authType\" : \"JSON_API\",\r\n  \"loginType\" : \"json\",\r\n  \"actionUrl\" : \"\",\r\n  \"method\" : \"POST\",\r\n  \"userField\" : \"username\",\r\n  \"passField\" : \"password\",\r\n  \"hiddenFields\" : { },\r\n  \"apiCandidates\" : [ {\r\n    \"url\" : \"https://gitee.com/login\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 404,\r\n    \"responseSample\" : \"<!DOCTYPE html> <html> <head> <meta http-equiv=\\\"Content-Type\\\" content=\\\"text/html; charset=UTF-8\\\" /> <title>你所访问的页面不存在 (404)</title> <link href=\\\"/static/errors/favicon.ico\\\" rel=\\\"shortcut icon\\\" type=\\\"image/vnd.microsoft.icon\\\"> <link href=\\\"/st\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/login-sessions\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 404,\r\n    \"responseSample\" : \"<!DOCTYPE html> <html> <head> <meta http-equiv=\\\"Content-Type\\\" content=\\\"text/html; charset=UTF-8\\\" /> <title>你所访问的页面不存在 (404)</title> <link href=\\\"/static/errors/favicon.ico\\\" rel=\\\"shortcut icon\\\" type=\\\"image/vnd.microsoft.icon\\\"> <link href=\\\"/st\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/personal-access-tokens\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 404,\r\n    \"responseSample\" : \"<!DOCTYPE html> <html> <head> <meta http-equiv=\\\"Content-Type\\\" content=\\\"text/html; charset=UTF-8\\\" /> <title>你所访问的页面不存在 (404)</title> <link href=\\\"/static/errors/favicon.ico\\\" rel=\\\"shortcut icon\\\" type=\\\"image/vnd.microsoft.icon\\\"> <link href=\\\"/st\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/支持定制化、SSO对接、产品定期升级\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/user_cases_title\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/customer_cases_title\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/customer_cases\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/view_cases\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/comment_1_author\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/comment_2_author\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/comment_3_author\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/comment_4_author\",\r\n    \"method\" : \"POST\",\r\n    \"params\" : \"\",\r\n    \"evidence\" : \"JS\",\r\n    \"verified\" : false,\r\n    \"status\" : 0,\r\n    \"responseSample\" : \"\"\r\n  } ],\r\n  \"redirectChain\" : [ {\r\n    \"url\" : \"http://gitee.com:80\",\r\n    \"status\" : 301,\r\n    \"location\" : \"https://gitee.com/\"\r\n  }, {\r\n    \"url\" : \"https://gitee.com/\",\r\n    \"status\" : 200,\r\n    \"location\" : \"\"\r\n  } ],\r\n  \"cookieNames\" : [ \"BEC\" ],\r\n  \"suggestions\" : [ \"从页面脚本发现登录接口候选：https://gitee.com/login\" ],\r\n  \"message\" : \"探测完成：认证方式 JSON_API，发现 12 个接口候选，Cookie 1 个\"\r\n}",
+  "lastVerifyMessage" : "验证 http://gitee.com:80：未获得 Cookie 或 token；认证方式=none",
+  "lastTestAt" : 1796022013456,
+  "lastTestMessage" : "",
+  "createdAt" : 1796022013538,
+  "updatedAt" : 1796022013538,
+  "cookieCount" : 0
 } ]

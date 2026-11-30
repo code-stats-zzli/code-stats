@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · CodeStats Platform</title>
+    <script src="../global.js"></script>
+    <link rel="stylesheet" href="login.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="login-stage">
+    <div class="login-grid" aria-hidden="true"></div>
+    <div class="login-glow" aria-hidden="true"></div>
+
+    <div class="login-shell">
+        <section class="login-aside">
+            <div class="login-brand">
+                <span class="login-brand-icon"><img src="../assets/icons/common/brand-logo-white.svg" alt=""></span>
+                <span>CodeStats</span>
+            </div>
+            <h1 class="login-title">本地智能工作台</h1>
+            <p class="login-desc">代码分析 · 网页分析 · 3D 建模 · 自动化工具<br>统一入口，安全访问。</p>
+            <div class="login-features">
+                <span><img src="../assets/icons/common/shield-ink.svg" alt=""> 统一认证</span>
+                <span><img src="../assets/icons/common/users-ink.svg" alt=""> 四级角色</span>
+                <span><img src="../assets/icons/common/key-ink.svg" alt=""> Token / Cookie</span>
+            </div>
+        </section>
+
+        <section class="login-card" id="loginCard">
+            <div class="login-card-head">
+                <img class="login-card-icon" src="../assets/icons/common/lock-brand.svg" alt="">
+                <div>
+                    <h2>账号登录</h2>
+                    <p id="loginModeHint">正在读取认证配置…</p>
+                </div>
+            </div>
+
+            <form id="loginForm" autocomplete="on">
+                <label class="login-field">
+                    <span>用户名</span>
+                    <div class="login-input-wrap">
+                        <img src="../assets/icons/common/user-ink.svg" alt="">
+                        <input type="text" id="loginUsername" name="username" placeholder="codestats / omni"
+                               autocomplete="username" spellcheck="false" required>
+                    </div>
+                </label>
+                <label class="login-field">
+                    <span>密码</span>
+                    <div class="login-input-wrap">
+                        <img src="../assets/icons/common/key-ink.svg" alt="">
+                        <input type="password" id="loginPassword" name="password" placeholder="请输入登录密码"
+                               autocomplete="current-password" required>
+                    </div>
+                </label>
+                <p class="login-tip">开发者角色可留空密码直接登录；默认账号密码见页面底部提示。</p>
+                <div class="login-message" id="loginMessage" role="alert"></div>
+                <button class="login-submit" type="submit" id="loginSubmit">
+                    <span>登录工作台</span>
+                    <img src="../assets/icons/common/arrow-right-ink.svg" alt="">
+                </button>
+            </form>
+
+            <div class="login-card-foot">
+                <span>默认账号：<b>codestats</b> / <b>omni</b></span>
+                <span>初始密码：<b>CodeStats@123456.com</b></span>
+            </div>
+        </section>
+    </div>
+
+    <footer class="login-footer">CodeStats Platform · 本地化部署 · 认证由 AuthProvider 抽象实现</footer>
+</div>
+<script src="login.js"></script>
+</body>
+</html>

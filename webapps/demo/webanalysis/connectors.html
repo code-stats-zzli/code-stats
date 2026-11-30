@@ -19,6 +19,7 @@
             <p>为网站分析提供登录地址与凭据；与下载管理共用同一套连接器数据</p>
         </div>
         <div class="wc-head-actions">
+            <button class="wc-btn wc-btn-primary" id="wcProbeBtn" title="跟随页面跳转（含统一认证），解析登录页与 JS，自动发现登录接口与认证方式">⚡ 智能探测</button>
             <button class="wc-btn" id="wcNewBtn">＋ 新增连接器</button>
             <button class="wc-btn" id="wcRefreshBtn"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 刷新</button>
             <a class="wc-btn" href="../transfer/index.html" target="_blank"><img class="ico" src="../assets/icons/common/arrow-right-ink.svg" alt="" aria-hidden="true"> 打开下载管理</a>
@@ -45,6 +46,13 @@
                 <label>端口<input type="number" id="wcPort" placeholder="8080"></label>
                 <label>根路径<input type="text" id="wcAddress" placeholder="/omni"></label>
                 <label class="full">登录地址<input type="text" id="wcLoginUrl" placeholder="/auth/login 或完整 URL"></label>
+                <label>登录方式
+                    <select id="wcLoginType">
+                        <option value="auto">自动识别</option>
+                        <option value="json">JSON 接口</option>
+                        <option value="form">Form 表单</option>
+                    </select>
+                </label>
                 <label>登录账号<input type="text" id="wcUsername"></label>
                 <label>登录密码<input type="password" id="wcPassword" placeholder="不回显，留空表示不修改"></label>
                 <label>Token 字段路径<input type="text" id="wcTokenField" value="token" placeholder="data.token"></label>
@@ -60,10 +68,17 @@
             </div>
             <div class="wc-form-actions">
                 <button class="wc-btn wc-btn-primary" id="wcSaveBtn">保存</button>
-                <button class="wc-btn" id="wcTestBtn">测试连接</button>
+                <button class="wc-btn" id="wcTestBtn">测试并自动识别</button>
                 <button class="wc-btn wc-btn-danger" id="wcDeleteBtn" disabled>删除</button>
                 <span id="wcStatus" class="wc-status"></span>
             </div>
+            <section class="wc-detect" id="wcDetect" hidden>
+                <div class="wc-detect-head">
+                    <strong>自动识别结果</strong>
+                    <span id="wcDetectMode">—</span>
+                </div>
+                <div id="wcDetectBody" class="wc-detect-body"></div>
+            </section>
         </section>
     </div>
 </div>

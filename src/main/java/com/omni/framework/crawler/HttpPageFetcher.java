@@ -45,14 +45,31 @@ public class HttpPageFetcher implements PageFetcher {
         this.options = options;
         this.session = session == null ? new SessionState() : session;
         this.cookieManager = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
-        if (session != null && !session.cookies.isEmpty() && seedUrl != null) {
+        if (seedUrl != null) {
             try {
                 URI uri = URI.create(seedUrl);
-                for (Map.Entry<String, String> e : session.cookies.entrySet()) {
-                    HttpCookie c = new HttpCookie(e.getKey(), e.getValue());
-                    c.setPath("/");
-                    c.setVersion(0);
-                    cookieManager.getCookieStore().add(uri, c);
+                if (session != null) {
+                    for (Map.Entry<String, String> e : session.cookies.entrySet()) {
+                        addCookie(uri, e.getKey(), e.getValue());
+                    }
+                    // token 落在 Cookie 时，作为会话 Cookie 注入（自动随每次请求发送）
+                    if (session.hasToken() && "cookie".equalsIgnoreCase(session.tokenPlacement)) {
+                        String name = session.tokenName == null || session.tokenName.trim().isEmpty()
+                                ? "token" : session.tokenName.trim();
+                        addCookie(uri, name, session.token);
+                    }
+                }
+                // 临时 Cookie 头：解析进 CookieStore，避免 setHeader 覆盖会话 Cookie
+                if (options != null && options.headers != null) {
+                    for (CrawlOptions.Header h : options.headers) {
+                        if (h == null || !h.enabled || h.name == null
+                                || !"cookie".equalsIgnoreCase(h.name.trim())) continue;
+                        for (String part : String.valueOf(h.value == null ? "" : h.value).split(";")) {
+                            String s = part.trim();
+                            int i = s.indexOf('=');
+                            if (i > 0) addCookie(uri, s.substring(0, i).trim(), s.substring(i + 1).trim());
+                        }
+                    }
                 }
             } catch (Exception ex) {
                 log.warn("初始化会话 Cookie 失败: " + ex.getMessage());
@@ -105,6 +122,17 @@ public class HttpPageFetcher implements PageFetcher {
             page.elapsedMs = System.currentTimeMillis() - begin;
         }
         return page;
+    }
+
+    private void addCookie(URI uri, String name, String value) {
+        try {
+            HttpCookie c = new HttpCookie(name, value == null ? "" : value);
+            c.setPath("/");
+            c.setVersion(0);
+            cookieManager.getCookieStore().add(uri, c);
+        } catch (Exception e) {
+            log.warn("注入 Cookie " + name + " 失败: " + e.getMessage());
+        }
     }
 
     private void applySessionToken(HttpRequest.Builder b) {

@@ -24,6 +24,8 @@ public class CrawlOptions {
     public String password = "";
     /** 登录请求体格式：json（默认）/ form */
     public String loginType = "json";
+    /** 登录响应中 token 字段路径，如 data.token */
+    public String tokenField = "token";
     /** 额外请求头（会与连接器请求头合并） */
     public List<Header> headers = new ArrayList<>();
 

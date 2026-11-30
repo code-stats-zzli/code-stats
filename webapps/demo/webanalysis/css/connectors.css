@@ -70,6 +70,23 @@ body { margin:0; background:var(--wc-bg); color:var(--wc-ink); font-size:14px;
 .wc-status { margin-left:auto; font-size:12px; color:var(--wc-ink-3); }
 .wc-status.ok { color:var(--wc-ok); }
 .wc-status.err { color:var(--wc-err); }
+.wc-status.warn { color:var(--wc-warn, #a35f06); }
+
+/* 智能探测 / 自动识别结果 */
+.wc-detect { margin:0 14px 12px; border:1px solid var(--ui-border); border-radius:8px;
+    background:var(--ui-bg); overflow:hidden; }
+.wc-detect-head { display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:7px 10px; border-bottom:1px solid var(--ui-border); font-size:12px; }
+.wc-detect-head span { padding:2px 8px; border-radius:9px; background:var(--ui-surface);
+    color:var(--wc-ok); font-family:var(--ui-mono); }
+.wc-detect-body { max-height:190px; overflow:auto; padding:6px 10px 9px; }
+.wc-detect-row { display:grid; grid-template-columns:82px 1fr; gap:8px; padding:4px 0;
+    font-size:12px; border-bottom:1px dashed var(--ui-border); }
+.wc-detect-row:last-child { border-bottom:0; }
+.wc-detect-row > span { color:var(--ui-muted); }
+.wc-detect-row > code { color:var(--wc-ink); word-break:break-all; line-height:1.55;
+    font-family:var(--ui-mono); user-select:text; }
+.wc-detect-need { padding:8px 10px; font-size:12px; color:var(--wc-warn, #a35f06); }
 
 @media (max-width:900px) {
     .wc-body { flex-direction: column; }

@@ -293,6 +293,9 @@ public class WebAnalysisService {
         view.put("name", options == null ? "" : options.name);
         view.put("connectorId", options == null ? "" : options.connectorId);
         view.put("loginMessage", loginMessage == null ? result.loginMessage : loginMessage);
+        view.put("authUsed", result.authUsed);
+        view.put("connectorName", result.connectorName);
+        view.put("credentialHint", result.credentialHint);
         view.put("error", result.error);
         view.put("startedAt", result.startedAt);
         view.put("finishedAt", result.finishedAt);
@@ -449,6 +452,9 @@ public class WebAnalysisService {
         }
         if (view.get("loginMessage") != null && !String.valueOf(view.get("loginMessage")).isEmpty()) {
             sb.append("- 会话：").append(view.get("loginMessage")).append('\n');
+        }
+        if (view.get("credentialHint") != null && !String.valueOf(view.get("credentialHint")).isEmpty()) {
+            sb.append("- 成功访问方式：").append(view.get("credentialHint")).append('\n');
         }
         sb.append('\n');
         List<DiscoveredUrl> items = (List<DiscoveredUrl>) view.get("items");
@@ -633,45 +639,109 @@ public class WebAnalysisService {
                 task.log("未找到连接器 " + o.connectorId + "，按匿名会话抓取");
             } else {
                 task.log("使用 Web 连接器：" + (connector.name == null ? connector.id : connector.name));
+                // 连接器的自定义请求头必须带入真正的抓取请求，而不只是登录请求
+                o.headers = mergeHeaders(connector.headers, o.headers);
             }
         }
+
+        String username = o.username != null && !o.username.isEmpty() ? o.username
+                : (connector == null ? "" : connector.loginUsername);
+        String password = o.password != null && !o.password.isEmpty() ? o.password
+                : (connector == null ? "" : connector.plainLoginPassword());
+        String loginUrl = o.loginUrl != null && !o.loginUrl.trim().isEmpty() ? o.loginUrl
+                : (connector == null ? "" : connector.loginUrl);
         boolean needLogin = o.loginFirst || (o.loginUrl != null && !o.loginUrl.trim().isEmpty())
                 || (connector != null && connector.loginUrl != null && !connector.loginUrl.trim().isEmpty()
-                && (o.username != null && !o.username.isEmpty() || connector.loginUsername != null
-                && !connector.loginUsername.isEmpty()));
-        if (!needLogin && connector == null) {
-            SessionState empty = new SessionState();
-            empty.message = "未使用连接器，按匿名会话抓取";
-            return empty;
+                && !isBlank(username) && !isBlank(password));
+
+        // 无连接器：仅当用户显式给了登录地址/账号时才登录
+        if (connector == null) {
+            if (!needLogin || isBlank(loginUrl) || isBlank(username) || isBlank(password)) {
+                SessionState empty = new SessionState();
+                empty.message = "未使用连接器，按匿名会话抓取";
+                return empty;
+            }
+            LoginSpec spec = new LoginSpec();
+            spec.url = loginUrl;
+            spec.username = username;
+            spec.password = password;
+            spec.type = "form".equalsIgnoreCase(o.loginType) ? "form" : "json";
+            spec.tokenField = o.tokenField == null || o.tokenField.isEmpty() ? "token" : o.tokenField;
+            spec.headers = new ArrayList<>(o.headers);
+            spec.timeoutSeconds = o.timeoutSeconds;
+            SessionState st = LoginHelper.login(spec);
+            st.credentialHint = credentialHint(st, o.headers);
+            return st;
         }
 
-        LoginSpec spec = new LoginSpec();
-        if (connector != null) {
-            String loginUrl = o.loginUrl == null || o.loginUrl.trim().isEmpty() ? connector.loginUrl : o.loginUrl;
-            if (loginUrl != null && !loginUrl.trim().isEmpty()) spec.url = connector.fullUrl(loginUrl);
-            else if (connector.loginUrl == null || connector.loginUrl.trim().isEmpty()) spec.url = connector.baseUrl();
-            spec.username = o.username != null && !o.username.isEmpty() ? o.username : connector.loginUsername;
-            spec.password = o.password != null && !o.password.isEmpty() ? o.password : connector.plainLoginPassword();
+        // 有连接器：先把已保存的 token / Cookie / 请求头作为会话基础
+        SessionState state = new SessionState();
+        state.connectorName = connector.name == null || connector.name.isEmpty() ? connector.id : connector.name;
+        state.token = connector.key == null ? "" : connector.key;
+        state.tokenName = connector.keyName == null || connector.keyName.isEmpty() ? "Authorization" : connector.keyName;
+        state.tokenPlacement = connector.keyPlacement == null || connector.keyPlacement.isEmpty()
+                ? "header" : connector.keyPlacement;
+        state.tokenPrefix = connector.keyPrefix == null ? "" : connector.keyPrefix;
+        state.tokenField = connector.tokenField == null ? "" : connector.tokenField;
+        state.authMode = connector.authMode == null ? "" : connector.authMode;
+        state.cookies.putAll(connector.cookieMap());
+        state.credentialHint = credentialHint(state, o.headers);
+
+        if (needLogin && !isBlank(loginUrl) && !isBlank(username) && !isBlank(password)) {
+            LoginSpec spec = new LoginSpec();
+            spec.url = connector.fullUrl(loginUrl);
+            spec.username = username;
+            spec.password = password;
+            String type = connector.loginType == null || connector.loginType.isEmpty()
+                    || "auto".equalsIgnoreCase(connector.loginType) ? o.loginType : connector.loginType;
+            spec.type = "form".equalsIgnoreCase(type) ? "form" : "json";
             spec.tokenField = connector.tokenField;
-            spec.tokenName = connector.keyName;
-            spec.tokenPlacement = connector.keyPlacement;
-            spec.tokenPrefix = connector.keyPrefix;
+            spec.tokenName = state.tokenName;
+            spec.tokenPlacement = state.tokenPlacement;
+            spec.tokenPrefix = state.tokenPrefix;
             spec.presetToken = connector.key;
-            spec.headers = mergeHeaders(connector.headers, o.headers);
-        } else {
-            spec.url = o.loginUrl;
-            spec.username = o.username;
-            spec.password = o.password;
             spec.headers = new ArrayList<>(o.headers);
+            spec.timeoutSeconds = o.timeoutSeconds;
+            SessionState login = LoginHelper.login(spec);
+            state.cookies.putAll(login.cookies);
+            if (login.hasToken()) {
+                state.token = login.token;
+                state.tokenField = login.tokenField;
+            }
+            state.loggedIn = login.loggedIn;
+            state.message = login.message;
+            if (isBlank(state.authMode)) state.authMode = login.authMode;
+            state.credentialHint = credentialHint(state, o.headers);
+        } else {
+            state.loggedIn = state.hasToken() || !state.cookies.isEmpty() || !o.headers.isEmpty();
+            state.message = "使用连接器「" + state.connectorName + "」：" + state.credentialHint;
         }
-        spec.type = "form".equalsIgnoreCase(o.loginType) ? "form" : "json";
-        spec.timeoutSeconds = o.timeoutSeconds;
-        if (spec.url == null || spec.url.trim().isEmpty()) {
-            SessionState state = new SessionState();
-            state.message = "连接器未配置登录地址，按匿名会话抓取";
-            return state;
+        return state;
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+
+    /** 供界面展示：本次分析到底靠什么成功访问 */
+    private static String credentialHint(SessionState state, List<CrawlOptions.Header> headers) {
+        StringBuilder sb = new StringBuilder();
+        String mode = state.authMode == null || state.authMode.trim().isEmpty()
+                ? (state.hasToken() ? "token" : (state.cookies.isEmpty() ? "anonymous" : "cookie"))
+                : state.authMode;
+        sb.append("认证方式 ").append(mode);
+        if (state.hasToken()) {
+            sb.append("，").append(state.tokenPlacement).append("  ").append(state.tokenName)
+                    .append("=").append(mask(state.token));
         }
-        return LoginHelper.login(spec);
+        if (!state.cookies.isEmpty()) sb.append("，Cookie ").append(state.cookies.size()).append(" 个");
+        if (headers != null && !headers.isEmpty()) sb.append("，请求头 ").append(headers.size()).append(" 个");
+        return sb.toString();
+    }
+
+    private static String mask(String s) {
+        if (s == null) return "";
+        return s.length() <= 8 ? "***" : s.substring(0, 4) + "***" + s.substring(s.length() - 4);
     }
 
     private static List<CrawlOptions.Header> mergeHeaders(List<TransferConfig.Param> connectorHeaders,

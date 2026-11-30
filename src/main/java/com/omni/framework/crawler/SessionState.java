@@ -16,6 +16,14 @@ public class SessionState {
     /** header 或 cookie */
     public String tokenPlacement = "header";
     public String tokenPrefix = "Bearer ";
+    /** 实际命中的 token 字段路径，如 data.token */
+    public String tokenField = "";
+    /** 自动识别出的认证方式：cookie / token / both / basic / none */
+    public String authMode = "";
+    /** 使用的连接器名称，供分析页提示 */
+    public String connectorName = "";
+    /** 凭据来源说明（cookie / token / header 数量等），供界面提示 */
+    public String credentialHint = "";
     /** Cookie 名值对 */
     public Map<String, String> cookies = new LinkedHashMap<>();
     /** 登录后需要附加的其它请求头 */

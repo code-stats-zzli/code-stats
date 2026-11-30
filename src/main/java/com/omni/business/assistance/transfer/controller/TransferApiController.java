@@ -93,6 +93,25 @@ public class TransferApiController {
         }
     }
 
+    /** 智能探测：跟随跳转（含统一认证链）→ 解析登录页/JS → 识别登录接口与认证方式 */
+    @RequestMapping("/connectors/probe")
+    @ResponseBody
+    public String probeConnector(@RequestBody Map<String, Object> body) {
+        try {
+            String url = str(body, "url");
+            if (url == null || url.trim().isEmpty()) {
+                WebConnector c = MAPPER.convertValue(body, WebConnector.class);
+                url = c.baseUrl();
+            }
+            int timeout = body.get("timeoutSeconds") == null ? 12
+                    : Integer.parseInt(String.valueOf(body.get("timeoutSeconds")));
+            WebConnector c2 = MAPPER.convertValue(body, WebConnector.class);
+            return JsonUtil.toJson(connectorService.probe(url, c2.headers, timeout));
+        } catch (Exception e) {
+            return err("探测失败: " + e.getMessage());
+        }
+    }
+
     // ==================== 配置管理 ====================
 
     @RequestMapping("/configs")

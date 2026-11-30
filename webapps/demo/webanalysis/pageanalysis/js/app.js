@@ -179,7 +179,15 @@
         }
         var home = c.homeUrl || c.baseUrl || '';
         if (home && !$('paStartUrl').value) $('paStartUrl').value = home;
-        hint.textContent = '连接器：' + (c.name || c.id) + (home ? ' · ' + home:'');
+        var parts = ['连接器：' + (c.name || c.id)];
+        if (home) parts.push(home);
+        parts.push('认证=' + (c.authMode || '未识别'));
+        if (c.keyPlacement) parts.push(c.keyPlacement.toUpperCase() + ' ' + (c.keyName || '') + (c.hasKey ? '=***' : ''));
+        if (c.cookieCount) parts.push('Cookie ' + c.cookieCount + ' 个');
+        if (c.headerNames && c.headerNames.length) parts.push('Header ' + c.headerNames.length + ' 个');
+        if (c.lastTestMessage) parts.push(c.lastTestMessage);
+        hint.textContent = parts.join(' · ');
+        hint.title = c.accessHint || hint.textContent;
     }
 
     function loadConnectors(done) {

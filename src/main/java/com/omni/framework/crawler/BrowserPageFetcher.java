@@ -44,6 +44,13 @@ public class BrowserPageFetcher implements PageFetcher {
             extra.putIfAbsent(session.tokenName,
                     (session.tokenPrefix == null ? "" : session.tokenPrefix) + session.token);
         }
+        // 临时 Cookie 头由 CookieStore 注入，避免 setExtraHTTPHeaders 与会话 Cookie 相互覆盖
+        String cookieHeader = extra.remove("Cookie");
+        if (cookieHeader == null) {
+            for (String k : new ArrayList<>(extra.keySet())) {
+                if ("cookie".equalsIgnoreCase(k)) { cookieHeader = extra.remove(k); break; }
+            }
+        }
         if (!extra.isEmpty()) {
             try {
                 context.setExtraHTTPHeaders(extra);
@@ -51,11 +58,25 @@ public class BrowserPageFetcher implements PageFetcher {
                 log.warn("设置浏览器请求头失败: " + e.getMessage());
             }
         }
-        if (session != null && !session.cookies.isEmpty()) {
-            try {
-                String host = URI.create(seedUrl).getHost();
-                List<com.microsoft.playwright.options.Cookie> list = new ArrayList<>();
-                for (Map.Entry<String, String> e : session.cookies.entrySet()) {
+        try {
+            String host = URI.create(seedUrl).getHost();
+            List<com.microsoft.playwright.options.Cookie> list = new ArrayList<>();
+            Map<String, String> allCookies = new LinkedHashMap<>();
+            if (session != null) allCookies.putAll(session.cookies);
+            if (session != null && session.hasToken() && "cookie".equalsIgnoreCase(session.tokenPlacement)) {
+                String name = session.tokenName == null || session.tokenName.trim().isEmpty()
+                        ? "token" : session.tokenName.trim();
+                allCookies.put(name, session.token);
+            }
+            if (cookieHeader != null) {
+                for (String part : cookieHeader.split(";")) {
+                    String s = part.trim();
+                    int i = s.indexOf('=');
+                    if (i > 0) allCookies.put(s.substring(0, i).trim(), s.substring(i + 1).trim());
+                }
+            }
+            if (!allCookies.isEmpty()) {
+                for (Map.Entry<String, String> e : allCookies.entrySet()) {
                     com.microsoft.playwright.options.Cookie c =
                             new com.microsoft.playwright.options.Cookie(e.getKey(), e.getValue());
                     c.setDomain(host);
@@ -63,9 +84,9 @@ public class BrowserPageFetcher implements PageFetcher {
                     list.add(c);
                 }
                 context.addCookies(list);
-            } catch (Exception e) {
-                log.warn("注入浏览器 Cookie 失败: " + e.getMessage());
             }
+        } catch (Exception e) {
+            log.warn("注入浏览器 Cookie 失败: " + e.getMessage());
         }
         page.onRequest(req -> {
             if (!options.captureNetwork || req == null) return;

@@ -78,12 +78,14 @@ public final class LoginHelper {
             for (HttpCookie c : cookies.getCookieStore().getCookies()) {
                 state.cookies.put(c.getName(), c.getValue());
             }
-            String token = extractToken(resp.body(), spec.tokenField);
+            TokenHit hit = extractWithPath(resp.body(), spec.tokenField);
+            String token = hit.value;
             if (token == null || token.isEmpty()) token = spec.presetToken;
 
             if (resp.statusCode() / 100 == 2) {
                 state.loggedIn = true;
                 state.token = token == null ? "" : token;
+                state.tokenField = hit.path == null ? "" : hit.path;
                 state.tokenName = spec.tokenName;
                 state.tokenPlacement = spec.tokenPlacement;
                 state.tokenPrefix = spec.tokenPrefix;
@@ -190,22 +192,52 @@ public final class LoginHelper {
     }
 
     static String extractToken(String body, String field) {
-        if (body == null || body.isEmpty()) return null;
+        return extractWithPath(body, field).value;
+    }
+
+    /** token 命中结果：值 + 实际字段路径（供连接器自动回填） */
+    public static class TokenHit {
+        public String value = "";
+        public String path = "";
+    }
+
+    /** 按配置路径提取 token；路径未命中时扫描常见字段并回报实际路径 */
+    static TokenHit extractWithPath(String body, String field) {
+        TokenHit hit = new TokenHit();
+        if (body == null || body.isEmpty()) return hit;
         String path = field == null || field.trim().isEmpty() ? "token" : field.trim();
         try {
             JsonNode node = MAPPER.readTree(body);
-            for (String seg : path.split("\\.")) {
-                if (node == null) break;
-                node = node.get(seg);
-            }
-            if (node != null && !node.isNull() && node.isValueNode()) {
-                String v = node.asText();
-                if (v != null && !v.isEmpty()) return v;
+            if (node != null && node.isObject()) {
+                String[] candidates = path.equals("token")
+                        ? new String[]{"token", "access_token", "accessToken", "jwt", "key",
+                        "data.token", "data.access_token", "data.accessToken",
+                        "result.token", "result.accessToken"}
+                        : new String[]{path};
+                for (String candidate : candidates) {
+                    JsonNode n = node;
+                    for (String seg : candidate.split("\\.")) {
+                        if (n == null) break;
+                        n = n.get(seg);
+                    }
+                    if (n != null && !n.isNull() && n.isValueNode()) {
+                        String v = n.asText();
+                        if (v != null && !v.isEmpty()) {
+                            hit.value = v;
+                            hit.path = candidate;
+                            return hit;
+                        }
+                    }
+                }
             }
         } catch (Exception ignored) {
         }
         Matcher m = TOKEN_REGEX.matcher(body);
-        return m.find() ? m.group(1) : null;
+        if (m.find()) {
+            hit.value = m.group(1);
+            hit.path = "auto";
+        }
+        return hit;
     }
 
     private static String quote(String s) {

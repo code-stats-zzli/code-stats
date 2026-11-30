@@ -1,5 +1,5 @@
 {
-  "model" : "deepseek-r1:1.5b",
+  "model" : null,
   "backend" : "ollama",
   "temperature" : 0.7,
   "permission" : "default",

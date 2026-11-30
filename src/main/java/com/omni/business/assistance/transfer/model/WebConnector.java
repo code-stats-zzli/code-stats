@@ -40,6 +40,16 @@ public class WebConnector {
     public String keyPrefix = "Bearer ";
     /** 测试连接时附带的额外请求头（从 curl / HAR / Postman 识别导入） */
     public java.util.List<TransferConfig.Param> headers = new java.util.ArrayList<>();
+    /** 登录请求格式：auto（自动识别）/ json / form */
+    public String loginType = "auto";
+    /** 自动识别出的认证方式：cookie / token / both / basic / none */
+    public String authMode = "";
+    /** 登录成功后捕获的 Cookie（SM4 加密落盘），形如 a=1; b=2 */
+    public String cookieHeader = "";
+    /** 智能探测到的登录页结构摘要（JSON 字符串，仅用于界面提示） */
+    public String probeInfo = "";
+    /** 最近一次「凭据有效性」验证结果 */
+    public String lastVerifyMessage = "";
     /** 最近一次测试时间 */
     public long lastTestAt;
     /** 最近一次测试结果 */
@@ -55,6 +65,36 @@ public class WebConnector {
         } catch (Exception e) {
             return loginPassword;
         }
+    }
+
+    /** 明文 Cookie：已加密则解密，历史明文原样返回 */
+    public String plainCookieHeader() {
+        if (cookieHeader == null || cookieHeader.isEmpty()) return "";
+        try {
+            return com.omni.framework.crypto.CryptoKeyStore.sm4Decrypt(cookieHeader);
+        } catch (Exception e) {
+            return cookieHeader;
+        }
+    }
+
+    /** 解析 Cookie 为名值对，供爬虫会话直接复用 */
+    public java.util.Map<String, String> cookieMap() {
+        java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+        String raw = plainCookieHeader();
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split(";")) {
+            String s = part.trim();
+            if (s.isEmpty()) continue;
+            int i = s.indexOf('=');
+            if (i <= 0) continue;
+            out.put(s.substring(0, i).trim(), s.substring(i + 1).trim());
+        }
+        return out;
+    }
+
+    /** 仅供接口展示：已保存的会话 Cookie 数量（不落盘） */
+    public int getCookieCount() {
+        return cookieMap().size();
     }
 
     /** 拼接完整 URL：相对路径自动补 ip:port + address */

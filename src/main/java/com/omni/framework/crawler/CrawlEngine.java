@@ -102,6 +102,11 @@ public class CrawlEngine {
             browser = false;
         }
         result.usedBrowser = browser;
+        result.connectorName = session.connectorName == null ? "" : session.connectorName;
+        result.authUsed = session.authMode == null || session.authMode.trim().isEmpty()
+                ? (session.hasToken() ? "token" : (session.cookies.isEmpty() ? "anonymous" : "cookie"))
+                : session.authMode;
+        result.credentialHint = session.credentialHint == null ? "" : session.credentialHint;
         try {
             fetcher = browser ? new BrowserPageFetcher(options, session, seed)
                     : new HttpPageFetcher(options, session, seed);

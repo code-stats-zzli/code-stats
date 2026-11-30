@@ -37,6 +37,7 @@
     var selectEl = document.getElementById('waConnectorSelect');
     var railConnector = document.getElementById('waRailConnector');
     var current = 'analyze';
+    var connectorMap = {};
 
     function ensureFrame(view) {
         var frame = frames[view];
@@ -63,8 +64,9 @@
         selectEl.value = id || '';
         if (persist !== false) localStorage.setItem('wa_connector', id || '');
         var label = id ? (selectEl.options[selectEl.selectedIndex] || {}).text:'未选连接器';
+        var c = connectorMap[id];
         railConnector.textContent = id ? ('连接器：' + label) : '未选连接器';
-        railConnector.title = railConnector.textContent;
+        railConnector.title = c && c.accessHint ? c.accessHint : railConnector.textContent;
         broadcastConnector();
     }
 
@@ -91,6 +93,8 @@
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 var list = (data && data.connectors) || [];
+                connectorMap = {};
+                list.forEach(function (c) { connectorMap[c.id] = c; });
                 var keep = localStorage.getItem('wa_connector') || '';
                 selectEl.innerHTML = '<option value="">（不使用 / 匿名抓取）</option>';
                 list.forEach(function (c) {

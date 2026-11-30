@@ -67,6 +67,7 @@ body { margin:0; background:var(--an-bg); color:var(--an-ink); font-size:13px;
 
 .an-field { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; font-size:12px; color:var(--an-ink-2); }
 .an-field span b { color:var(--an-err); font-weight:600; }
+.an-inline-hint { font-size:11px; line-height:1.5; color:var(--an-ink-3); user-select:text; }
 .an-field input, .an-field select, .an-field textarea { border:1px solid var(--an-line); border-radius:6px;
     padding:6px 8px; font-size:12px; font-family:inherit; color:var(--an-ink); background:var(--ui-surface); width:100%; }
 .an-field input:focus, .an-field select:focus, .an-field textarea:focus {
@@ -115,6 +116,8 @@ body { margin:0; background:var(--an-bg); color:var(--an-ink); font-size:13px;
     border-radius:3px; transition:width .3s; }
 .an-current { font-size:12px; color:var(--an-ink-3); white-space:nowrap; overflow:hidden;
     text-overflow:ellipsis; }
+.an-access-hint { margin-top:5px; padding:5px 8px; border-radius:6px; font-size:12px;
+    color:var(--an-brand); background:var(--an-brand-soft); word-break:break-all; user-select:text; }
 .an-log { display:none; margin-top:6px; max-height:88px; overflow:auto; background:var(--ui-surface);
     border:1px solid var(--ui-border); border-radius:6px; padding:6px 8px; font-family:Consolas, monospace;
     font-size:12px; line-height:1.6; color:var(--an-ink-2); white-space:pre-wrap; }

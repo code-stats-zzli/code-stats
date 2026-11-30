@@ -184,8 +184,17 @@
         if (home && !$('anStartUrl').value) $('anStartUrl').value = home;
         var parts = ['连接器：' + (c.name || c.id)];
         if (home) parts.push(home);
+        // 明确提示「用什么成功访问」，避免用户再手工识别 cookie / token
+        var mode = c.authMode || '未识别';
+        parts.push('认证=' + mode);
+        if (c.keyPlacement) {
+            parts.push(c.keyPlacement.toUpperCase() + ' ' + (c.keyName || '') + (c.hasKey ? '=***' : ''));
+        }
+        if (c.cookieCount) parts.push('Cookie ' + c.cookieCount + ' 个');
+        if (c.headerNames && c.headerNames.length) parts.push('Header ' + c.headerNames.length + ' 个');
         if (c.lastTestMessage) parts.push(c.lastTestMessage);
         hint.textContent = parts.join(' · ');
+        hint.title = c.accessHint || hint.textContent;
         if (c.loginUrl && !$('anLoginFirst').checked) {
             $('anLoginFirst').checked = true;
             syncLoginVisibility();
@@ -344,6 +353,16 @@
 
     function applyResult(res) {
         state.result = res;
+        var access = $('anAccessHint');
+        if (access) {
+            var hint = res.credentialHint || res.loginMessage || '';
+            if (hint) {
+                access.hidden = false;
+                access.textContent = '成功访问方式：' + (res.authUsed ? '[' + res.authUsed + '] ' : '')
+                    + (res.connectorName ? res.connectorName + ' · ' : '') + hint;
+                access.title = hint;
+            }
+        }
         state.items = res.items || [];
         state.groups = res.groups || [];
         renderGroups();

@@ -110,6 +110,7 @@
                     <label class="an-field">
                         <span>自定义请求头（每行 Name: Value）</span>
                         <textarea id="anHeaders" rows="2" placeholder="X-Client: web"></textarea>
+                        <small class="an-inline-hint">临时 Header 会与所选 Web 连接器的 Header 合并，并对登录后的所有抓取请求生效；也支持 Cookie: a=1; b=2</small>
                     </label>
 
                     <div class="an-actions">
@@ -139,6 +140,7 @@
                 </div>
                 <div class="an-bar"><div class="an-bar-fill" id="anBarFill"></div></div>
                 <div class="an-current" id="anCurrent">等待开始…</div>
+                <div class="an-access-hint" id="anAccessHint" hidden></div>
                 <div class="an-log" id="anLog"></div>
             </section>
 

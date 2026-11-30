@@ -7,6 +7,10 @@
         ? window.apiUrl('/discover/api')
         : '/omni/discover/api';
 
+    var TRANSFER_BASE = typeof window.apiUrl === 'function'
+        ? window.apiUrl('/transfer/api')
+        : '/omni/transfer/api';
+
     var state = {
         mode:'preset',
         sessionId: '',
@@ -565,6 +569,38 @@
         });
     }
 
+    /** 智能探测：扫描到的 WEB 服务无需手工找登录接口 */
+    function probeWeb() {
+        var p = state.ports[state.savingIdx];
+        if (!p) return;
+        var body = formBody();
+        if (!body) return;
+        var url = body.homeUrl || defaultHomeUrl(p);
+        var hint = $('dvModalHint');
+        if (hint) { hint.textContent = '智能探测中：' + url; hint.className = 'dv-hint'; }
+        fetch(TRANSFER_BASE + '/connectors/probe', {
+            method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin',
+            body: JSON.stringify({ url:url, timeoutSeconds:12 })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d.success) { if (hint) { hint.textContent = d.error || '探测失败'; hint.className = 'dv-hint warn'; } return; }
+            var pr = d.probe || {};
+            if (pr.loginUrl) setFormField('loginUrl', pr.loginUrl);
+            if (pr.homeUrl) setFormField('homeUrl', pr.homeUrl);
+            var api = (pr.apiCandidates || []).filter(function (a) { return a.verified; })[0];
+            if (api && !pr.loginUrl) setFormField('loginUrl', api.url);
+            var text = pr.message || '探测完成';
+            if (pr.suggestions && pr.suggestions.length) text += '；' + pr.suggestions.join('；');
+            if (hint) { hint.textContent = text; hint.className = 'dv-hint ok'; }
+        }).catch(function (e) {
+            if (hint) { hint.textContent = '探测失败：' + e.message; hint.className = 'dv-hint warn'; }
+        });
+    }
+
+    function setFormField(name, value) {
+        var el = $('dvModalBody').querySelector('[data-field="' + name + '"]');
+        if (el) el.value = value || '';
+    }
+
     function submitTest() {
         var body = formBody();
         if (!body) return;
@@ -738,6 +774,7 @@
         });
 
         $('dvModalCancel').addEventListener('click', function () { $('dvModal').hidden = true; });
+        $('dvModalProbe').addEventListener('click', probeWeb);
         $('dvModalTest').addEventListener('click', submitTest);
         $('dvModalSave').addEventListener('click', submitSave);
         // 手动切换连接器类型时重渲染字段，WEB 才会出现首页地址

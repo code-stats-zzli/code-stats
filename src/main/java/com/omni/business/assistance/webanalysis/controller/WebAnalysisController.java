@@ -132,6 +132,25 @@ public class WebAnalysisController {
             m.put("keyPlacement", c.keyPlacement);
             m.put("lastTestMessage", c.lastTestMessage);
             m.put("baseUrl", c.baseUrl());
+            m.put("authMode", c.authMode == null ? "" : c.authMode);
+            m.put("loginType", c.loginType == null ? "" : c.loginType);
+            m.put("tokenField", c.tokenField == null ? "" : c.tokenField);
+            m.put("keyPrefix", c.keyPrefix == null ? "" : c.keyPrefix);
+            m.put("cookieCount", c.cookieMap().size());
+            m.put("hasCookie", !c.plainCookieHeader().isEmpty());
+            List<String> headerNames = new ArrayList<>();
+            if (c.headers != null) {
+                for (com.omni.business.assistance.transfer.model.TransferConfig.Param p : c.headers) {
+                    if (p != null && p.enabled && p.name != null && !p.name.trim().isEmpty()) headerNames.add(p.name);
+                }
+            }
+            m.put("headerNames", headerNames);
+            m.put("accessHint", "认证=" + (c.authMode == null || c.authMode.isEmpty() ? "未识别" : c.authMode)
+                    + " / " + (c.keyPlacement == null ? "header" : c.keyPlacement)
+                    + (c.keyName == null || c.keyName.isEmpty() ? "" : " " + c.keyName)
+                    + (c.key == null || c.key.isEmpty() ? "" : "=***")
+                    + " / Cookie " + c.cookieMap().size() + " 个"
+                    + " / Header " + headerNames.size() + " 个");
             list.add(m);
         }
         return JsonUtil.toJson(Map.of("success", true, "connectors", list));

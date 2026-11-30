@@ -21,6 +21,12 @@ public class CrawlResult {
     public boolean usedBrowser;
     public String error = "";
     public String loginMessage = "";
+    /** 实际生效的认证方式：anonymous / cookie / token / both / basic */
+    public String authUsed = "anonymous";
+    /** 使用的连接器名称 */
+    public String connectorName = "";
+    /** 凭据摘要（哪些 header / Cookie / token 成功带入） */
+    public String credentialHint = "";
 
     public List<DiscoveredUrl> urls = new ArrayList<>();
     /** kind -> count */

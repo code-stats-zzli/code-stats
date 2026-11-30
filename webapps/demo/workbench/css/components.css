@@ -482,8 +482,11 @@
 .oc-panel-action { padding:11px 10px; }
 .oc-panel-action-text b { font-size:13px; }
 
-/* 对话输入框内模型下拉 */
-.oc-composer-model { max-width:158px; padding:7px 8px; font-size:12px; }
+/* 对话输入框内模型下拉：默认更窄，长名称省略 */
+.oc-composer-model {
+    max-width:128px; width:auto; min-width:72px; padding:7px 8px; font-size:12px;
+    text-overflow:ellipsis; overflow:hidden;
+}
 
 /* IDE 配置按钮（右栏标题右侧） */
 .oc-ipane-head { display:flex; align-items:center; justify-content:space-between; }
@@ -1406,6 +1409,40 @@
     font-size:13px; color:var(--ink-700); max-height:220px; overflow:auto;
 }
 
-/* 输入框工具条：空间不足时换行，而不是把文字压成竖排 */
-.oc-composer-toolbar { flex-wrap: wrap; row-gap: 8px; }
+/* ============================================================
+ * 输入框工具条：始终单行；宽度不足时逐级收成「纯图标」
+ * 由 composer-controller 的 ResizeObserver 在 .oc-composer-box 上
+ * 打 is-compact / is-tight / is-mini 三个档位类。
+ * ============================================================ */
+.oc-composer-toolbar {
+    flex-wrap: nowrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0;
+    min-width: 0;
+}
+.oc-tools-left, .oc-tools-right { flex-wrap: nowrap; min-width: 0; }
+.oc-tools-left { flex: 1 1 auto; overflow: hidden; }
+.oc-tools-right { flex: 0 1 auto; justify-content: flex-end; overflow: hidden; }
 .oc-tool, .oc-send, .oc-token-meter, .oc-model-select { white-space: nowrap; flex-shrink: 0; }
+.oc-tool > span:not(.oc-tool-ico) { display: inline-block; }
+
+/* 档位 1：隐藏工具按钮文字，只留图标（title 提供悬浮提示） */
+.oc-composer-box.is-compact .oc-tool > span:not(.oc-tool-ico) { display: none; }
+.oc-composer-box.is-compact .oc-tool { padding: 7px 9px; gap: 0; }
+.oc-composer-box.is-compact .oc-tools-left,
+.oc-composer-box.is-compact .oc-tools-right { gap: 2px; }
+.oc-composer-box.is-compact .oc-composer-model { max-width: 128px; }
+
+/* 档位 2：收紧发按钮与 Token 单位，给模型框让位 */
+.oc-composer-box.is-tight .oc-composer-toolbar { padding: 7px 10px 10px 11px; }
+.oc-composer-box.is-tight .oc-send > span:not(.oc-send-arrow) { display: none; }
+.oc-composer-box.is-tight .oc-send { padding: 9px 11px; gap: 0; }
+.oc-composer-box.is-tight .oc-token-meter-unit { display: none; }
+.oc-composer-box.is-tight .oc-token-meter { padding: 6px 7px; }
+.oc-composer-box.is-tight .oc-composer-model { max-width: 104px; }
+
+/* 档位 3：极窄时隐藏 Token 计量，模型框进一步压缩 */
+.oc-composer-box.is-mini .oc-token-meter { display: none; }
+.oc-composer-box.is-mini .oc-tool { padding: 6px 6px; }
+.oc-composer-box.is-mini .oc-composer-model { max-width: 84px; padding: 6px 6px; }

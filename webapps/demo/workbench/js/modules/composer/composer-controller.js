@@ -65,6 +65,40 @@
         bus.on(E.CHIPS_CHANGED, function () { self.renderChips(); });
         bus.on(E.CONTEXT_CHANGED, function () { self.renderContext(); });
         bus.on(E.BOOTSTRAP_OK, function () { self.renderChips(); self.renderContext(); self.renderAgentState(); });
+
+        // 工具条单行自适应：宽度不足时逐级收成图标
+        this._bindResponsive();
+    };
+
+    /**
+     * 按输入框实际宽度切换紧凑档位，保证底部功能区永远单行。
+     * 用 ResizeObserver 而不是媒体查询：本页常被首页以 iframe 嵌入，
+     * 视口宽度与输入框可用宽度并不一致。
+     */
+    ComposerController.prototype._bindResponsive = function () {
+        var box = document.querySelector('.oc-composer-box');
+        if (!box) return;
+
+        function apply(width) {
+            // 720 是「四个按钮 + 模型框 + 发送」单行的临界宽度，留 30px 余量
+            box.classList.toggle('is-compact', width > 0 && width < 750);
+            box.classList.toggle('is-tight', width > 0 && width < 560);
+            box.classList.toggle('is-mini', width > 0 && width < 470);
+        }
+
+        apply(box.clientWidth || box.getBoundingClientRect().width || 0);
+
+        if (typeof ResizeObserver === 'function') {
+            if (this._composerRO) this._composerRO.disconnect();
+            this._composerRO = new ResizeObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                    apply(entries[i].contentRect.width || box.clientWidth);
+                }
+            });
+            this._composerRO.observe(box);
+        } else {
+            window.addEventListener('resize', function () { apply(box.clientWidth); });
+        }
     };
 
     /** Agent 开关状态回显 */

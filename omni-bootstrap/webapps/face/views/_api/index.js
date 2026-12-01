@@ -1,0 +1,217 @@
+/**
+ * Face 统一 API 层
+ *
+ * 所有业务模块通过这里访问后端，避免各模块散落 fetch 路径。
+ * 路径对齐 codestats 单体版 Controller 的 @RequestMapping，
+ * 后端模块迁移到 framework 后无需改前端（CONTEXT_PATH 由 shared/http.js 自动处理）。
+ *
+ * 复用：vue/shared/http.js 的 get / post / postForm / downloadFile / apiUrl / Poller
+ */
+import { get, post, postForm, downloadFile, apiUrl, Poller } from '../../../vue/shared/http.js';
+
+/* ------------------------------------------------------------------ *
+ * 通用 CRUD 工厂：大部分模块都是 list/get/save/delete 模式
+ * ------------------------------------------------------------------ */
+export function crudApi(base) {
+    return {
+        list: (params) => get(base + '/list', params),
+        get: (id) => get(base + '/get', { id }),
+        save: (body) => post(base + '/save', body),
+        delete: (id) => post(base + '/delete', { id }),
+        downloadUrl: (params) => {
+            const qs = new URLSearchParams(params || {}).toString();
+            return apiUrl(base + '/download' + (qs ? '?' + qs : ''));
+        }
+    };
+}
+
+/* ------------------------------------------------------------------ *
+ * 各业务模块 API（路径对齐 codestats 单体）
+ * ------------------------------------------------------------------ */
+
+/** 代码分析（framework 已实现 /face/api/code/*） */
+export const codeApi = {
+    config: () => get('/face/api/code/config'),
+    analyze: (body) => post('/face/api/code/analyze', body),
+    browse: (path) => get('/face/api/code/browse', { path: path || '' }),
+    modules: (rootDir) => get('/face/api/code/modules', { rootDir: rootDir || '' }),
+    parseImport: (content) => post('/face/api/code/import/parse', { content }),
+    executeImport: (body) => post('/face/api/code/import/execute', body),
+    downloadUrl: (token) => apiUrl('/face/api/code/download?token=' + encodeURIComponent(token))
+};
+
+/** 数据库浏览器 */
+export const dbApi = {
+    databases: () => get('/dbclient/api/databases'),
+    tables: (params) => get('/dbclient/api/tables', params),
+    columns: (params) => get('/dbclient/api/columns', params),
+    tableData: (body) => post('/dbclient/api/tableData', body),
+    sqlQuery: (body) => post('/dbclient/api/sqlQuery', body),
+    connections: () => get('/connection/api/list'),
+    testConnection: (body) => post('/connection/api/test', body)
+};
+
+/** 文件管理 */
+export const filesApi = {
+    tree: (path) => get('/files/api/tree', { path: path || '' }),
+    list: (path) => get('/files/api/list', { path: path || '' }),
+    read: (path) => get('/files/api/read', { path }),
+    save: (body) => post('/files/api/save', body),
+    mkdir: (body) => post('/files/api/mkdir', body),
+    rename: (body) => post('/files/api/rename', body),
+    delete: (body) => post('/files/api/delete', body),
+    resourcesList: (params) => get('/files/api/resources/list', params),
+    resourcesUpload: (formData) => postForm('/files/api/resources/upload', formData),
+    downloadZipUrl: (params) => apiUrl('/files/api/downloadZip?' + new URLSearchParams(params || {}).toString())
+};
+
+/** AI Agent / 聊天 */
+export const agentApi = {
+    chat: (body) => post('/agent/api/chat', body),
+    chatStreamUrl: () => apiUrl('/agent/api/chat/stream'),
+    close: () => post('/agent/api/close', {}),
+    ollamaStatus: () => get('/agent/api/ollama/status'),
+    ollamaPull: (body) => post('/agent/api/ollama/pull', body),
+    ollamaRun: (body) => post('/agent/api/ollama/run', body)
+};
+
+/** 自动化测试 */
+export const autotestApi = Object.assign(crudApi('/autotest/api/project'), {
+    cases: (projectId) => get('/autotest/api/case/list', { projectId }),
+    saveCase: (body) => post('/autotest/api/case/save', body),
+    deleteCase: (id) => post('/autotest/api/case/delete', { id }),
+    execute: (body) => post('/autotest/api/execute/run', body),
+    executions: (projectId) => get('/autotest/api/execute/list', { projectId }),
+    saveStep: (body) => post('/autotest/api/case/step/save', body),
+    deleteStep: (id) => post('/autotest/api/case/step/delete', { id }),
+    saveAssertion: (body) => post('/autotest/api/case/assertion/save', body),
+    deleteAssertion: (id) => post('/autotest/api/case/assertion/delete', { id })
+});
+
+/** 网页分析 */
+export const webAnalysisApi = {
+    tasks: () => get('/webanalysis/api/tasks'),
+    start: (body) => post('/webanalysis/api/start', body),
+    status: (taskId) => get('/webanalysis/api/status', { taskId }),
+    result: (taskId) => get('/webanalysis/api/result', { taskId }),
+    stop: (taskId) => post('/webanalysis/api/stop', { taskId }),
+    delete: (taskId) => post('/webanalysis/api/delete', { taskId }),
+    connectors: () => get('/webanalysis/api/connectors'),
+    probe: (body) => post('/webanalysis/api/connectors/probe', body),
+    exportUrl: (taskId, format) => apiUrl('/webanalysis/api/export?taskId=' + encodeURIComponent(taskId) + '&format=' + (format || 'json'))
+};
+
+/** 页面分析 */
+export const pageAnalysisApi = {
+    tasks: () => get('/pageanalysis/api/tasks'),
+    start: (body) => post('/pageanalysis/api/start', body),
+    status: (taskId) => get('/pageanalysis/api/status', { taskId }),
+    result: (taskId) => get('/pageanalysis/api/result', { taskId }),
+    stop: (taskId) => post('/pageanalysis/api/stop', { taskId }),
+    catalogSummary: () => get('/pageanalysis/api/catalog/summary'),
+    catalogPages: (connectorId) => get('/pageanalysis/api/catalog/pages', { connectorId }),
+    catalogTree: (connectorId) => get('/pageanalysis/api/catalog/tree', { connectorId }),
+    catalogPage: (params) => get('/pageanalysis/api/catalog/page', params)
+};
+
+/** 仓库架构分析 */
+export const repoArchApi = {
+    analyze: (body) => post('/repoarch/api/analyze', body),
+    config: () => get('/repoarch/api/config'),
+    exportUrl: (format) => apiUrl('/repoarch/api/export?format=' + (format || 'json')),
+    downloadUrl: (token) => apiUrl('/repoarch/api/download?token=' + encodeURIComponent(token))
+};
+
+/** 系统监控 */
+export const monitorApi = {
+    summary: () => get('/systemmonitor/api/summary'),
+    all: () => get('/systemmonitor/api/all'),
+    category: (name) => get('/systemmonitor/api/category', { name }),
+    components: () => get('/systemmonitor/api/components')
+};
+
+/** 3D 可视化 */
+export const threeApi = {
+    graph: () => get('/3d/api/graph'),
+    modules: () => get('/3d/api/modules'),
+    classes: () => get('/3d/api/classes'),
+    callChain: (params) => get('/3d/api/call-chain', params),
+    scenes: () => get('/3d/api/scenes'),
+    scene: (id) => get('/3d/api/scene/get', { id }),
+    saveScene: (body) => post('/3d/api/scene/save', body),
+    engineConfig: () => get('/3d/api/engine/config'),
+    saveEngineConfig: (body) => post('/3d/api/engine/config/save', body)
+};
+
+/** 题库 */
+export const questionApi = {
+    list: (params) => get('/questionbank/api/search', params),
+    merge: (body) => post('/questionbank/api/merge', body),
+    ocr: (formData) => postForm('/questionbank/api/ocr', formData),
+    preview: (params) => get('/questionbank/api/preview', params),
+    exportUrl: (params) => apiUrl('/questionbank/api/exportExcel?' + new URLSearchParams(params || {}).toString())
+};
+
+/** 下载管理 / 传输 */
+export const transferApi = {
+    configs: () => get('/transfer/api/configs'),
+    saveConfig: (body) => post('/transfer/api/config/save', body),
+    parse: (body) => post('/transfer/api/parse', body),
+    tasks: () => get('/transfer/api/tasks'),
+    submitTask: (body) => post('/transfer/api/tasks/submit', body),
+    executions: () => get('/transfer/api/executions'),
+    connectors: () => get('/transfer/api/connectors'),
+    probe: (body) => post('/transfer/api/connectors/probe', body),
+    files: (params) => get('/transfer/api/files', params),
+    downloadUrl: (params) => apiUrl('/transfer/api/download?' + new URLSearchParams(params || {}).toString())
+};
+
+/** 脚本引擎 */
+export const scriptApi = {
+    execute: (body) => post('/script/api/execute', body),
+    upload: (formData) => postForm('/script/api/upload', formData)
+};
+
+/** 加解密工具 */
+export const cryptoApi = {
+    algorithms: () => get('/crypto/api/algorithms'),
+    hash: (body) => post('/crypto/api/hash', body),
+    hmac: (body) => post('/crypto/api/hmac', body),
+    encode: (body) => post('/crypto/api/encode', body),
+    symmetric: (body) => post('/crypto/api/symmetric/encrypt', body),
+    asymmetric: (body) => post('/crypto/api/asymmetric/operation', body),
+    keys: () => get('/crypto/api/keys'),
+    generateKey: (body) => post('/crypto/api/keys/generate', body)
+};
+
+/** API 探索器 */
+export const apiExplorerApi = {
+    modules: () => get('/apiexplorer/api/modules'),
+    detail: (module) => get('/apiexplorer/api/detail', { module })
+};
+
+/** 爬虫 */
+export const spiderApi = {
+    articles: (params) => get('/spider/api/articles', params),
+    start: (body) => post('/spider/api/start', body),
+    status: (taskId) => get('/spider/api/status', { taskId }),
+    downloadUrl: (params) => apiUrl('/spider/api/download?' + new URLSearchParams(params || {}).toString())
+};
+
+/** 格式转换 */
+export const converterApi = {
+    convert: (body) => post('/converter/api/convert', body),
+    downloadUrl: (token) => apiUrl('/converter/api/download?token=' + encodeURIComponent(token))
+};
+
+/** 系统管理（SSH/日志/参数） */
+export const sysApi = {
+    logs: (params) => get('/sys/api/log/list', params),
+    params: () => get('/sys/api/params'),
+    saveParam: (body) => post('/sys/api/params/save', body),
+    sshConnections: () => get('/sys/api/ssh/connections'),
+    exec: (body) => post('/sys/api/ssh/exec', body),
+    portScan: (body) => post('/sys/api/port-scan', body)
+};
+
+export { get, post, postForm, downloadFile, apiUrl, Poller };

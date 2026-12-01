@@ -1,0 +1,16 @@
+{
+  "totalRequests" : 1,
+  "totalPromptChars" : 6,
+  "totalReplyChars" : 16,
+  "totalDurationMs" : 74,
+  "byModel" : {
+    "default" : 1
+  },
+  "recent" : [ {
+    "model" : "default",
+    "promptChars" : 6,
+    "replyChars" : 16,
+    "durationMs" : 74,
+    "time" : 1796114831660
+  } ]
+}

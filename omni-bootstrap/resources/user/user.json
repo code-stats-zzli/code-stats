@@ -1,0 +1,31 @@
+[ {
+  "id" : "u-codestats",
+  "username" : "codestats",
+  "displayName" : "CodeStats",
+  "passwordHash" : "83fde09b25c259cc14feee4c177d6e95",
+  "role" : "SUPER_ADMIN",
+  "description" : "平台超级管理员（默认初始化）",
+  "enabled" : true,
+  "createdAt" : 1796114684037,
+  "updatedAt" : 1796114684037
+}, {
+  "id" : "u-omni",
+  "username" : "omni",
+  "displayName" : "Omni",
+  "passwordHash" : "83fde09b25c259cc14feee4c177d6e95",
+  "role" : "BUSINESS_ADMIN",
+  "description" : "平台业务管理员（默认初始化）",
+  "enabled" : true,
+  "createdAt" : 1796114684052,
+  "updatedAt" : 1796114684052
+}, {
+  "id" : "u-admin",
+  "username" : "admin",
+  "displayName" : "Administrator",
+  "passwordHash" : "",
+  "role" : "DEVELOPER",
+  "description" : "开发模式内置管理员（无需密码）",
+  "enabled" : true,
+  "createdAt" : 1796114684062,
+  "updatedAt" : 1796114684062
+} ]

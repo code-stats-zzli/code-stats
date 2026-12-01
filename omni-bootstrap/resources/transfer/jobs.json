@@ -1,0 +1,81 @@
+[ {
+  "id" : "a4ac307d9f50",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1796114728144,
+  "startedAt" : 1796114728144,
+  "finishedAt" : 1796114728152,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+}, {
+  "id" : "8adf371e5991",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1796114739908,
+  "startedAt" : 1796114739908,
+  "finishedAt" : 1796114739911,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+}, {
+  "id" : "5f3ef9379d6c",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1796114779583,
+  "startedAt" : 1796114779583,
+  "finishedAt" : 1796114779587,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+}, {
+  "id" : "22c826173a74",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1796114799418,
+  "startedAt" : 1796114799418,
+  "finishedAt" : 1796114799422,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+}, {
+  "id" : "de4ddac3e589",
+  "type" : "DOWNLOAD",
+  "status" : "FAILED",
+  "trigger" : "MANUAL",
+  "createdAt" : 1796114831274,
+  "startedAt" : 1796114831274,
+  "finishedAt" : 1796114831277,
+  "message" : "未配置下载地址",
+  "items" : [ {
+    "name" : "下载任务",
+    "size" : 0,
+    "status" : "FAILED",
+    "message" : "未配置下载地址",
+    "path" : ""
+  } ]
+} ]

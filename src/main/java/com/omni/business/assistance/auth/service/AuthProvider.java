@@ -1,10 +1,14 @@
-package com.omni.framework.auth;
+package com.omni.business.assistance.auth.service;
+
+import com.omni.business.assistance.auth.model.AuthConfig;
+import com.omni.business.assistance.auth.model.AuthTicket;
+import com.omni.business.assistance.auth.model.AuthUser;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * 平台认证抽象接口。
+ * 平台认证抽象接口（业务层）。
  *
  * <p>默认实现基于 resources/user/user.json（MD5 密码摘要）。
  * 需要接入 LDAP / OAuth / 统一认证时，实现本接口并替换 Bean 即可，

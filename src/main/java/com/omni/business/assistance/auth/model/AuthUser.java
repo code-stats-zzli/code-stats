@@ -1,4 +1,4 @@
-package com.omni.framework.auth;
+package com.omni.business.assistance.auth.model;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

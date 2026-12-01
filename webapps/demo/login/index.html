@@ -41,22 +41,22 @@
 
             <form id="loginForm" autocomplete="on">
                 <label class="login-field">
-                    <span>用户名</span>
+                    <span>账号</span>
                     <div class="login-input-wrap">
                         <img src="../assets/icons/common/user-ink.svg" alt="">
-                        <input type="text" id="loginUsername" name="username" placeholder="codestats / omni"
+                        <input type="text" id="loginUsername" name="username" value="admin"
                                autocomplete="username" spellcheck="false" required>
                     </div>
                 </label>
-                <label class="login-field">
+                <label class="login-field" id="loginPasswordField">
                     <span>密码</span>
                     <div class="login-input-wrap">
                         <img src="../assets/icons/common/key-ink.svg" alt="">
                         <input type="password" id="loginPassword" name="password" placeholder="请输入登录密码"
-                               autocomplete="current-password" required>
+                               autocomplete="current-password">
                     </div>
                 </label>
-                <p class="login-tip">开发者角色可留空密码直接登录；默认账号密码见页面底部提示。</p>
+                <p class="login-tip" id="loginDevHint">开发模式：admin 为开发者角色，无需密码即可登录。</p>
                 <div class="login-message" id="loginMessage" role="alert"></div>
                 <button class="login-submit" type="submit" id="loginSubmit">
                     <span>登录工作台</span>
@@ -64,10 +64,6 @@
                 </button>
             </form>
 
-            <div class="login-card-foot">
-                <span>默认账号：<b>codestats</b> / <b>omni</b></span>
-                <span>初始密码：<b>CodeStats@123456.com</b></span>
-            </div>
         </section>
     </div>
 

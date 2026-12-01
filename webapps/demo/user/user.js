@@ -121,12 +121,14 @@
         var c = state.config;
         if (!c) return;
         $('umAuthEnabled').checked = !!c.enabled;
+        $('umRuntimeMode').value = c.runtimeMode === 'deploy' ? 'deploy' : 'dev';
         $('umAuthMode').value = c.mode === 'cookie' ? 'cookie' : 'token';
         $('umTokenName').value = c.tokenName || 'omniToken';
         $('umTtl').value = c.ttlSeconds || 7200;
         $('umDevNoPass').checked = !!c.developerNoPassword;
+        var runtime = c.runtimeMode === 'deploy' ? '部署模式' : '开发模式';
         var access = c.enabled
-            ? ('已启用认证 · ' + (c.mode === 'cookie' ? 'HttpOnly Cookie' : '请求头 Token') + ' · ' + c.tokenName)
+            ? (runtime + ' · ' + (c.mode === 'cookie' ? 'HttpOnly Cookie' : '请求头 Token') + ' · ' + c.tokenName)
             : '认证已关闭（任意页面可直接访问）';
         $('umAccessHint').textContent = access;
         $('umConfigHint').textContent = '当前生效方式：' + access;
@@ -185,6 +187,7 @@
         e.preventDefault();
         var payload = {
             enabled: $('umAuthEnabled').checked,
+            runtimeMode: $('umRuntimeMode').value,
             mode: $('umAuthMode').value,
             tokenName: $('umTokenName').value.trim() || 'omniToken',
             ttlSeconds: parseInt($('umTtl').value, 10) || 7200,
@@ -198,8 +201,9 @@
                     .then(function (r) { return r.json(); })
                     .then(function (d) { if (d && d.tokenName) localStorage.setItem('omni.auth.tokenName', d.tokenName); })
                     .catch(function () { });
-                renderConfig();
-                message('认证配置已保存到 application.properties', 'ok');
+                return loadAll().then(function () {
+                    message('认证配置已保存到 application.properties', 'ok');
+                });
             })
             .catch(function (err) { message('配置保存失败：' + err.message, 'err'); });
     });

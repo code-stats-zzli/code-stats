@@ -18,4 +18,14 @@
   "enabled" : true,
   "createdAt" : 1796023339905,
   "updatedAt" : 1796023339905
+}, {
+  "id" : "u-admin",
+  "username" : "admin",
+  "displayName" : "Administrator",
+  "passwordHash" : "",
+  "role" : "DEVELOPER",
+  "description" : "开发模式内置管理员（无需密码）",
+  "enabled" : true,
+  "createdAt" : 1796090033350,
+  "updatedAt" : 1796090034107
 } ]

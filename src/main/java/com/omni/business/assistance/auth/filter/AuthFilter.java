@@ -1,5 +1,9 @@
-package com.omni.framework.auth;
+package com.omni.business.assistance.auth.filter;
 
+import com.omni.business.assistance.auth.model.AuthConfig;
+import com.omni.business.assistance.auth.model.AuthUser;
+import com.omni.business.assistance.auth.service.AuthProvider;
+import com.omni.business.assistance.auth.service.LocalJsonAuthProvider;
 import com.omni.framework.tomcat.connector.Request;
 import com.omni.framework.tomcat.connector.Response;
 import com.omni.framework.tomcat.filter.Filter;
@@ -11,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * 全局认证拦截器：页面请求通过 token / cookie 校验，未登录跳转登录页；
+ * 业务层认证过滤器：页面请求通过 token / cookie 校验，未登录跳转登录页；
  * 认证 API 未登录返回 401 JSON。静态资源与登录页放行。
  */
 public class AuthFilter implements Filter {

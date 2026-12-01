@@ -1,10 +1,14 @@
-package com.omni.framework.auth;
+package com.omni.business.assistance.auth.service;
 
+import com.omni.business.assistance.auth.model.AuthConfig;
+import com.omni.business.assistance.auth.model.AuthTicket;
+import com.omni.business.assistance.auth.model.AuthUser;
 import com.omni.framework.crypto.CryptoUtil;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
+import com.omni.framework.spring.config.ConfigLoader;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -14,7 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 默认认证实现：用户存 resources/user/user.json，密码 MD5(HEX) 落盘。
+ * 默认认证实现（业务层）：用户存 resources/user/user.json，密码 MD5(HEX) 落盘。
  * token 保存在内存并受 TTL 控制；页面导航额外写入同名 Cookie 以支持刷新。
  */
 @Service
@@ -23,21 +27,23 @@ public class LocalJsonAuthProvider implements AuthProvider {
     private static final String GROUP = "user";
     private static final String TABLE = "user";
     private static final String DEFAULT_PASSWORD = "CodeStats@123456.com";
+    public static final String DEFAULT_USERNAME = "admin";
 
     private static volatile AuthProvider INSTANCE;
 
-    /** 供框架层 Filter 获取当前认证实现 */
+    /** 供业务层过滤器获取当前认证实现 */
     public static AuthProvider current() { return INSTANCE; }
 
     private final ConcurrentHashMap<String, Long> tokens = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> tokenUsers = new ConcurrentHashMap<>();
     private volatile AuthConfig config;
 
     public LocalJsonAuthProvider() {
         INSTANCE = this;
         this.config = AuthConfig.load();
         ensureDefaults();
-        log.info("认证模块已初始化：mode={}, tokenName={}, 用户表={}",
-                config.mode, config.tokenName, JsonTableStore.tablePath(GROUP, TABLE));
+        log.info("业务认证模块已初始化：mode={}, runtimeMode={}, tokenName={}, 用户表={}",
+                config.mode, config.runtimeMode, config.tokenName, JsonTableStore.tablePath(GROUP, TABLE));
     }
 
     // ==================== 初始化与用户读写 ====================
@@ -46,10 +52,17 @@ public class LocalJsonAuthProvider implements AuthProvider {
         List<Map<String, Object>> rows = JsonTableStore.rows(GROUP, TABLE);
         boolean hasCodeStats = false;
         boolean hasOmni = false;
+        AuthUser admin = null;
         for (Map<String, Object> r : rows) {
             String name = String.valueOf(r.get("username"));
             if ("codestats".equalsIgnoreCase(name)) hasCodeStats = true;
             if ("omni".equalsIgnoreCase(name)) hasOmni = true;
+            if (DEFAULT_USERNAME.equalsIgnoreCase(name)) {
+                admin = new AuthUser();
+                admin.id = String.valueOf(r.get("id"));
+                admin.passwordHash = String.valueOf(r.get("passwordHash") == null ? "" : r.get("passwordHash"));
+                admin.role = String.valueOf(r.get("role") == null ? "" : r.get("role"));
+            }
         }
         if (!hasCodeStats) {
             upsertUser("u-codestats", "codestats", "CodeStats", DEFAULT_PASSWORD,
@@ -58,6 +71,41 @@ public class LocalJsonAuthProvider implements AuthProvider {
         if (!hasOmni) {
             upsertUser("u-omni", "omni", "Omni", DEFAULT_PASSWORD,
                     AuthUser.ROLE_BUSINESS_ADMIN, "平台业务管理员（默认初始化）");
+        }
+        ensureAdmin(admin);
+    }
+
+    private void ensureAdmin(AuthUser existing) {
+        String adminPassword = ConfigLoader.getProperty("auth.admin.password", DEFAULT_PASSWORD);
+        if (adminPassword == null || adminPassword.isEmpty()) adminPassword = DEFAULT_PASSWORD;
+        String expectedRole = config.isDev() ? AuthUser.ROLE_DEVELOPER : AuthUser.ROLE_SUPER_ADMIN;
+        String expectedHash = config.isDev() ? "" : md5(adminPassword);
+        String description = config.isDev()
+                ? "开发模式内置管理员（无需密码）"
+                : "部署模式内置管理员";
+
+        if (existing == null) {
+            upsertUser("u-admin", DEFAULT_USERNAME, "Administrator",
+                    config.isDev() ? null : adminPassword, expectedRole, description);
+            return;
+        }
+        // 从开发模式切到部署模式时补齐密码；开发模式则确保免密
+        if (!expectedRole.equals(existing.role)
+                || (config.isDev() && !existing.passwordHash.isEmpty())
+                || (!config.isDev() && existing.passwordHash.isEmpty())) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            long now = System.currentTimeMillis();
+            AuthUser old = findById(existing.id);
+            row.put("id", existing.id);
+            row.put("username", DEFAULT_USERNAME);
+            row.put("displayName", old == null ? "Administrator" : old.displayName);
+            row.put("passwordHash", expectedHash);
+            row.put("role", expectedRole);
+            row.put("description", description);
+            row.put("enabled", old == null || old.enabled);
+            row.put("createdAt", old == null || old.createdAt == 0 ? now : old.createdAt);
+            row.put("updatedAt", now);
+            JsonTableStore.upsert(GROUP, TABLE, "id", row);
         }
     }
 
@@ -78,14 +126,14 @@ public class LocalJsonAuthProvider implements AuthProvider {
     }
 
     private static String md5(String text) {
-        if (text == null) return "";
+        if (text == null || text.isEmpty()) return "";
         return CryptoUtil.digest("MD5", text.getBytes(StandardCharsets.UTF_8), "HEX");
     }
 
     private AuthUser findUser(String username) {
-        if (username == null || username.trim().isEmpty()) return null;
+        String name = username == null || username.trim().isEmpty() ? DEFAULT_USERNAME : username.trim();
         for (AuthUser u : JsonTableStore.list(GROUP, TABLE, AuthUser.class)) {
-            if (username.trim().equalsIgnoreCase(u.username)) return u;
+            if (name.equalsIgnoreCase(u.username)) return u;
         }
         return null;
     }
@@ -105,7 +153,8 @@ public class LocalJsonAuthProvider implements AuthProvider {
         AuthUser user = findUser(username);
         if (user == null || !user.enabled) return null;
 
-        boolean developerFree = config.developerNoPassword && AuthUser.ROLE_DEVELOPER.equals(user.role);
+        boolean developerFree = AuthUser.ROLE_DEVELOPER.equals(user.role)
+                && (config.isDev() || config.developerNoPassword);
         if (!developerFree) {
             String hash = md5(password);
             String stored = user.passwordHash == null ? "" : user.passwordHash;
@@ -121,17 +170,17 @@ public class LocalJsonAuthProvider implements AuthProvider {
         if (expires == null) return null;
         if (expires < System.currentTimeMillis()) {
             tokens.remove(token);
+            tokenUsers.remove(token);
             return null;
         }
-        AuthUser user = findById(userOfToken(token));
+        AuthUser user = findById(tokenUsers.get(token));
         if (user == null || !user.enabled) {
             tokens.remove(token);
+            tokenUsers.remove(token);
             return null;
         }
         return user;
     }
-
-    private final ConcurrentHashMap<String, String> tokenUsers = new ConcurrentHashMap<>();
 
     @Override
     public AuthTicket issue(AuthUser user) {
@@ -144,6 +193,7 @@ public class LocalJsonAuthProvider implements AuthProvider {
         ticket.expiresAt = expiresAt;
         ticket.mode = config.mode;
         ticket.tokenName = config.tokenName;
+        ticket.runtimeMode = config.runtimeMode;
         ticket.user = user.toPublicMap();
         return ticket;
     }
@@ -154,8 +204,6 @@ public class LocalJsonAuthProvider implements AuthProvider {
         tokenUsers.remove(token);
         return tokens.remove(token) != null;
     }
-
-    private String userOfToken(String token) { return tokenUsers.get(token); }
 
     @Override
     public List<Map<String, Object>> listUsers() {
@@ -197,13 +245,7 @@ public class LocalJsonAuthProvider implements AuthProvider {
         row.put("createdAt", old == null || old.createdAt == 0 ? now : old.createdAt);
         row.put("updatedAt", now);
         String hash = old == null ? "" : (old.passwordHash == null ? "" : old.passwordHash);
-        if (newPassword != null && !newPassword.trim().isEmpty()) {
-            hash = md5(newPassword);
-        }
-        if (hash.isEmpty() && !AuthUser.ROLE_DEVELOPER.equals(row.get("role"))
-                && !config.developerNoPassword) {
-            // 普通角色允许空密码（无法登录），仅提示由调用方决定；此处不阻断管理操作
-        }
+        if (newPassword != null && !newPassword.trim().isEmpty()) hash = md5(newPassword);
         row.put("passwordHash", hash);
         JsonTableStore.upsert(GROUP, TABLE, "id", row);
         result.put("success", true);
@@ -252,5 +294,6 @@ public class LocalJsonAuthProvider implements AuthProvider {
     public void saveConfig(AuthConfig cfg) {
         if (cfg != null) cfg.save();
         this.config = AuthConfig.load();
+        ensureAdmin(findUser(DEFAULT_USERNAME));
     }
 }

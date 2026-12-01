@@ -81,6 +81,12 @@
                 </div>
                 <form id="umConfigForm" class="um-form">
                     <label class="um-check"><input type="checkbox" id="umAuthEnabled"><span>启用认证拦截</span></label>
+                    <label><span>运行模式</span>
+                        <select id="umRuntimeMode">
+                            <option value="dev">开发模式（admin 免密）</option>
+                            <option value="deploy">部署模式（账号密码）</option>
+                        </select>
+                    </label>
                     <label><span>凭证承载方式</span>
                         <select id="umAuthMode">
                             <option value="token">Token（请求头）</option>

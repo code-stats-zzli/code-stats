@@ -1,13 +1,15 @@
-package com.omni.framework.auth;
+package com.omni.business.assistance.auth.model;
 
 import com.omni.framework.spring.config.ConfigLoader;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** 认证配置：统一放在 application.properties 中 */
+/** 认证配置：业务功能配置，统一放在 application.properties 中 */
 public class AuthConfig {
     public boolean enabled = true;
+    /** dev | deploy */
+    public String runtimeMode = "dev";
     /** cookie | token */
     public String mode = "token";
     /** cookie 名称 / 请求头名称，默认 omniToken */
@@ -20,6 +22,8 @@ public class AuthConfig {
     public static AuthConfig load() {
         AuthConfig c = new AuthConfig();
         c.enabled = Boolean.parseBoolean(ConfigLoader.getProperty("auth.enabled", "true"));
+        String rm = ConfigLoader.getProperty("auth.runtime.mode", "dev");
+        c.runtimeMode = "deploy".equalsIgnoreCase(rm) ? "deploy" : "dev";
         String m = ConfigLoader.getProperty("auth.mode", "token");
         c.mode = "cookie".equalsIgnoreCase(m) ? "cookie" : "token";
         c.tokenName = ConfigLoader.getProperty("auth.token.name", "omniToken");
@@ -38,20 +42,26 @@ public class AuthConfig {
 
     public void save() {
         String m = "cookie".equalsIgnoreCase(mode) ? "cookie" : "token";
-        ConfigLoader.setProperties(new LinkedHashMap<String, String>() {{
-            put("auth.enabled", String.valueOf(enabled));
-            put("auth.mode", m);
-            put("auth.token.name", tokenName == null || tokenName.trim().isEmpty() ? "omniToken" : tokenName.trim());
-            put("auth.token.ttl.seconds", String.valueOf(ttlSeconds < 60 ? 60 : ttlSeconds));
-            put("auth.login.path", loginPath == null || !loginPath.startsWith("/") ? "/login/index.html" : loginPath);
-            put("auth.developer.noPassword", String.valueOf(developerNoPassword));
-        }});
+        String rm = "deploy".equalsIgnoreCase(runtimeMode) ? "deploy" : "dev";
+        Map<String, String> props = new LinkedHashMap<>();
+        props.put("auth.enabled", String.valueOf(enabled));
+        props.put("auth.runtime.mode", rm);
+        props.put("auth.mode", m);
+        props.put("auth.token.name", tokenName == null || tokenName.trim().isEmpty() ? "omniToken" : tokenName.trim());
+        props.put("auth.token.ttl.seconds", String.valueOf(ttlSeconds < 60 ? 60 : ttlSeconds));
+        props.put("auth.login.path", loginPath == null || !loginPath.startsWith("/") ? "/login/index.html" : loginPath);
+        props.put("auth.developer.noPassword", String.valueOf(developerNoPassword));
+        ConfigLoader.setProperties(props);
         mode = m;
+        runtimeMode = rm;
     }
+
+    public boolean isDev() { return "dev".equalsIgnoreCase(runtimeMode); }
 
     public Map<String, Object> toMap() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("enabled", enabled);
+        m.put("runtimeMode", runtimeMode);
         m.put("mode", mode);
         m.put("tokenName", tokenName);
         m.put("ttlSeconds", ttlSeconds);

@@ -2,7 +2,11 @@ package com.omni.business.assistance.auth.controller;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.omni.framework.auth.*;
+import com.omni.business.assistance.auth.filter.AuthFilter;
+import com.omni.business.assistance.auth.model.AuthConfig;
+import com.omni.business.assistance.auth.model.AuthTicket;
+import com.omni.business.assistance.auth.model.AuthUser;
+import com.omni.business.assistance.auth.service.AuthProvider;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;
@@ -16,7 +20,7 @@ import com.omni.framework.util.JsonUtil;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** 平台认证与用户管理 API */
+/** 平台认证与用户管理 API（业务功能） */
 @Controller
 @RequestMapping("/auth/api")
 public class AuthController {
@@ -34,7 +38,7 @@ public class AuthController {
         String password = str(body, "password");
         AuthTicket ticket = authProvider.login(username, password);
         if (ticket == null) {
-            return err("用户名或密码错误，或账号已禁用");
+            return err("登录失败：账号不可用或凭证错误");
         }
         AuthConfig cfg = authProvider.config();
         String context = request == null ? "" : request.getContextPath();
@@ -65,6 +69,7 @@ public class AuthController {
         out.put("authenticated", user != null);
         out.put("user", user == null ? null : user.toPublicMap());
         out.put("mode", cfg.mode);
+        out.put("runtimeMode", cfg.runtimeMode);
         out.put("tokenName", cfg.tokenName);
         out.put("enabled", cfg.enabled);
         if (response != null) response.setHeader("Cache-Control", "no-store");
@@ -109,8 +114,7 @@ public class AuthController {
     public String saveUser(@RequestBody Map<String, Object> body) {
         AuthUser u = MAPPER.convertValue(body, AuthUser.class);
         String password = str(body, "newPassword");
-        Map<String, Object> r = authProvider.saveUser(u, password);
-        return JsonUtil.toJson(r);
+        return JsonUtil.toJson(authProvider.saveUser(u, password));
     }
 
     @RequestMapping("/user/delete")

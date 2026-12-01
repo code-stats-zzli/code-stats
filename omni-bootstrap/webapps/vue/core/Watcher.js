@@ -1,4 +1,4 @@
-import { pushTarget, popTarget } from './Dep.js';
+import { Dep, pushTarget, popTarget } from './Dep.js';
 import { queueWatcher } from './Scheduler.js';
 import { isObject, remove } from './utils.js';
 
@@ -18,6 +18,8 @@ export class Watcher {
         this.cb = cb;
         this.deps = []; this.newDeps = [];
         this.depIds = new Set(); this.newDepIds = new Set();
+        // ★ computed 依赖传播：computed watcher 通过这个 dep 通知依赖它的渲染 watcher
+        this.dep = new Dep();
 
         if (typeof expOrFn === 'function') {
             this.getter = expOrFn;
@@ -84,7 +86,14 @@ export class Watcher {
     }
 
     update() {
-        if (this.lazy) this.dirty = true;
+        if (this.lazy) {
+            // ★ 关键修复：computed 依赖变化时，除了标记 dirty，
+            //   还必须通知订阅了本 computed 的 watcher（渲染 watcher）重新求值。
+            //   原实现只设 dirty=true，导致 v-for/v-text 里引用 computed 的
+            //   异步数据加载后 DOM 不更新（根因）。
+            this.dirty = true;
+            this.dep.notify();
+        }
         else if (this.sync) this.run();
         else queueWatcher(this);
     }
@@ -100,7 +109,12 @@ export class Watcher {
 
     evaluate() { this.value = this.get(); this.dirty = false; }
 
-    depend() { let i = this.deps.length; while (i--) this.deps[i].depend(); }
+    depend() {
+        // ★ 让当前正在求值的 watcher 订阅本 computed watcher 的 dep，
+        //   这样 computed 变化时能通过 dep.notify() 传播过去。
+        if (Dep.target) this.dep.depend();
+        let i = this.deps.length; while (i--) this.deps[i].depend();
+    }
 
     teardown() {
         let i = this.deps.length;

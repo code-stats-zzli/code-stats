@@ -1,6 +1,7 @@
 import { observe, defineReactive, set, del } from './Observer.js';
 import { Compiler } from './Compiler.js';
 import { StyleManager } from './StyleManager.js';
+import { Dep } from './Dep.js';
 import { Watcher } from './Watcher.js';
 import { nextTick } from './Scheduler.js';
 import { nextUid, isFunction, isObject, noop } from './utils.js';
@@ -89,7 +90,10 @@ export class Component {
                 get: () => {
                     const w = this._computedWatchers[key];
                     if (w.dirty) w.evaluate();
-                    if (Watcher.target) w.depend();
+                    // ★ 关键修复：Dep.target 才是当前正在求值的 watcher，
+                    //   原代码误用 Watcher.target（永远是 undefined），
+                    //   导致 computed 从未被渲染 watcher 订阅，异步数据更新后视图不刷新。
+                    if (Dep.target) w.depend();
                     return w.value;
                 },
                 set: setter ? v => setter.call(this, v) : noop

@@ -42,12 +42,12 @@ export const codeApi = {
 
 /** 数据库浏览器 */
 export const dbApi = {
-    databases: () => get('/dbclient/api/databases'),
-    tables: (params) => get('/dbclient/api/tables', params),
-    columns: (params) => get('/dbclient/api/columns', params),
-    tableData: (body) => post('/dbclient/api/tableData', body),
-    sqlQuery: (body) => post('/dbclient/api/sqlQuery', body),
-    connections: () => get('/connection/api/list'),
+    databases: () => get('/dbclient1/api/databases'),
+    tables: (params) => get('/dbclient1/api/tables', params),
+    columns: (params) => get('/dbclient1/api/columns', params),
+    tableData: (body) => post('/dbclient1/api/tableData', body),
+    sqlQuery: (body) => post('/dbclient1/api/sqlQuery', body),
+    connections: () => get('/connection/api/samples'),
     testConnection: (body) => post('/connection/api/test', body)
 };
 
@@ -77,11 +77,12 @@ export const agentApi = {
 
 /** 自动化测试 */
 export const autotestApi = Object.assign(crudApi('/autotest/api/project'), {
-    cases: (projectId) => get('/autotest/api/case/list', { projectId }),
+    list: () => get('/autotest/api/project/projects'),
+    cases: (projectId) => get('/autotest/api/case/cases', { projectId }),
     saveCase: (body) => post('/autotest/api/case/save', body),
     deleteCase: (id) => post('/autotest/api/case/delete', { id }),
-    execute: (body) => post('/autotest/api/execute/run', body),
-    executions: (projectId) => get('/autotest/api/execute/list', { projectId }),
+    execute: (body) => post('/autotest/api/execute/execute', body),
+    executions: (projectId) => get('/autotest/api/execute/executions', { projectId }),
     saveStep: (body) => post('/autotest/api/case/step/save', body),
     deleteStep: (id) => post('/autotest/api/case/step/delete', { id }),
     saveAssertion: (body) => post('/autotest/api/case/assertion/save', body),
@@ -212,6 +213,116 @@ export const sysApi = {
     sshConnections: () => get('/sys/api/ssh/connections'),
     exec: (body) => post('/sys/api/ssh/exec', body),
     portScan: (body) => post('/sys/api/port-scan', body)
+};
+
+/* ------------------------------------------------------------------ *
+ * 补充模块 API（阶段 5/6 新增，路径对齐已迁移的 Controller）
+ * ------------------------------------------------------------------ */
+
+/** 系统自检 */
+export const systemCheckApi = {
+    list: (params) => get('/systemcheck/api/list', params),
+    run: (body) => post('/systemcheck/api/run', body),
+    status: () => get('/systemcheck/api/status'),
+    detail: (params) => get('/systemcheck/api/detail', params)
+};
+
+/** 磁盘管理 */
+export const diskApi = {
+    list: () => get('/diskmanager/api/roots'),
+    roots: () => get('/diskmanager/api/roots'),
+    files: (params) => get('/diskmanager/api/files', params),
+    usage: (params) => get('/diskmanager/api/usage', params),
+    operate: (body) => post('/diskmanager/api/operate', body)
+};
+
+/** 表达式引擎 */
+export const expressionApi = {
+    list: () => get('/expression/api/functions'),
+    functions: () => get('/expression/api/functions'),
+    evaluate: (body) => post('/expression/api/evaluate', body),
+    validate: (body) => post('/expression/api/validate', body)
+};
+
+/** 办公套件 */
+export const officeApi = {
+    list: () => get('/officesuite/api/files'),
+    files: () => get('/officesuite/api/files'),
+    convert: (body) => post('/officesuite/api/convert', body),
+    preview: (params) => get('/officesuite/api/preview', params),
+    parse: (body) => post('/officesuite/api/parse', body)
+};
+
+/** 网页预览 */
+export const webPreviewApi = {
+    list: () => get('/webpreview/api/history'),
+    history: () => get('/webpreview/api/history'),
+    open: (body) => post('/webpreview/api/open', body),
+    snapshot: (params) => get('/webpreview/api/snapshot', params)
+};
+
+/** 项目分析 */
+export const projectAnalysisApi = {
+    list: () => get('/project/api/list'),
+    analyze: (body) => post('/project/api/analyze', body),
+    result: (params) => get('/project/api/result', params),
+    config: () => get('/project/api/config')
+};
+
+/** 数据源发现 */
+export const discoverApi = {
+    list: () => get('/discover/api/list'),
+    scan: (body) => post('/discover/api/scan', body),
+    status: () => get('/discover/api/status')
+};
+
+/** 导入文件 */
+export const importApi = {
+    list: () => get('/import/api/tasks'),
+    tasks: () => get('/import/api/tasks'),
+    upload: (formData) => postForm('/import/api/upload', formData),
+    start: (body) => post('/import/api/start', body)
+};
+
+/** 压缩/解压 */
+export const compressApi = {
+    compress: (body) => post('/compress/api/compress', body),
+    extract: (body) => post('/unzip/api/extract', body),
+    formats: () => get('/compress/api/formats')
+};
+
+/** 数据立方体 */
+export const cubeApi = {
+    list: () => get('/cube/api/schemas'),
+    schemas: () => get('/cube/api/schemas'),
+    query: (body) => post('/cube/api/query', body),
+    schema: (params) => get('/cube/api/schema', params)
+};
+
+/** 集群管理 */
+export const clusterApi = {
+    list: () => get('/cluster/api/nodes'),
+    nodes: () => get('/cluster/api/nodes'),
+    status: () => get('/cluster/api/status'),
+    add: (body) => post('/cluster/api/add', body)
+};
+
+/** API 发布 */
+export const apiPublisherApi = {
+    list: () => get('/api/publish/api/list'),
+    publish: (body) => post('/api/publish/api/publish', body),
+    gateway: () => get('/api/gateway/routes')
+};
+
+/** 工作台 */
+export const workbenchApi = {
+    projects: () => get('/workbench/api/project/list'),
+    sessions: () => get('/workbench/api/session/list'),
+    config: () => get('/workbench/api/config/get'),
+    saveConfig: (body) => post('/workbench/api/config/save', body),
+    chat: (body) => post('/workbench/api/chat/send', body),
+    exec: (body) => post('/workbench/api/execute', body),
+    usage: () => get('/workbench/api/usage')
 };
 
 export { get, post, postForm, downloadFile, apiUrl, Poller };

@@ -50,6 +50,11 @@ public class ConfigLoader {
         return JSON_FILE;
     }
 
+    /** 兼容 codestats 原版调用：返回配置文件路径 */
+    public static Path getConfigFilePath() {
+        return JSON_FILE;
+    }
+
     // ==================== 加载 ====================
 
     private static void loadDefaults() {

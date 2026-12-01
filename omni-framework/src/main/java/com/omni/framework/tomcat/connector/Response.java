@@ -16,6 +16,7 @@ public class Response implements HttpServletResponse {
     private String contentType = "text/html; charset=utf-8";
     private final Map<String, String> headers = new HashMap<>();
     private boolean committed = false;
+    private boolean streamEnded = false;
     private PrintWriter writer;
 
     public Response(OutputStream output) {
@@ -148,5 +149,92 @@ public class Response implements HttpServletResponse {
 
     public boolean isCommitted() {
         return committed;
+    }
+
+    // ==================== SSE / chunked 流式响应 ====================
+
+    @Override
+    public void sendBytes(byte[] data) throws IOException {
+        if (committed) return;
+        byte[] body = data == null ? new byte[0] : data;
+        writeRawHeaders(200, "OK", contentType, body.length, false);
+        output.write(body);
+        output.flush();
+        committed = true;
+    }
+
+    @Override
+    public void sendStream(InputStream input, long contentLength) throws IOException {
+        if (committed) return;
+        writeRawHeaders(200, "OK", contentType, contentLength, false);
+        try (InputStream in = input) { in.transferTo(output); }
+        output.flush();
+        committed = true;
+    }
+
+    @Override
+    public void beginStream() {
+        if (committed) return;
+        try {
+            writeRawHeaders(200, "OK", contentType, -1, true);
+            streamEnded = false;
+        } catch (IOException ignore) { /* 客户端断开 */ }
+    }
+
+    @Override
+    public void beginStream(String type) throws IOException {
+        if (type != null && !type.isEmpty()) this.contentType = type;
+        beginStream();
+    }
+
+    @Override
+    public void writeSse(String eventName, String data) {
+        if (!committed) return;
+        try {
+            StringBuilder sb = new StringBuilder();
+            if (eventName != null && !eventName.isEmpty()) sb.append("event: ").append(eventName).append("\r\n");
+            if (data == null) data = "";
+            for (String line : data.replace("\r\n", "\n").split("\n", -1)) sb.append("data: ").append(line).append("\r\n");
+            sb.append("\r\n");
+            writeChunk(sb.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignore) { /* 客户端断开 */ }
+    }
+
+    @Override
+    public void writeStream(String text) {
+        if (!committed || text == null) return;
+        try { writeChunk(text.getBytes(StandardCharsets.UTF_8)); }
+        catch (IOException ignore) { /* 客户端断开 */ }
+    }
+
+    @Override
+    public void endStream() {
+        if (!committed || streamEnded) return;
+        try {
+            output.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+            output.flush();
+            streamEnded = true;
+        } catch (Exception ignore) { /* 客户端断开 */ }
+    }
+
+    private void writeRawHeaders(int code, String msg, String type, long length, boolean chunked) throws IOException {
+        PrintWriter pw = new PrintWriter(output, true);
+        pw.print("HTTP/1.1 " + code + " " + msg + "\r\n");
+        pw.print("Content-Type: " + type + "\r\n");
+        if (chunked) pw.print("Transfer-Encoding: chunked\r\n");
+        else pw.print("Content-Length: " + length + "\r\n");
+        for (Map.Entry<String, String> e : headers.entrySet()) pw.print(e.getKey() + ": " + e.getValue() + "\r\n");
+        pw.print("\r\n");
+        pw.flush();
+        committed = true;
+    }
+
+    private void writeChunk(byte[] data) throws IOException {
+        if (data.length == 0) return;
+        output.write(Integer.toHexString(data.length).getBytes(StandardCharsets.US_ASCII));
+        output.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+        output.write(data);
+        output.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+        output.flush();
     }
 }

@@ -13,9 +13,9 @@ export const SystemCheckModule = createListModule({
     api: systemCheckApi,
     columns: [
         { key: "name", label: "检测项" },
-        { key: "status", label: "状态" },
-        { key: "message", label: "说明" },
-        { key: "duration", label: "耗时" }
+        { key: "icon", label: "图标" },
+        { key: "enabled", label: "启用" },
+        { key: "estimatedSeconds", label: "预计耗时(秒)" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

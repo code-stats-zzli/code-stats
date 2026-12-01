@@ -12,10 +12,10 @@ export const WorkbenchModule = createListModule({
     icon: "🛠️",
     api: workbenchApi,
     columns: [
-        { key: "name", label: "名称" },
-        { key: "type", label: "类型" },
-        { key: "status", label: "状态" },
-        { key: "updateTime", label: "更新时间" }
+        { key: "name", label: "项目名" },
+        { key: "shortName", label: "简称" },
+        { key: "path", label: "路径" },
+        { key: "updatedAt", label: "更新时间" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

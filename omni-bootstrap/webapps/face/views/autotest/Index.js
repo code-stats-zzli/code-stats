@@ -110,22 +110,5 @@ export const AutotestModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .at-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-        .at-proj{background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.16);
-            border-radius:14px;padding:18px;cursor:pointer;transition:.15s}
-        .at-proj:hover{border-color:#0066ff;transform:translateY(-2px)}
-        .at-proj-icon{font-size:28px;margin-bottom:8px}
-        .at-proj-name{font-size:14px;font-weight:600;color:#1e293b}
-        .at-proj-desc{font-size:12px;color:#94a3b8;margin-top:6px}
-        .at-crumb{font-size:13px;color:#64748b;margin-bottom:10px}
-        .at-crumb b{color:#0066ff}
-        .at-run{border:0;background:transparent;color:#0066ff;cursor:pointer;font-size:12px}
-        .at-run:disabled{color:#94a3b8;cursor:not-allowed}
-        .at-runlog{display:flex;flex-direction:column;height:100%;min-height:0}
-        .at-runlog-head{font-size:12px;font-weight:600;color:#64748b;margin-bottom:8px}
-        .at-runlog pre{flex:1;min-height:0;overflow:auto;background:rgba(255,255,255,.85);
-            border:1px solid rgba(0,102,255,.16);border-radius:12px;padding:14px;
-            font-size:12px;line-height:1.6;color:#334155;white-space:pre-wrap}
-    `
+    style: ''
 };

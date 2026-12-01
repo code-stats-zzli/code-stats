@@ -145,18 +145,5 @@ export const WebAnalysisModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .wa-new{max-width:640px}
-        .wa-op{border:0;background:transparent;color:#0066ff;cursor:pointer;font-size:12px}
-        .wa-progress{padding:40px 20px;text-align:center}
-        .wa-progress-text{font-size:14px;color:#475569;margin-bottom:14px}
-        .wa-progress-track{height:10px;background:#eef2f7;border-radius:5px;overflow:hidden;max-width:520px;margin:0 auto}
-        .wa-progress-fill{height:100%;background:linear-gradient(90deg,#0066ff,#38bdf8);transition:width .3s}
-        .wa-progress-num{font-size:12px;color:#94a3b8;margin-top:8px}
-        .wa-result{display:flex;flex-direction:column;height:100%;min-height:0}
-        .wa-result-bar{display:flex;gap:8px;margin-bottom:10px}
-        .wa-result-body{flex:1;min-height:0;overflow:auto;background:rgba(255,255,255,.85);
-            border:1px solid rgba(0,102,255,.16);border-radius:12px;padding:14px;
-            font-size:12px;line-height:1.6;color:#334155;white-space:pre-wrap}
-    `
+    style: ''
 };

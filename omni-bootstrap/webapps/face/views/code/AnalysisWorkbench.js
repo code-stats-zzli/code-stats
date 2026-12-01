@@ -33,12 +33,5 @@ export const AnalysisWorkbench = {
             </main>
         </div>
     `,
-    style: `
-        .analysis-workbench{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
-        .analysis-workbench-main{flex:1;min-width:0;min-height:0;display:flex;
-            flex-direction:column;overflow:hidden}
-        .analysis-placeholder{display:flex;align-items:center;justify-content:center;
-            height:100%;color:#94a3b8;font-size:14px;
-            border:1px dashed rgba(0,102,255,.25);border-radius:18px}
-    `
+    style: ''
 };

@@ -12,10 +12,10 @@ export const WebPreviewModule = createListModule({
     icon: "🌍",
     api: webPreviewApi,
     columns: [
-        { key: "title", label: "标题" },
+        { key: "name", label: "配置名" },
         { key: "url", label: "地址" },
-        { key: "time", label: "时间" },
-        { key: "status", label: "状态" }
+        { key: "fakeIp", label: "伪造IP" },
+        { key: "timeoutSeconds", label: "超时(秒)" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

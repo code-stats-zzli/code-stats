@@ -23,21 +23,19 @@ export const TransferModule = {
         };
     },
     computed: {
-        configColumns() {
-            return [
-                { prop: 'name', title: '配置名称' },
-                { prop: 'url', title: '请求地址' },
-                { prop: 'method', title: '方法' }
-            ];
-        }
-    },
-    computed: {
         actions() {
             return [
                 { key: 'configs', label: '配置', icon: '⚙️', primary: this.activeTab === 'configs' },
                 { key: 'tasks', label: '任务', icon: '📋', primary: this.activeTab === 'tasks' },
                 { key: 'executions', label: '记录', icon: '📜', primary: this.activeTab === 'executions' },
                 { key: 'submit', label: '提交下载', icon: '▶', primary: true, disabled: !this.configs.length }
+            ];
+        },
+        configColumns() {
+            return [
+                { prop: 'name', title: '配置名称' },
+                { prop: 'url', title: '请求地址' },
+                { prop: 'method', title: '方法' }
             ];
         }
     },
@@ -119,7 +117,5 @@ export const TransferModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .tr-op{border:0;background:transparent;color:#0066ff;cursor:pointer;font-size:12px}
-    `
+    style: ''
 };

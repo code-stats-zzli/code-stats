@@ -155,32 +155,5 @@ export const FilesModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .fs-side{width:200px;flex-shrink:0;background:rgba(255,255,255,.7);
-            border:1px solid rgba(0,102,255,.16);border-radius:12px;padding:10px;overflow:auto}
-        .fs-side-title{font-size:12px;color:#64748b;font-weight:600;padding:4px 8px 10px}
-        .fs-root,.fs-tree-item{padding:6px 8px;font-size:12.5px;color:#475569;border-radius:8px}
-        .fs-tree-item{cursor:pointer;padding-left:18px}
-        .fs-tree-item:hover{background:rgba(0,102,255,.08)}
-        .fs-empty{padding:16px;text-align:center;color:#94a3b8;font-size:12px}
-        .fs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
-        .fs-crumb{font-size:12px;color:#64748b}.fs-crumb b{color:var(--accent-primary,#0066ff)}
-        .fs-table-wrap{overflow:auto;max-height:55%;min-height:0}
-        .fs-link{cursor:pointer;color:var(--accent-primary,#0066ff)}
-        .fs-op{border:0;background:transparent;color:var(--accent-primary,#0066ff);cursor:pointer;font-size:12px}
-        .fs-preview{flex:1;min-height:0;display:flex;flex-direction:column;
-            background:rgba(255,255,255,.7);border:1px solid rgba(0,102,255,.16);border-radius:12px}
-        .fs-preview-head{padding:8px 12px;font-size:12px;color:#64748b;border-bottom:1px solid #eef2f7}
-        .fs-preview-body{flex:1;min-height:0;overflow:auto;margin:0;padding:12px;
-            font-family:monospace;font-size:12px;color:#334155;white-space:pre-wrap}
-        .fs-mask{position:fixed;inset:0;background:rgba(15,23,42,.4);display:flex;
-            align-items:center;justify-content:center;z-index:9999}
-        .fs-editor{width:min(820px,92vw);height:70vh;background:#fff;border-radius:14px;
-            display:flex;flex-direction:column;overflow:hidden}
-        .fs-editor-head{padding:12px 16px;font-weight:600;border-bottom:1px solid #eef2f7}
-        .fs-editor-area{flex:1;border:0;outline:0;resize:none;padding:14px;
-            font-family:monospace;font-size:13px}
-        .fs-editor-foot{padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;
-            border-top:1px solid #eef2f7}
-    `
+    style: ''
 };

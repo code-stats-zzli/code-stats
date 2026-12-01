@@ -465,51 +465,5 @@ export const ProjectAnalysisPanel = {
         </div>
     </section>
     `,
-    style: `
-    /* 布局 */
-    .project-panel{display:flex;gap:14px;height:100%;min-height:0;padding:12px 0}
-
-    /* 左侧目录树 */
-    .project-tree{width:280px;flex-shrink:0;min-height:550px;
-        background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
-        border-radius:18px;backdrop-filter:blur(16px);overflow:hidden;
-        display:flex;flex-direction:column}
-
-    .project-right{flex:1;min-width:0;min-height:0;
-        display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-right:4px}
-
-    /* 统计面板 */
-    .stat-overview{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
-    .stat-box{background:rgba(0,102,255,.06);border:1px solid rgba(0,102,255,.15);
-        border-radius:12px;padding:12px 8px;text-align:center}
-    .stat-num{font-size:22px;font-weight:700;color:#0066ff;
-        font-family:'JetBrains Mono',monospace;line-height:1.2}
-    .stat-label{font-size:12px;color:#64748b;margin-top:4px}
-
-    .stat-lang-block{margin-top:6px}
-    .stat-lang-title{font-size:13px;color:#475569;font-weight:600;margin-bottom:8px}
-
-    .merge-tip{margin-top:10px;padding:10px 14px;border-radius:10px;
-        background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);
-        color:#166534;font-size:12.5px;line-height:1.6}
-
-    /* ★ 新增：模块选择 */
-    .module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
-        gap:8px 12px;margin:6px 0}
-    .module-item{display:flex;align-items:center;gap:6px;padding:6px 10px;
-        border:1px solid rgba(0,102,255,.15);border-radius:10px;background:#fff;
-        font-size:12.5px;cursor:pointer;transition:.15s;font-family:'JetBrains Mono',monospace}
-    .module-item:hover{border-color:rgba(0,102,255,.45);background:rgba(0,102,255,.04)}
-    .module-item input[type="checkbox"]{width:15px;height:15px;accent-color:#0066ff;cursor:pointer}
-    .module-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .module-tip{margin-top:10px;padding:8px 12px;border-radius:8px;
-        background:rgba(0,102,255,.06);color:#64748b;font-size:12px;line-height:1.5}
-
-    /* 结果表格区域 */
-    .face-result{display:flex;flex-direction:column;min-height:400px;
-        background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.18);
-        border-radius:18px;overflow:hidden}
-    .face-table-wrap{flex:1;overflow:auto}
-    .face-table th{position:sticky;top:0;z-index:2;background:#f8fafc}
-    `
+    style: ''
 };

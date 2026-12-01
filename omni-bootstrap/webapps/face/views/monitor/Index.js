@@ -89,22 +89,5 @@ export const MonitorModule = {
             <div class="face-empty" v-else>暂无组件指标</div>
         </module-page>
     `,
-    style: `
-        .mn-time{font-size:12px;color:#94a3b8}
-        .mn-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-        .mn-card{background:rgba(255,255,255,.85);border:1px solid rgba(0,102,255,.16);
-            border-radius:14px;padding:16px}
-        .mn-card-icon{font-size:24px;margin-bottom:6px}
-        .mn-card-label{font-size:12px;color:#64748b}
-        .mn-card-value{font-size:28px;font-weight:600;color:var(--accent-primary,#0066ff);margin:6px 0 10px}
-        .mn-card-value small{font-size:14px;color:#94a3b8;margin-left:2px}
-        .mn-bar{height:6px;background:#eef2f7;border-radius:3px;overflow:hidden}
-        .mn-bar-fill{height:100%;background:linear-gradient(90deg,#0066ff,#38bdf8);border-radius:3px;
-            transition:width .4s}
-        .mn-cats{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
-        .mn-cat{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.7);
-            border:1px solid rgba(0,102,255,.14);border-radius:20px;padding:8px 14px;font-size:12.5px;color:#475569}
-        .mn-cat-dot{width:7px;height:7px;border-radius:50%;background:#22c55e}
-        .mn-cat-val{color:var(--accent-primary,#0066ff);font-weight:600}
-    `
+    style: ''
 };

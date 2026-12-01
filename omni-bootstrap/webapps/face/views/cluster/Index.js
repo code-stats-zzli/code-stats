@@ -12,10 +12,12 @@ export const ClusterModule = createListModule({
     icon: "🖧",
     api: clusterApi,
     columns: [
-        { key: "name", label: "节点名" },
-        { key: "host", label: "主机" },
+        { key: "nodeId", label: "节点ID" },
         { key: "role", label: "角色" },
-        { key: "status", label: "状态" }
+        { key: "state", label: "状态" },
+        { key: "host", label: "主机" },
+        { key: "port", label: "端口" },
+        { key: "jdkVersion", label: "JDK" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

@@ -133,29 +133,5 @@ export const DirectoryTree = {
             </div>
         </div>
     `,
-    style: `
-        .dir-tree-wrap{display:flex;flex-direction:column;height:100%;min-height:0}
-        .dir-tree-header{display:flex;justify-content:space-between;align-items:center;
-            padding:10px 14px;border-bottom:1px solid rgba(0,102,255,.12);
-            font-size:12.5px;font-weight:600;color:#0066ff;flex-shrink:0}
-        .dir-tree-refresh{background:transparent;border:none;color:#0066ff;
-            cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
-        .dir-tree-refresh:hover{background:rgba(0,102,255,.1)}
-        .dir-tree-body{flex:1;overflow:auto;padding:6px 8px}
-        .dir-tree-content{width:100%;height:100%}
-        .dir-tree-loading,.dir-tree-error{padding:20px;text-align:center;
-            font-size:12.5px;color:#94a3b8}
-        .dir-tree-error{color:#ef4444}
-        .dir-tree-node{user-select:none}
-        .dir-tree-row{display:flex;align-items:center;gap:4px;padding:3px 6px;
-            border-radius:6px;cursor:pointer;font-size:12.5px;
-            color:#1e293b;white-space:nowrap;overflow:hidden}
-        .dir-tree-row:hover{background:rgba(0,102,255,.08)}
-        .dir-tree-row.is-selected{background:rgba(0,102,255,.18);color:#0066ff;font-weight:600}
-        .dir-tree-row.is-dir{cursor:pointer}
-        .dir-tree-arrow{width:14px;text-align:center;font-size:10px;color:#94a3b8;flex-shrink:0}
-        .dir-tree-icon{width:18px;text-align:center;font-size:12px;flex-shrink:0}
-        .dir-tree-name{flex:1;overflow:hidden;text-overflow:ellipsis}
-        .dir-tree-children{padding-left:14px}
-    `
+    style: ''
 };

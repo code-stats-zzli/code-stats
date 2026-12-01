@@ -13,9 +13,8 @@ export const DiagramModule = createListModule({
     api: threeApi,
     columns: [
         { key: "name", label: "名称" },
-        { key: "type", label: "类型" },
-        { key: "nodes", label: "节点数" },
-        { key: "status", label: "状态" }
+        { key: "icon", label: "图标" },
+        { key: "description", label: "说明" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据'

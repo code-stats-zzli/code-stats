@@ -76,21 +76,5 @@ export const ScriptModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .sc-time{font-size:12px;color:#94a3b8}
-        .sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;height:100%;min-height:0}
-        .sc-pane{display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,.85);
-            border:1px solid rgba(0,102,255,.16);border-radius:14px;overflow:hidden}
-        .sc-pane-head{display:flex;align-items:center;justify-content:space-between;
-            padding:10px 14px;font-size:12px;font-weight:600;color:#64748b;
-            border-bottom:1px solid #eef2f7;background:rgba(0,102,255,.04)}
-        .sc-lang{padding:4px 8px;border:1px solid rgba(0,102,255,.2);border-radius:6px;
-            font-size:12px;background:#fff}
-        .sc-code,.sc-output{flex:1;min-height:0;overflow:auto;margin:0;padding:14px;
-            font-family:monospace;font-size:13px;line-height:1.6;color:#334155;
-            border:0;outline:0;resize:none;background:transparent;white-space:pre-wrap}
-        .sc-output-empty{flex:1;display:flex;align-items:center;justify-content:center;
-            color:#94a3b8;font-size:13px}
-        @media(max-width:900px){.sc-grid{grid-template-columns:1fr}}
-    `
+    style: ''
 };

@@ -12,10 +12,12 @@ export const DiskManagerModule = createListModule({
     icon: "💽",
     api: diskApi,
     columns: [
-        { key: "name", label: "路径" },
-        { key: "total", label: "总容量" },
-        { key: "used", label: "已用" },
-        { key: "free", label: "可用" }
+        { key: "name", label: "盘符" },
+        { key: "displayName", label: "显示名" },
+        { key: "totalSpace", label: "总容量" },
+        { key: "usableSpace", label: "可用空间" },
+        { key: "usedSpace", label: "已用空间" },
+        { key: "usagePercent", label: "使用率" }
     ],
     search: { key: 'path', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

@@ -170,24 +170,5 @@ export const DbModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .db-side{width:220px;flex-shrink:0;background:rgba(255,255,255,.7);
-            border:1px solid rgba(0,102,255,.16);border-radius:12px;padding:10px;overflow:auto}
-        .db-side-title{font-size:12px;color:#64748b;font-weight:600;padding:4px 8px 10px}
-        .db-group{margin-bottom:8px}
-        .db-group-name{padding:7px 8px;font-size:13px;font-weight:500;color:#1e293b;
-            border-radius:8px;cursor:pointer}
-        .db-group-name:hover{background:rgba(0,102,255,.08)}
-        .db-table{padding:6px 8px 6px 20px;font-size:12px;color:#475569;
-            border-radius:8px;cursor:pointer}
-        .db-table:hover{background:rgba(0,102,255,.06)}
-        .db-table.active{background:#0066ff;color:#fff}
-        .db-empty{padding:20px;text-align:center;color:#94a3b8;font-size:12px}
-        .db-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
-        .db-crumb{font-size:13px;color:#64748b;font-family:monospace}
-        .db-crumb span{color:var(--accent-primary,#0066ff)}
-        .db-table-wrap{overflow:auto;flex:1;min-height:0}
-        .db-sql-bar{display:flex;gap:10px;align-items:flex-start}
-        .db-sql-bar textarea{flex:1;font-family:monospace;font-size:13px}
-    `
+    style: ''
 };

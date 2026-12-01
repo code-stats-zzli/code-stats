@@ -105,28 +105,5 @@ export const AgentModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .ag-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-        .ag-backend{padding:6px 10px;border:1px solid rgba(0,102,255,.2);border-radius:8px;font-size:12px}
-        .ag-status{font-size:12px;color:#94a3b8}.ag-status.online{color:#16a34a}
-        .ag-chat{display:flex;flex-direction:column;height:100%;min-height:0}
-        .ag-messages{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:8px}
-        .ag-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-            color:#94a3b8;font-size:14px}
-        .ag-hint{font-size:12px;margin-top:6px}
-        .ag-msg{display:flex;gap:10px;max-width:85%}
-        .ag-user{align-self:flex-end;flex-direction:row-reverse}
-        .ag-avatar{width:32px;height:32px;flex-shrink:0;border-radius:50%;
-            background:rgba(0,102,255,.1);display:flex;align-items:center;justify-content:center;font-size:16px}
-        .ag-bubble{padding:10px 14px;border-radius:14px;font-size:13px;line-height:1.6;
-            white-space:pre-wrap;word-break:break-word;background:rgba(255,255,255,.9);
-            border:1px solid rgba(0,102,255,.14);color:#334155}
-        .ag-user .ag-bubble{background:#0066ff;color:#fff;border-color:#0066ff}
-        .ag-typing{color:#94a3b8}
-        .ag-dot{animation:ag-blink 1s steps(3) infinite}
-        @keyframes ag-blink{0%{opacity:.2}100%{opacity:1}}
-        .ag-composer{display:flex;gap:10px;align-items:flex-end;padding-top:10px;
-            border-top:1px solid rgba(0,102,255,.14);margin-top:8px}
-        .ag-composer textarea{flex:1;resize:none;font-size:13px;font-family:inherit}
-    `
+    style: ''
 };

@@ -101,28 +101,5 @@ export const CryptoModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .cr-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
-            flex-wrap:wrap;margin-bottom:12px}
-        .cr-opts{display:flex;gap:6px;flex-wrap:wrap}
-        .cr-opt{padding:6px 14px;border:1px solid rgba(0,102,255,.2);border-radius:18px;
-            background:#fff;color:#475569;font-size:12.5px;cursor:pointer;font-family:inherit}
-        .cr-opt:hover{border-color:#0066ff;color:#0066ff}
-        .cr-opt.active{background:#0066ff;color:#fff;border-color:#0066ff}
-        .cr-alg{padding:6px 10px;border:1px solid rgba(0,102,255,.2);border-radius:8px;font-size:12px}
-        .cr-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
-        .cr-pane{display:flex;flex-direction:column;min-height:0;background:rgba(255,255,255,.85);
-            border:1px solid rgba(0,102,255,.16);border-radius:14px;overflow:hidden}
-        .cr-pane-head{padding:10px 14px;font-size:12px;font-weight:600;color:#64748b;
-            border-bottom:1px solid #eef2f7;background:rgba(0,102,255,.04)}
-        .cr-area{flex:1;min-height:0;overflow:auto;margin:0;padding:14px;font-family:monospace;
-            font-size:13px;line-height:1.6;color:#334155;border:0;outline:0;resize:none;
-            background:transparent;white-space:pre-wrap}
-        .cr-result{color:#0066ff}
-        .cr-empty{flex:1;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px}
-        .cr-key-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid #eef2f7}
-        .cr-key-row label{font-size:12px;color:#64748b;white-space:nowrap}
-        .cr-key-row input{flex:1;padding:6px 10px;border:1px solid rgba(0,102,255,.2);border-radius:8px;font-size:12px}
-        @media(max-width:900px){.cr-grid{grid-template-columns:1fr}}
-    `
+    style: ''
 };

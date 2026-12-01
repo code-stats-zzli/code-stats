@@ -12,10 +12,10 @@ export const ConverterModule = createListModule({
     icon: "🔄",
     api: converterApi,
     columns: [
-        { key: "name", label: "文件名" },
-        { key: "fromType", label: "源格式" },
-        { key: "toType", label: "目标格式" },
-        { key: "status", label: "状态" }
+        { key: "name", label: "转换类型" },
+        { key: "sources", label: "源格式" },
+        { key: "targets", label: "目标格式" },
+        { key: "priority", label: "优先级" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

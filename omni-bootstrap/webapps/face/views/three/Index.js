@@ -82,22 +82,5 @@ export const ThreeModule = {
             </div>
         </module-page>
     `,
-    style: `
-        .th-scene{padding:6px 10px;border:1px solid rgba(0,102,255,.2);border-radius:8px;font-size:12px}
-        .th-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-        .th-stat{display:flex;flex-direction:column;align-items:center;gap:4px;
-            background:rgba(255,255,255,.75);border:1px solid rgba(0,102,255,.16);
-            border-radius:12px;padding:14px}
-        .th-stat-num{font-size:22px;font-weight:600;color:var(--accent-primary,#0066ff)}
-        .th-stat-label{font-size:12px;color:#64748b}
-        .th-canvas{flex:1;min-height:240px;display:flex;align-items:center;justify-content:center;
-            background:rgba(255,255,255,.55);border:1px dashed rgba(0,102,255,.25);border-radius:14px}
-        .th-canvas-hint{color:#94a3b8;font-size:14px}
-        .th-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
-        .th-item{display:flex;align-items:center;justify-content:space-between;
-            background:rgba(255,255,255,.75);border:1px solid rgba(0,102,255,.14);
-            border-radius:10px;padding:10px 14px;font-size:13px;color:#475569}
-        .th-item-num{color:#0066ff;font-weight:600}
-        @media(max-width:700px){.th-stats{grid-template-columns:repeat(2,1fr)}}
-    `
+    style: ''
 };

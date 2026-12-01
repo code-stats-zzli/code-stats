@@ -300,5 +300,5 @@ export const CodeView = {
             </div>
         </section>
     `,
-    style: ``
+    style: ''
 };

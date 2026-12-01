@@ -12,10 +12,10 @@ export const ExpressionModule = createListModule({
     icon: "🧮",
     api: expressionApi,
     columns: [
-        { key: "name", label: "函数名" },
-        { key: "params", label: "参数" },
-        { key: "description", label: "说明" },
-        { key: "result", label: "示例结果" }
+        { key: "category", label: "分类" },
+        { key: "title", label: "标题" },
+        { key: "desc", label: "说明" },
+        { key: "functions", label: "函数列表" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

@@ -12,10 +12,9 @@ export const ApiExplorerModule = createListModule({
     icon: "🔍",
     api: apiExplorerApi,
     columns: [
-        { key: "name", label: "接口名" },
-        { key: "method", label: "方法" },
-        { key: "path", label: "路径" },
-        { key: "module", label: "模块" }
+        { key: "moduleName", label: "模块名" },
+        { key: "moduleDescription", label: "说明" },
+        { key: "apis", label: "接口列表" }
     ],
     search: { key: 'module', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

@@ -98,7 +98,7 @@ export const webAnalysisApi = {
     stop: (taskId) => post('/webanalysis/api/stop', { taskId }),
     delete: (taskId) => post('/webanalysis/api/delete', { taskId }),
     connectors: () => get('/webanalysis/api/connectors'),
-    probe: (body) => post('/webanalysis/api/connectors/probe', body),
+    probe: (body) => post('/webanalysis/api/connectors', body),
     exportUrl: (taskId, format) => apiUrl('/webanalysis/api/export?taskId=' + encodeURIComponent(taskId) + '&format=' + (format || 'json'))
 };
 
@@ -117,6 +117,7 @@ export const pageAnalysisApi = {
 
 /** 仓库架构分析 */
 export const repoArchApi = {
+    list: () => get('/repoarch/api/config'),
     analyze: (body) => post('/repoarch/api/analyze', body),
     config: () => get('/repoarch/api/config'),
     exportUrl: (format) => apiUrl('/repoarch/api/export?format=' + (format || 'json')),
@@ -133,6 +134,7 @@ export const monitorApi = {
 
 /** 3D 可视化 */
 export const threeApi = {
+    list: () => get('/3d/api/modules'),
     graph: () => get('/3d/api/graph'),
     modules: () => get('/3d/api/modules'),
     classes: () => get('/3d/api/classes'),
@@ -187,12 +189,14 @@ export const cryptoApi = {
 
 /** API 探索器 */
 export const apiExplorerApi = {
+    list: () => get('/apiexplorer/api/modules'),
     modules: () => get('/apiexplorer/api/modules'),
-    detail: (module) => get('/apiexplorer/api/detail', { module })
+    detail: (module) => get('/apiexplorer/api/modules', { module })
 };
 
 /** 爬虫 */
 export const spiderApi = {
+    list: (params) => get('/spider/api/articles', params),
     articles: (params) => get('/spider/api/articles', params),
     start: (body) => post('/spider/api/start', body),
     status: (taskId) => get('/spider/api/status', { taskId }),
@@ -201,18 +205,20 @@ export const spiderApi = {
 
 /** 格式转换 */
 export const converterApi = {
-    convert: (body) => post('/converter/api/convert', body),
+    list: () => get('/converter/api/supported'),
+    convert: (body) => post('/converter/api/text', body),
     downloadUrl: (token) => apiUrl('/converter/api/download?token=' + encodeURIComponent(token))
 };
 
 /** 系统管理（SSH/日志/参数） */
 export const sysApi = {
-    logs: (params) => get('/sys/api/log/list', params),
-    params: () => get('/sys/api/params'),
-    saveParam: (body) => post('/sys/api/params/save', body),
+    list: () => get('/sys/api/ssh/connections'),
+    logs: (params) => get('/sys/api/log/files', params),
+    params: () => get('/sys/api/params/list'),
+    saveParam: (body) => post('/sys/api/params/update', body),
     sshConnections: () => get('/sys/api/ssh/connections'),
     exec: (body) => post('/sys/api/ssh/exec', body),
-    portScan: (body) => post('/sys/api/port-scan', body)
+    portScan: (body) => post('/sys/api/ssh/port-scan', body)
 };
 
 /* ------------------------------------------------------------------ *
@@ -221,19 +227,19 @@ export const sysApi = {
 
 /** 系统自检 */
 export const systemCheckApi = {
-    list: (params) => get('/systemcheck/api/list', params),
+    list: (params) => get('/systemcheck/api/config', params),
     run: (body) => post('/systemcheck/api/run', body),
     status: () => get('/systemcheck/api/status'),
-    detail: (params) => get('/systemcheck/api/detail', params)
+    detail: (params) => get('/systemcheck/api/config', params)
 };
 
 /** 磁盘管理 */
 export const diskApi = {
-    list: () => get('/diskmanager/api/roots'),
-    roots: () => get('/diskmanager/api/roots'),
-    files: (params) => get('/diskmanager/api/files', params),
-    usage: (params) => get('/diskmanager/api/usage', params),
-    operate: (body) => post('/diskmanager/api/operate', body)
+    list: () => get('/diskmanager/api/volumes'),
+    roots: () => get('/diskmanager/api/volumes'),
+    files: (params) => get('/diskmanager/api/scan', params),
+    usage: (params) => get('/diskmanager/api/volumes', params),
+    operate: (body) => post('/diskmanager/api/delete', body)
 };
 
 /** 表达式引擎 */
@@ -241,13 +247,13 @@ export const expressionApi = {
     list: () => get('/expression/api/functions'),
     functions: () => get('/expression/api/functions'),
     evaluate: (body) => post('/expression/api/evaluate', body),
-    validate: (body) => post('/expression/api/validate', body)
+    validate: (body) => post('/expression/api/evaluate', body)
 };
 
 /** 办公套件 */
 export const officeApi = {
-    list: () => get('/officesuite/api/files'),
-    files: () => get('/officesuite/api/files'),
+    list: () => get('/officesuite/api/disk-tree'),
+    files: () => get('/officesuite/api/disk-tree'),
     convert: (body) => post('/officesuite/api/convert', body),
     preview: (params) => get('/officesuite/api/preview', params),
     parse: (body) => post('/officesuite/api/parse', body)
@@ -255,73 +261,75 @@ export const officeApi = {
 
 /** 网页预览 */
 export const webPreviewApi = {
-    list: () => get('/webpreview/api/history'),
-    history: () => get('/webpreview/api/history'),
-    open: (body) => post('/webpreview/api/open', body),
-    snapshot: (params) => get('/webpreview/api/snapshot', params)
+    list: () => get('/webpreview/api/profiles'),
+    history: () => get('/webpreview/api/profiles'),
+    open: (body) => post('/webpreview/api/gw', body),
+    snapshot: (params) => get('/webpreview/api/gw', params)
 };
 
 /** 项目分析 */
 export const projectAnalysisApi = {
-    list: () => get('/project/api/list'),
-    analyze: (body) => post('/project/api/analyze', body),
-    result: (params) => get('/project/api/result', params),
-    config: () => get('/project/api/config')
+    list: () => get('/project/api/tree'),
+    analyze: (body) => post('/project/api/maven/scan', body),
+    result: (params) => get('/project/api/task/log', params),
+    config: () => get('/project/api/config/load')
 };
 
 /** 数据源发现 */
 export const discoverApi = {
-    list: () => get('/discover/api/list'),
+    list: () => get('/discover/api/connectors'),
     scan: (body) => post('/discover/api/scan', body),
     status: () => get('/discover/api/status')
 };
 
 /** 导入文件 */
 export const importApi = {
-    list: () => get('/import/api/tasks'),
-    tasks: () => get('/import/api/tasks'),
-    upload: (formData) => postForm('/import/api/upload', formData),
-    start: (body) => post('/import/api/start', body)
+    list: () => get('/import/api/parse'),
+    tasks: () => get('/import/api/parse'),
+    upload: (formData) => postForm('/import/api/parse', formData),
+    start: (body) => post('/import/api/import', body)
 };
 
 /** 压缩/解压 */
 export const compressApi = {
-    compress: (body) => post('/compress/api/compress', body),
-    extract: (body) => post('/unzip/api/extract', body),
-    formats: () => get('/compress/api/formats')
+    list: () => get('/compress/api/supported'),
+    compress: (body) => post('/compress/api/upload', body),
+    extract: (body) => post('/unzip/api/upload', body),
+    formats: () => get('/compress/api/supported')
 };
 
 /** 数据立方体 */
 export const cubeApi = {
-    list: () => get('/cube/api/schemas'),
-    schemas: () => get('/cube/api/schemas'),
+    list: () => get('/cube/api/list'),
+    schemas: () => get('/cube/api/list'),
     query: (body) => post('/cube/api/query', body),
-    schema: (params) => get('/cube/api/schema', params)
+    schema: (params) => get('/cube/api/get', params)
 };
 
 /** 集群管理 */
 export const clusterApi = {
     list: () => get('/cluster/api/nodes'),
     nodes: () => get('/cluster/api/nodes'),
-    status: () => get('/cluster/api/status'),
-    add: (body) => post('/cluster/api/add', body)
+    status: () => get('/cluster/api/nodes'),
+    add: (body) => post('/cluster/api/node/register', body)
 };
 
 /** API 发布 */
 export const apiPublisherApi = {
     list: () => get('/api/publish/api/list'),
-    publish: (body) => post('/api/publish/api/publish', body),
-    gateway: () => get('/api/gateway/routes')
+    publish: (body) => post('/api/publish/api/save', body),
+    gateway: () => get('/api/gateway/execute')
 };
 
 /** 工作台 */
 export const workbenchApi = {
+    list: () => get('/workbench/api/project/list'),
     projects: () => get('/workbench/api/project/list'),
     sessions: () => get('/workbench/api/session/list'),
-    config: () => get('/workbench/api/config/get'),
+    config: () => get('/workbench/api/bootstrap'),
     saveConfig: (body) => post('/workbench/api/config/save', body),
-    chat: (body) => post('/workbench/api/chat/send', body),
-    exec: (body) => post('/workbench/api/execute', body),
+    chat: (body) => post('/workbench/api/chat', body),
+    exec: (body) => post('/workbench/api/exec', body),
     usage: () => get('/workbench/api/usage')
 };
 

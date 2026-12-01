@@ -84,10 +84,12 @@ export function createListModule(cfg) {
             async load() {
                 this.loading = true; this.error = '';
                 try {
+                    const hasList = cfg.api && typeof cfg.api.list === 'function';
+                    // 纯工具型模块（无列表 API，如脚本执行）不发起请求，直接展示空态，
+                    // 避免误请求根路径 '/' 导致拿到首页 HTML 或 404。
+                    if (!hasList && !cfg.endpoint) { this.rows = []; return; }
                     const params = cfg.search ? { [cfg.search.key || 'keyword']: this.keyword } : {};
-                    const data = cfg.api && typeof cfg.api.list === 'function'
-                        ? await cfg.api.list(params)
-                        : await get(cfg.endpoint || '/');
+                    const data = hasList ? await cfg.api.list(params) : await get(cfg.endpoint);
                     this.rows = pickList(data, cfg.listKey);
                 } catch (e) { this.error = e.message || String(e); }
                 finally { this.loading = false; }
@@ -155,25 +157,6 @@ export function createListModule(cfg) {
                 </div>
             </module-page>
         `,
-        style: `
-            .gm-wrap{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
-            .gm-search input{width:100%;max-width:360px;padding:8px 12px;
-                border:1px solid rgba(0,102,255,.2);border-radius:8px;font-size:13px;font-family:inherit}
-            .gm-table{flex:1;min-height:0;overflow:auto;border:1px solid rgba(0,102,255,.14);
-                border-radius:12px;background:rgba(255,255,255,.8)}
-            .gm-table table{width:100%;border-collapse:collapse;font-size:12.5px}
-            .gm-table th{position:sticky;top:0;background:rgba(0,102,255,.06);color:#475569;
-                font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid #eef2f7;white-space:nowrap}
-            .gm-table td{padding:9px 12px;border-bottom:1px solid #f1f5f9;color:#334155;
-                cursor:pointer;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-            .gm-table tr:hover td{background:rgba(0,102,255,.04)}
-            .gm-empty{padding:40px;text-align:center;color:#94a3b8;font-size:13px}
-            .gm-detail,.gm-result{border:1px solid rgba(0,102,255,.16);border-radius:12px;
-                background:rgba(255,255,255,.9);overflow:hidden;max-height:300px;display:flex;flex-direction:column}
-            .gm-detail-head{display:flex;align-items:center;justify-content:space-between;
-                padding:8px 14px;background:rgba(0,102,255,.05);font-size:12px;font-weight:600;color:#475569}
-            .gm-detail-body{flex:1;min-height:0;overflow:auto;margin:0;padding:12px 14px;
-                font-family:monospace;font-size:12px;line-height:1.6;color:#334155;white-space:pre-wrap}
-        `
+        style: ''
     };
 }

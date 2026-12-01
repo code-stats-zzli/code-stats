@@ -12,10 +12,10 @@ export const ProjectAnalysisModule = createListModule({
     icon: "📁",
     api: projectAnalysisApi,
     columns: [
-        { key: "name", label: "项目名" },
+        { key: "name", label: "名称" },
         { key: "path", label: "路径" },
-        { key: "status", label: "状态" },
-        { key: "updateTime", label: "更新时间" }
+        { key: "isDir", label: "是否目录" },
+        { key: "children", label: "子项" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据，请先配置或刷新'

@@ -12,10 +12,11 @@ export const PreviewModule = createListModule({
     icon: "👁️",
     api: webPreviewApi,
     columns: [
-        { key: "name", label: "名称" },
-        { key: "type", label: "类型" },
-        { key: "path", label: "路径" },
-        { key: "status", label: "状态" }
+        { key: "name", label: "配置名" },
+        { key: "url", label: "地址" },
+        { key: "fakeIp", label: "伪造IP" },
+        { key: "timeoutSeconds", label: "超时(秒)" },
+        { key: "rewrite", label: "改写" }
     ],
     search: { key: 'keyword', placeholder: '输入关键词搜索...' },
     emptyText: '暂无数据'

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
+import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.business.assistance.webanalysis.service.WebAnalysisService;
 import com.omni.framework.crawler.CrawlOptions;
 import com.omni.framework.spring.annotation.Autowired;
@@ -50,6 +51,26 @@ public class WebAnalysisController {
 
     @Autowired
     private WebConnectorService connectorService;
+
+    /** 网站分析的连接器能力由 MUCP 提供：四类连接器 + 能力清单。 */
+    @Autowired
+    private MucpConnectorService mucpConnectorService;
+
+    /**
+     * MUCP 连接器目录：前端据此展示"网站分析的连接由 MUCP 构建"及四类连接器能力。
+     */
+    @RequestMapping("/mucpTypes")
+    @ResponseBody
+    public String mucpTypes() {
+        try {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("success", true);
+            m.put("types", mucpConnectorService.types());
+            return JsonUtil.toJson(m);
+        } catch (Exception e) {
+            return err("读取 MUCP 连接器目录失败：" + brief(e));
+        }
+    }
 
     @RequestMapping("/start")
     @ResponseBody

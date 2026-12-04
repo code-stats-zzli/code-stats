@@ -4,7 +4,9 @@ import com.omni.framework.mucp.MucpConfig;
 import com.omni.framework.mucp.builder.MucpSessionBuilder;
 import com.omni.framework.mucp.connector.Connector;
 import com.omni.framework.mucp.connector.MucpConnection;
+import com.omni.framework.mucp.error.MucpErrorCode;
 import com.omni.framework.mucp.error.MucpException;
+import com.omni.framework.mucp.connector.web.WebSession;
 import com.omni.framework.mucp.message.CapabilityInvocation;
 import com.omni.framework.mucp.message.MucpSession;
 import com.omni.framework.mucp.probe.ProbeRequest;
@@ -16,8 +18,10 @@ import com.omni.framework.mucp.util.YamlConfigLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.net.HttpCookie;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,6 +126,157 @@ public class MucpService {
     /** 按已解析的端点事实建会话（配置端点走这条，跳过 PARSE/RESOLVE）。 */
     public Map<String, Object> connect(EndpointFacts facts) throws MucpException {
         return sessionView(builder().build(facts));
+    }
+
+    /**
+     * 按结构化意图建会话：业务层四类连接器统一走这条，不再拼 URL 字符串。
+     */
+    public Map<String, Object> connect(EndpointSpec spec) throws MucpException {
+        return sessionView(builder().build(spec));
+    }
+
+    /**
+     * 结构化只读探测：返回统一探测视图，供业务层在真正建连前展示/判定。
+     */
+    public Map<String, Object> probe(EndpointSpec spec) throws MucpException {
+        MucpConfig cfg = config();
+        EndpointFacts facts = resolve(spec, cfg);
+        com.omni.framework.mucp.probe.ProbeVerdict verdict =
+                cfg.probeEngine().probe(ProbeRequest.of(facts, cfg.runtime()));
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("endpoint", facts.getHost() + ":" + facts.getPort());
+        result.put("connector", facts.getConnectorId());
+        result.put("system", facts.getSystemKey());
+        result.put("protocol", facts.getProtocol());
+        result.put("recognized", verdict.isRecognized());
+        result.put("verdictSystem", verdict.getSystemKey());
+        result.put("confidence", verdict.getConfidence());
+        result.put("evidence", verdict.getEvidence());
+        result.put("sources", facts.getSources());
+        return result;
+    }
+
+    /**
+     * 建连并立即用一条只读能力验证"真的能用"，任一步失败则回收会话。
+     *
+     * <p>连接测试的核心：MUCP 建连成功只代表控制面握手完成，能力调用成功才证明数据面可用。
+     * 失败时不留半开会话，避免连接测试反复调用后会话泄漏。</p>
+     *
+     * @param verifyCapability 验证能力名（database=query / ssh=exec / web=fetchPage / mail=listMessages）
+     * @param verifyParams     验证能力参数（如 SELECT 1 / echo）
+     */
+    public Map<String, Object> connectAndVerify(EndpointSpec spec, String verifyCapability,
+                                                Map<String, String> verifyParams) throws MucpException {
+        MucpSession session = builder().build(spec);
+        try {
+            Map<String, Object> view = sessionView(session);
+            if (verifyCapability == null || verifyCapability.trim().isEmpty()) {
+                view.put("verified", false);
+                return view;
+            }
+            CapabilityInvocation invocation = session.invoke(verifyCapability,
+                    verifyParams == null ? Collections.<String, String>emptyMap() : verifyParams);
+            Map<String, Object> verify = new LinkedHashMap<String, Object>();
+            verify.put("capability", verifyCapability);
+            verify.put("success", invocation.isSuccess());
+            verify.put("data", invocation.getData());
+            verify.put("error", invocation.getError());
+            verify.put("elapsedMs", invocation.getElapsedMs());
+            view.put("verify", verify);
+            if (!invocation.isSuccess()) {
+                throw new MucpException(MucpErrorCode.MUCP_CAPABILITY_HANDOFF_FAILED,
+                        "MUCP 能力验证失败: " + invocation.getError());
+            }
+            view.put("verified", true);
+            return view;
+        } catch (MucpException e) {
+            builder().sessionManager().close(session.getSessionId());
+            throw e;
+        } catch (RuntimeException e) {
+            builder().sessionManager().close(session.getSessionId());
+            throw new MucpException(MucpErrorCode.MUCP_CAPABILITY_HANDOFF_FAILED,
+                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), e);
+        }
+    }
+
+    /** 取会话对象：网站分析要把 MUCP Web 会话的 Cookie/授权态交给爬虫复用。 */
+    public MucpSession session(String sessionId) throws MucpException {
+        return builder().session(sessionId);
+    }
+
+    /**
+     * 把 MUCP Web 会话导成爬虫可复用的会话资料（Cookie + token + 授权方案）。
+     *
+     * <p>只读取授权态与原生句柄，不解析任何凭证库；token 原文只在进程内传给爬虫，
+     * 不写日志、不回传浏览器。</p>
+     */
+    public Map<String, Object> webSessionView(String sessionId) throws MucpException {
+        MucpSession session = session(sessionId);
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        result.put("sessionId", sessionId);
+        result.put("connector", session.getConnector());
+        result.put("systemType", session.getSystemType());
+        result.put("authScheme", session.getAuthScheme());
+        result.put("authenticated", false);
+        if (session.connection() == null || !(session.connection().nativeHandle() instanceof WebSession)) {
+            return result;
+        }
+        WebSession web = (WebSession) session.connection().nativeHandle();
+        com.omni.framework.mucp.auth.AuthState state = web.authState();
+        if (state == null || !state.present()) {
+            return result;
+        }
+        result.put("authenticated", true);
+        result.put("scheme", state.scheme().code());
+        result.put("value", state.value());
+        result.put("header", state.header());
+        result.put("tokenRef", state.tokenRef());
+        Map<String, String> cookies = new LinkedHashMap<String, String>();
+        for (HttpCookie cookie : web.cookieStore().getCookies()) {
+            if (!cookie.hasExpired() && cookie.getName() != null) {
+                cookies.put(cookie.getName(), cookie.getValue() == null ? "" : cookie.getValue());
+            }
+        }
+        if (cookies.isEmpty() && state.scheme() == com.omni.framework.mucp.auth.AuthScheme.COOKIE) {
+            for (String pair : state.value().split(";")) {
+                int eq = pair.indexOf('=');
+                if (eq > 0) cookies.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+            }
+        }
+        result.put("cookies", cookies);
+        return result;
+    }
+
+    /**
+     * 把业务侧已经解密的凭证注册进 MUCP 保险库，返回引用。
+     *
+     * <p>明文只留在进程内配置的 credentials 表里，URL / 日志 / 错误信封只出现引用；
+     * 同一个 key 重复注册会覆盖，避免长跑进程里凭证条目无限增长。</p>
+     *
+     * @param key      稳定键（由连接器类型 + 端点组成，仅做定位，不含密钥）
+     * @param username 账号
+     * @param secret   明文密钥（进程内瞬时持有）
+     * @return vault 引用，例如 {@code vault://biz/mysql-localhost-3306}
+     */
+    public String registerCredential(String key, String username, String secret) {
+        if (key == null || key.trim().isEmpty()) {
+            throw new MucpException(MucpErrorCode.MUCP_AUTH_REQUIRED, "凭证 key 不能为空");
+        }
+        String safe = key.replaceAll("[^A-Za-z0-9_.-]", "-");
+        MucpConfig.CredentialConfig entry = new MucpConfig.CredentialConfig();
+        entry.setType("PASSWORD");
+        entry.setUsername(username);
+        entry.setSecret(secret);
+        config().credentialsForWrite().put(safe, entry);
+        // 凭证表变了，重建保险库（ConfigCredentialVault 读的是配置快照里的 map）
+        config().credentialVault();
+        return "vault://biz/" + safe;
+    }
+
+    /** 连接器下可用的型号列表（前端渲染用）。 */
+    public List<String> systems(String connectorId) {
+        return com.omni.framework.mucp.resolver.EndpointResolver.systemsOf(
+                config().getCatalog(), connectorId);
     }
 
     /** 执行一次数据面能力：凭证与令牌只在连接内部使用，不回传。 */

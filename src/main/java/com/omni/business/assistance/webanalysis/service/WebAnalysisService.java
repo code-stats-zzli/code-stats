@@ -2,6 +2,7 @@ package com.omni.business.assistance.webanalysis.service;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.business.assistance.pageanalysis.service.PageCatalogService;
 import com.omni.business.assistance.transfer.model.TransferConfig;
 import com.omni.business.assistance.transfer.model.WebConnector;
@@ -56,6 +57,10 @@ public class WebAnalysisService {
     @Autowired
     private PageCatalogService pageCatalogService;
 
+    /** 网站分析的连接会话统一由 MUCP 构建：探测 → 建连 → 会话资料交给爬虫。 */
+    @Autowired
+    private MucpConnectorService mucpConnectorService;
+
     // ==================== 任务模型 ====================
 
     public static class Task {
@@ -72,6 +77,9 @@ public class WebAnalysisService {
         public volatile long finishedAt;
         public volatile String error = "";
         public volatile String loginMessage = "";
+        /** MUCP 托管的 Web 会话：抓页面结束后回收，避免会话泄漏。 */
+        public volatile String mucpSessionId = "";
+        public volatile String mucpProbe = "";
         public volatile CrawlResult result;
         public volatile CrawlEngine engine;
         /** 增量落盘节流：上次写盘时间戳与当时已抓取数 */
@@ -180,10 +188,25 @@ public class WebAnalysisService {
                 task.log("任务失败：" + task.error);
                 persist(task);
             } finally {
+                // MUCP 会话交给本任务使用，任务结束（含失败/停止）统一回收
+                closeMucpSession(task);
                 running.decrementAndGet();
             }
         });
         return taskId;
+    }
+
+    /** 回收 MUCP 会话：幂等，失败只记日志不影响任务状态。 */
+    private void closeMucpSession(Task task) {
+        if (task == null || isBlank(task.mucpSessionId)) return;
+        try {
+            mucpConnectorService.close(task.mucpSessionId);
+            task.log("已关闭 MUCP 会话");
+        } catch (Exception e) {
+            log.warn("关闭 MUCP 会话失败: " + task.id + " -> " + e.getMessage());
+        } finally {
+            task.mucpSessionId = "";
+        }
     }
 
     public boolean stop(String taskId) {
@@ -216,6 +239,9 @@ public class WebAnalysisService {
         m.put("finishedAt", task.finishedAt);
         m.put("elapsedMs", (task.finishedAt > 0 ? task.finishedAt : System.currentTimeMillis()) - task.startedAt);
         m.put("loginMessage", task.loginMessage);
+        m.put("mucpProbe", task.mucpProbe);
+        m.put("mucpSession", task.mucpSessionId == null || task.mucpSessionId.isEmpty()
+                ? "closed" : task.mucpSessionId);
         m.put("error", task.error);
         m.put("running", "RUNNING".equals(task.state) || "STOPPING".equals(task.state));
         synchronized (task.logs) {
@@ -630,9 +656,108 @@ public class WebAnalysisService {
 
     // ==================== 会话准备 ====================
 
+    /** 按 options.connectorId 解析 Web 连接器；MUCP 与旧逻辑共用一次解析。 */
+    private WebConnector resolveConnector(CrawlOptions o) {
+        if (o.connectorId == null || o.connectorId.trim().isEmpty()) return null;
+        return connectorService.get(o.connectorId.trim());
+    }
+
+    /**
+     * 用 MUCP 构建 Web 会话：探测端点 → 建连认证 → 导出会话资料给爬虫。
+     *
+     * <p>失败时返回 {@code null} 让调用方回退旧登录逻辑；任何已创建的 MUCP 会话
+     * 都在失败路径上立即关闭，不留半开会话。</p>
+     */
+    private SessionState prepareMucpSession(Task task, WebConnector connector) {
+        String sessionId = null;
+        try {
+            com.omni.framework.mucp.spec.EndpointSpec spec = mucpConnectorService.webEndpoint(connector);
+
+            Map<String, Object> probe = mucpConnectorService.probe(spec);
+            task.mucpProbe = String.valueOf(probe.get("connector")) + "/" + String.valueOf(probe.get("system"))
+                    + " confidence=" + probe.get("confidence");
+            task.log("MUCP 探测：" + task.mucpProbe);
+
+            Map<String, Object> session = mucpConnectorService.connect(spec);
+            sessionId = str(session.get("sessionId"));
+            if (isBlank(sessionId)) {
+                task.log("MUCP 未返回 sessionId，回退原有登录方式");
+                return null;
+            }
+            task.mucpSessionId = sessionId;
+            task.log("MUCP 会话已建立：" + sessionId);
+
+            Map<String, Object> auth = mucpConnectorService.webSession(sessionId);
+            SessionState state = new SessionState();
+            state.connectorName = connector.name == null || connector.name.isEmpty()
+                    ? connector.id : connector.name;
+            state.authMode = str(auth.get("scheme"));
+            state.message = "MUCP 会话：" + (Boolean.TRUE.equals(auth.get("authenticated"))
+                    ? "已认证（" + state.authMode + "）" : "匿名");
+
+            // Cookie 直接进爬虫会话容器，跨页面请求复用
+            Object cookiesRaw = auth.get("cookies");
+            if (cookiesRaw instanceof Map) {
+                for (Map.Entry<?, ?> e : ((Map<?, ?>) cookiesRaw).entrySet()) {
+                    if (e.getKey() != null) {
+                        state.cookies.put(String.valueOf(e.getKey()),
+                                e.getValue() == null ? "" : String.valueOf(e.getValue()));
+                    }
+                }
+            }
+            // Bearer / API Key 进 token，爬虫按 tokenPlacement 注入头
+            Object value = auth.get("value");
+            if (value != null && !String.valueOf(value).trim().isEmpty()) {
+                String scheme = str(auth.get("scheme"));
+                if (!"form-cookie".equals(scheme) && !"cookie".equals(scheme)) {
+                    state.token = String.valueOf(value);
+                    state.tokenName = defaultStr(auth.get("header"), "Authorization");
+                    state.tokenPlacement = "header";
+                    state.tokenPrefix = "token-header".equals(scheme) ? "Bearer " : "";
+                    if (isBlank(state.authMode)) state.authMode = scheme;
+                }
+            }
+            state.loggedIn = Boolean.TRUE.equals(auth.get("authenticated"));
+            state.credentialHint = credentialHint(state, task.options.headers);
+
+            // 连接器的自定义请求头仍要带入真正的抓取请求
+            task.options.headers = mergeHeaders(connector.headers, task.options.headers);
+            task.log("MUCP 会话资料：" + state.credentialHint);
+            return state;
+        } catch (Exception e) {
+            task.log("MUCP 会话建立失败，回退原有登录方式：" + brief(e));
+            log.warn("网站分析 MUCP 会话失败: connector=" + connector.id + " -> " + e.getMessage());
+            if (sessionId != null) {
+                mucpConnectorService.close(sessionId);
+            }
+            task.mucpSessionId = "";
+            return null;
+        }
+    }
+
+    private static String brief(Exception e) {
+        String msg = e.getMessage();
+        return msg == null || msg.trim().isEmpty() ? e.getClass().getSimpleName() : msg;
+    }
+
+    private static String defaultStr(Object o, String def) {
+        String s = str(o);
+        return s == null || s.trim().isEmpty() ? def : s;
+    }
+
     private SessionState prepareSession(Task task) {
         CrawlOptions o = task.options;
         WebConnector connector = null;
+
+        // ===== MUCP 优先：网站分析的连接会话统一由 MUCP 构建 =====
+        // 探测（只读）→ 建连（授权）→ 会话资料（Cookie/Token）交给爬虫数据面。
+        // MUCP 不可用时回退原有登录逻辑，保证既有功能不受影响。
+        connector = resolveConnector(o);
+        if (connector != null) {
+            SessionState mucpSession = prepareMucpSession(task, connector);
+            if (mucpSession != null) return mucpSession;
+        }
+
         if (o.connectorId != null && !o.connectorId.trim().isEmpty()) {
             connector = connectorService.get(o.connectorId.trim());
             if (connector == null) {

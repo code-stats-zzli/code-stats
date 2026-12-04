@@ -2,6 +2,7 @@ package com.omni.business.assistance.connection.controller;
 
 import com.omni.business.assistance.connection.service.ConnectionStringParser;
 import com.omni.business.assistance.connection.service.TempConnectionManager;
+import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.business.datasource.service.DataSourceConfigService;
 import com.omni.common.datasource.model.DataSourceConfig;
 import com.omni.common.util.DriverLoadException;
@@ -26,6 +27,10 @@ public class ConnectionManagerController {
 
     @Autowired
     private DataSourceConfigService configService;
+
+    /** 连接测试统一走 MUCP：探测 → 建连 → 能力验证，驱动加载失败才回退旧路径。 */
+    @Autowired
+    private MucpConnectorService mucpConnectorService;
 
     /** 三种数据库的默认测试连接串 */
     @RequestMapping("/samples")
@@ -84,10 +89,13 @@ public class ConnectionManagerController {
     }
 
     /**
-     * 测试连接。
+     * 测试连接（MUCP 优先）。
      *
-     * <p>驱动加载失败时返回结构化 error（{@code errorType=driver_load}），
-     * 前端根据 {@code details} 渲染诊断弹窗：来源、JAR 位置、期望类、候选类、修复建议。</p>
+     * <p>主路径：MUCP 数据库连接器做只读探测 → 按业务凭证建连 → 执行 {@code SELECT 1}
+     * 能力验证，成功返回 sessionId（兼容字段 tempId）。</p>
+     *
+     * <p>兜底：MUCP 因驱动类问题失败时，回退原有 TempConnectionManager 保留驱动加载
+     * 诊断（{@code errorType=driver_load}，前端渲染来源 / JAR / 候选类修复建议）。</p>
      */
     @RequestMapping("/test")
     @ResponseBody
@@ -100,6 +108,32 @@ public class ConnectionManagerController {
         String driverClass = str(req.get("driverClass"));
         String version = str(req.get("version"));
 
+        // ===== 主路径：MUCP 探测 + 建连 + 能力验证 =====
+        try {
+            com.omni.framework.mucp.spec.EndpointSpec spec =
+                    mucpConnectorService.databaseEndpoint(url, dbType, username, password, version);
+            Map<String, Object> probe = mucpConnectorService.probe(spec);
+            log.info("MUCP 数据库探测: system={} confidence={} url={}",
+                    probe.get("system"), probe.get("confidence"), maskUrl(url));
+
+            Map<String, Object> session = mucpConnectorService.test(spec, MucpConnectorService.DATABASE);
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("success", true);
+            r.put("tempId", str(session.get("sessionId")));   // 兼容既有前端
+            r.put("sessionId", str(session.get("sessionId")));
+            r.put("dbType", probe.get("system") == null ? dbType : str(probe.get("system")));
+            r.put("url", maskUrl(url));
+            r.put("mucp", true);
+            r.put("probe", probe);
+            r.put("verify", session.get("verify"));
+            r.put("message", "MUCP 连接成功，可执行 SQL 或保存为正式数据源");
+            return JsonUtil.toJson(r);
+        } catch (Exception mcpEx) {
+            log.warn("MUCP 连接测试失败，尝试旧驱动路径: url={} -> {}",
+                    maskUrl(url), mcpEx.getMessage());
+        }
+
+        // ===== 兜底：保留驱动加载诊断 =====
         try {
             TempConnectionManager.TempConn tc = tempConnectionManager.open(
                     url, username, password, dbType, driverClass, version);
@@ -108,6 +142,7 @@ public class ConnectionManagerController {
             r.put("tempId", tc.id);
             r.put("dbType", tc.dbType);
             r.put("url", tc.url);
+            r.put("mucp", false);
             r.put("message", "连接成功，可执行 SQL 或保存为正式数据源");
             return JsonUtil.toJson(r);
         } catch (DriverLoadException e) {
@@ -128,11 +163,44 @@ public class ConnectionManagerController {
         String sql = str(req.get("sql"));
         if (tempId == null || tempId.isEmpty()) return error("缺少 tempId");
         if (sql == null || sql.trim().isEmpty()) return error("SQL 不能为空");
+        // 只允许查询类语句（MUCP 与旧路径共用同一条安全规则）
+        String trimmed = sql.trim().toLowerCase();
+        if (!(trimmed.startsWith("select") || trimmed.startsWith("show") || trimmed.startsWith("desc")
+                || trimmed.startsWith("describe") || trimmed.startsWith("explain") || trimmed.startsWith("with"))) {
+            return error("仅允许查询类语句（SELECT / SHOW / DESC / EXPLAIN / WITH）");
+        }
+
+        // ===== 主路径：MUCP 会话执行 query 能力 =====
+        try {
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("sql", sql);
+            Map<String, Object> invoked = mucpConnectorService.invoke(tempId, "query", params);
+            if (!Boolean.TRUE.equals(invoked.get("success"))) {
+                return error("SQL 执行失败: " + str(invoked.get("error")));
+            }
+            Object data = invoked.get("data");
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("success", true);
+            if (data instanceof Map) {
+                Map<?, ?> d = (Map<?, ?>) data;
+                r.put("rows", d.get("rows") == null ? new ArrayList<>() : d.get("rows"));
+                Object count = d.get("rowCount");
+                r.put("total", count == null ? (d.get("rows") instanceof List ? ((List<?>) d.get("rows")).size() : 0) : count);
+                if (d.get("sql") != null) r.put("sql", d.get("sql"));
+            }
+            r.put("mucp", true);
+            return JsonUtil.toJson(r);
+        } catch (Exception e) {
+            log.debug("MUCP 会话执行失败，尝试旧临时连接: {}", e.getMessage());
+        }
+
+        // ===== 兜底：旧 TempConnectionManager =====
         try {
             Map<String, Object> result = tempConnectionManager.execute(tempId, sql);
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("success", true);
             r.putAll(result);
+            r.put("mucp", false);
             return JsonUtil.toJson(r);
         } catch (SecurityException e) {
             return error(e.getMessage());
@@ -147,10 +215,14 @@ public class ConnectionManagerController {
     public String close(@RequestBody Map<String, Object> req) {
         String tempId = req == null ? null : str(req.get("tempId"));
         if (tempId == null || tempId.isEmpty()) return error("缺少 tempId");
-        tempConnectionManager.close(tempId);
+        // MUCP sessionId 以 sess_ 开头；其余交给旧临时连接管理器（两条路径都幂等）
+        boolean mucp = tempId.startsWith("sess_");
+        if (mucp) mucpConnectorService.close(tempId);
+        else tempConnectionManager.close(tempId);
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("success", true);
-        r.put("message", "临时连接已关闭");
+        r.put("mucp", mucp);
+        r.put("message", "连接已关闭");
         return JsonUtil.toJson(r);
     }
 

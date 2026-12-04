@@ -146,7 +146,7 @@ MCP Adapter **SHOULD** 基于该会话生成 MCP 工具/资源描述，供 Agent
 
 ```json
 {
-  "type": "mucp.connect.request",
+  "type": "com.omni.framework.mucp.connect.request",
   "endpoint": "10.0.0.12",
   "port": 3306,
   "credentialRef": "vault://prod/mysql_ro",
@@ -158,7 +158,7 @@ MCP Adapter **SHOULD** 基于该会话生成 MCP 工具/资源描述，供 Agent
 
 ```json
 {
-  "type": "mucp.system.descriptor",
+  "type": "com.omni.framework.mucp.system.descriptor",
   "systemType": "mysql",
   "protocol": "mysql-wire",
   "connector": "mysql-connector",
@@ -172,7 +172,7 @@ MCP Adapter **SHOULD** 基于该会话生成 MCP 工具/资源描述，供 Agent
 
 ```json
 {
-  "type": "mucp.connector.resolve",
+  "type": "com.omni.framework.mucp.connector.resolve",
   "connector": "mysql-connector",
   "version": "1.0.0",
   "downloadUrl": "https://registry.example/mysql-connector-1.0.0.zip",
@@ -185,10 +185,10 @@ MCP Adapter **SHOULD** 基于该会话生成 MCP 工具/资源描述，供 Agent
 
 ```json
 {
-  "type": "mucp.session.created",
+  "type": "com.omni.framework.mucp.session.created",
   "sessionId": "sess_01H...",
   "systemType": "mysql",
-  "capabilitiesEndpoint": "mucp://session/sess_01H.../capabilities"
+  "capabilitiesEndpoint": "com.omni.framework.mucp://session/sess_01H.../capabilities"
 }
 ```
 
@@ -196,7 +196,7 @@ MCP Adapter **SHOULD** 基于该会话生成 MCP 工具/资源描述，供 Agent
 
 ```json
 {
-  "type": "mucp.capability.handoff",
+  "type": "com.omni.framework.mucp.capability.handoff",
   "sessionId": "sess_01H...",
   "mcpServer": "mcp://mysql/sess_01H..."
 }

@@ -66,7 +66,7 @@ docs/
   security.md               # 安全与治理边界
   code-stats-case.md        # CodeStats 实证映射
 schemas/
-  mucp-message.schema.json  # 消息信封
+  com.omni.framework.mucp-message.schema.json  # 消息信封
   connector-manifest.schema.json
 examples/
   mysql-connector/          # manifest + descriptor + 伪代码

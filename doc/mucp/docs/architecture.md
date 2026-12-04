@@ -7,7 +7,7 @@ MUCP 是**接入控制面**，位于 Agent/MCP 与原生协议之间。它不承
 ```text
 ┌──────────────────────────────────────────────┐
 │ Agent / Model                                │
-│  发起 mucp.connect.request，收到 sessionId    │
+│  发起 com.omni.framework.mucp.connect.request，收到 sessionId    │
 ├──────────────────────────────────────────────┤
 │ MCP Layer（能力语义层）                       │
 │  tools/list, resources/list, tools/call      │
@@ -44,7 +44,7 @@ MUCP 是**接入控制面**，位于 Agent/MCP 与原生协议之间。它不承
 
 ```text
         ┌──────────┐
-        │ REQUEST  │  mucp.connect.request
+        │ REQUEST  │  com.omni.framework.mucp.connect.request
         └────┬─────┘
              ▼
         ┌──────────┐   识别失败 → MUCP_PROTOCOL_UNKNOWN
@@ -89,7 +89,7 @@ MUCP 不强制绑定传输。推荐：
 | 跨进程服务 | gRPC |
 | 跨网络接入 | HTTPS + JSON |
 
-消息语义与传输解耦，同一 `mucp.*` 消息可在不同绑定上表达。
+消息语义与传输解耦，同一 `com.omni.framework.mucp.*` 消息可在不同绑定上表达。
 
 ## 6. 与策略层的关系
 

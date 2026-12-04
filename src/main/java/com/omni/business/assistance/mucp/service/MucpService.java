@@ -15,6 +15,7 @@ import com.omni.framework.mucp.resolver.EndpointFacts;
 import com.omni.framework.mucp.spec.EndpointSpec;
 import com.omni.framework.mucp.util.JsonUtil;
 import com.omni.framework.mucp.util.YamlConfigLoader;
+import com.omni.framework.spring.annotation.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,6 +41,7 @@ import java.util.Properties;
  *
  * <p>凭证只接受引用（credentialRef），明文不进 URL、不进日志、不进错误信封。</p>
  */
+@Service
 public class MucpService {
 
     private static final Logger LOG = LoggerFactory.getLogger(MucpService.class);

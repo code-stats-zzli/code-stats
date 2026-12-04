@@ -12,63 +12,81 @@
     <script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
-<div class="hub-app">
-    <header class="hub-head">
+<div class="cn-app">
+    <header class="cn-head">
         <div>
             <h1><img class="ico" src="../assets/icons/common/plug-brand.svg" alt="" aria-hidden="true"> 连接器</h1>
-            <p>四类连接器统一走 MUCP 协议：探测 / 连接测试 / 保存到本地连接器</p>
+            <p>左侧选择「四类目录 → 场景 → 系统类型」，右侧配置后由 MUCP 统一探测、建连并调用能力测试</p>
         </div>
-        <div class="hub-head-right">
-            <span class="hub-badge" id="mucpStatus">MUCP 目录加载中…</span>
-            <button class="hub-btn" id="refreshBtn">刷新已保存</button>
+        <div class="cn-head-right">
+            <span class="cn-badge" id="mucpStatus">MUCP 目录加载中…</span>
+            <button class="cn-btn" id="refreshBtn">刷新</button>
         </div>
     </header>
 
-    <nav class="hub-cats" id="catTabs">
-        <button class="hub-cat active" data-cat="WEB">WEB <span>网页 / 接口</span></button>
-        <button class="hub-cat" data-cat="DATABASE">DATABASE <span>数据库</span></button>
-        <button class="hub-cat" data-cat="SSH">SSH <span>远程终端</span></button>
-        <button class="hub-cat" data-cat="MAIL">MAIL <span>邮箱</span></button>
-    </nav>
+    <div class="cn-workspace">
+        <aside class="cn-sidebar">
+            <div class="cn-side-head">
+                <strong>连接器目录</strong>
+                <span class="cn-hint">类 / 场景 / 系统类型</span>
+            </div>
+            <div class="cn-tree" id="typeTree"></div>
 
-    <div class="hub-body">
-        <aside class="hub-side">
-            <section class="side-section">
-                <div class="side-title">常见连接类型 <span class="side-hint">点击填充</span></div>
-                <div class="preset-list" id="presetList"></div>
-            </section>
-            <section class="side-section saved-section">
-                <div class="side-title">本地连接器 <span class="side-hint" id="savedCount">0</span></div>
-                <div class="saved-list" id="savedList"></div>
-            </section>
+            <div class="cn-side-saved">
+                <div class="cn-side-head">
+                    <strong>本地连接器</strong>
+                    <span class="cn-hint" id="savedCount">0</span>
+                </div>
+                <div class="cn-list" id="savedList"></div>
+            </div>
         </aside>
 
-        <main class="hub-main">
-            <div class="form-card">
-                <div class="form-title">
-                    <span id="formTitle">WEB 连接配置</span>
-                    <span class="flow-tag">MUCP 控制面</span>
+        <main class="cn-main">
+            <div class="cn-crumb" id="crumb"></div>
+
+            <section class="cn-card" id="configCard">
+                <div class="cn-card-title">
+                    <span id="formTitle">连接配置</span>
+                    <span class="cn-tag" id="systemTag">generic-http</span>
+                    <span class="cn-tag muted" id="connectorTag">web-connector</span>
                 </div>
-                <div class="form-grid" id="formGrid"></div>
-                <div class="form-actions">
-                    <button class="hub-btn" id="probeBtn">只读探测</button>
-                    <button class="hub-btn primary" id="testBtn">MUCP 连接测试</button>
-                    <button class="hub-btn success" id="saveBtn">保存到本地连接器</button>
-                    <button class="hub-btn" id="clearBtn">清空</button>
+                <div class="cn-card-desc" id="formDesc"></div>
+                <div class="cn-grid" id="formGrid"></div>
+                <div class="cn-actions">
+                    <button class="cn-btn" id="probeBtn">只读探测</button>
+                    <button class="cn-btn primary" id="testBtn">连接测试</button>
+                    <button class="cn-btn success" id="saveBtn">保存到本地</button>
+                    <button class="cn-btn" id="clearBtn">清空</button>
                 </div>
-                <div class="result-box" id="resultBox" style="display:none;">
-                    <div class="result-head"><span id="resultTitle">结果</span><button class="result-close" id="resultClose">×</button></div>
-                    <pre id="resultText"></pre>
+            </section>
+
+            <section class="cn-card cn-session" id="sessionCard" hidden>
+                <div class="cn-card-title">
+                    <span>MUCP 会话</span>
+                    <span class="cn-tag" id="sessionState">ACTIVE</span>
+                    <span class="cn-tag muted" id="sessionIdText"></span>
+                    <button class="cn-btn danger" id="closeSessionBtn">关闭会话</button>
                 </div>
+                <div class="cn-session-meta" id="sessionMeta"></div>
+                <div class="cn-subtitle">能力测试 · 数据面</div>
+                <div class="cn-cap-list" id="capList"></div>
+            </section>
+
+            <div class="cn-result" id="resultBox" hidden>
+                <div class="cn-result-head">
+                    <span id="resultTitle">结果</span>
+                    <button class="cn-result-close" id="resultClose" title="关闭">×</button>
+                </div>
+                <pre id="resultText"></pre>
             </div>
 
-            <div class="db-example" id="dbExample" style="display:none;">
-                <div class="db-example-head">
-                    <span>数据库示例（原有连接管理）</span>
-                    <span class="side-hint">该页面测试连接已改为 MUCP 优先，可保存为正式数据源</span>
+            <section class="cn-card cn-example" id="dbExample" hidden>
+                <div class="cn-card-title">
+                    <span>数据库连接管理（原有示例）</span>
+                    <span class="cn-tag muted">该页测试连接已改为 MUCP 优先</span>
                 </div>
                 <iframe src="../db/connection-manager.html" title="数据库连接管理示例"></iframe>
-            </div>
+            </section>
         </main>
     </div>
 </div>

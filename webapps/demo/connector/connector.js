@@ -1,48 +1,71 @@
-/* 顶层连接器工作台：四类连接器 → MUCP 探测 / 连接测试 / 本地保存 */
+/* 顶层连接器工作台：左侧四类目录 / 场景 / 系统类型，右侧配置 + MUCP 探测/建连/能力测试 */
 (function (window, document) {
     'use strict';
 
     var API = (window.apiUrl ? window.apiUrl('/mucp/connector/api') : '/omni/mucp/connector/api');
     var currentCat = 'WEB';
-    var currentPreset = null;
+    var currentScene = null;
+    var currentSystem = null;
+    var currentSessionId = null;
+    var openCats = { WEB: true, DATABASE: true, SSH: false, MAIL: false };
+    var openScenes = {};
 
-    // ============ 常见连接类型（MUCP 目录里的系统型号） ============
-    var PRESETS = {
-        WEB: [
-            { name: '通用 HTTP 站点', meta: 'generic-http · 匿名可达', values: {
-                ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
-                username: '', password: '', authMode: 'none' } },
-            { name: '表单登录站点', meta: 'form-cookie · 登录后取 Cookie', values: {
-                ip: 'example.com', port: 443, homeUrl: 'https://example.com', loginUrl: '/login',
-                username: '', password: '', authMode: 'form' } },
-            { name: 'Bearer Token API', meta: 'token-header · Header 注入', values: {
-                ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com', loginUrl: '',
-                username: '', password: '', keyName: 'Authorization', keyPrefix: 'Bearer ', tokenField: 'token' } }
-        ],
-        DATABASE: [
-            { name: 'MySQL 8.x', meta: 'jdbc:mysql · 3306 · SELECT 1 验证', values: {
-                host: '127.0.0.1', port: 3306, dbType: 'mysql', database: 'test',
-                username: 'root', password: '', version: '8.x' } },
-            { name: 'PostgreSQL', meta: 'jdbc:postgresql · 5432', values: {
-                host: '127.0.0.1', port: 5432, dbType: 'postgresql', database: 'postgres',
-                username: 'postgres', password: '', version: '' } },
-            { name: 'Oracle', meta: 'jdbc:oracle:thin · 1521', values: {
-                host: '127.0.0.1', port: 1521, dbType: 'oracle', database: 'ORCL',
-                username: '', password: '', version: '' } }
-        ],
-        SSH: [
-            { name: 'Linux SSH（22）', meta: 'password 认证 · exec 验证', values: {
-                host: '127.0.0.1', port: 22, username: 'root', password: '' } },
-            { name: '自定义端口 SSH', meta: '非标准端口先探测再建连', values: {
-                host: '', port: 2222, username: '', password: '' } }
-        ],
-        MAIL: [
-            { name: '163 邮箱 IMAP', meta: 'mail-163 · imaps:993', values: {
-                host: 'imap.163.com', port: 993, username: 'user@163.com', password: '' } },
-            { name: '通用 IMAP', meta: 'generic-imaps · listMessages 验证', values: {
-                host: '', port: 993, username: '', password: '' } }
-        ]
-    };
+    /* 三类层级：四类连接器 → 场景 → MUCP 系统型号。key 对应 mucp-default.yml 的 system。 */
+    var CATALOG = [
+        { cat: 'WEB', label: 'WEB', sub: '网页 / 接口', connector: 'web-connector', scenes: [
+            { name: '网站访问', desc: '表单 / Cookie 会话', systems: [
+                { key: 'generic-http', name: '通用 HTTP 站点', hint: '80 / 8080', values: {
+                    ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
+                    username: '', password: '', authMode: 'none' } },
+                { key: 'github', name: 'GitHub', hint: 'github.com', values: {
+                    ip: 'github.com', port: 443, homeUrl: 'https://github.com', loginUrl: '/login',
+                    username: '', password: '', authMode: 'form' } },
+                { key: 'http-service', name: 'HTTP 服务', hint: '无认证', values: {
+                    ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
+                    authMode: 'none' } }
+            ] },
+            { name: '接口调用', desc: 'Token / API Key', systems: [
+                { key: 'token-header', name: 'Bearer Token API', hint: 'Header 注入', values: {
+                    ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
+                    authMode: 'token', keyName: 'Authorization', keyPrefix: 'Bearer ', tokenField: 'token' } },
+                { key: 'api-key', name: 'API Key 服务', hint: 'api-key', values: {
+                    ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
+                    authMode: 'token', keyName: 'X-API-Key', keyPrefix: '', tokenField: 'apiKey' } }
+            ] }
+        ] },
+        { cat: 'DATABASE', label: 'DATABASE', sub: '数据库', connector: 'database-connector', scenes: [
+            { name: '关系型数据库', desc: 'JDBC + SELECT 1', systems: [
+                { key: 'mysql', name: 'MySQL 8.x', hint: '3306', values: {
+                    host: '127.0.0.1', port: 3306, dbType: 'mysql', database: 'test',
+                    username: 'root', password: '', version: '8.x' } },
+                { key: 'postgresql', name: 'PostgreSQL', hint: '5432', values: {
+                    host: '127.0.0.1', port: 5432, dbType: 'postgresql', database: 'postgres',
+                    username: 'postgres', password: '', version: '' } },
+                { key: 'oracle', name: 'Oracle', hint: '1521', values: {
+                    host: '127.0.0.1', port: 1521, dbType: 'oracle', database: 'ORCL',
+                    username: '', password: '', version: '' } }
+            ] },
+            { name: '现有示例', desc: '原有连接管理页', systems: [
+                { key: 'legacy', name: '数据库连接管理（原有）', hint: '内嵌页面', legacy: true }
+            ] }
+        ] },
+        { cat: 'SSH', label: 'SSH', sub: '远程终端', connector: 'ssh-connector', scenes: [
+            { name: '远程运维', desc: 'exec 验证', systems: [
+                { key: 'linux', name: 'Linux SSH（22）', hint: 'password', values: {
+                    host: '127.0.0.1', port: 22, username: 'root', password: '' } },
+                { key: 'linux', name: '自定义端口 SSH', hint: '先探测', values: {
+                    host: '', port: 2222, username: '', password: '' } }
+            ] }
+        ] },
+        { cat: 'MAIL', label: 'MAIL', sub: '邮箱', connector: 'mail-connector', scenes: [
+            { name: '邮件收取', desc: 'IMAPS + listMessages', systems: [
+                { key: 'mail-163', name: '163 邮箱 IMAP', hint: 'imap.163.com', values: {
+                    host: 'imap.163.com', port: 993, username: 'user@163.com', password: '' } },
+                { key: 'generic-imaps', name: '通用 IMAP', hint: '993', values: {
+                    host: '', port: 993, username: '', password: '' } }
+            ] }
+        ] }
+    ];
 
     var FIELDS = {
         WEB: [
@@ -51,16 +74,19 @@
             { k: 'port', label: '端口', ph: '80 / 443 / 8080', type: 'number' },
             { k: 'homeUrl', label: '首页 URL', ph: 'https://example.com', wide: true },
             { k: 'loginUrl', label: '登录地址', ph: '/login（可留空）' },
-            { k: 'authMode', label: '认证方式', type: 'select', options: [['none', '匿名'], ['form', '表单登录'], ['token', 'Token']] },
+            { k: 'authMode', label: '认证方式', type: 'select',
+                options: [['none', '匿名'], ['form', '表单登录'], ['token', 'Token / API Key']] },
             { k: 'username', label: '用户名', ph: '' },
             { k: 'password', label: '密码', ph: '', type: 'password' },
+            { k: 'key', label: 'Token / API Key', ph: 'Token 模式下填写', type: 'password' },
             { k: 'keyName', label: 'Token Header 名', ph: 'Authorization' },
             { k: 'keyPrefix', label: 'Token 前缀', ph: 'Bearer ' },
-            { k: 'tokenField', label: 'Token 字段', ph: 'token' }
+            { k: 'tokenField', label: 'Token 响应字段', ph: 'token' }
         ],
         DATABASE: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
-            { k: 'dbType', label: '数据库类型', type: 'select', options: [['mysql', 'MySQL'], ['postgresql', 'PostgreSQL'], ['oracle', 'Oracle']] },
+            { k: 'dbType', label: '数据库类型', type: 'select',
+                options: [['mysql', 'MySQL'], ['postgresql', 'PostgreSQL'], ['oracle', 'Oracle']] },
             { k: 'host', label: '主机', ph: '127.0.0.1' },
             { k: 'port', label: '端口', ph: '3306', type: 'number' },
             { k: 'database', label: '库名', ph: 'test' },
@@ -73,7 +99,7 @@
             { k: 'host', label: '主机', ph: '127.0.0.1' },
             { k: 'port', label: '端口', ph: '22', type: 'number' },
             { k: 'username', label: '用户名', ph: 'root' },
-            { k: 'password', label: '密码', ph: '' , type: 'password' }
+            { k: 'password', label: '密码', ph: '', type: 'password' }
         ],
         MAIL: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
@@ -82,6 +108,17 @@
             { k: 'username', label: '邮箱账号', ph: 'user@163.com' },
             { k: 'password', label: '密码 / 授权码', ph: '', type: 'password' }
         ]
+    };
+
+    /* 能力调用参数：点能力卡片上的「调用」即可从会话走数据面执行。 */
+    var CAP_PARAMS = {
+        query: [{ k: 'sql', ph: 'SELECT 1', def: 'SELECT 1' }],
+        exec: [{ k: 'command', ph: 'echo mucp-ok', def: 'echo mucp-ok' }],
+        describe: [{ k: 'table', ph: '表名', def: '' }],
+        download: [{ k: 'path', ph: '/etc/hosts', def: '/etc/hosts' }],
+        listMessages: [{ k: 'folder', ph: 'INBOX', def: 'INBOX' }, { k: 'limit', ph: '5', def: '5' }],
+        readMessage: [{ k: 'id', ph: '邮件 ID', def: '1' }],
+        fetchPage: [], listApi: [], inspectParams: [], listTables: []
     };
 
     function $(id) { return document.getElementById(id); }
@@ -99,59 +136,83 @@
         var n = parseInt(val(k), 10);
         return isNaN(n) ? 0 : n;
     }
+    function catDef(cat) {
+        for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].cat === cat) return CATALOG[i];
+        return CATALOG[0];
+    }
 
     async function request(path, body) {
         var init = { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } };
-        if (body !== undefined) init.method = 'POST';
-        if (body !== undefined) init.body = JSON.stringify(body);
+        if (body !== undefined) { init.method = 'POST'; init.body = JSON.stringify(body); }
         var resp = await fetch(API + path, init);
         var data;
         try { data = await resp.json(); }
         catch (e) { throw new Error('响应不是 JSON（HTTP ' + resp.status + '）'); }
         if (!resp.ok || (data && data.success === false)) {
-            throw new Error(data && (data.error && data.error.message || data.error) || ('HTTP ' + resp.status));
+            var err = data && data.error;
+            throw new Error((err && err.message) || err || ('HTTP ' + resp.status));
         }
         return data && data.data !== undefined ? data.data : data;
     }
 
-    // ============ 渲染 ============
-    function renderPresets() {
-        var list = $('presetList');
-        var items = PRESETS[currentCat] || [];
-        list.innerHTML = items.map(function (p, i) {
-            return '<div class="cn-preset' + (currentPreset === i ? ' active' : '') + '" data-preset="' + i + '">' +
-                '<div class="cn-preset-name">' + esc(p.name) + '</div>' +
-                '<div class="cn-preset-meta">' + esc(p.meta) + '</div></div>';
+    // ============ 左侧三级树 ============
+    function renderTree() {
+        var html = CATALOG.map(function (c) {
+            var catOpen = !!openCats[c.cat];
+            var scenes = c.scenes.map(function (s, si) {
+                var sceneKey = c.cat + '.' + si;
+                var sceneOpen = catOpen && !!openScenes[sceneKey];
+                var systems = s.systems.map(function (sys, yi) {
+                    var active = currentCat === c.cat && currentScene === s && currentSystem === sys;
+                    return '<button class="cn-system-row' + (active ? ' active' : '') + '" data-cat="' + c.cat +
+                        '" data-scene="' + si + '" data-system="' + yi + '" title="' + esc(sys.name) + '">' +
+                        '<span class="cn-dot"></span>' + esc(sys.name) +
+                        '<span class="cn-system-hint">' + esc(sys.hint || '') + '</span></button>';
+                }).join('');
+                return '<div class="cn-scene-group">' +
+                    '<button class="cn-scene-row' + (sceneOpen ? ' open' : '') + '" data-cat="' + c.cat +
+                    '" data-scene-toggle="' + si + '"><span class="cn-arrow">▶</span>' +
+                    '<span class="cn-scene-name">' + esc(s.name) + '</span>' +
+                    '<span class="cn-scene-desc">' + esc(s.desc) + '</span></button>' +
+                    (sceneOpen ? '<div class="cn-systems">' + systems + '</div>' : '') + '</div>';
+            }).join('');
+            return '<div class="cn-cat-group">' +
+                '<button class="cn-cat-row' + (catOpen ? ' open' : '') + '" data-cat-toggle="' + c.cat + '">' +
+                '<span class="cn-arrow">▶</span>' + esc(c.label) +
+                '<span class="cn-cat-code">' + esc(c.sub) + '</span></button>' +
+                (catOpen ? scenes : '') + '</div>';
         }).join('');
-        Array.prototype.forEach.call(list.querySelectorAll('.cn-preset'), function (el) {
-            el.addEventListener('click', function () { applyPreset(parseInt(el.dataset.preset, 10)); });
+        $('typeTree').innerHTML = '<div class="cn-tree-list">' + html + '</div>';
+
+        Array.prototype.forEach.call($('typeTree').querySelectorAll('[data-cat-toggle]'), function (el) {
+            el.addEventListener('click', function () {
+                var cat = el.getAttribute('data-cat-toggle');
+                openCats[cat] = !openCats[cat];
+                renderTree();
+            });
+        });
+        Array.prototype.forEach.call($('typeTree').querySelectorAll('[data-scene-toggle]'), function (el) {
+            el.addEventListener('click', function () {
+                var key = el.getAttribute('data-cat') + '.' + el.getAttribute('data-scene-toggle');
+                openScenes[key] = !openScenes[key];
+                renderTree();
+            });
+        });
+        Array.prototype.forEach.call($('typeTree').querySelectorAll('.cn-system-row'), function (el) {
+            el.addEventListener('click', function () {
+                var cat = el.getAttribute('data-cat');
+                var scene = catDef(cat).scenes[parseInt(el.getAttribute('data-scene'), 10)];
+                var sys = scene.systems[parseInt(el.getAttribute('data-system'), 10)];
+                selectSystem(cat, scene, sys);
+            });
         });
     }
 
-    function renderForm(keepValues) {
-        var old = {};
-        if (keepValues) {
-            (FIELDS[currentCat] || []).forEach(function (f) { old[f.k] = val(f.k); });
-        }
-        var fields = FIELDS[currentCat] || [];
-        $('formTitle').textContent = currentCat + ' 连接配置';
-        $('formGrid').innerHTML = fields.map(function (f) {
-            var id = 'f_' + f.k;
-            var v = old[f.k] !== undefined ? old[f.k] : (defaults(f.k));
-            var cls = 'cn-field' + (f.wide ? ' wide' : '');
-            var html = '<div class="' + cls + '"><label for="' + id + '">' + esc(f.label) + '</label>';
-            if (f.type === 'select') {
-                html += '<select id="' + id + '" data-field="' + f.k + '">' +
-                    f.options.map(function (o) {
-                        return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
-                    }).join('') + '</select>';
-            } else {
-                html += '<input id="' + id + '" data-field="' + f.k + '" type="' + (f.type || 'text') +
-                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
-            }
-            return html + '</div>';
-        }).join('');
-        $('dbExample').style.display = currentCat === 'DATABASE' ? 'flex' : 'none';
+    // ============ 右侧配置 ============
+    function renderCrumb() {
+        $('crumb').innerHTML = [currentCat, currentScene.name, currentSystem.name].map(function (part, i) {
+            return '<span class="cn-crumb-item' + (i === 2 ? ' current' : '') + '">' + esc(part) + '</span>';
+        }).join('<span class="cn-crumb-sep">›</span>');
     }
 
     function defaults(k) {
@@ -168,34 +229,47 @@
         return '';
     }
 
-    function applyPreset(i) {
-        var p = (PRESETS[currentCat] || [])[i];
-        if (!p) return;
-        currentPreset = i;
-        renderForm(false);
-        Object.keys(p.values).forEach(function (k) {
-            var el = document.querySelector('[data-field="' + k + '"]');
-            if (el) el.value = p.values[k];
-        });
-        renderPresets();
-        showResult('已填充预设：' + p.name + '。明文密码仅用于本次 MUCP 测试，保存后不回显。', true, '预设');
+    function renderForm(values) {
+        var fields = FIELDS[currentCat] || [];
+        $('formTitle').textContent = currentSystem.name + ' · 连接配置';
+        $('systemTag').textContent = 'system=' + currentSystem.key;
+        $('connectorTag').textContent = catDef(currentCat).connector;
+        $('formDesc').textContent = '系统类型「' + currentSystem.key + '」由左侧目录选中，探测与建连均走 MUCP ' +
+            catDef(currentCat).connector + '；明文凭证只进入进程内保险库。';
+        $('formGrid').innerHTML = fields.map(function (f) {
+            var id = 'f_' + f.k;
+            var v = values && values[f.k] !== undefined ? values[f.k] : defaults(f.k);
+            var cls = 'cn-field' + (f.wide ? ' wide' : '');
+            var html = '<div class="' + cls + '"><label for="' + id + '">' + esc(f.label) + '</label>';
+            if (f.type === 'select') {
+                html += '<select id="' + id + '" data-field="' + f.k + '">' + f.options.map(function (o) {
+                    return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' +
+                        esc(o[1]) + '</option>';
+                }).join('') + '</select>';
+            } else {
+                html += '<input id="' + id + '" data-field="' + f.k + '" type="' + (f.type || 'text') +
+                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
+            }
+            return html + '</div>';
+        }).join('');
     }
 
-    function fillFromSaved(item) {
-        renderForm(false);
-        var map = {
-            name: item.name,
-            ip: item.host, host: item.host,
-            port: item.port,
-            homeUrl: item.homeUrl, loginUrl: item.loginUrl,
-            dbType: item.dbType, database: item.database,
-            username: item.username
-        };
-        Object.keys(map).forEach(function (k) {
-            var el = document.querySelector('[data-field="' + k + '"]');
-            if (el && map[k] !== undefined && map[k] !== null) el.value = map[k];
-        });
-        showResult('已从本地连接器载入：' + item.name + '（密码不回显，需重新填写才能测试）', true, '本地连接器');
+    function selectSystem(cat, scene, sys) {
+        closeSession(true);
+        currentCat = cat;
+        currentScene = scene;
+        currentSystem = sys;
+        openCats[cat] = true;
+        openScenes[cat + '.' + catDef(cat).scenes.indexOf(scene)] = true;
+        renderTree();
+        renderCrumb();
+        var legacy = !!sys.legacy;
+        $('configCard').hidden = legacy;
+        $('dbExample').hidden = !legacy;
+        if (!legacy) renderForm(sys.values);
+        $('resultBox').hidden = true;
+        $('sessionCard').hidden = true;
+        loadSaved();
     }
 
     function renderSaved(list) {
@@ -215,9 +289,31 @@
         });
     }
 
+    function fillFromSaved(item) {
+        closeSession(true);
+        if (item.type !== currentCat) {
+            for (var i = 0; i < CATALOG.length; i++) {
+                if (CATALOG[i].cat === item.type) {
+                    selectSystem(item.type, CATALOG[i].scenes[0], CATALOG[i].scenes[0].systems[0]);
+                    break;
+                }
+            }
+        }
+        var map = {
+            name: item.name, ip: item.host, host: item.host, port: item.port,
+            homeUrl: item.homeUrl, loginUrl: item.loginUrl,
+            dbType: item.dbType, database: item.database, username: item.username
+        };
+        Object.keys(map).forEach(function (k) {
+            var el = document.querySelector('[data-field="' + k + '"]');
+            if (el && map[k] !== undefined && map[k] !== null) el.value = map[k];
+        });
+        showResult('已从本地连接器载入：' + item.name + '（密码不回显，需重新填写才能测试）', true, '本地连接器');
+    }
+
     function showResult(text, ok, title) {
         var box = $('resultBox');
-        box.style.display = 'block';
+        box.hidden = false;
         box.className = 'cn-result ' + (ok ? 'ok' : 'err');
         $('resultTitle').textContent = title || '结果';
         $('resultText').textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
@@ -226,20 +322,24 @@
     // ============ 请求体 ============
     function target() {
         var name = val('name') || (currentCat + '_' + (val('host') || val('ip') || 'local'));
+        var common = { name: name, id: name, system: currentSystem.key };
         if (currentCat === 'WEB') {
-            return { name: name, ip: val('ip'), port: num('port'), homeUrl: val('homeUrl'),
+            return Object.assign(common, { ip: val('ip'), port: num('port'), homeUrl: val('homeUrl'),
                 loginUrl: val('loginUrl'), username: val('username'), password: val('password'),
-                keyName: val('keyName'), keyPrefix: val('keyPrefix'), tokenField: val('tokenField') };
+                key: val('key'), keyName: val('keyName'), keyPrefix: val('keyPrefix'),
+                tokenField: val('tokenField') });
         }
         if (currentCat === 'DATABASE') {
-            return { host: val('host'), port: num('port'), dbType: val('dbType'), database: val('database'),
-                username: val('username'), password: val('password'), version: val('version') };
+            return Object.assign(common, { host: val('host'), port: num('port'), dbType: val('dbType'),
+                database: val('database'), username: val('username'), password: val('password'),
+                version: val('version') });
         }
         if (currentCat === 'SSH') {
-            return { host: val('host'), port: num('port'), username: val('username'), password: val('password') };
+            return Object.assign(common, { host: val('host'), port: num('port'),
+                username: val('username'), password: val('password') });
         }
-        return { host: val('host'), port: num('port'), username: val('username'),
-            password: val('password'), id: name };
+        return Object.assign(common, { host: val('host'), port: num('port'),
+            username: val('username'), password: val('password') });
     }
 
     function saveForm() {
@@ -264,6 +364,69 @@
         ['probeBtn', 'testBtn', 'saveBtn'].forEach(function (id) { $(id).disabled = on; });
     }
 
+    // ============ MUCP 会话与能力测试 ============
+    function renderSession(view) {
+        currentSessionId = view.sessionId || null;
+        $('sessionCard').hidden = false;
+        $('sessionState').textContent = view.state || 'ACTIVE';
+        $('sessionIdText').textContent = currentSessionId || '';
+        var verified = view.verify && view.verify.capability;
+        $('sessionMeta').innerHTML =
+            '端点：<b>' + esc(view.endpoint || '') + '</b>　连接器：<b>' + esc(view.connector || '') +
+            '</b>　系统型号：<b>' + esc(view.systemType || '') + '</b>　认证：<b>' +
+            esc(view.authScheme || '') + '</b><br>' +
+            '验证能力：<b>' + esc(verified || (view.verifyCapability || '-')) + '</b>　验证结果：<b>' +
+            (view.verified ? '通过' : '未验证') + '</b>　创建时间：<b>' + esc(view.createdAt || '') + '</b>';
+
+        var caps = view.capabilities || [];
+        $('capList').innerHTML = caps.length ? caps.map(function (cap) {
+            var params = CAP_PARAMS[cap] || [];
+            var fields = params.map(function (p) {
+                return '<input data-cap-param="' + esc(p.k) + '" value="' + esc(p.def) +
+                    '" placeholder="' + esc(p.ph || p.k) + '" title="' + esc(p.k) + '">';
+            }).join('');
+            var verifiedTag = cap === verified ? '<span class="cn-cap-verified">已验证</span>' : '';
+            return '<div class="cn-cap" data-cap="' + esc(cap) + '">' +
+                '<div class="cn-cap-head"><span class="cn-cap-name">' + esc(cap) + '</span>' + verifiedTag +
+                '<button class="cn-btn primary" data-cap-run="' + esc(cap) + '">调用</button></div>' +
+                (fields ? '<div class="cn-cap-params">' + fields + '</div>' : '') + '</div>';
+        }).join('') : '<div class="cn-empty">该会话没有可用能力</div>';
+
+        Array.prototype.forEach.call($('capList').querySelectorAll('[data-cap-run]'), function (btn) {
+            btn.addEventListener('click', function () { invoke(btn.getAttribute('data-cap-run'), btn); });
+        });
+        $('sessionCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function invoke(capability, btn) {
+        if (!currentSessionId) { showResult('没有活动会话，请先连接测试', false, '能力调用失败'); return; }
+        var card = btn.closest('.cn-cap');
+        var params = {};
+        Array.prototype.forEach.call(card.querySelectorAll('[data-cap-param]'), function (input) {
+            params[input.getAttribute('data-cap-param')] = input.value.trim();
+        });
+        btn.disabled = true;
+        try {
+            var data = await request('/invoke', { sessionId: currentSessionId,
+                capability: capability, params: params });
+            var out = card.querySelector('.cn-cap-out');
+            if (!out) { out = document.createElement('pre'); out.className = 'cn-cap-out'; card.appendChild(out); }
+            out.className = 'cn-cap-out' + (data.success === false ? ' err' : '');
+            out.textContent = data.success ? JSON.stringify(data.data, null, 2) : (data.error || '调用失败');
+        } catch (e) {
+            showResult(e.message, false, capability + ' 调用失败');
+        } finally { btn.disabled = false; }
+    }
+
+    async function closeSession(silent) {
+        var id = currentSessionId;
+        currentSessionId = null;
+        $('sessionCard').hidden = true;
+        if (!id) return;
+        try { await request('/close', { sessionId: id }); }
+        catch (e) { if (!silent) showResult(e.message, false, '关闭会话失败'); }
+    }
+
     // ============ 动作 ============
     async function probe() {
         busy(true);
@@ -277,13 +440,15 @@
     async function test() {
         busy(true);
         try {
+            await closeSession(true);
             var data = await request('/test', { type: currentCat, target: target() });
             showResult(data, true, 'MUCP 连接测试');
-            if (data && data.sessionId) {
-                try { await request('/close', { sessionId: data.sessionId }); } catch (e) { /* 会话兜底回收 */ }
-            }
-        } catch (e) { showResult(e.message, false, '连接测试失败'); }
-        finally { busy(false); }
+            renderSession(data);
+        } catch (e) {
+            currentSessionId = null;
+            $('sessionCard').hidden = true;
+            showResult(e.message, false, '连接测试失败');
+        } finally { busy(false); }
     }
 
     async function save() {
@@ -315,31 +480,22 @@
     }
 
     // ============ 绑定 ============
-    Array.prototype.forEach.call($('catTabs').querySelectorAll('.hub-cat'), function (btn) {
-        btn.addEventListener('click', function () {
-            if (btn.dataset.cat === currentCat) return;
-            currentCat = btn.dataset.cat;
-            currentPreset = null;
-            Array.prototype.forEach.call($('catTabs').querySelectorAll('.hub-cat'), function (b) {
-                b.classList.toggle('active', b === btn);
-            });
-            renderPresets();
-            renderForm(false);
-            renderSaved([]);
-            loadSaved();
-            $('resultBox').style.display = 'none';
-        });
-    });
-
     $('probeBtn').addEventListener('click', probe);
     $('testBtn').addEventListener('click', test);
     $('saveBtn').addEventListener('click', save);
-    $('clearBtn').addEventListener('click', function () { currentPreset = null; renderForm(false); renderPresets(); $('resultBox').style.display = 'none'; });
-    $('resultClose').addEventListener('click', function () { $('resultBox').style.display = 'none'; });
+    $('clearBtn').addEventListener('click', function () {
+        closeSession(true);
+        renderForm(null);
+        $('resultBox').hidden = true;
+        $('sessionCard').hidden = true;
+    });
+    $('resultClose').addEventListener('click', function () { $('resultBox').hidden = true; });
+    $('closeSessionBtn').addEventListener('click', function () {
+        closeSession(false);
+        showResult('MUCP 会话已关闭', true, '会话');
+    });
     $('refreshBtn').addEventListener('click', function () { loadSaved(); loadCatalog(); });
 
-    renderPresets();
-    renderForm(false);
+    selectSystem('WEB', CATALOG[0].scenes[0], CATALOG[0].scenes[0].systems[0]);
     loadCatalog();
-    loadSaved();
 })(window, document);

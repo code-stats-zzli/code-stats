@@ -110,12 +110,17 @@ public class MucpConnectorService {
      * 表单登录策略；账号密码注册成凭证引用，不进 URL。</p>
      */
     public EndpointSpec webEndpoint(WebConnector c) {
+        return webEndpoint(c, null);
+    }
+
+    /** 前端目录选中的系统型号可覆盖默认型号；未选时沿用目录默认值。 */
+    public EndpointSpec webEndpoint(WebConnector c, String systemKey) {
         if (c == null) throw new IllegalArgumentException("Web 连接器为空");
         String base = first(c.homeUrl, c.baseUrl());
         HostPort hp = hostPort(base, 80);
         MucpUrl.Builder builder = MucpUrl.builder(hp.host, hp.port, pathOf(base))
                 .connector("web-connector")
-                .system("generic-http")
+                .system(first(systemKey, "generic-http"))
                 .homeUrl(first(c.homeUrl, c.baseUrl()));
         String loginUrl = first(c.loginUrl, "");
         if (!loginUrl.isEmpty()) builder.param("loginUrl", c.fullUrl(loginUrl));
@@ -197,9 +202,15 @@ public class MucpConnectorService {
 
     /** 表单里直接填的主机 + 端口 → SSH 端点。 */
     public EndpointSpec sshEndpoint(String host, int port, String username, String password) {
+        return sshEndpoint(host, port, username, password, null);
+    }
+
+    /** 支持从连接器目录传入系统型号（默认 linux）。 */
+    public EndpointSpec sshEndpoint(String host, int port, String username, String password,
+                                    String systemKey) {
         int p = port <= 0 ? 22 : port;
         MucpUrl.Builder builder = MucpUrl.builder(nullToEmpty(host), p, null)
-                .connector("ssh-connector").system("linux");
+                .connector("ssh-connector").system(first(systemKey, "linux"));
         if (!isBlank(username)) {
             builder.credential(registerCredential(SSH, host, p, host + ":" + p, username, nullToEmpty(password)));
         }
@@ -208,9 +219,15 @@ public class MucpConnectorService {
 
     /** 邮箱记录 → MUCP 端点（IMAPS）。 */
     public EndpointSpec mailEndpoint(String host, int port, String username, String password, String id) {
+        return mailEndpoint(host, port, username, password, id, null);
+    }
+
+    /** 支持从连接器目录传入系统型号（默认 generic-imaps，163 可传 mail-163）。 */
+    public EndpointSpec mailEndpoint(String host, int port, String username, String password,
+                                     String id, String systemKey) {
         int p = port <= 0 ? 993 : port;
         MucpUrl.Builder builder = MucpUrl.builder(nullToEmpty(host), p, null)
-                .connector("mail-connector").system("generic-imaps");
+                .connector("mail-connector").system(first(systemKey, "generic-imaps"));
         if (!isBlank(username)) {
             builder.credential(registerCredential(MAIL, host, p, id == null ? host : id,
                     username, nullToEmpty(password)));

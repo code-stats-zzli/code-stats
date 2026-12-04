@@ -156,10 +156,11 @@ public class MucpConnectorController {
                 return databaseSpec(t);
             case MucpConnectorService.SSH:
                 return connectorService.sshEndpoint(str(t.get("host")), num(t.get("port")),
-                        str(t.get("username")), str(t.get("password")));
+                        str(t.get("username")), str(t.get("password")), str(t.get("system")));
             case MucpConnectorService.MAIL:
                 return connectorService.mailEndpoint(str(t.get("host")), num(t.get("port")),
-                        str(t.get("username")), str(t.get("password")), str(t.get("id")));
+                        str(t.get("username")), str(t.get("password")), str(t.get("id")),
+                        str(t.get("system")));
             default:
                 throw new IllegalArgumentException("不支持的连接器类型: " + type);
         }
@@ -182,7 +183,7 @@ public class MucpConnectorController {
         c.keyName = str(t.get("keyName"));
         c.keyPrefix = str(t.get("keyPrefix"));
         c.tokenField = str(t.get("tokenField"));
-        return connectorService.webEndpoint(c);
+        return connectorService.webEndpoint(c, str(t.get("system")));
     }
 
     /** 数据库目标：完整 JDBC URL 优先，否则按 host/port/database 拼。 */

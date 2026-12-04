@@ -1,5 +1,6 @@
 package com.omni.business.assistance.mucp.controller;
 
+import com.omni.business.assistance.mucp.service.LocalConnectorStore;
 import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.framework.mucp.error.MucpException;
 import com.omni.framework.mucp.spec.EndpointSpec;
@@ -7,6 +8,7 @@ import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;
 import com.omni.framework.spring.annotation.RequestMapping;
+import com.omni.framework.spring.annotation.RequestParam;
 import com.omni.framework.spring.annotation.ResponseBody;
 
 import java.util.LinkedHashMap;
@@ -22,6 +24,8 @@ import java.util.Map;
  *   POST /mucp/connector/api/connect     {"type":"WEB", "target":{...}} 建连并托管会话
  *   POST /mucp/connector/api/invoke      {"sessionId":"...", "capability":"...", "params":{...}}
  *   POST /mucp/connector/api/close       {"sessionId":"..."}
+ *   POST /mucp/connector/api/save        {"type":"WEB", "name":"...", "host":"...", "port":80, ...}
+ *   GET  /mucp/connector/api/saved       ?type=WEB（可选，四类通用）
  * </pre>
  *
  * <p>target 按类型填：WEB={homeUrl,loginUrl,username,password,...}；
@@ -37,6 +41,8 @@ public class MucpConnectorController {
 
     @Autowired
     private MucpConnectorService connectorService;
+    @Autowired
+    private LocalConnectorStore localConnectorStore;
 
     @RequestMapping("/types")
     @ResponseBody
@@ -107,6 +113,28 @@ public class MucpConnectorController {
         try {
             if (req == null || blank(str(req.get("sessionId")))) return error("缺少 sessionId");
             return ok(connectorService.close(str(req.get("sessionId"))));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
+    /** 保存到本地连接器：按类型落到各自既有存储，不新建一套。 */
+    @RequestMapping("/save")
+    @ResponseBody
+    public String save(@RequestBody Map<String, Object> req) {
+        try {
+            return ok(localConnectorStore.save(req));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
+    /** 已保存的本地连接器（脱敏，不含密码/密文）。 */
+    @RequestMapping("/saved")
+    @ResponseBody
+    public String saved(@RequestParam(value = "type", required = false) String type) {
+        try {
+            return ok(localConnectorStore.list(type));
         } catch (Exception e) {
             return fail(e);
         }

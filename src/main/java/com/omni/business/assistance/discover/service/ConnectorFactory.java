@@ -242,6 +242,10 @@ public class ConnectorFactory {
         c.loginUrl = str(m, "loginUrl", f.loginUrl);
         c.loginUsername = username;
         c.loginPassword = password;
+        c.tokenField = str(m, "tokenField", c.tokenField);
+        c.key = str(m, "key", "");
+        c.keyName = str(m, "keyName", c.keyName);
+        c.keyPrefix = str(m, "keyPrefix", c.keyPrefix);
         c.lastTestMessage = "由资产发现保存（端口 " + f.port + "）";
         WebConnector saved = webConnectorService.save(c);
         log.info("资产发现保存 Web 连接器: {}:{} home={}", f.host, f.port, saved.homeUrl);

@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 加载配置：内置目录 + 用户文件 + 环境变量，最后统一解析端点。
  *
- * <p>低 → 高：{@code classpath:com.omni.framework.mucp-default.yml} &lt; 用户文件 &lt; 环境变量。
+ * <p>低 → 高：{@code classpath:mucp-default.yml} &lt; 用户文件 &lt; 环境变量。
  * 目录段（connectors / mucpDrivers / authStrategies / fingerprints）按 id 或 key 覆盖，
  * 端点与凭证按 key 覆盖。</p>
  *
@@ -24,7 +24,7 @@ import java.util.Map;
  */
 public final class YamlConfigLoader {
 
-    public static final String BUILTIN_CATALOG = "com.omni.framework.mucp-default.yml";
+    public static final String BUILTIN_CATALOG = "mucp-default.yml";
 
     private YamlConfigLoader() {
     }

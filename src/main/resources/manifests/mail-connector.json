@@ -1,0 +1,13 @@
+{
+  "id": "mail-connector",
+  "version": "1.0.0",
+  "name": "Mail Connector",
+  "description": "通过 IMAP/POP3 接入邮箱，建连即认证，会话内读取邮件。",
+  "protocols": ["imap", "imaps", "pop3", "smtp"],
+  "systemTypes": ["mail", "generic-imaps", "mail-163"],
+  "entry": "com.omni.framework.mucp.connector.mail.MailConnector",
+  "permissions": ["network", "credential-inject"],
+  "capabilityHint": ["listMessages", "readMessage"],
+  "highRiskOperations": ["send", "delete"],
+  "minRuntimeVersion": "1.0.0"
+}

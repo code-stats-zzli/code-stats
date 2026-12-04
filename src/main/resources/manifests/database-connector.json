@@ -1,0 +1,13 @@
+{
+  "id": "database-connector",
+  "version": "1.0.0",
+  "name": "Database Connector",
+  "description": "通过 JDBC 接入关系型数据库，建连即认证，会话内执行只读查询。",
+  "protocols": ["jdbc:mysql", "jdbc:oracle:thin", "jdbc:postgresql", "jdbc:sqlserver"],
+  "systemTypes": ["database", "mysql", "oracle", "postgresql", "sqlserver"],
+  "entry": "com.omni.framework.mucp.connector.database.DatabaseConnector",
+  "permissions": ["network", "credential-inject"],
+  "capabilityHint": ["query", "listTables", "describe"],
+  "highRiskOperations": ["update", "delete", "drop"],
+  "minRuntimeVersion": "1.0.0"
+}

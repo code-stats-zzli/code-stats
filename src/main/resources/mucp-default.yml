@@ -1,0 +1,182 @@
+# MUCP 内置目录（Draft 1.0）
+# 低层基线：连接器型号 / MUCP 驱动 / 授权策略 / 探测指纹。
+# 上层用户配置按 id 或 key 覆盖；端点与凭证不在此文件，由应用层提供。
+
+runtime:
+  mock: false
+  requestTimeoutMs: 5000
+  sessionTtlMinutes: 30
+  mcpServer: mcp://com.omni.framework.mucp/local
+  signingSecret: com.omni.framework.mucp-dev-signing-secret-change-me
+
+mucpDrivers:
+  - id: web-driver
+    connector: web-connector
+    class: com.omni.framework.mucp.driver.builtin.BuiltinWebDriver
+    source: builtin
+    default: true
+
+  - id: database-driver
+    connector: database-connector
+    class: com.omni.framework.mucp.driver.builtin.BuiltinDatabaseDriver
+    source: builtin
+    default: true
+
+  - id: ssh-driver
+    connector: ssh-connector
+    class: com.omni.framework.mucp.driver.builtin.BuiltinSshDriver
+    source: builtin
+    default: true
+
+  - id: mail-driver
+    connector: mail-connector
+    class: com.omni.framework.mucp.driver.builtin.BuiltinMailDriver
+    source: builtin
+    default: true
+
+connectors:
+  web-connector:
+    default: generic-http
+    systems:
+      generic-http:
+        protocol: http
+        ports: [80, 8080]
+        auth: form-cookie
+      github:
+        protocol: https
+        ports: [443]
+        host: github.com
+        homeUrl: https://github.com
+        auth: form-cookie
+      http-service:
+        protocol: http
+        ports: [80, 8080, 8000, 8888]
+        auth: none
+
+  database-connector:
+    default: mysql
+    systems:
+      mysql:
+        protocol: jdbc:mysql
+        ports: [3306]
+        host: 127.0.0.1
+        auth: password
+        versions:
+          - range: "8.x"
+            class: com.mysql.cj.jdbc.Driver
+            jar: mysql-connector-j
+      oracle:
+        protocol: jdbc:oracle:thin
+        ports: [1521]
+        host: 127.0.0.1
+        auth: password
+      postgresql:
+        protocol: jdbc:postgresql
+        ports: [5432]
+        host: 127.0.0.1
+        auth: password
+
+  ssh-connector:
+    default: linux
+    systems:
+      linux:
+        protocol: ssh
+        ports: [22]
+        host: 127.0.0.1
+        auth: password
+
+  mail-connector:
+    default: generic-imaps
+    systems:
+      generic-imaps:
+        protocol: imaps
+        ports: [993]
+        host: 127.0.0.1
+        auth: imap-password
+      mail-163:
+        protocol: imaps
+        ports: [993]
+        host: imap.163.com
+        auth: imap-password
+
+authStrategies:
+  - id: form-cookie
+    template: form-cookie
+    description: 表单登录 → Cookie 会话（常规网站）
+  - id: token-header
+    template: token-header
+    description: 表单登录 → 响应体 token（API 站点）
+  - id: basic
+    template: basic
+    description: HTTP Basic 认证
+  - id: api-key
+    template: api-key
+    description: API Key 头
+  - id: password
+    template: password
+    description: 建连即认证（数据库 / SSH）
+  - id: imap-password
+    template: imap-password
+    description: 建连即认证（邮件）
+  - id: none
+    template: none
+    description: 无认证
+
+fingerprints:
+  ports:
+    - name: mysql
+      port: 3306
+      system: mysql
+      connector: database-connector
+      protocol: jdbc:mysql
+      confidence: 90
+    - name: oracle
+      port: 1521
+      system: oracle
+      connector: database-connector
+      protocol: jdbc:oracle:thin
+      confidence: 90
+    - name: postgresql
+      port: 5432
+      system: postgresql
+      connector: database-connector
+      protocol: jdbc:postgresql
+      confidence: 90
+    - name: ssh
+      port: 22
+      system: linux
+      connector: ssh-connector
+      protocol: ssh
+      confidence: 90
+    - name: https
+      port: 443
+      system: generic-http
+      connector: web-connector
+      protocol: https
+      confidence: 70
+    - name: http
+      port: 80
+      system: generic-http
+      connector: web-connector
+      protocol: http
+      confidence: 70
+    - name: imaps
+      port: 993
+      system: generic-imaps
+      connector: mail-connector
+      protocol: imaps
+      confidence: 85
+
+  services:
+    - name: ssh-banner
+      banner: SSH-
+      system: linux
+      connector: ssh-connector
+      protocol: ssh
+      confidence: 95
+    - name: mysql-banner
+      banner: mysql
+      system: mysql
+      connector: database-connector
+      protocol: jdbc:mysql
+      confidence: 95

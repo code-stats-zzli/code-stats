@@ -1,0 +1,13 @@
+{
+  "id": "web-connector",
+  "version": "1.0.0",
+  "name": "Web Connector",
+  "description": "通过 HTTP/HTTPS 接入 Web 系统，完成首页探测、登录认证与会话托管。",
+  "protocols": ["http", "https"],
+  "systemTypes": ["web", "generic-http", "github"],
+  "entry": "com.omni.framework.mucp.connector.web.WebConnector",
+  "permissions": ["network", "credential-inject"],
+  "capabilityHint": ["fetchPage", "listApi", "inspectParams"],
+  "highRiskOperations": ["postForm", "upload"],
+  "minRuntimeVersion": "1.0.0"
+}

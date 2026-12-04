@@ -1,0 +1,13 @@
+{
+  "id": "ssh-connector",
+  "version": "1.0.0",
+  "name": "SSH Connector",
+  "description": "通过 SSH 接入主机，建连即认证，会话内执行远程命令。",
+  "protocols": ["ssh"],
+  "systemTypes": ["ssh", "linux"],
+  "entry": "com.omni.framework.mucp.connector.ssh.SshConnector",
+  "permissions": ["network", "credential-inject", "command"],
+  "capabilityHint": ["exec", "download"],
+  "highRiskOperations": ["exec"],
+  "minRuntimeVersion": "1.0.0"
+}

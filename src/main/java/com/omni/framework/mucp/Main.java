@@ -72,7 +72,7 @@ public final class Main {
         } else {
             YamlConfigLoader.applyRaw(config, demoOverlay());
             YamlConfigLoader.finish(config);
-            out(" 配置来源: classpath:com.omni.framework.mucp-default.yml + 内置演示端点（占位凭证）");
+            out(" 配置来源: classpath:mucp-default.yml + 内置演示端点（占位凭证）");
         }
         out(" 运行模式: " + (config.runtime().isMock() ? "MOCK 全流程模拟（不联网）" : "LIVE 真实目标连接"));
         out(" 目录规模: 连接器 " + config.getCatalog().connectors().size()

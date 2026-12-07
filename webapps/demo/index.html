@@ -37,7 +37,8 @@
             <button class="topbar-tab" data-tab="diskmanager"><img class="ico" src="assets/icons/common/disk-brand.svg" alt="">磁盘</button>
             <button class="topbar-tab" data-tab="transfer"><img class="ico" src="assets/icons/common/arrow-down-brand.svg" alt="">下载</button>
             <button class="topbar-tab" data-tab="database"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">数据库</button>
-            <button class="topbar-tab" data-tab="connector" title="MUCP 功能：指纹识别 / 场景测试 / 在线试跑 / 端口探测"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">MUCP</button>
+            <button class="topbar-tab" data-tab="connector" title="连接器：四类分层统一管理（WEB / DATABASE / SSH / MAIL），增删改查测试走统一 API"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">连接器</button>
+            <button class="topbar-tab" data-tab="mucp" title="MUCP 功能：端口探测 / 指纹识别 / 场景测试 / 在线试跑"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">MUCP</button>
             <button class="topbar-tab" data-tab="files"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">资源</button>
             <button class="topbar-tab" data-tab="preview"><img class="ico" src="assets/icons/common/play-brand.svg" alt="">预览</button>
         </div>
@@ -87,7 +88,10 @@
         <iframe id="iframeDatabase" src="db/dbclient.html" title="数据库浏览器" class="panel-iframe"></iframe>
     </div>
     <div class="tab-panel" id="panel-connector">
-        <iframe id="iframeConnector" src="mucp/index.html" title="MUCP 功能（指纹 / 场景 / 试跑 / 端口探测）" class="panel-iframe"></iframe>
+        <iframe id="iframeConnector" src="connector/index.html" title="连接器（四类分层统一管理）" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-mucp">
+        <iframe id="iframeMucp" src="mucp/index.html" title="MUCP 功能（端口探测 / 指纹 / 场景 / 试跑）" class="panel-iframe"></iframe>
     </div>
     <div class="tab-panel" id="panel-files">
         <iframe id="iframeFiles" src="files/files.html" title="资源管理" class="panel-iframe"></iframe>

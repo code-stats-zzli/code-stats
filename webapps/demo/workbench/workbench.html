@@ -47,7 +47,7 @@
                 </svg>
                 <span>运行</span>
             </button>
-            <button class="oc-mode-tab" data-mode="connector" role="tab" aria-selected="false" title="连接 · MUCP 功能 / 数据库 / SSH">
+            <button class="oc-mode-tab" data-mode="connector" role="tab" aria-selected="false" title="连接 · 四类连接器统一管理 / MUCP 功能 / 数据库 / SSH">
                 <svg class="oc-mode-ico" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9.5 14.5 14.5 9.5"/>
                     <path d="M11.2 7.2 13 5.4a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/>
@@ -230,13 +230,14 @@
 
         <!-- 视图 C：连接器 —— 中间操作台（SQL / SSH） -->
         <main class="oc-view oc-view-connector" id="ocViewConnector" data-view="connector" hidden>
-            <!-- MUCP 功能页（默认）：与顶层连接器 Tab 共用同一个分 Tab 页面 -->
+            <!-- 统一入口：连接器中心 / MUCP 功能 / 经典连接器（数据库 / SSH） -->
             <div class="oc-conn-mucp" id="ocConnMucp">
                 <div class="oc-conn-switch">
-                    <button type="button" class="active" id="ocConnMucpTab">MUCP 功能</button>
+                    <button type="button" class="active" id="ocConnHubTab">连接器（四类统一管理）</button>
+                    <button type="button" id="ocConnMucpTab">MUCP 功能</button>
                     <button type="button" id="ocConnClassicTab">经典连接器（数据库 / SSH）</button>
                 </div>
-                <iframe class="oc-conn-frame" id="ocConnMucpFrame" src="../mucp/index.html" title="MUCP 功能"></iframe>
+                <iframe class="oc-conn-frame" id="ocConnMucpFrame" src="../connector/index.html" title="连接器（四类统一管理）"></iframe>
             </div>
             <div class="oc-conn-workspace" id="ocConnClassic" hidden>
                 <div class="oc-conn-main">
@@ -617,18 +618,33 @@
     <script src="../assets/js/iconify.js"></script>
     <script>
         (function () {
-            var mucp = document.getElementById('ocConnMucp');
+            var hub = document.getElementById('ocConnMucp');
+            var frame = document.getElementById('ocConnMucpFrame');
             var classic = document.getElementById('ocConnClassic');
+            var hubTab = document.getElementById('ocConnHubTab');
             var mucpTab = document.getElementById('ocConnMucpTab');
             var classicTab = document.getElementById('ocConnClassicTab');
-            function showMucp(on) {
-                mucp.hidden = !on;
-                classic.hidden = on;
-                mucpTab.classList.toggle('active', on);
-                classicTab.classList.toggle('active', !on);
+            var tabs = [hubTab, mucpTab, classicTab];
+            var srcs = {
+                hub: '../connector/index.html',
+                mucp: '../mucp/index.html'
+            };
+            function activate(tab) {
+                tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+                if (tab === classicTab) {
+                    hub.hidden = true;
+                    classic.hidden = false;
+                } else {
+                    var target = tab === mucpTab ? srcs.mucp : srcs.hub;
+                    if (frame.getAttribute('src') !== target) frame.setAttribute('src', target);
+                    frame.title = tab === mucpTab ? 'MUCP 功能' : '连接器（四类统一管理）';
+                    hub.hidden = false;
+                    classic.hidden = true;
+                }
             }
-            mucpTab.addEventListener('click', function () { showMucp(true); });
-            classicTab.addEventListener('click', function () { showMucp(false); });
+            hubTab.addEventListener('click', function () { activate(hubTab); });
+            mucpTab.addEventListener('click', function () { activate(mucpTab); });
+            classicTab.addEventListener('click', function () { activate(classicTab); });
         })();
     </script>
 </body>

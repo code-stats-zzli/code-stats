@@ -1,1 +1,17 @@
-[ ]
+[ {
+  "id" : "a37875996f7c42a59677e346080710fe",
+  "name" : "mysql 127.0.0.1:3306",
+  "dbType" : "mysql",
+  "host" : "127.0.0.1",
+  "port" : 3307,
+  "databaseName" : "demo",
+  "username" : "root",
+  "password" : "VNK5mXPPVfe8dLfjo8Uu1AkdD8+cEqnRQXswpTP5br4=",
+  "driverClass" : null,
+  "driverJar" : null,
+  "connectionProperties" : null,
+  "version" : null,
+  "status" : 1,
+  "createTime" : 1796636520529,
+  "updateTime" : 1796636520529
+} ]

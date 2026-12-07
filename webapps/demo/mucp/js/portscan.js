@@ -244,8 +244,17 @@
 
     function taskKey(item) { return item.host + ':' + item.port; }
 
+    // 仅用于结果展示：由系统型号/端口推断四类连接器类型；真正的连接器管理在顶层「连接器」页
     function guessType(item) {
-        return window.MucpConnector ? window.MucpConnector.guessType(item.system, item.port, item.protocol) : 'WEB';
+        var s = String(item.system || '').toLowerCase();
+        var p = Number(item.port) || 0;
+        if (/mysql|mariadb|tidb|postgres|oracle|sqlserver|mongo|redis|database/.test(s)) return 'DATABASE';
+        if (/ssh|linux|unix|shell/.test(s)) return 'SSH';
+        if (/mail|imap|smtp|pop3|163|qq.*mail/.test(s)) return 'MAIL';
+        if (p === 3306 || p === 5432 || p === 1521 || p === 1433 || p === 27017 || p === 6379) return 'DATABASE';
+        if (p === 22 || p === 2222) return 'SSH';
+        if (p === 25 || p === 110 || p === 143 || p === 465 || p === 587 || p === 993 || p === 995) return 'MAIL';
+        return 'WEB';
     }
 
     function render() {
@@ -276,8 +285,7 @@
                 '<td>' + esc(r.system) + '</td>' +
                 '<td><span class="dv-conf ' + (conf >= 80 ? 'high' : 'low') + '">' + conf + '%</span></td>' +
                 '<td class="dv-muted">' + esc(r.evidence) + '</td>' +
-                '<td><button type="button" class="dv-mini primary" data-conn="' + esc(key) + '">新增连接器</button>' +
-                '<button type="button" class="dv-mini" data-reprobe="' + esc(key) + '">复测</button></td>' +
+                '<td><button type="button" class="dv-mini" data-reprobe="' + esc(key) + '">复测</button></td>' +
                 '</tr>';
         }).join('') : '<tr><td colspan="7" class="dv-empty">没有探测成功的服务</td></tr>';
 
@@ -389,20 +397,7 @@
     $('psReprobeBtn').addEventListener('click', function () {
         start(successList().map(function (r) { return { host: r.host, port: r.port }; }));
     });
-    function findResult(key) {
-        for (var i = 0; i < results.length; i++) {
-            if (taskKey(results[i]) === key) return results[i];
-        }
-        return null;
-    }
-
     $('psBody').addEventListener('click', function (ev) {
-        var connBtn = ev.target.closest ? ev.target.closest('[data-conn]') : null;
-        if (connBtn && $('psBody').contains(connBtn)) {
-            var item = findResult(connBtn.getAttribute('data-conn'));
-            if (item && window.MucpConnector) window.MucpConnector.openForProbe(item);
-            return;
-        }
         var btn = ev.target.closest ? ev.target.closest('[data-reprobe]') : null;
         if (!btn || !$('psBody').contains(btn)) return;
         var parts = btn.getAttribute('data-reprobe').split(':');

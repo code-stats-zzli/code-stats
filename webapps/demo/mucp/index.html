@@ -25,7 +25,7 @@
         </div>
         <div class="mp-head-right">
             <span class="mp-pill" id="runtimePill">运行时探测中…</span>
-            <a class="mp-btn ghost" href="../connector/index.html" title="回到旧的四类目录连接器工作台">旧连接器</a>
+            <a class="mp-btn ghost" href="../connector/index.html" title="连接器中心：四类统一管理（新增 / 修改 / 测试）">连接器中心</a>
         </div>
     </header>
 
@@ -122,7 +122,7 @@
                 <section class="dv-card" id="psPortsCard" hidden>
                     <div class="dv-card-head">
                         <span>3 · 探测成功的服务</span>
-                        <span class="dv-muted">只显示探测成功的服务；不可达与未判定端口仅计入进度，不进入结果表</span>
+                        <span class="dv-muted">只显示探测成功的服务；连接器的新增 / 修改 / 测试统一在顶层「连接器」中管理</span>
                     </div>
                     <div class="dv-port-tools">
                         <input class="dv-input" id="psFilter" placeholder="搜索端口 / 系统 / 协议 / 证据">
@@ -141,32 +141,6 @@
                             </tr>
                             </thead>
                             <tbody id="psBody"><tr><td colspan="7" class="dv-muted">还没有探测成功的服务</td></tr></tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- 已保存连接器 -->
-                <section class="dv-card" id="psSavedCard">
-                    <div class="dv-card-head">
-                        <span>4 · 已保存连接器</span>
-                        <span>
-                            <button class="dv-btn" id="psSavedRefresh" type="button">刷新列表</button>
-                            <button class="dv-btn" id="psNewConnBtn" type="button">新建连接器</button>
-                        </span>
-                    </div>
-                    <div class="dv-port-tools">
-                        <input class="dv-input" id="psSavedFilter" placeholder="搜索名称 / 主机 / 端口 / 类型">
-                        <span class="dv-muted" id="psSavedCount"></span>
-                    </div>
-                    <div class="dv-table-wrap">
-                        <table class="dv-table">
-                            <thead>
-                            <tr>
-                                <th>类型</th><th>名称</th><th>主机</th><th>端口</th>
-                                <th>用户名</th><th>密码</th><th>操作</th>
-                            </tr>
-                            </thead>
-                            <tbody id="psSavedBody"><tr><td colspan="7" class="dv-muted">加载中…</td></tr></tbody>
                         </table>
                     </div>
                 </section>
@@ -280,24 +254,11 @@
     </footer>
 </div>
 
-<div class="dv-modal" id="psConnModal" hidden>
-    <div class="dv-modal-box">
-        <div class="dv-modal-head" id="psConnModalTitle">新增连接器</div>
-        <div class="dv-modal-body" id="psConnModalBody"></div>
-        <div class="dv-modal-foot">
-            <button class="dv-btn" id="psConnCancel" type="button">取消</button>
-            <button class="dv-btn" id="psConnTest" type="button">测试连接</button>
-            <button class="dv-btn primary" id="psConnSave" type="button">保存连接器</button>
-        </div>
-    </div>
-</div>
-
 <script src="js/api.js"></script>
 <script src="js/page-tabs.js"></script>
 <script src="js/fingerprint.js"></script>
 <script src="js/scenario.js"></script>
 <script src="js/runner.js"></script>
 <script src="js/portscan.js"></script>
-<script src="js/connector.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@
     var currentScene = null;
     var currentSystem = null;
     var currentSessionId = null;
+    var currentSavedId = '';   // 正在修改的已保存连接器 id；空表示新建
     var openCats = { WEB: true, DATABASE: true, SSH: false, MAIL: false };
     var openScenes = {};
 
@@ -77,7 +78,7 @@
             { k: 'authMode', label: '认证方式', type: 'select',
                 options: [['none', '匿名'], ['form', '表单登录'], ['token', 'Token / API Key']] },
             { k: 'username', label: '用户名', ph: '' },
-            { k: 'password', label: '密码', ph: '', type: 'password' },
+            { k: 'password', label: '密码', ph: '留空表示不修改', type: 'password' },
             { k: 'key', label: 'Token / API Key', ph: 'Token 模式下填写', type: 'password' },
             { k: 'keyName', label: 'Token Header 名', ph: 'Authorization' },
             { k: 'keyPrefix', label: 'Token 前缀', ph: 'Bearer ' },
@@ -86,27 +87,29 @@
         DATABASE: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
             { k: 'dbType', label: '数据库类型', type: 'select',
-                options: [['mysql', 'MySQL'], ['postgresql', 'PostgreSQL'], ['oracle', 'Oracle']] },
+                options: [['mysql', 'MySQL'], ['mariadb', 'MariaDB'], ['postgresql', 'PostgreSQL'],
+                    ['oracle', 'Oracle'], ['sqlserver', 'SQL Server'], ['mongodb', 'MongoDB']] },
             { k: 'host', label: '主机', ph: '127.0.0.1' },
             { k: 'port', label: '端口', ph: '3306', type: 'number' },
             { k: 'database', label: '库名', ph: 'test' },
             { k: 'version', label: '驱动版本', ph: '8.x（可留空）' },
             { k: 'username', label: '用户名', ph: 'root' },
-            { k: 'password', label: '密码', ph: '', type: 'password' }
+            { k: 'password', label: '密码', ph: '留空表示不修改', type: 'password' }
         ],
         SSH: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
             { k: 'host', label: '主机', ph: '127.0.0.1' },
             { k: 'port', label: '端口', ph: '22', type: 'number' },
             { k: 'username', label: '用户名', ph: 'root' },
-            { k: 'password', label: '密码', ph: '', type: 'password' }
+            { k: 'password', label: '密码', ph: '留空表示不修改', type: 'password' }
         ],
         MAIL: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
             { k: 'host', label: 'IMAP 主机', ph: 'imap.163.com' },
             { k: 'port', label: '端口', ph: '993', type: 'number' },
             { k: 'username', label: '邮箱账号', ph: 'user@163.com' },
-            { k: 'password', label: '密码 / 授权码', ph: '', type: 'password' }
+            { k: 'password', label: '密码 / 授权码', ph: '留空表示不修改', type: 'password' },
+            { k: 'note', label: '备注', ph: '' }
         ]
     };
 
@@ -256,6 +259,7 @@
 
     function selectSystem(cat, scene, sys) {
         closeSession(true);
+        currentSavedId = '';
         currentCat = cat;
         currentScene = scene;
         currentSystem = sys;
@@ -299,16 +303,20 @@
                 }
             }
         }
+        // 放在 selectSystem 之后，避免被其重置逻辑清空
+        currentSavedId = item.id || '';
         var map = {
             name: item.name, ip: item.host, host: item.host, port: item.port,
             homeUrl: item.homeUrl, loginUrl: item.loginUrl,
-            dbType: item.dbType, database: item.database, username: item.username
+            keyName: item.keyName, keyPrefix: item.keyPrefix, tokenField: item.tokenField,
+            dbType: item.dbType, database: item.database, version: item.version,
+            username: item.username, note: item.note
         };
         Object.keys(map).forEach(function (k) {
             var el = document.querySelector('[data-field="' + k + '"]');
             if (el && map[k] !== undefined && map[k] !== null) el.value = map[k];
         });
-        showResult('已从本地连接器载入：' + item.name + '（密码不回显，需重新填写才能测试）', true, '本地连接器');
+        showResult('已从本地连接器载入：' + item.name + '（保存时将覆盖原记录；密码不回显，需重新填写才能测试）', true, '本地连接器');
     }
 
     function showResult(text, ok, title) {
@@ -322,7 +330,8 @@
     // ============ 请求体 ============
     function target() {
         var name = val('name') || (currentCat + '_' + (val('host') || val('ip') || 'local'));
-        var common = { name: name, id: name, system: currentSystem.key };
+        // 修改已保存项时透传其 id，新增时留空由后端生成
+        var common = { name: name, id: currentSavedId, system: currentSystem.key };
         if (currentCat === 'WEB') {
             return Object.assign(common, { ip: val('ip'), port: num('port'), homeUrl: val('homeUrl'),
                 loginUrl: val('loginUrl'), username: val('username'), password: val('password'),
@@ -339,23 +348,25 @@
                 username: val('username'), password: val('password') });
         }
         return Object.assign(common, { host: val('host'), port: num('port'),
-            username: val('username'), password: val('password') });
+            username: val('username'), password: val('password'), note: val('note') });
     }
 
     function saveForm() {
         var t = target();
-        var form = { type: currentCat, name: t.name, host: t.ip || t.host || '', port: t.port,
+        // id 随表单透传：非空即按原记录覆盖（修改），空则新增
+        var form = { type: currentCat, id: t.id || '', name: t.name,
+            host: t.ip || t.host || '', port: t.port,
             username: t.username || '', password: t.password || '' };
         if (currentCat === 'WEB') {
             form.homeUrl = t.homeUrl; form.loginUrl = t.loginUrl;
-            form.keyName = t.keyName; form.keyPrefix = t.keyPrefix;
+            form.key = t.key; form.keyName = t.keyName; form.keyPrefix = t.keyPrefix;
             form.tokenField = t.tokenField; form.serviceName = 'HTTP';
         } else if (currentCat === 'DATABASE') {
             form.dbType = t.dbType; form.database = t.database; form.version = t.version;
         } else if (currentCat === 'SSH') {
             form.osType = 'auto';
         } else {
-            form.serviceName = 'MAIL'; form.protocol = 'imaps';
+            form.serviceName = 'MAIL'; form.protocol = 'imaps'; form.note = t.note;
         }
         return form;
     }
@@ -455,7 +466,8 @@
         busy(true);
         try {
             var data = await request('/save', saveForm());
-            showResult(data, true, '已保存到本地连接器');
+            showResult(data, true, currentSavedId ? '已更新本地连接器' : '已保存到本地连接器');
+            currentSavedId = '';
             await loadSaved();
         } catch (e) { showResult(e.message, false, '保存失败'); }
         finally { busy(false); }
@@ -485,6 +497,7 @@
     $('saveBtn').addEventListener('click', save);
     $('clearBtn').addEventListener('click', function () {
         closeSession(true);
+        currentSavedId = '';
         renderForm(null);
         $('resultBox').hidden = true;
         $('sessionCard').hidden = true;

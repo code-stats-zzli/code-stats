@@ -81,6 +81,9 @@ public class LocalConnectorStore {
             v.put("homeUrl", c.homeUrl);
             v.put("loginUrl", c.loginUrl);
             v.put("username", c.loginUsername);
+            v.put("keyName", c.keyName);
+            v.put("keyPrefix", c.keyPrefix);
+            v.put("tokenField", c.tokenField);
             v.put("hasPassword", !blank(c.loginPassword) || !blank(c.key));
             out.add(v);
         }
@@ -94,6 +97,7 @@ public class LocalConnectorStore {
                     c.getPort() == null ? 0 : c.getPort());
             v.put("dbType", c.getDbType());
             v.put("database", c.getDatabaseName());
+            v.put("version", c.getVersion());
             v.put("username", c.getUsername());
             v.put("hasPassword", !blank(c.getPassword()));
             out.add(v);
@@ -120,6 +124,7 @@ public class LocalConnectorStore {
             Map<String, Object> v = base("MAIL", r.get("id"), r.get("name"), r.get("host"), num(r.get("port")));
             v.put("username", r.get("username"));
             v.put("hasPassword", Boolean.TRUE.equals(r.get("hasPassword")));
+            v.put("note", noteFromExtra(r.get("extra")));
             out.add(v);
         }
         return out;
@@ -136,6 +141,20 @@ public class LocalConnectorStore {
     }
 
     // ==================== 工具 ====================
+
+    /** 从通用记录 extra(JSON) 里取出 note，解析失败时安全返回空。 */
+    @SuppressWarnings("unchecked")
+    private static String noteFromExtra(Object extra) {
+        if (extra == null) return "";
+        try {
+            Map<String, Object> m = com.omni.framework.mucp.util.JsonUtil.read(
+                    String.valueOf(extra), java.util.LinkedHashMap.class);
+            Object note = m == null ? null : m.get("note");
+            return note == null ? "" : String.valueOf(note);
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     private static String defaultServiceName(String type) {
         if ("WEB".equals(type)) return "HTTP";

@@ -28,6 +28,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+
+
 /**
  * 把发现到的服务保存为连接器。
  *
@@ -263,6 +265,9 @@ public class ConnectorFactory {
         v.put("homeUrl", saved.homeUrl);
         v.put("loginUrl", saved.loginUrl);
         return v;
+    }
+    private static boolean blank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     private Object saveSsh(PortFinding f, String name, String username, String password, Map<String, Object> m) {

@@ -149,6 +149,9 @@ public class MucpConnectorController {
         Object raw = req.get("target");
         if (!(raw instanceof Map)) throw new IllegalArgumentException("缺少 target 对象");
         Map<String, Object> t = (Map<String, Object>) raw;
+        // 已保存连接器只带 id + 主机端口（列表脱敏不含密码），按 id 取回明文凭证与系统型号，
+        // 否则 registerCredential 拿不到密码 → 无 credentialRef → 报「缺少 credential 引用」
+        t = localConnectorStore.resolveTarget(type, t);
         switch (type) {
             case MucpConnectorService.WEB:
                 return webSpec(t);

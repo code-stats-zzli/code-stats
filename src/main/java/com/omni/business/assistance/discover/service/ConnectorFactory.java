@@ -248,6 +248,9 @@ public class ConnectorFactory {
         c.loginPassword = password;
         c.tokenField = str(m, "tokenField", c.tokenField);
         c.key = str(m, "key", "");
+        // MUCP 系统型号存于 probeInfo（纯字符串 system key，非前端关键展示字段）
+        String system = str(m, "system", "");
+        if (!system.isEmpty()) c.probeInfo = system;
         // 修改时密码留空：保留原有凭据，避免被清空
         if (!id.isEmpty() && blank(password) && blank(c.key)) {
             WebConnector old = webConnectorService.get(id);
@@ -279,7 +282,9 @@ public class ConnectorFactory {
         c.setUsername(username);
         c.setPassword(password);
         c.setHasPassword(password != null && !password.isEmpty());
-        c.setOsType(str(m, "osType", "auto"));
+        // 优先用 MUCP 系统型号（linux/custom），无则用 osType / auto
+        String system = str(m, "system", "");
+        c.setOsType(system.isEmpty() ? str(m, "osType", "auto") : system);
         c.setRemark("由资产发现保存");
         SshConnection saved = sshConnectionService.save(c);
         log.info("资产发现保存 SSH 连接器: {}:{}", f.host, f.port);
@@ -348,6 +353,7 @@ public class ConnectorFactory {
         extra.put("banner", f.banner);
         extra.put("protocol", f.protocol);
         extra.put("note", str(m, "note", ""));
+        extra.put("system", str(m, "system", ""));
         r.extra = JsonUtil.toJson(extra);
 
         synchronized (this) {
@@ -372,6 +378,20 @@ public class ConnectorFactory {
         List<Map<String, Object>> out = new ArrayList<>();
         for (ServiceConnectorRecord r : records) out.add(view(r));
         return out;
+    }
+
+    /** 取通用连接器（如 MAIL）的明文密码，供 MUCP 按 id 建连时注册凭证引用。 */
+    public synchronized String plainPassword(String id) {
+        if (id == null || id.trim().isEmpty()) return "";
+        loadRecords();
+        for (ServiceConnectorRecord r : records) {
+            if (id.equals(r.id)) {
+                if (blank(r.passwordEnc)) return "";
+                try { return CryptoKeyStore.sm4Decrypt(r.passwordEnc); }
+                catch (Exception e) { return ""; }
+            }
+        }
+        return "";
     }
 
     /** 只回传引用信息，避免把含密码的原始对象序列化给前端 */

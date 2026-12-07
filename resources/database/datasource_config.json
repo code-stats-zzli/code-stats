@@ -6,12 +6,12 @@
   "port" : 3307,
   "databaseName" : "demo",
   "username" : "root",
-  "password" : "JdvnQCtwCP2WlB2J6phW1AOzUfWbq/I6HT7m+uyiW08=",
+  "password" : "E3nGAiojrgi4xEY0DeHJmaqU5N0bVeIubwjReC63+h0=",
   "driverClass" : null,
   "driverJar" : null,
   "connectionProperties" : null,
   "version" : null,
   "status" : 1,
-  "createTime" : 1796639832484,
-  "updateTime" : 1796639832484
+  "createTime" : 1796640247763,
+  "updateTime" : 1796640247763
 } ]

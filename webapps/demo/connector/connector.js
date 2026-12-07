@@ -674,7 +674,8 @@
         var t = target(ctx);
         var form = { type: ctx.cat, id: t.id || '', name: t.name,
             host: t.ip || t.host || '', port: t.port,
-            username: t.username || '', password: t.password || '' };
+            username: t.username || '', password: t.password || '',
+            system: t.system || '' };
         if (ctx.cat === 'WEB') {
             form.homeUrl = t.homeUrl; form.loginUrl = t.loginUrl;
             form.key = t.key; form.keyName = t.keyName; form.keyPrefix = t.keyPrefix;

@@ -72,6 +72,83 @@ public class LocalConnectorStore {
         return out;
     }
 
+    /**
+     * 按已保存连接器的 id 补全连接目标：把脱敏列表里缺失的密码 / 系统型号等
+     * 从四类底层存储取回并填入 target（仅服务端进程内使用，不回传前端）。
+     *
+     * <p>前端选中已保存连接器后只带 id + 主机端口（列表不含密码），connect/probe/test
+     * 必须经这里补回明文凭证，MUCP 才能 registerCredential 生成 credentialRef，
+     * 否则 builder 拿到空引用会抛「缺少 credential 引用」。</p>
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> resolveTarget(String type, Map<String, Object> target) {
+        Map<String, Object> t = target == null ? new LinkedHashMap<String, Object>() : target;
+        String id = str(t, "id", "");
+        if (id.isEmpty()) return t;                    // 临时配置：表单已带明文凭证
+        String tp = upper(type);
+
+        if ("WEB".equals(tp)) {
+            WebConnector c = webConnectorService.get(id);
+            if (c == null) return t;
+            putIfBlank(t, "username", c.loginUsername);
+            putIfBlank(t, "password", c.plainLoginPassword());
+            putIfBlank(t, "key", c.key);
+            putIfBlank(t, "homeUrl", c.homeUrl);
+            putIfBlank(t, "loginUrl", c.loginUrl);
+            putIfBlank(t, "keyName", c.keyName);
+            putIfBlank(t, "keyPrefix", c.keyPrefix);
+            putIfBlank(t, "tokenField", c.tokenField);
+            putIfBlank(t, "system", c.probeInfo);      // system 型号存于 probeInfo（见 saveWeb）
+            putIfBlank(t, "ip", c.ip);
+            putIfBlank(t, "host", c.ip);
+            if (!t.containsKey("port") || num(t.get("port")) <= 0) t.put("port", c.port);
+        } else if ("DATABASE".equals(tp)) {
+            try {
+                DataSourceConfig c = dataSourceConfigService.getById(id);
+                if (c != null) {
+                    putIfBlank(t, "username", c.getUsername());
+                    putIfBlank(t, "password", c.getPassword());   // getById 已解密
+                    putIfBlank(t, "dbType", c.getDbType());
+                    putIfBlank(t, "system", c.getDbType());
+                    putIfBlank(t, "database", c.getDatabaseName());
+                    putIfBlank(t, "version", c.getVersion());
+                    putIfBlank(t, "host", c.getHost());
+                    if (!t.containsKey("port") || num(t.get("port")) <= 0) t.put("port", c.getPort());
+                }
+            } catch (Exception e) {
+                // 读不到就沿用前端已带的字段，由后续建连给出明确错误
+            }
+        } else if ("SSH".equals(tp)) {
+            SshConnection c = sshConnectionService.get(id);
+            if (c != null) {
+                putIfBlank(t, "username", c.getUsername());
+                putIfBlank(t, "password", sshConnectionService.passwordOf(id)); // 密码在缓存里，get(id) 不含
+                putIfBlank(t, "host", c.getHost());
+                putIfBlank(t, "system", c.getOsType());
+                if (!t.containsKey("port") || num(t.get("port")) <= 0) t.put("port", c.getPort());
+            }
+        } else if ("MAIL".equals(tp)) {
+            for (Map<String, Object> r : connectorFactory.listGeneric()) {
+                if (id.equals(String.valueOf(r.get("id")))) {
+                    putIfBlank(t, "username", str(r, "username", ""));
+                    putIfBlank(t, "password", connectorFactory.plainPassword(id));
+                    putIfBlank(t, "host", str(r, "host", ""));
+                    putIfBlank(t, "system", systemFromExtra(r.get("extra")));
+                    if (!t.containsKey("port") || num(t.get("port")) <= 0) t.put("port", num(r.get("port")));
+                    break;
+                }
+            }
+        }
+        return t;
+    }
+
+    private static void putIfBlank(Map<String, Object> t, String key, Object value) {
+        Object cur = t.get(key);
+        if (cur == null || String.valueOf(cur).trim().isEmpty()) {
+            if (value != null) t.put(key, value);
+        }
+    }
+
     // ==================== 脱敏视图 ====================
 
     private List<Map<String, Object>> webViews() {
@@ -84,6 +161,7 @@ public class LocalConnectorStore {
             v.put("keyName", c.keyName);
             v.put("keyPrefix", c.keyPrefix);
             v.put("tokenField", c.tokenField);
+            v.put("system", c.probeInfo);
             v.put("hasPassword", !blank(c.loginPassword) || !blank(c.key));
             out.add(v);
         }
@@ -96,6 +174,7 @@ public class LocalConnectorStore {
             Map<String, Object> v = base("DATABASE", c.getId(), c.getName(), c.getHost(),
                     c.getPort() == null ? 0 : c.getPort());
             v.put("dbType", c.getDbType());
+            v.put("system", c.getDbType());
             v.put("database", c.getDatabaseName());
             v.put("version", c.getVersion());
             v.put("username", c.getUsername());
@@ -110,6 +189,7 @@ public class LocalConnectorStore {
         for (SshConnection c : sshConnectionService.list()) {
             Map<String, Object> v = base("SSH", c.getId(), c.getName(), c.getHost(), c.getPort());
             v.put("username", c.getUsername());
+            v.put("system", c.getOsType());
             v.put("hasPassword", c.isHasPassword() || !blank(c.getPassword()));
             v.put("hasKeyPath", c.isHasKeyPath());
             out.add(v);
@@ -125,6 +205,7 @@ public class LocalConnectorStore {
             v.put("username", r.get("username"));
             v.put("hasPassword", Boolean.TRUE.equals(r.get("hasPassword")));
             v.put("note", noteFromExtra(r.get("extra")));
+            v.put("system", systemFromExtra(r.get("extra")));
             out.add(v);
         }
         return out;
@@ -143,14 +224,23 @@ public class LocalConnectorStore {
     // ==================== 工具 ====================
 
     /** 从通用记录 extra(JSON) 里取出 note，解析失败时安全返回空。 */
-    @SuppressWarnings("unchecked")
     private static String noteFromExtra(Object extra) {
+        return extraValue(extra, "note");
+    }
+
+    /** 从通用记录 extra(JSON) 里取出 MUCP 系统型号 system。 */
+    private static String systemFromExtra(Object extra) {
+        return extraValue(extra, "system");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String extraValue(Object extra, String key) {
         if (extra == null) return "";
         try {
             Map<String, Object> m = com.omni.framework.mucp.util.JsonUtil.read(
                     String.valueOf(extra), java.util.LinkedHashMap.class);
-            Object note = m == null ? null : m.get("note");
-            return note == null ? "" : String.valueOf(note);
+            Object v = m == null ? null : m.get(key);
+            return v == null ? "" : String.valueOf(v);
         } catch (Exception e) {
             return "";
         }

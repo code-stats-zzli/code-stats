@@ -244,12 +244,16 @@
 
     function taskKey(item) { return item.host + ':' + item.port; }
 
+    function guessType(item) {
+        return window.MucpConnector ? window.MucpConnector.guessType(item.system, item.port, item.protocol) : 'WEB';
+    }
+
     function render() {
         var okList = successList();
         var kw = ($('psFilter').value || '').trim().toLowerCase();
         var list = okList.filter(function (r) {
             if (!kw) return true;
-            return [r.host, r.port, r.system, r.protocol, r.evidence].join(' ').toLowerCase().indexOf(kw) >= 0;
+            return [r.host, r.port, guessType(r), r.system, r.protocol, r.evidence].join(' ').toLowerCase().indexOf(kw) >= 0;
         });
         if ($('psSort').value === 'confidence') {
             list.sort(function (a, b) {
@@ -264,15 +268,16 @@
 
         $('psBody').innerHTML = list.length ? list.map(function (r) {
             var conf = Number(r.confidence) || 0;
-            var proto = String(r.protocol || '-');
+            var key = taskKey(r);
             return '<tr>' +
                 '<td>' + esc(r.host) + '</td>' +
                 '<td><b>' + r.port + '</b></td>' +
+                '<td><span class="dv-tag">' + esc(guessType(r)) + '</span></td>' +
                 '<td>' + esc(r.system) + '</td>' +
-                '<td><span class="dv-tag">' + esc(proto === '-' ? '-' : proto) + '</span></td>' +
                 '<td><span class="dv-conf ' + (conf >= 80 ? 'high' : 'low') + '">' + conf + '%</span></td>' +
                 '<td class="dv-muted">' + esc(r.evidence) + '</td>' +
-                '<td><button type="button" class="dv-mini" data-reprobe="' + esc(taskKey(r)) + '">复测</button></td>' +
+                '<td><button type="button" class="dv-mini primary" data-conn="' + esc(key) + '">新增连接器</button>' +
+                '<button type="button" class="dv-mini" data-reprobe="' + esc(key) + '">复测</button></td>' +
                 '</tr>';
         }).join('') : '<tr><td colspan="7" class="dv-empty">没有探测成功的服务</td></tr>';
 
@@ -384,7 +389,20 @@
     $('psReprobeBtn').addEventListener('click', function () {
         start(successList().map(function (r) { return { host: r.host, port: r.port }; }));
     });
+    function findResult(key) {
+        for (var i = 0; i < results.length; i++) {
+            if (taskKey(results[i]) === key) return results[i];
+        }
+        return null;
+    }
+
     $('psBody').addEventListener('click', function (ev) {
+        var connBtn = ev.target.closest ? ev.target.closest('[data-conn]') : null;
+        if (connBtn && $('psBody').contains(connBtn)) {
+            var item = findResult(connBtn.getAttribute('data-conn'));
+            if (item && window.MucpConnector) window.MucpConnector.openForProbe(item);
+            return;
+        }
         var btn = ev.target.closest ? ev.target.closest('[data-reprobe]') : null;
         if (!btn || !$('psBody').contains(btn)) return;
         var parts = btn.getAttribute('data-reprobe').split(':');

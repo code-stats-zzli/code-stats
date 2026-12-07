@@ -232,6 +232,8 @@ public class ConnectorFactory {
 
     private Object saveWeb(PortFinding f, String name, String username, String password, Map<String, Object> m) {
         WebConnector c = new WebConnector();
+        String id = str(m, "id", "");
+        c.id = id;
         c.name = name;
         c.ip = f.host;
         c.port = f.port;
@@ -244,6 +246,14 @@ public class ConnectorFactory {
         c.loginPassword = password;
         c.tokenField = str(m, "tokenField", c.tokenField);
         c.key = str(m, "key", "");
+        // 修改时密码留空：保留原有凭据，避免被清空
+        if (!id.isEmpty() && blank(password) && blank(c.key)) {
+            WebConnector old = webConnectorService.get(id);
+            if (old != null) {
+                c.loginPassword = old.loginPassword;
+                c.key = old.key;
+            }
+        }
         c.keyName = str(m, "keyName", c.keyName);
         c.keyPrefix = str(m, "keyPrefix", c.keyPrefix);
         c.lastTestMessage = "由资产发现保存（端口 " + f.port + "）";
@@ -257,6 +267,7 @@ public class ConnectorFactory {
 
     private Object saveSsh(PortFinding f, String name, String username, String password, Map<String, Object> m) {
         SshConnection c = new SshConnection();
+        c.setId(str(m, "id", ""));
         c.setName(name);
         c.setHost(f.host);
         c.setPort(f.port > 0 ? f.port : 22);
@@ -272,6 +283,8 @@ public class ConnectorFactory {
 
     private Object saveDb(PortFinding f, String name, String username, String password, Map<String, Object> m) {
         DataSourceConfig c = new DataSourceConfig();
+        String id = str(m, "id", "");
+        c.setId(id);
         c.setName(name);
         c.setDbType(str(m, "dbType", guessDbType(f.port)));
         c.setHost(f.host);
@@ -279,6 +292,15 @@ public class ConnectorFactory {
         c.setDatabaseName(str(m, "database", ""));
         c.setUsername(username);
         c.setPassword(password);
+        // 修改时密码留空：沿用原密码，避免更新后无法连接
+        if (!id.isEmpty() && blank(password)) {
+            try {
+                DataSourceConfig old = dataSourceConfigService.getById(id);
+                if (old != null) c.setPassword(old.getPassword());
+            } catch (Exception e) {
+                log.warn("读取原数据库密码失败，将按空密码保存: {}", e.getMessage());
+            }
+        }
         c.setStatus(1);
         try {
             dataSourceConfigService.save(c);
@@ -291,14 +313,28 @@ public class ConnectorFactory {
 
     private Object saveGeneric(PortFinding f, String type, String name,
                                String username, String password, Map<String, Object> m) {
+        String id = str(m, "id", "");
         ServiceConnectorRecord r = new ServiceConnectorRecord();
+        if (!id.isEmpty()) {
+            synchronized (this) {
+                loadRecords();
+                for (ServiceConnectorRecord old : records) {
+                    if (id.equals(old.id)) { r = old; break; }
+                }
+            }
+        }
         r.name = name;
         r.type = type;
         r.host = f.host;
         r.port = f.port;
         r.serviceName = f.serviceName;
         r.username = username;
-        r.passwordEnc = (password == null || password.isEmpty()) ? "" : CryptoKeyStore.sm4Encrypt(password);
+        if (password == null || password.isEmpty()) {
+            // 修改且密码留空时保留原密文
+            if (blank(r.passwordEnc)) r.passwordEnc = "";
+        } else {
+            r.passwordEnc = CryptoKeyStore.sm4Encrypt(password);
+        }
 
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("serviceName", f.serviceName);
@@ -311,7 +347,15 @@ public class ConnectorFactory {
 
         synchronized (this) {
             loadRecords();
-            records.add(r);
+            if (!id.isEmpty()) {
+                boolean replaced = false;
+                for (int i = 0; i < records.size(); i++) {
+                    if (id.equals(records.get(i).id)) { records.set(i, r); replaced = true; break; }
+                }
+                if (!replaced) records.add(r);
+            } else {
+                records.add(r);
+            }
             persist();
         }
         log.info("资产发现保存通用连接器: type={} {}:{}", type, f.host, f.port);

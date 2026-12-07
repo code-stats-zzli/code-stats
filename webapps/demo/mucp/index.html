@@ -44,13 +44,47 @@
                 <section class="dv-card">
                     <div class="dv-card-head">
                         <span>1 · 选择目标</span>
-                        <span class="dv-muted">输入单个 IP / 域名；探测复用 MUCP 只读指纹探测，不对目标做写操作</span>
+                        <span class="dv-muted">本机 / 单个 IP·域名 / 网段；探测复用 MUCP 只读指纹探测，不对目标做写操作</span>
                     </div>
-                    <div class="dv-row">
-                        <label class="dv-label">目标主机</label>
-                        <input class="dv-input wide" id="psHost" spellcheck="false" placeholder="127.0.0.1 或 example.com">
+
+                    <div class="dv-modes" id="psModes">
+                        <button class="dv-mode active" data-mode="local" type="button">本机扫描</button>
+                        <button class="dv-mode" data-mode="ip" type="button">单个 IP / 域名</button>
+                        <button class="dv-mode" data-mode="range" type="button">网段</button>
                     </div>
-                    <div class="dv-row">
+
+                    <!-- 本机扫描 -->
+                    <div id="psLocalPanel">
+                        <div class="dv-inline">
+                            <select class="dv-input wide" id="psLocalAddr"></select>
+                            <button class="dv-btn" id="psLocalRefresh" type="button">刷新本机信息</button>
+                        </div>
+                        <label class="dv-check">
+                            <input type="checkbox" id="psLocalListen" checked>
+                            直接读取本机监听端口（最快，忽略端口策略）
+                        </label>
+                        <div class="dv-local-info" id="psLocalInfo">正在读取本机信息…</div>
+                    </div>
+
+                    <!-- 单个 IP / 域名 -->
+                    <div id="psIpPanel" hidden>
+                        <input class="dv-input wide" id="psIp" spellcheck="false" placeholder="例如 192.168.1.10 或 example.com">
+                    </div>
+
+                    <!-- 网段 -->
+                    <div id="psRangePanel" hidden>
+                        <div class="dv-inline">
+                            <input class="dv-input wide" id="psCidr" spellcheck="false" placeholder="CIDR，例如 192.168.1.0/24（最多 256 个地址）">
+                        </div>
+                        <div class="dv-or">或按起止 IP</div>
+                        <div class="dv-inline">
+                            <input class="dv-input" id="psStartIp" spellcheck="false" placeholder="起始 IP">
+                            <span class="dv-muted">至</span>
+                            <input class="dv-input" id="psEndIp" spellcheck="false" placeholder="结束 IP">
+                        </div>
+                    </div>
+
+                    <div class="dv-row" id="psPortRow">
                         <label class="dv-label">端口策略</label>
                         <select class="dv-input" id="psPolicy">
                             <option value="common">精简常用（默认，约 25 个）</option>
@@ -58,8 +92,9 @@
                             <option value="custom">自定义端口</option>
                         </select>
                         <input class="dv-input" id="psCustom" spellcheck="false" placeholder="如 22,80,443,3306,8080" hidden>
-                        <span class="dv-muted">每个端口一次 MUCP 探测，并发 4 路，不做 1-65535 全量盲扫</span>
+                        <span class="dv-muted" id="psPortHint"></span>
                     </div>
+
                     <label class="dv-auth">
                         <input type="checkbox" id="psAuthorized">
                         我确认：仅探测本人拥有或已获得明确授权的目标
@@ -68,6 +103,7 @@
                         <button class="dv-btn primary" id="psStartBtn" type="button">开始探测</button>
                         <button class="dv-btn" id="psStopBtn" type="button" hidden>停止</button>
                         <button class="dv-btn" id="psReprobeBtn" type="button" hidden>复测成功端口</button>
+                        <span class="dv-muted" id="psTaskHint">多主机 × 多端口会放大任务量，网段请优先用精简端口策略</span>
                     </div>
                 </section>
 

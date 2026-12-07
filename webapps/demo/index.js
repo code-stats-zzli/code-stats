@@ -86,7 +86,37 @@
         });
     }
 
+    // MUCP 端口探测 → 连接器中心：切换 Tab 并把探测结果预填给连接器页
+    function forwardToConnector(payload) {
+        switchTab('connector');
+        const frame = document.getElementById('iframeConnector');
+        if (!frame) return;
+        if (frame.dataset.loaded !== '1') {
+            frame.addEventListener('load', () => { frame.dataset.loaded = '1'; }, { once: true });
+        }
+        const send = () => {
+            if (frame.contentWindow) {
+                frame.contentWindow.postMessage({ source: 'mucp', action: 'add-connector', payload }, '*');
+            }
+        };
+        if (frame.dataset.loaded === '1') send();
+        else frame.addEventListener('load', send, { once: true });
+    }
+    window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (!d || d.source !== 'mucp' || d.action !== 'add-connector') return;
+        forwardToConnector(d.payload);
+    });
+
     async function init() {
+        const connectorFrame = document.getElementById('iframeConnector');
+        if (connectorFrame) {
+            if (connectorFrame.contentDocument && connectorFrame.contentDocument.readyState === 'complete') {
+                connectorFrame.dataset.loaded = '1';
+            } else {
+                connectorFrame.addEventListener('load', () => { connectorFrame.dataset.loaded = '1'; }, { once: true });
+            }
+        }
         const hashTab = window.location.hash.replace('#', '');
         const startTab = hashTab || DEFAULT_TAB;
         switchTab(startTab);

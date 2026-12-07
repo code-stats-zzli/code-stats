@@ -285,7 +285,8 @@
                 '<td>' + esc(r.system) + '</td>' +
                 '<td><span class="dv-conf ' + (conf >= 80 ? 'high' : 'low') + '">' + conf + '%</span></td>' +
                 '<td class="dv-muted">' + esc(r.evidence) + '</td>' +
-                '<td><button type="button" class="dv-mini" data-reprobe="' + esc(key) + '">复测</button></td>' +
+                '<td><button type="button" class="dv-mini primary" data-add-conn="' + esc(key) + '">新增连接器</button>' +
+                '<button type="button" class="dv-mini" data-reprobe="' + esc(key) + '">复测</button></td>' +
                 '</tr>';
         }).join('') : '<tr><td colspan="7" class="dv-empty">没有探测成功的服务</td></tr>';
 
@@ -397,7 +398,33 @@
     $('psReprobeBtn').addEventListener('click', function () {
         start(successList().map(function (r) { return { host: r.host, port: r.port }; }));
     });
+    function findResult(key) {
+        for (var i = 0; i < results.length; i++) {
+            if (taskKey(results[i]) === key) return results[i];
+        }
+        return null;
+    }
+
+    function sendToParent(payload) {
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ source: 'mucp', action: 'add-connector', payload: payload }, '*');
+        }
+    }
+
     $('psBody').addEventListener('click', function (ev) {
+        var addBtn = ev.target.closest ? ev.target.closest('[data-add-conn]') : null;
+        if (addBtn && $('psBody').contains(addBtn)) {
+            var item = findResult(addBtn.getAttribute('data-add-conn'));
+            if (!item) return;
+            var payload = {
+                host: item.host, port: item.port, system: item.system,
+                type: guessType(item),
+                name: item.system && item.system !== '-' ? item.system + '_' + item.port : 'probe_' + item.port
+            };
+            log('已请求新增连接器：' + payload.host + ':' + payload.port + '（' + payload.type + '）');
+            sendToParent(payload);
+            return;
+        }
         var btn = ev.target.closest ? ev.target.closest('[data-reprobe]') : null;
         if (!btn || !$('psBody').contains(btn)) return;
         var parts = btn.getAttribute('data-reprobe').split(':');

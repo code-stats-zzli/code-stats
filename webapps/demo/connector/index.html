@@ -16,15 +16,25 @@
     <header class="cn-head">
         <div>
             <h1><img class="ico" src="../assets/icons/common/plug-brand.svg" alt="" aria-hidden="true"> 连接器</h1>
-            <p>左侧选择「四类目录 → 场景 → 系统类型」，右侧配置后由 MUCP 统一探测、建连并调用能力测试</p>
+            <p>已保存的四类连接器统一管理；点「+」按目录分类新增，配置后由 MUCP 统一探测、连接、测试与保存</p>
         </div>
         <div class="cn-head-right">
             <span class="cn-badge" id="mucpStatus">MUCP 目录加载中…</span>
+            <button class="cn-btn primary" id="cnAddBtn" title="按四类目录新增连接器">+ 新增连接器</button>
             <button class="cn-btn" id="refreshBtn">刷新</button>
         </div>
     </header>
 
-    <div class="cn-workspace">
+    <!-- 默认视图：已保存的四类连接器 -->
+    <section class="cn-list-view" id="cnListView">
+        <div class="cn-list-toolbar">
+            <input class="cn-list-search" id="cnListSearch" placeholder="搜索名称 / 主机 / 端口 / 用户名 / 类型">
+            <span class="cn-hint" id="cnListCount"></span>
+        </div>
+        <div class="cn-group-list" id="cnGroupList"></div>
+    </section>
+
+    <div class="cn-workspace" id="cnFormView" hidden>
         <aside class="cn-sidebar">
             <div class="cn-side-head">
                 <strong>连接器目录</strong>
@@ -54,8 +64,10 @@
                 <div class="cn-grid" id="formGrid"></div>
                 <div class="cn-actions">
                     <button class="cn-btn" id="probeBtn">只读探测</button>
+                    <button class="cn-btn" id="connectBtn">连接</button>
                     <button class="cn-btn primary" id="testBtn">连接测试</button>
-                    <button class="cn-btn success" id="saveBtn">保存到本地</button>
+                    <button class="cn-btn success" id="saveBtn">保存</button>
+                    <button class="cn-btn" id="listBackBtn">返回列表</button>
                     <button class="cn-btn" id="clearBtn">清空</button>
                 </div>
             </section>

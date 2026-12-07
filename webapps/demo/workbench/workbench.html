@@ -645,6 +645,26 @@
             hubTab.addEventListener('click', function () { activate(hubTab); });
             mucpTab.addEventListener('click', function () { activate(mucpTab); });
             classicTab.addEventListener('click', function () { activate(classicTab); });
+
+            // MUCP 端口探测 → 连接器中心：切换模式并把探测结果预填给连接器页
+            function forwardToConnector(payload) {
+                var prevSrc = frame.getAttribute('src');
+                activate(hubTab);
+                var deliver = function () {
+                    if (frame.contentWindow) {
+                        frame.contentWindow.postMessage(
+                            { source: 'mucp', action: 'add-connector', payload: payload }, '*');
+                    }
+                };
+                // src 刚从 mucp 切到 hub，新文档未加载完，须等 load 后再投递
+                if (prevSrc === srcs.hub) deliver();
+                else frame.addEventListener('load', deliver, { once: true });
+            }
+            window.addEventListener('message', function (e) {
+                var d = e.data;
+                if (!d || d.source !== 'mucp' || d.action !== 'add-connector') return;
+                forwardToConnector(d.payload);
+            });
         })();
     </script>
 </body>

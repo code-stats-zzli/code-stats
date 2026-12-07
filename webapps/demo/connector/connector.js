@@ -10,6 +10,15 @@
     var currentSavedId = '';   // 正在修改的已保存连接器 id；空表示新建
     var openCats = { WEB: true, DATABASE: true, SSH: false, MAIL: false };
     var openScenes = {};
+    var listFilter = '';
+    var savedAll = [];         // 四类全部已保存连接器
+
+    var TYPE_LABEL = {
+        WEB: { name: 'WEB', code: '网页 / 接口', connector: 'web-connector' },
+        DATABASE: { name: 'DATABASE', code: '数据库', connector: 'database-connector' },
+        SSH: { name: 'SSH', code: '远程终端', connector: 'ssh-connector' },
+        MAIL: { name: 'MAIL', code: '邮箱', connector: 'mail-connector' }
+    };
 
     /* 三类层级：四类连接器 → 场景 → MUCP 系统型号。key 对应 mucp-default.yml 的 system。 */
     var CATALOG = [
@@ -142,6 +151,152 @@
     function catDef(cat) {
         for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].cat === cat) return CATALOG[i];
         return CATALOG[0];
+    }
+
+    // ============ 视图切换：已保存列表 / 目录配置表单 ============
+    function showListView() {
+        $('cnListView').hidden = false;
+        $('cnFormView').hidden = true;
+        $('cnAddBtn').textContent = '+ 新增连接器';
+        closeSession(true);
+        loadSavedAll();
+    }
+    function showFormView(title) {
+        $('cnListView').hidden = true;
+        $('cnFormView').hidden = false;
+        $('cnAddBtn').textContent = '+ 新增连接器';
+        if (title) showResult(title, true, '连接器');
+    }
+
+    // ============ 已保存的四类连接器分组列表 ============
+    function renderSavedGroups() {
+        var kw = listFilter.trim().toLowerCase();
+        var list = savedAll.filter(function (c) {
+            if (!kw) return true;
+            return [c.name, c.type, c.host, c.port, c.username, c.dbType].join(' ').toLowerCase().indexOf(kw) >= 0;
+        });
+        $('cnListCount').textContent = '共 ' + list.length + ' 个' +
+            (kw ? '（已过滤，总 ' + savedAll.length + ' 个）' : '');
+        $('cnGroupList').innerHTML = CATALOG.map(function (cat) {
+            var items = list.filter(function (c) { return c.type === cat.cat; });
+            var body = items.length ? items.map(function (c) {
+                var idx = savedAll.indexOf(c);
+                var meta = [c.host || '-', c.port ? ':' + c.port : '',
+                    c.username ? ' · ' + c.username : '',
+                    c.dbType ? ' · ' + c.dbType : '',
+                    c.hasPassword ? ' · 已存凭证' : ''].join('');
+                return '<div class="cn-saved-row">' +
+                    '<div class="cn-saved-main"><div class="cn-saved-title">' + esc(c.name) +
+                    '<span class="cn-chip">' + esc(c.type) + '</span></div>' +
+                    '<div class="cn-saved-target">' + esc(meta) + '</div></div>' +
+                    '<div class="cn-saved-ops">' +
+                    '<button class="cn-btn" data-list-edit="' + idx + '">编辑</button>' +
+                    '</div></div>';
+            }).join('') : '<div class="cn-empty">该类暂无已保存连接器</div>';
+            return '<section class="cn-group">' +
+                '<div class="cn-group-head"><span class="cn-group-name">' + cat.label + '</span>' +
+                '<span class="cn-group-code">' + esc(cat.sub) + '</span>' +
+                '<span class="cn-group-count">' + items.length + '</span>' +
+                '<button class="cn-group-add" data-list-add="' + cat.cat + '">+ 新增</button></div>' +
+                '<div class="cn-group-body">' + body + '</div></section>';
+        }).join('');
+
+        Array.prototype.forEach.call($('cnGroupList').querySelectorAll('[data-list-edit]'), function (btn) {
+            btn.addEventListener('click', function () {
+                editFromList(savedAll[parseInt(btn.getAttribute('data-list-edit'), 10)]);
+            });
+        });
+        Array.prototype.forEach.call($('cnGroupList').querySelectorAll('[data-list-add]'), function (btn) {
+            btn.addEventListener('click', function () { newFromList(btn.getAttribute('data-list-add')); });
+        });
+    }
+
+    async function loadSavedAll() {
+        try {
+            savedAll = await request('/saved');
+            renderSavedGroups();
+        } catch (e) {
+            $('cnGroupList').innerHTML = '<div class="cn-empty">加载失败：' + esc(e.message) + '</div>';
+        }
+    }
+
+    function editFromList(item) {
+        if (!item) return;
+        closeSession(true);
+        showFormView();
+        currentSavedId = item.id || '';
+        if (item.type !== currentCat) {
+            for (var i = 0; i < CATALOG.length; i++) {
+                if (CATALOG[i].cat === item.type) {
+                    selectSystem(item.type, CATALOG[i].scenes[0], CATALOG[i].scenes[0].systems[0]);
+                    break;
+                }
+            }
+        }
+        applyValues(item);
+        showResult('已从列表载入：' + item.name + '（保存时覆盖原记录；密码不回显，需重新填写才能测试）', true, '本地连接器');
+    }
+
+    function newFromList(cat) {
+        closeSession(true);
+        currentSavedId = '';
+        var c = catDef(cat || currentCat);
+        selectSystem(c.cat, c.scenes[0], c.scenes[0].systems[0]);
+        showFormView();
+    }
+
+    function applyValues(item) {
+        var map = {
+            name: item.name, ip: item.host, host: item.host, port: item.port,
+            homeUrl: item.homeUrl, loginUrl: item.loginUrl,
+            keyName: item.keyName, keyPrefix: item.keyPrefix, tokenField: item.tokenField,
+            dbType: item.dbType, database: item.database, version: item.version,
+            username: item.username, note: item.note
+        };
+        Object.keys(map).forEach(function (k) {
+            var el = document.querySelector('[data-field="' + k + '"]');
+            if (el && map[k] !== undefined && map[k] !== null) el.value = map[k];
+        });
+    }
+
+    // ============ 接收 MUCP 探测页预填（经父页面转发） ============
+    function applyProbePrefill(p) {
+        if (!p) return;
+        var cat = String(p.type || 'WEB').toUpperCase();
+        var def = null;
+        for (var i = 0; i < CATALOG.length; i++) if (CATALOG[i].cat === cat) def = CATALOG[i];
+        if (!def) def = CATALOG[0];
+        var scene = def.scenes[0], sys = scene.systems[0];
+        // 尽量按探测出的系统型号匹配预制系统
+        var systemKey = String(p.system || '').toLowerCase();
+        for (var si = 0; si < def.scenes.length; si++) {
+            for (var yi = 0; yi < def.scenes[si].systems.length; yi++) {
+                var s = def.scenes[si].systems[yi];
+                if (systemKey && (s.key === systemKey || systemKey.indexOf(s.key) >= 0 || s.key.indexOf(systemKey) >= 0)) {
+                    scene = def.scenes[si]; sys = s; break;
+                }
+            }
+        }
+        closeSession(true);
+        currentSavedId = '';
+        selectSystem(def.cat, scene, sys);
+        var values = Object.assign({}, sys.values || {}, {
+            name: p.name || (def.cat + '_' + p.port),
+            host: p.host, ip: p.host, port: p.port
+        });
+        if (def.cat === 'DATABASE' && p.system) values.dbType = defaultDbType(systemKey);
+        applyValues(values);
+        showFormView('已由 MUCP 端口探测预填：' + p.host + ':' + p.port +
+            '（系统型号 ' + (p.system || '-') + '），确认信息后可直接探测 / 连接 / 保存');
+    }
+
+    function defaultDbType(systemKey) {
+        if (/postgres/.test(systemKey)) return 'postgresql';
+        if (/oracle/.test(systemKey)) return 'oracle';
+        if (/sqlserver/.test(systemKey)) return 'sqlserver';
+        if (/mongo/.test(systemKey)) return 'mongodb';
+        if (/maria/.test(systemKey)) return 'mariadb';
+        return 'mysql';
     }
 
     async function request(path, body) {
@@ -305,17 +460,7 @@
         }
         // 放在 selectSystem 之后，避免被其重置逻辑清空
         currentSavedId = item.id || '';
-        var map = {
-            name: item.name, ip: item.host, host: item.host, port: item.port,
-            homeUrl: item.homeUrl, loginUrl: item.loginUrl,
-            keyName: item.keyName, keyPrefix: item.keyPrefix, tokenField: item.tokenField,
-            dbType: item.dbType, database: item.database, version: item.version,
-            username: item.username, note: item.note
-        };
-        Object.keys(map).forEach(function (k) {
-            var el = document.querySelector('[data-field="' + k + '"]');
-            if (el && map[k] !== undefined && map[k] !== null) el.value = map[k];
-        });
+        applyValues(item);
         showResult('已从本地连接器载入：' + item.name + '（保存时将覆盖原记录；密码不回显，需重新填写才能测试）', true, '本地连接器');
     }
 
@@ -372,7 +517,7 @@
     }
 
     function busy(on) {
-        ['probeBtn', 'testBtn', 'saveBtn'].forEach(function (id) { $(id).disabled = on; });
+        ['probeBtn', 'connectBtn', 'testBtn', 'saveBtn'].forEach(function (id) { $(id).disabled = on; });
     }
 
     // ============ MUCP 会话与能力测试 ============
@@ -448,6 +593,20 @@
         finally { busy(false); }
     }
 
+    async function connect() {
+        busy(true);
+        try {
+            await closeSession(true);
+            var data = await request('/connect', { type: currentCat, target: target() });
+            showResult(data, true, 'MUCP 连接（已建会话）');
+            renderSession(data);
+        } catch (e) {
+            currentSessionId = null;
+            $('sessionCard').hidden = true;
+            showResult(e.message, false, '连接失败');
+        } finally { busy(false); }
+    }
+
     async function test() {
         busy(true);
         try {
@@ -469,6 +628,7 @@
             showResult(data, true, currentSavedId ? '已更新本地连接器' : '已保存到本地连接器');
             currentSavedId = '';
             await loadSaved();
+            await loadSavedAll();
         } catch (e) { showResult(e.message, false, '保存失败'); }
         finally { busy(false); }
     }
@@ -493,8 +653,26 @@
 
     // ============ 绑定 ============
     $('probeBtn').addEventListener('click', probe);
+    $('connectBtn').addEventListener('click', connect);
     $('testBtn').addEventListener('click', test);
     $('saveBtn').addEventListener('click', save);
+    $('cnAddBtn').addEventListener('click', function () { newFromList(currentCat); });
+    $('listBackBtn').addEventListener('click', showListView);
+    $('cnListSearch').addEventListener('input', function () {
+        listFilter = this.value || '';
+        renderSavedGroups();
+    });
+    $('refreshBtn').addEventListener('click', function () {
+        loadSaved(); loadCatalog(); loadSavedAll();
+    });
+    window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (!d || d.source !== 'mucp') return;
+        if (d.action === 'add-connector' && d.payload) {
+            try { applyProbePrefill(d.payload); }
+            catch (e) { showResult('预填连接器失败：' + e.message, false, 'MUCP 探测'); }
+        }
+    });
     $('clearBtn').addEventListener('click', function () {
         closeSession(true);
         currentSavedId = '';
@@ -507,8 +685,7 @@
         closeSession(false);
         showResult('MUCP 会话已关闭', true, '会话');
     });
-    $('refreshBtn').addEventListener('click', function () { loadSaved(); loadCatalog(); });
-
     selectSystem('WEB', CATALOG[0].scenes[0], CATALOG[0].scenes[0].systems[0]);
     loadCatalog();
+    showListView();
 })(window, document);

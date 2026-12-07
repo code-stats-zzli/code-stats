@@ -16,11 +16,11 @@
     <header class="cn-head">
         <div>
             <h1><img class="ico" src="../assets/icons/common/plug-brand.svg" alt="" aria-hidden="true"> 连接器</h1>
-            <p>左：四类已保存连接器　中：选中连接器的配置与功能操作　右：命令功能；新增通过弹窗选择目录分类</p>
+            <p>左：四类已保存连接器　中：选中后执行命令（SQL / SSH / 网页 / 邮件）　右：命令参考；新增 / 修改走弹窗详细配置</p>
         </div>
         <div class="cn-head-right">
             <span class="cn-badge" id="mucpStatus">MUCP 目录加载中…</span>
-            <button class="cn-btn primary" id="cnAddBtn" title="弹窗选择目录分类新增连接器">+ 新增连接器</button>
+            <button class="cn-btn primary" id="cnAddBtn" title="弹窗内选择目录分类并填写详细信息">+ 新增连接器</button>
             <button class="cn-btn" id="refreshBtn">刷新</button>
         </div>
     </header>
@@ -38,70 +38,73 @@
             <div class="cn-group-list" id="cnGroupList"></div>
         </aside>
 
-        <!-- 中：选中连接器的配置与功能操作 -->
-        <main class="cn-col cn-col-center">
-            <div class="cn-crumb" id="crumb"></div>
-
-            <section class="cn-card" id="configCard">
-                <div class="cn-card-title">
-                    <span id="formTitle">连接配置</span>
-                    <span class="cn-tag" id="systemTag">generic-http</span>
-                    <span class="cn-tag muted" id="connectorTag">web-connector</span>
-                </div>
-                <div class="cn-card-desc" id="formDesc">从左侧选择一个连接器，或点「+ 新增连接器」。</div>
-                <div class="cn-grid" id="formGrid"></div>
-                <div class="cn-actions">
-                    <button class="cn-btn" id="probeBtn">只读探测</button>
-                    <button class="cn-btn" id="connectBtn">连接</button>
-                    <button class="cn-btn primary" id="testBtn">连接测试</button>
-                    <button class="cn-btn success" id="saveBtn">保存</button>
-                    <button class="cn-btn" id="clearBtn">清空</button>
-                </div>
-            </section>
-
-            <section class="cn-card cn-session" id="sessionCard" hidden>
-                <div class="cn-card-title">
-                    <span>MUCP 会话</span>
-                    <span class="cn-tag" id="sessionState">ACTIVE</span>
-                    <span class="cn-tag muted" id="sessionIdText"></span>
-                    <button class="cn-btn danger" id="closeSessionBtn">关闭会话</button>
-                </div>
-                <div class="cn-session-meta" id="sessionMeta"></div>
-            </section>
-
-            <div class="cn-result" id="resultBox" hidden>
-                <div class="cn-result-head">
-                    <span id="resultTitle">结果</span>
-                    <button class="cn-result-close" id="resultClose" title="关闭">×</button>
-                </div>
-                <pre id="resultText"></pre>
+        <!-- 中：命令执行区（OmniCode 风格） -->
+        <main class="cn-col cn-col-center" id="centerCol">
+            <div class="cn-exec-placeholder" id="execPlaceholder">
+                <div class="cn-exec-mark">⊞</div>
+                <h3>选择或新建连接</h3>
+                <p>从左侧选择一个已保存连接器，或点「+ 新增连接器」；连接成功后即可在此执行命令</p>
             </div>
 
-            <section class="cn-card cn-example" id="dbExample" hidden>
-                <div class="cn-card-title">
-                    <span>数据库连接管理（原有示例）</span>
-                    <span class="cn-tag muted">该页测试连接已改为 MUCP 优先</span>
+            <div class="cn-exec" id="execWrap" hidden>
+                <div class="cn-exec-head">
+                    <div class="cn-exec-id">
+                        <h3 id="execName">连接</h3>
+                        <span class="cn-chip" id="execType">WEB</span>
+                        <span class="cn-hint" id="execMeta"></span>
+                    </div>
+                    <div class="cn-exec-actions">
+                        <button class="cn-btn" id="editBtn" title="弹窗内查看并修改详细配置">修改</button>
+                        <button class="cn-btn" id="execConnectBtn" title="可选：手动重建会话；执行时会自动建连">重连</button>
+                        <button class="cn-btn danger" id="execCloseBtn" hidden>关闭会话</button>
+                    </div>
                 </div>
-                <iframe src="../db/connection-manager.html" title="数据库连接管理示例"></iframe>
-            </section>
+                <div class="cn-exec-status" id="execStatus">选中连接器后自动建立会话 · 点「执行」自动补连</div>
+
+                <div class="cn-op-toolbar">
+                    <select class="cn-select" id="execCap" title="执行命令"></select>
+                    <button class="cn-btn primary" id="execRunBtn">▶ 执行</button>
+                    <span class="cn-hint">Ctrl / ⌘ + Enter 执行</span>
+                </div>
+                <textarea class="cn-editor" id="execEditor" spellcheck="false"
+                          placeholder="输入 SQL / 命令 / URL，或点右侧命令参考填入…"></textarea>
+                <div class="cn-cap-params" id="execParams"></div>
+
+                <div class="cn-exec-result" id="execResult" hidden>
+                    <div class="cn-exec-result-head">
+                        <span id="execResultTitle">结果</span>
+                        <button class="cn-result-close" id="execResultClose" title="关闭">×</button>
+                    </div>
+                    <div class="cn-exec-result-body" id="execResultBody"></div>
+                </div>
+            </div>
         </main>
 
-        <!-- 右：命令功能列表 -->
+        <!-- 右：命令参考 -->
         <aside class="cn-col cn-col-right">
             <div class="cn-side-head">
-                <strong>命令功能</strong>
-                <span class="cn-hint" id="cmdHint">连接后可调用</span>
+                <strong>命令参考</strong>
+                <span class="cn-hint" id="refHint">点击填入中间执行区</span>
             </div>
-            <div class="cn-cmd-list" id="cmdList"></div>
+            <div class="cn-ref">
+                <div class="cn-ref-group">
+                    <div class="cn-ref-title">常见数据库命令</div>
+                    <div class="cn-ref-list" id="dbCmdList"></div>
+                </div>
+                <div class="cn-ref-group">
+                    <div class="cn-ref-title">SSH 常用命令</div>
+                    <div class="cn-ref-list" id="sshCmdList"></div>
+                </div>
+            </div>
         </aside>
     </div>
 </div>
 
-<!-- 新增连接器弹窗：左侧目录树，右侧对应配置 -->
+<!-- 新增 / 修改连接器弹窗：左侧目录树，右侧详细信息 -->
 <div class="cn-modal" id="cnAddModal" hidden>
     <div class="cn-modal-box">
         <div class="cn-modal-head">
-            <span>新增连接器 · 选择目录分类</span>
+            <span id="modalHeadTitle">新增连接器 · 详细信息</span>
             <button class="cn-modal-close" id="modalClose" title="关闭">×</button>
         </div>
         <div class="cn-modal-body">

@@ -1,4 +1,5 @@
-/* 端口探测：复用 MUCP 只读探测接口，逐端口抓 TCP 横幅并识别系统 */
+/* 端口探测：复用 MUCP 只读探测接口，逐端口抓 TCP 横幅并识别系统
+ * 交互与样式对齐网站分析「资产发现」：选择目标 → 探测进度 → 探测成功的服务 */
 (function () {
     'use strict';
 
@@ -16,6 +17,8 @@
         9000, 9001, 9042, 9090, 9092, 9200, 9300, 9418, 10000, 11211, 15672, 16379, 27017,
         27018, 50000];
 
+    var LOG_PLACEHOLDER = '探测日志会实时显示在这里。';
+
     var running = false;
     var cancelled = false;
     var host = '';
@@ -27,18 +30,15 @@
 
     function esc(value) {
         return String(value == null ? '' : value)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
     }
 
     function log(text) {
         var box = $('psLogs');
         var line = '[' + new Date().toLocaleTimeString() + '] ' + text;
-        box.textContent = (box.textContent === '探测日志会实时显示在这里。' ? '' : box.textContent) + line + '\n';
+        box.textContent = (box.textContent === LOG_PLACEHOLDER ? '' : box.textContent) + line + '\n';
         box.scrollTop = box.scrollHeight;
-    }
-
-    function badge(text, kind) {
-        return '<span class="mp-badge ' + (kind || '') + '">' + text + '</span>';
     }
 
     function portsFromPolicy() {
@@ -69,7 +69,7 @@
                     port: port, state: 'open',
                     system: d.verdictSystem || d.system || '-',
                     protocol: d.protocol || '-',
-                    confidence: d.confidence == null ? '-' : d.confidence,
+                    confidence: d.confidence == null ? 0 : d.confidence,
                     evidence: d.evidence || '-',
                     probeId: d.probeId || '-',
                     recognized: !!d.recognized
@@ -82,44 +82,59 @@
                 /不可达|TCP 探测失败|refused|timed ?out|超时|timeout/i.test(msg);
             return {
                 port: port, state: unreachable ? 'closed' : 'unknown',
-                system: '-', protocol: '-', confidence: '-',
+                system: '-', protocol: '-', confidence: 0,
                 evidence: msg, probeId: '-', recognized: false
             };
         }).catch(function (e) {
             return {
-                port: port, state: 'unknown', system: '-', protocol: '-', confidence: '-',
+                port: port, state: 'unknown', system: '-', protocol: '-', confidence: 0,
                 evidence: e && e.message ? e.message : '请求异常', probeId: '-', recognized: false
             };
         });
     }
 
+    function successPorts() {
+        return results.filter(function (r) { return r.state === 'open'; });
+    }
+
     function render() {
+        var okList = successPorts();
         var kw = ($('psFilter').value || '').trim().toLowerCase();
-        var list = results.filter(function (r) {
+        var list = okList.filter(function (r) {
             if (!kw) return true;
-            return [r.port, r.state, r.system, r.protocol, r.evidence].join(' ').toLowerCase().indexOf(kw) >= 0;
+            return [host, r.port, r.system, r.protocol, r.evidence].join(' ').toLowerCase().indexOf(kw) >= 0;
         });
         if ($('psSort').value === 'confidence') {
             list.sort(function (a, b) { return (Number(b.confidence) || 0) - (Number(a.confidence) || 0) || a.port - b.port; });
         } else {
             list.sort(function (a, b) { return a.port - b.port; });
         }
-        var label = { open: '可达', closed: '不可达', unknown: '未判定' };
-        var kind = { open: 'ok', closed: '', unknown: 'warn' };
+
         $('psBody').innerHTML = list.length ? list.map(function (r) {
-            return '<tr><td>' + r.port + '</td><td>' + badge(label[r.state], kind[r.state]) + '</td>' +
-                '<td>' + esc(r.system) + '</td><td>' + esc(r.protocol) + '</td>' +
-                '<td>' + esc(r.confidence) + '</td><td>' + esc(r.evidence) + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="mp-muted">没有匹配的结果</td></tr>';
-        var open = results.filter(function (r) { return r.state === 'open'; }).length;
+            var conf = Number(r.confidence) || 0;
+            var proto = String(r.protocol || '-');
+            var protoLabel = proto === '-' ? '-' : proto;
+            return '<tr>' +
+                '<td class="dv-muted">' + esc(host) + '</td>' +
+                '<td><b>' + r.port + '</b></td>' +
+                '<td>' + esc(r.system) + '</td>' +
+                '<td><span class="dv-tag">' + esc(protoLabel) + '</span></td>' +
+                '<td><span class="dv-conf ' + (conf >= 80 ? 'high' : 'low') + '">' + conf + '%</span></td>' +
+                '<td class="dv-muted">' + esc(r.evidence) + '</td>' +
+                '<td><button type="button" class="dv-mini" data-reprobe="' + r.port + '">复测</button></td>' +
+                '</tr>';
+        }).join('') : '<tr><td colspan="7" class="dv-empty">没有探测成功的服务</td></tr>';
+
+        var closed = results.filter(function (r) { return r.state === 'closed'; }).length;
         var unknown = results.filter(function (r) { return r.state === 'unknown'; }).length;
-        $('psCount').textContent = '显示 ' + list.length + ' / ' + results.length + ' 个结果';
+        $('psCount').textContent = '显示 ' + list.length + ' / 成功 ' + okList.length + ' 个服务';
         $('psStats').innerHTML = '<span>端口 <b>' + done + '/' + total + '</b></span>' +
-            '<span>可达 <b>' + open + '</b></span>' +
-            '<span>不可达 <b>' + (results.length - open - unknown) + '</b></span>' +
+            '<span>成功 <b>' + okList.length + '</b></span>' +
+            '<span>不可达 <b>' + closed + '</b></span>' +
             '<span>未判定 <b>' + unknown + '</b></span>';
         $('psBar').style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
-        $('psReprobeBtn').hidden = !(open > 0 && !running);
+        $('psStepLabel').textContent = running ? '探测中' : (total ? '完成' : '就绪');
+        $('psReprobeBtn').hidden = !(okList.length > 0 && !running);
     }
 
     function update(item) {
@@ -129,9 +144,9 @@
         }
         if (idx >= 0) results[idx] = item; else results.push(item);
         if (item.state === 'open') {
-            log(item.port + ' 可达 · ' + item.system + ' · ' + item.protocol + ' · 置信度 ' + item.confidence);
+            log(item.port + ' 探测成功 · ' + item.system + ' · ' + item.protocol + ' · 置信度 ' + item.confidence);
         } else if (item.state === 'closed') {
-            log(item.port + ' 不可达');
+            log(item.port + ' 不可达（不进入结果表）');
         } else {
             log(item.port + ' 未判定：' + item.evidence);
         }
@@ -144,7 +159,7 @@
         $('psStartBtn').textContent = '开始探测';
         $('psStopBtn').hidden = true;
         render();
-        log('探测结束。');
+        log('探测结束：成功 ' + successPorts().length + ' 个服务。');
     }
 
     function pump() {
@@ -180,9 +195,12 @@
         cancelled = false;
         running = true;
         $('psStartBtn').disabled = true;
-        $('psStartBtn').textContent = '探测中…';
+        $('psStartBtn').textContent = '开始探测';
         $('psStopBtn').hidden = false;
         $('psReprobeBtn').hidden = true;
+        $('psProgressCard').hidden = false;
+        $('psPortsCard').hidden = false;
+        $('psLogs').textContent = '';
         log('开始探测 ' + host + '，共 ' + total + ' 个端口，并发 4 路（MUCP 只读探测）。');
         render();
         pump();
@@ -194,7 +212,13 @@
         log('已请求停止：不再发起新的端口探测，已发出的请求仍会返回。');
     });
     $('psReprobeBtn').addEventListener('click', function () {
-        start(results.filter(function (r) { return r.state === 'open'; }).map(function (r) { return r.port; }));
+        start(successPorts().map(function (r) { return r.port; }));
+    });
+    $('psBody').addEventListener('click', function (ev) {
+        var btn = ev.target.closest ? ev.target.closest('[data-reprobe]') : null;
+        if (!btn || !$('psBody').contains(btn)) return;
+        var port = parseInt(btn.getAttribute('data-reprobe'), 10);
+        if (port) start([port]);
     });
     $('psPolicy').addEventListener('change', function () {
         $('psCustom').hidden = $('psPolicy').value !== 'custom';

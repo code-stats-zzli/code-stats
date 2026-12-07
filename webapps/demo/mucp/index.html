@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MUCP 功能 · CodeStats</title>
+    <link rel="stylesheet" href="../global-tech.css">
+    <link rel="stylesheet" href="../webanalysis/discover/css/discover.css">
     <link rel="stylesheet" href="css/mucp.css">
+    <!-- 必须加载：提供 window.CONTEXT_PATH 与 window.apiUrl，API 前缀由此统一生成 -->
     <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
 <div class="mp-app">
@@ -14,7 +20,7 @@
             <div class="mp-logo">M</div>
             <div>
                 <h1>MUCP 功能</h1>
-                <p>指纹识别 · 场景测试 · 在线试跑 · 端口探测（一次只显示一个板块）</p>
+                <p>端口探测 · 指纹识别 · 场景测试 · 在线试跑（一次只显示一个板块）</p>
             </div>
         </div>
         <div class="mp-head-right">
@@ -24,17 +30,91 @@
     </header>
 
     <nav class="mp-page-tabs" id="pageTabs" aria-label="MUCP 功能板块">
-        <button type="button" class="mp-tab active" data-page="fingerprint">指纹识别</button>
+        <button type="button" class="mp-tab active" data-page="portscan">端口探测</button>
+        <button type="button" class="mp-tab" data-page="fingerprint">指纹识别</button>
         <button type="button" class="mp-tab" data-page="scenario">场景测试</button>
         <button type="button" class="mp-tab" data-page="runner">在线试跑</button>
-        <button type="button" class="mp-tab" data-page="portscan">端口探测</button>
     </nav>
 
     <main class="mp-main">
+        <!-- ============ 端口探测（默认板块，样式与网站分析端口探测对齐） ============ -->
+        <section class="mp-panel active" id="panelPortScan" data-page-panel="portscan">
+            <div class="dv-wrap">
+                <!-- 1 · 选择目标 -->
+                <section class="dv-card">
+                    <div class="dv-card-head">
+                        <span>1 · 选择目标</span>
+                        <span class="dv-muted">输入单个 IP / 域名；探测复用 MUCP 只读指纹探测，不对目标做写操作</span>
+                    </div>
+                    <div class="dv-row">
+                        <label class="dv-label">目标主机</label>
+                        <input class="dv-input wide" id="psHost" spellcheck="false" placeholder="127.0.0.1 或 example.com">
+                    </div>
+                    <div class="dv-row">
+                        <label class="dv-label">端口策略</label>
+                        <select class="dv-input" id="psPolicy">
+                            <option value="common">精简常用（默认，约 25 个）</option>
+                            <option value="top100">常用 Top100</option>
+                            <option value="custom">自定义端口</option>
+                        </select>
+                        <input class="dv-input" id="psCustom" spellcheck="false" placeholder="如 22,80,443,3306,8080" hidden>
+                        <span class="dv-muted">每个端口一次 MUCP 探测，并发 4 路，不做 1-65535 全量盲扫</span>
+                    </div>
+                    <label class="dv-auth">
+                        <input type="checkbox" id="psAuthorized">
+                        我确认：仅探测本人拥有或已获得明确授权的目标
+                    </label>
+                    <div class="dv-row">
+                        <button class="dv-btn primary" id="psStartBtn" type="button">开始探测</button>
+                        <button class="dv-btn" id="psStopBtn" type="button" hidden>停止</button>
+                        <button class="dv-btn" id="psReprobeBtn" type="button" hidden>复测成功端口</button>
+                    </div>
+                </section>
+
+                <!-- 2 · 探测进度 -->
+                <section class="dv-card" id="psProgressCard" hidden>
+                    <div class="dv-card-head">
+                        <span>2 · 探测进度</span>
+                        <span class="dv-muted" id="psStepLabel">就绪</span>
+                    </div>
+                    <div class="dv-bar"><div class="dv-bar-fill" id="psBar"></div></div>
+                    <div class="dv-stats" id="psStats">等待开始</div>
+                    <pre class="dv-logs" id="psLogs">探测日志会实时显示在这里。</pre>
+                </section>
+
+                <!-- 3 · 探测成功的服务 -->
+                <section class="dv-card" id="psPortsCard" hidden>
+                    <div class="dv-card-head">
+                        <span>3 · 探测成功的服务</span>
+                        <span class="dv-muted">只显示探测成功的服务；不可达与未判定端口仅计入进度，不进入结果表</span>
+                    </div>
+                    <div class="dv-port-tools">
+                        <input class="dv-input" id="psFilter" placeholder="搜索端口 / 系统 / 协议 / 证据">
+                        <select class="dv-input" id="psSort">
+                            <option value="port">按端口升序</option>
+                            <option value="confidence">按置信度降序</option>
+                        </select>
+                        <span class="dv-muted" id="psCount"></span>
+                    </div>
+                    <div class="dv-table-wrap">
+                        <table class="dv-table">
+                            <thead>
+                            <tr>
+                                <th>主机</th><th>端口</th><th>服务（系统型号）</th><th>协议</th>
+                                <th>置信度</th><th>证据</th><th>操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="psBody"><tr><td colspan="7" class="dv-muted">还没有探测成功的服务</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </section>
+
         <!-- ============ 指纹识别 ============ -->
-        <section class="mp-panel active" id="panelFingerprint" data-page-panel="fingerprint">
+        <section class="mp-panel" id="panelFingerprint" data-page-panel="fingerprint">
             <div class="mp-sec-head">
-                <span class="mp-no">00</span>
+                <span class="mp-no">01</span>
                 <div>
                     <h2>指纹识别：给地址，反推系统、认证与依据</h2>
                     <p>走 MUCP 只读探测（<code>/mucp/api/probe</code>）：不建连、不认证，先看清端点背后是什么。</p>
@@ -65,7 +145,7 @@
         <!-- ============ 场景测试 ============ -->
         <section class="mp-panel" id="panelScenario" data-page-panel="scenario">
             <div class="mp-sec-head">
-                <span class="mp-no">01</span>
+                <span class="mp-no">02</span>
                 <div>
                     <h2>四类场景测试：配置 → 探测 → 建连 → 能力调用</h2>
                     <p>WEB / DATABASE / SSH / MAIL 共用一套 MUCP 骨架；密码只在内存中注册为凭证引用，响应不回传明文。</p>
@@ -106,7 +186,7 @@
         <!-- ============ 在线试跑 ============ -->
         <section class="mp-panel" id="panelRunner" data-page-panel="runner">
             <div class="mp-sec-head">
-                <span class="mp-no">02</span>
+                <span class="mp-no">03</span>
                 <div>
                     <h2>在线试跑：直接请求 MUCP HTTP 接口</h2>
                     <p>页面同源请求 <code>/mucp/api/*</code>，可粘贴 curl 风格的路径与 JSON 请求体。</p>
@@ -127,65 +207,6 @@
                 <div class="mp-card">
                     <div class="mp-sub">响应</div>
                     <pre class="mp-out" id="runResp">点「发送请求」或「跑完整链路」查看实时返回。</pre>
-                </div>
-            </div>
-        </section>
-
-        <!-- ============ 端口探测 ============ -->
-        <section class="mp-panel" id="panelPortScan" data-page-panel="portscan">
-            <div class="mp-sec-head">
-                <span class="mp-no">03</span>
-                <div>
-                    <h2>端口探测：给主机，逐端口走 MUCP 指纹探测</h2>
-                    <p>参考网站分析「资产发现」的交互；探测本身复用 MUCP 的 TCP 指纹探测接口，不对目标做写操作。</p>
-                </div>
-            </div>
-            <div class="mp-card">
-                <div class="mp-grid">
-                    <div>
-                        <div class="mp-sub">① 目标</div>
-                        <input type="text" id="psHost" spellcheck="false" placeholder="127.0.0.1 或 example.com">
-                        <label class="mp-label" for="psPolicy">端口策略</label>
-                        <select id="psPolicy">
-                            <option value="common">精简常用（默认，约 25 个）</option>
-                            <option value="top100">常用 Top100</option>
-                            <option value="custom">自定义端口</option>
-                        </select>
-                        <input type="text" id="psCustom" spellcheck="false" placeholder="如 22,80,443,3306,8080" hidden>
-                        <label class="mp-check"><input type="checkbox" id="psAuthorized"> 我确认：仅探测本人拥有或已获明确授权的目标</label>
-                        <div class="mp-actions">
-                            <button class="mp-btn primary" id="psStartBtn">开始探测</button>
-                            <button class="mp-btn ghost" id="psStopBtn" hidden>停止</button>
-                            <button class="mp-btn ghost" id="psReprobeBtn" hidden>复测开放端口</button>
-                        </div>
-                        <p class="mp-hint">每个端口都是一次 MUCP 探测请求（含 TCP 连接与横幅读取），并发 4 路；自定义端口更适合精确排查。</p>
-                    </div>
-                    <div>
-                        <div class="mp-sub">② 探测进度</div>
-                        <div class="mp-bar"><div class="mp-bar-fill" id="psBar"></div></div>
-                        <div class="mp-stats" id="psStats">等待开始</div>
-                        <pre class="mp-log" id="psLogs">探测日志会实时显示在这里。</pre>
-                    </div>
-                </div>
-                <div class="mp-sec-head inner">
-                    <span class="mp-no">③</span>
-                    <div><h2>探测结果</h2><p>可达端口会给出系统型号、协议、置信度与原始证据；未编目端口只报可达，不猜系统。</p></div>
-                </div>
-                <div class="mp-port-tools">
-                    <input type="text" id="psFilter" placeholder="搜索端口 / 系统 / 协议 / 证据">
-                    <select id="psSort">
-                        <option value="port">按端口升序</option>
-                        <option value="confidence">按置信度降序</option>
-                    </select>
-                    <span class="mp-muted" id="psCount">0 个结果</span>
-                </div>
-                <div class="mp-table-wrap">
-                    <table class="mp-table">
-                        <thead>
-                        <tr><th>端口</th><th>状态</th><th>系统型号</th><th>协议</th><th>置信度</th><th>证据</th></tr>
-                        </thead>
-                        <tbody id="psBody"><tr><td colspan="6" class="mp-muted">还没有探测结果</td></tr></tbody>
-                    </table>
                 </div>
             </div>
         </section>

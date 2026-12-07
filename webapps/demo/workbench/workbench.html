@@ -11,6 +11,16 @@
     <link rel="stylesheet" href="../assets/css/theme.css">
     <link rel="stylesheet" href="../assets/css/icons.css">
     <script src="../assets/js/theme-config.js"></script>
+    <style>
+        .oc-conn-mucp { flex:1; min-height:0; display:flex; flex-direction:column; padding:12px 16px; gap:10px; }
+        .oc-conn-switch { display:flex; gap:6px; align-items:center; }
+        .oc-conn-switch button { padding:6px 13px; border-radius:8px; cursor:pointer; font-size:12.5px;
+            border:1px solid var(--line, rgba(120,160,255,.25)); background:transparent; color:var(--text-dim, #93a2c0); }
+        .oc-conn-switch button.active { color:#04121a; font-weight:700; border-color:transparent;
+            background:linear-gradient(135deg,#38e0d0,#5aa9ff); }
+        .oc-conn-frame { flex:1; min-height:0; width:100%; border:1px solid var(--line, rgba(120,160,255,.25));
+            border-radius:12px; background:#080d1a; }
+    </style>
 </head>
 <body>
 <div class="oc-app" id="ocApp">
@@ -37,7 +47,7 @@
                 </svg>
                 <span>运行</span>
             </button>
-            <button class="oc-mode-tab" data-mode="connector" role="tab" aria-selected="false" title="连接 · 数据库 / SSH">
+            <button class="oc-mode-tab" data-mode="connector" role="tab" aria-selected="false" title="连接 · MUCP 功能 / 数据库 / SSH">
                 <svg class="oc-mode-ico" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9.5 14.5 14.5 9.5"/>
                     <path d="M11.2 7.2 13 5.4a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/>
@@ -220,7 +230,15 @@
 
         <!-- 视图 C：连接器 —— 中间操作台（SQL / SSH） -->
         <main class="oc-view oc-view-connector" id="ocViewConnector" data-view="connector" hidden>
-            <div class="oc-conn-workspace">
+            <!-- MUCP 功能页（默认）：与顶层连接器 Tab 共用同一个分 Tab 页面 -->
+            <div class="oc-conn-mucp" id="ocConnMucp">
+                <div class="oc-conn-switch">
+                    <button type="button" class="active" id="ocConnMucpTab">MUCP 功能</button>
+                    <button type="button" id="ocConnClassicTab">经典连接器（数据库 / SSH）</button>
+                </div>
+                <iframe class="oc-conn-frame" id="ocConnMucpFrame" src="../mucp/index.html" title="MUCP 功能"></iframe>
+            </div>
+            <div class="oc-conn-workspace" id="ocConnClassic" hidden>
                 <div class="oc-conn-main">
                     <div class="oc-conn-detail" id="ocConnDetail">
                         <div class="oc-conn-placeholder" id="ocConnPlaceholder">
@@ -597,5 +615,21 @@
 <script src="js/bootstrap.js"></script>
     <script src="../assets/js/icon-map.js"></script>
     <script src="../assets/js/iconify.js"></script>
+    <script>
+        (function () {
+            var mucp = document.getElementById('ocConnMucp');
+            var classic = document.getElementById('ocConnClassic');
+            var mucpTab = document.getElementById('ocConnMucpTab');
+            var classicTab = document.getElementById('ocConnClassicTab');
+            function showMucp(on) {
+                mucp.hidden = !on;
+                classic.hidden = on;
+                mucpTab.classList.toggle('active', on);
+                classicTab.classList.toggle('active', !on);
+            }
+            mucpTab.addEventListener('click', function () { showMucp(true); });
+            classicTab.addEventListener('click', function () { showMucp(false); });
+        })();
+    </script>
 </body>
 </html>

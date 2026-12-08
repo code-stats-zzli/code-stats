@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var API = '../zdb/api';
+    var API = '/zdb/api';
     var state = {
         tables: [],
         group: null,
@@ -29,9 +29,11 @@
             init.headers['Content-Type'] = 'application/json';
             init.body = JSON.stringify(options.body);
         }
-        var token = window.localStorage && localStorage.getItem('omniToken');
-        if (token) init.headers['omniToken'] = token;
-        return fetch(API + path, init).then(function (r) {
+        // 优先复用全局鉴权封装（自动带 context path + token）；独立打开时回退原生 fetch。
+        var request = (window.Auth && typeof window.Auth.apiFetch === 'function')
+            ? window.Auth.apiFetch(API + path, init)
+            : fetch((window.apiUrl ? window.apiUrl(API + path) : '/omni' + API + path), init);
+        return request.then(function (r) {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return r.json();
         }).then(function (json) {

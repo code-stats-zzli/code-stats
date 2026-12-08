@@ -47,6 +47,12 @@
         // 特殊面板的初始化
         if (tabName === 'database') {
             initDatabasePanel();
+        } else if (tabName === 'zdb') {
+            const iframeZdb = document.getElementById('iframeZdb');
+            if (iframeZdb) {
+                iframeZdb.onload = () => updateStatus('ZDB 内存库已加载', true);
+                iframeZdb.onerror = () => updateStatus('ZDB 面板加载异常', false);
+            }
         } else if (tabName === 'codestats') {
             initCodeStatsPanel();
         }

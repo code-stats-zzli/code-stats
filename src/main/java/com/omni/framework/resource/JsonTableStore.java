@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.framework.crypto.CryptoKeyStore;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
+import com.omni.framework.zdb.runtime.ZdbRuntime;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +29,10 @@ import java.util.Map;
  *   <li>敏感字段 SM4 加解密（{@link #encryptField}/{@link #decryptField}），密文带 {SM4:id} 前缀；</li>
  *   <li>写入采用临时文件 + 原子移动，避免中途崩溃留下半个 JSON。</li>
  * </ul>
+ *
+ * <p><b>存储后端</b>：由 application.properties 的 {@code storage.backend} 决定。
+ * 默认 {@code zdb}——所有读写转发到 {@link ZdbRuntime} 内存库，由运行时负责加载与定时持久化；
+ * 设为 {@code disk} 则使用本类原有的直接文件读写实现。调用方无需改动。</p>
  */
 public final class JsonTableStore {
     private static final Logger log = LoggerFactory.getLogger(JsonTableStore.class);
@@ -36,6 +41,29 @@ public final class JsonTableStore {
     private static final String DEFAULT_GROUP = "database";
 
     private JsonTableStore() {}
+
+    private static volatile Boolean zdbEnabledCache;
+    private static volatile ZdbRuntime zdbRuntime;
+
+    /** 当前是否走 zdb 内存后端（进程内判定一次）。 */
+    public static boolean zdbEnabled() {
+        if (zdbEnabledCache == null) {
+            synchronized (JsonTableStore.class) {
+                if (zdbEnabledCache == null) {
+                    ZdbRuntime runtime = ZdbRuntime.get();
+                    zdbRuntime = runtime;
+                    zdbEnabledCache = runtime != null;
+                }
+            }
+        }
+        return zdbEnabledCache;
+    }
+
+    /** 供诊断接口读取实际运行时实例。 */
+    public static ZdbRuntime zdb() {
+        zdbEnabled();
+        return zdbRuntime;
+    }
 
     /** 默认存储根目录 resources/database */
     public static Path root() { return resolveRoot(DEFAULT_GROUP); }
@@ -75,6 +103,7 @@ public final class JsonTableStore {
 
     @SuppressWarnings("unchecked")
     public static synchronized List<Map<String, Object>> rows(String group, String table) {
+        if (zdbEnabled()) return zdbRuntime.rows(group, table);
         Path p = tablePath(group, table);
         if (!Files.isRegularFile(p)) return new ArrayList<>();
         try {
@@ -94,6 +123,10 @@ public final class JsonTableStore {
     }
 
     public static synchronized void writeRows(String group, String table, List<Map<String, Object>> rows) {
+        if (zdbEnabled()) {
+            zdbRuntime.writeRows(group, table, rows);
+            return;
+        }
         Path p = tablePath(group, table);
         try {
             Files.createDirectories(p.getParent());
@@ -130,6 +163,11 @@ public final class JsonTableStore {
 
     public static <T> T get(String group, String table, String idField, Object id, Class<T> clazz) {
         if (id == null) return null;
+        if (zdbEnabled()) {
+            Map<String, Object> row = zdbRuntime.get(group, table, idField, id);
+            if (row == null) return null;
+            try { return MAPPER.convertValue(row, clazz); } catch (Exception e) { return null; }
+        }
         for (Map<String, Object> row : rows(group, table)) {
             if (String.valueOf(id).equals(String.valueOf(row.get(idField)))) {
                 try { return MAPPER.convertValue(row, clazz); } catch (Exception e) { return null; }
@@ -156,6 +194,10 @@ public final class JsonTableStore {
     }
 
     public static synchronized void upsert(String group, String table, String idField, Map<String, Object> row) {
+        if (zdbEnabled()) {
+            zdbRuntime.upsert(group, table, idField, row);
+            return;
+        }
         Object id = row.get(idField);
         List<Map<String, Object>> all = rows(group, table);
         boolean replaced = false;
@@ -176,6 +218,7 @@ public final class JsonTableStore {
 
     public static synchronized boolean delete(String group, String table, String idField, Object id) {
         if (id == null) return false;
+        if (zdbEnabled()) return zdbRuntime.delete(group, table, idField, id);
         List<Map<String, Object>> all = rows(group, table);
         boolean removed = all.removeIf(r -> String.valueOf(id).equals(String.valueOf(r.get(idField))));
         if (removed) writeRows(group, table, all);
@@ -188,6 +231,7 @@ public final class JsonTableStore {
 
     public static synchronized boolean exists(String group, String table, String field, Object value) {
         if (value == null) return false;
+        if (zdbEnabled()) return zdbRuntime.exists(group, table, field, value);
         for (Map<String, Object> row : rows(group, table)) {
             if (String.valueOf(value).equalsIgnoreCase(String.valueOf(row.get(field)))) return true;
         }

@@ -2,7 +2,7 @@
     'use strict';
 
     var API = '/zlang/api';
-    var state = { examples: [], source: '', view: 'source' };
+    var state = { examples: [], source: '', view: 'source', auto: true, timer: null, expanded: {} };
 
     function $(id) { return document.getElementById(id); }
 
@@ -47,6 +47,8 @@
                 Array.prototype.forEach.call(document.querySelectorAll('.zl-view'), function (v) {
                     v.classList.toggle('active', v.id === 'view-' + state.view);
                 });
+                if (state.view === 'runtime') { loadRuntime(); startAuto(); }
+                else { stopAuto(); }
             });
         });
 
@@ -104,7 +106,134 @@
         $('btnClearSqlOut').addEventListener('click', function () {
             $('sqlOutput').innerHTML = '<div class="zl-empty">执行 SQL 后，逐条结果显示在这里</div>';
         });
+
+        $('btnRefreshRuntime').addEventListener('click', loadRuntime);
+        $('btnToggleAuto').addEventListener('click', function () {
+            state.auto = !state.auto;
+            syncAutoButton();
+            if (state.auto && state.view === 'runtime') startAuto(); else stopAuto();
+        });
+        $('btnApplyLimit').addEventListener('click', function () {
+            var v = parseInt($('classLimit').value, 10);
+            if (isNaN(v) || v < 0) v = 0;
+            api('/limit', { method: 'POST', body: { limit: v } }).then(function (data) {
+                $('runtimeStatus').textContent = '类上限已设为 ' + (data.classLimit || '不限')
+                    + ' · 当前 ' + data.classCount + ' 个类';
+                loadRuntime();
+            }).catch(showError);
+        });
+        $('btnClearRuntimeLog').addEventListener('click', function () {
+            $('runtimeLog').innerHTML = '<div class="zl-empty">日志已清空（引擎内部记录不受影响）</div>';
+        });
+        window.addEventListener('beforeunload', stopAuto);
     }
+
+    function startAuto() {
+        if (!state.auto || state.timer) return;
+        state.timer = setInterval(loadRuntime, 2000);
+    }
+
+    function stopAuto() {
+        if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    }
+
+    function syncAutoButton() {
+        $('btnToggleAuto').textContent = state.auto ? '自动刷新 开' : '自动刷新 关';
+        $('btnToggleAuto').classList.toggle('primary', state.auto);
+    }
+
+    function loadRuntime() {
+        return api('/runtime').then(function (data) {
+            renderRuntime(data);
+            return data;
+        }).catch(function (e) { $('runtimeStatus').textContent = '读取运行态失败：' + e.message; });
+    }
+
+    function renderRuntime(data) {
+        var sql = data.sqlEngine || {}, src = data.sourceEngine || {};
+        var at = new Date(data.at || Date.now());
+        var clock = pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
+
+        var stats = [
+            ['类', sql.classCount || 0],
+            ['实例', sql.objectCount || 0],
+            ['类上限', (sql.classLimit || 0) === 0 ? '不限' : sql.classLimit],
+            ['SQL日志序号', sql.logSeq == null ? '—' : sql.logSeq],
+            ['源码类', src.classes || 0],
+            ['活对象', src.liveObjects || 0]
+        ];
+        $('runtimeStats').innerHTML = stats.map(function (s) {
+            return '<div class="zl-stat"><span class="zl-stat-k">' + esc(s[0]) + '</span>'
+                + '<span class="zl-stat-v">' + esc(String(s[1])) + '</span></div>';
+        }).join('') + '<div class="zl-stat zl-stat-weak"><span class="zl-stat-k">刷新</span>'
+            + '<span class="zl-stat-v">' + clock + '</span></div>';
+
+        if (!$('classLimit').value || $('classLimit').value === '0') {
+            $('classLimit').value = sql.classLimit || 0;
+        }
+
+        var classes = sql.classes || [];
+        if (!classes.length) {
+            $('runtimeClasses').innerHTML = '<div class="zl-empty">还没有类。在 SQL 控制台执行 CREATE CLASS 后会实时出现在这里。</div>';
+        } else {
+            $('runtimeClasses').innerHTML = classes.map(function (c) {
+                var open = !!state.expanded[c.name];
+                var fields = (c.fields || []).map(function (f) {
+                    return '<span class="zl-rt-field">' + esc(f.name) + '<i>' + esc(f.type) + '</i>='
+                        + esc(f.default) + '</span>';
+                }).join('');
+                var body = '';
+                if (open) {
+                    var rows = c.objects || [];
+                    body = '<div class="zl-rt-inst">' + (rows.length
+                        ? '<table class="zl-table"><thead><tr><th>OID</th>'
+                            + Object.keys(rows[0].values || {}).map(function (k) { return '<th>' + esc(k) + '</th>'; }).join('')
+                            + '</tr></thead><tbody>' + rows.map(function (o) {
+                                return '<tr><td>' + esc(o.oid) + '</td>'
+                                    + Object.keys(rows[0].values || {}).map(function (k) {
+                                        return '<td>' + esc(String(o.values[k] == null ? '' : o.values[k])) + '</td>';
+                                    }).join('') + '</tr>';
+                            }).join('') + '</tbody></table>' + (c.truncated ? '<div class="zl-empty">实例过多，仅显示前 50 条</div>' : '')
+                        : '<div class="zl-empty">该类暂无实例</div>') + '</div>';
+                }
+                return '<div class="zl-rt-class' + (open ? ' open' : '') + '" data-name="' + esc(c.name) + '">'
+                    + '<div class="zl-rt-head">'
+                    + '<span class="zl-rt-caret">' + (open ? '▾' : '▸') + '</span>'
+                    + '<span class="zl-rt-name">' + esc(c.name) + '</span>'
+                    + '<span class="zl-rt-badge">v' + esc(String(c.version)) + '</span>'
+                    + '<span class="zl-rt-badge">' + esc(String(c.instances)) + ' 实例</span>'
+                    + '<span class="zl-rt-badge weak">' + esc(String(c.methods)) + ' 方法</span>'
+                    + '</div>'
+                    + (fields ? '<div class="zl-rt-fields">' + fields + '</div>' : '')
+                    + body + '</div>';
+            }).join('');
+            Array.prototype.forEach.call($('runtimeClasses').querySelectorAll('.zl-rt-head'), function (h) {
+                h.addEventListener('click', function () {
+                    var box = h.parentNode;
+                    var name = box.getAttribute('data-name');
+                    state.expanded[name] = !state.expanded[name];
+                    box.classList.toggle('open', !!state.expanded[name]);
+                    box.querySelector('.zl-rt-caret').textContent = state.expanded[name] ? '▾' : '▸';
+                    loadRuntime();
+                });
+            });
+        }
+
+        var logLines = [];
+        (src.output || []).forEach(function (l) { logLines.push('[源码] ' + l); });
+        (sql.history || []).forEach(function (h) {
+            logLines.push('[' + (h.ok ? 'SQL ' : 'SQL✗') + '] ' + h.sql);
+        });
+        $('runtimeLog').innerHTML = logLines.length
+            ? logLines.slice(-40).map(function (l) { return '<div class="zl-line">' + esc(l) + '</div>'; }).join('')
+            : '<div class="zl-empty">引擎每次执行都会刷新这里的日志</div>';
+
+        $('runtimeStatus').textContent = '运行态 · 类 ' + (sql.classCount || 0) + ' / 实例 ' + (sql.objectCount || 0)
+            + (src.lastError ? ' · 上次错误：' + src.lastError : '') + ' · ' + clock;
+        syncAutoButton();
+    }
+
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
 
     function findExample(id) {
         for (var i = 0; i < state.examples.length; i++) {

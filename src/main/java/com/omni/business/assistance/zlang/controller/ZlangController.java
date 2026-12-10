@@ -116,6 +116,31 @@ public class ZlangController {
         });
     }
 
+    /** 运行态快照：运行中的类、实例、日志序号，供前端轮询。 */
+    @RequestMapping("/runtime")
+    @ResponseBody
+    public String runtime() {
+        return handle(new Handler() {
+            public Object call() { return zlangService.runtimeSnapshot(); }
+        });
+    }
+
+    /** 类数量上限：{"limit":20}，0 表示不限。 */
+    @RequestMapping("/limit")
+    @ResponseBody
+    public String limit(@RequestBody Map<String, Object> req) {
+        Object raw = req == null ? null : req.get("limit");
+        int limit = 0;
+        if (raw != null) {
+            try { limit = Integer.parseInt(String.valueOf(raw).trim()); }
+            catch (NumberFormatException e) { limit = 0; }
+        }
+        final int value = limit;
+        return handle(new Handler() {
+            public Object call() { return zlangService.setClassLimit(value); }
+        });
+    }
+
     // ===== 响应封装 =====
 
     private interface Handler { Object call(); }

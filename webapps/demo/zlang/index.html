@@ -68,6 +68,7 @@
     <nav class="zl-tabs">
         <button class="zl-tab active" data-view="source">源码引擎</button>
         <button class="zl-tab" data-view="sql">SQL 控制台</button>
+        <button class="zl-tab" data-view="runtime">运行态</button>
         <button class="zl-tab" data-view="zdb">内存数据库（zdb）</button>
     </nav>
 
@@ -124,6 +125,35 @@
                     <button class="zl-link" id="btnClearSqlOut">清空</button>
                 </div>
                 <div class="zl-output" id="sqlOutput"><div class="zl-empty">执行 SQL 后，逐条结果显示在这里</div></div>
+            </div>
+        </section>
+
+        <!-- 运行态：实时类 / 实例 / 日志 -->
+        <section class="zl-view" id="view-runtime">
+            <div class="zl-pane">
+                <div class="zl-pane-head">
+                    <span>运行中的类与实例</span>
+                    <div class="zl-pane-actions">
+                        <label class="zl-rt-limit-label">类上限
+                            <input class="zl-input zl-rt-limit" id="classLimit" type="number" min="0" step="1" value="0">
+                        </label>
+                        <button class="zl-btn" id="btnApplyLimit">应用</button>
+                        <button class="zl-btn" id="btnRefreshRuntime">刷新</button>
+                        <button class="zl-btn primary" id="btnToggleAuto">自动刷新 开</button>
+                    </div>
+                </div>
+                <div class="zl-stat-row" id="runtimeStats"></div>
+                <div class="zl-rt-list" id="runtimeClasses">
+                    <div class="zl-empty">还没有类。在 SQL 控制台执行 CREATE CLASS 后会实时出现在这里。</div>
+                </div>
+                <div class="zl-status" id="runtimeStatus">—</div>
+            </div>
+            <div class="zl-pane zl-output-pane">
+                <div class="zl-pane-head">
+                    <span>引擎日志</span>
+                    <button class="zl-link" id="btnClearRuntimeLog">清空</button>
+                </div>
+                <div class="zl-output" id="runtimeLog"><div class="zl-empty">引擎每次执行都会刷新这里的日志</div></div>
             </div>
         </section>
 

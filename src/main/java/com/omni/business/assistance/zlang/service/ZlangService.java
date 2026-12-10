@@ -5,6 +5,10 @@ import com.omni.framework.z.console.SqlEngine;
 import com.omni.framework.z.console.SqlResult;
 import com.omni.framework.z.engine.ZEngine;
 import com.omni.framework.z.engine.api.LoadResult;
+import com.omni.framework.z.runtime.ZObject;
+import com.omni.framework.z.store.Catalog;
+import com.omni.framework.z.store.ClassDef;
+import com.omni.framework.z.store.ObjectStore;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +19,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * z 语言业务门面：为顶层 zlang tab 提供两个引擎的运行态。
@@ -44,6 +51,12 @@ public class ZlangService {
     private final Object lock = new Object();
     private final List<String> sourceOutput = new ArrayList<String>();
     private final List<Map<String, Object>> sqlHistory = new ArrayList<Map<String, Object>>();
+    /** 类数量上限：0 表示不限制，超过时拒绝 CREATE CLASS。 */
+    private final AtomicInteger classLimit = new AtomicInteger(0);
+    private static final Pattern CREATE_CLASS =
+            Pattern.compile("(?is)^\\s*CREATE\\s+CLASS\\s+([A-Za-z_][A-Za-z0-9_]*)");
+    private static final int SNAPSHOT_INSTANCE_CAP = 50;
+    private static final int SNAPSHOT_LOG_CAP = 40;
 
     private volatile ZEngine zEngine;
     private volatile SqlEngine sqlEngine;
@@ -81,6 +94,9 @@ public class ZlangService {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
         m.put("open", sqlEngine != null);
         m.put("runtimeDir", runtimeDir().toString());
+        m.put("classCount", sqlEngine == null ? 0 : sqlEngine.catalog().size());
+        m.put("objectCount", sqlEngine == null ? 0 : sqlEngine.store().all().size());
+        m.put("classLimit", classLimit.get());
         m.put("history", new ArrayList<Map<String, Object>>(sqlHistory));
         return m;
     }
@@ -246,6 +262,21 @@ public class ZlangService {
                     out.add(m);
                     continue;
                 }
+                Matcher creating = CREATE_CLASS.matcher(stmt);
+                if (creating.find() && classLimit.get() > 0) {
+                    String newName = creating.group(1);
+                    if (!engine.catalog().has(newName) && engine.catalog().size() >= classLimit.get()) {
+                        Map<String, Object> m = new LinkedHashMap<String, Object>();
+                        m.put("ok", false);
+                        m.put("command", stmt);
+                        m.put("status", "LIMIT");
+                        m.put("message", null);
+                        m.put("error", "类数量已达上限 " + classLimit.get() + "（运行态面板可调整上限，0 表示不限）");
+                        m.put("rows", new ArrayList<Object>());
+                        out.add(m);
+                        continue;
+                    }
+                }
                 SqlResult r = engine.sql(stmt + ";");
                 Map<String, Object> m = new LinkedHashMap<String, Object>();
                 m.put("ok", r.ok());
@@ -270,6 +301,117 @@ public class ZlangService {
     public List<Map<String, Object>> history() {
         synchronized (lock) {
             return new ArrayList<Map<String, Object>>(sqlHistory);
+        }
+    }
+
+    // ==================== 运行态快照（类 / 实例 / 日志） ====================
+
+    /**
+     * 一次读取两个引擎的活状态，供前端轮询「实时显示运行中的类和实例」。
+     * 只读、不触发执行；未初始化的引擎返回 open=false。
+     */
+    public Map<String, Object> runtimeSnapshot() {
+        synchronized (lock) {
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("at", System.currentTimeMillis());
+            m.put("sourceEngine", sourceRuntime());
+            m.put("sqlEngine", sqlRuntime());
+            return m;
+        }
+    }
+
+    private Map<String, Object> sourceRuntime() {
+        Map<String, Object> s = new LinkedHashMap<String, Object>();
+        boolean loaded = zEngine != null;
+        s.put("loaded", loaded);
+        s.put("classes", loadResult == null ? 0 : loadResult.classes);
+        s.put("functions", loadResult == null ? 0 : loadResult.functions);
+        s.put("liveObjects", loaded ? zEngine.liveCount() : 0);
+        s.put("gcCount", loaded ? zEngine.gcCount() : 0);
+        s.put("maxCallDepth", loaded ? zEngine.maxCallDepth() : 0);
+        s.put("lastRun", lastRunResult);
+        s.put("lastError", lastError);
+        s.put("output", tail(sourceOutput, SNAPSHOT_LOG_CAP));
+        return s;
+    }
+
+    private Map<String, Object> sqlRuntime() {
+        Map<String, Object> s = new LinkedHashMap<String, Object>();
+        s.put("open", sqlEngine != null);
+        s.put("classLimit", classLimit.get());
+        if (sqlEngine == null) {
+            s.put("classCount", 0);
+            s.put("objectCount", 0);
+            s.put("classes", new ArrayList<Map<String, Object>>());
+            return s;
+        }
+        Catalog catalog = sqlEngine.catalog();
+        ObjectStore store = sqlEngine.store();
+        List<Map<String, Object>> classes = new ArrayList<Map<String, Object>>();
+        int totalObjects = 0;
+        for (String name : catalog.names()) {
+            ClassDef def = catalog.get(name);
+            List<ZObject> objects = store.ofClass(name);
+            totalObjects += objects.size();
+
+            Map<String, Object> c = new LinkedHashMap<String, Object>();
+            c.put("name", name);
+            c.put("version", def.version);
+            List<Map<String, Object>> fields = new ArrayList<Map<String, Object>>();
+            for (ClassDef.FieldDef f : def.fields) {
+                Map<String, Object> fm = new LinkedHashMap<String, Object>();
+                fm.put("name", f.name);
+                fm.put("type", String.valueOf(f.type));
+                fm.put("default", String.valueOf(f.defaultValue));
+                fields.add(fm);
+            }
+            c.put("fields", fields);
+            c.put("methods", def.methods.size());
+            c.put("instances", objects.size());
+
+            List<Map<String, Object>> inst = new ArrayList<Map<String, Object>>();
+            for (int i = 0; i < objects.size() && i < SNAPSHOT_INSTANCE_CAP; i++) {
+                ZObject o = objects.get(i);
+                Map<String, Object> om = new LinkedHashMap<String, Object>();
+                om.put("oid", "@" + o.oid);
+                Map<String, String> vals = new LinkedHashMap<String, String>();
+                for (Map.Entry<String, Object> e : o.fields.entrySet()) {
+                    vals.put(e.getKey(), String.valueOf(e.getValue()));
+                }
+                om.put("values", vals);
+                inst.add(om);
+            }
+            c.put("objects", inst);
+            c.put("truncated", objects.size() > SNAPSHOT_INSTANCE_CAP);
+            classes.add(c);
+        }
+        s.put("classCount", catalog.size());
+        s.put("objectCount", totalObjects);
+        s.put("classes", classes);
+        s.put("logSeq", sqlEngine.logSeq());
+        s.put("history", tailMaps(sqlHistory, 10));
+        return s;
+    }
+
+    private static List<String> tail(List<String> src, int n) {
+        int from = Math.max(0, src.size() - n);
+        return new ArrayList<String>(src.subList(from, src.size()));
+    }
+
+    private static List<Map<String, Object>> tailMaps(List<Map<String, Object>> src, int n) {
+        int from = Math.max(0, src.size() - n);
+        return new ArrayList<Map<String, Object>>(src.subList(from, src.size()));
+    }
+
+    /** 设置类数量上限（0 = 不限）。 */
+    public Map<String, Object> setClassLimit(int limit) {
+        synchronized (lock) {
+            int v = limit < 0 ? 0 : limit;
+            classLimit.set(v);
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("classLimit", v);
+            m.put("classCount", sqlEngine == null ? 0 : sqlEngine.catalog().size());
+            return m;
         }
     }
 

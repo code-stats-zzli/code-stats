@@ -1,6 +1,7 @@
 package com.omni.business.assistance.zlang.service;
 
 import com.omni.framework.spring.annotation.Service;
+import com.omni.framework.z.console.SchemaSource;
 import com.omni.framework.z.console.SqlEngine;
 import com.omni.framework.z.console.SqlResult;
 import com.omni.framework.z.engine.ZEngine;
@@ -54,7 +55,7 @@ public class ZlangService {
     /** 类数量上限：0 表示不限制，超过时拒绝 CREATE CLASS。 */
     private final AtomicInteger classLimit = new AtomicInteger(0);
     private static final Pattern CREATE_CLASS =
-            Pattern.compile("(?is)^\\s*CREATE\\s+CLASS\\s+([A-Za-z_][A-Za-z0-9_]*)");
+            Pattern.compile("(?is)^\\s*CREATE\\s+(?:OR\\s+REPLACE\\s+)?CLASS\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final int SNAPSHOT_INSTANCE_CAP = 50;
     private static final int SNAPSHOT_LOG_CAP = 40;
 
@@ -140,6 +141,34 @@ public class ZlangService {
                 + "INSERT INTO Counter (value) VALUES (99);\n"
                 + "ROLLBACK;\n"
                 + "SELECT OID, value FROM Counter;"));
+        list.add(example("sql-run", "SQL · 建类 → 加方法 → RUN 批量跑", "sql",
+                "CREATE OR REPLACE CLASS Acc (total INT DEFAULT 0);\n"
+                + "DELETE FROM Acc;\n"
+                + "INSERT INTO Acc (total) VALUES (0);\n"
+                + "INSERT INTO Acc (total) VALUES (10);\n"
+                + "INSERT INTO Acc (total) VALUES (100);\n"
+                + "ALTER CLASS Acc ADD METHOD bump AS $$public int bump(int x) {\n"
+                + "  var i: int = 0;\n"
+                + "  while (i < 3) { this.total = this.total + x; i = i + 1; }\n"
+                + "  return this.total;\n"
+                + "}$$;\n"
+                + "RUN CLASS Acc CALL bump(2);\n"
+                + "SELECT OID, total FROM Acc;"));
+        list.add(example("sql-run-source", "SQL · RUN SOURCE 跑一段程序", "sql",
+                "RUN SOURCE $$\n"
+                + "class Bus {\n"
+                + "  private int n = 0;\n"
+                + "  public int step(int k) {\n"
+                + "    var i: int = 0;\n"
+                + "    while (i < k) { this.n = this.n + i; i = i + 1; }\n"
+                + "    return this.n;\n"
+                + "  }\n"
+                + "}\n"
+                + "fn main() {\n"
+                + "  var b: Bus = new Bus();\n"
+                + "  print(b.step(5));\n"
+                + "}\n"
+                + "$$;"));
         return list;
     }
 
@@ -160,7 +189,7 @@ public class ZlangService {
             if (source == null || source.trim().isEmpty()) throw new IllegalArgumentException("源码为空");
             try {
                 ZEngine engine = ZEngine.withOutput(sourceOutput::add);
-                LoadResult r = engine.loadSource(source, "<web>");
+                LoadResult r = engine.loadSource(catalogSourcePrefix(source), "<web>");
                 zEngine = engine;
                 loadedSource = source;
                 loadResult = r;
@@ -230,11 +259,40 @@ public class ZlangService {
     private void ensureEngine() {
         if (zEngine == null) {
             ZEngine engine = ZEngine.withOutput(sourceOutput::add);
-            LoadResult r = engine.loadSource(DEFAULT_SOURCE, "<default>");
+            LoadResult r = engine.loadSource(catalogSourcePrefix(DEFAULT_SOURCE), "<default>");
             zEngine = engine;
             loadedSource = DEFAULT_SOURCE;
             loadResult = r;
         }
+    }
+
+    /**
+     * 把 SQL 目录里已有的类渲染成 Z 源码，拼在用户源码前面。
+     *
+     * <p>这样「SQL 建的类」和「源码里 new 的类」不再是两个世界：源码可以直接
+     * {@code var a: Acc = new Acc(0); a.bump(2);}。用户源码里同名类优先，不重复注入。</p>
+     */
+    private String catalogSourcePrefix(String userSource) {
+        SqlEngine engine;
+        try {
+            engine = ensureSqlEngine();
+        } catch (RuntimeException e) {
+            return userSource;
+        }
+        if (engine == null || engine.catalog() == null || engine.catalog().size() == 0) return userSource;
+
+        StringBuilder sb = new StringBuilder();
+        for (ClassDef def : engine.catalog().all()) {
+            if (declaresClass(userSource, def.name)) continue;
+            sb.append(SchemaSource.renderClass(def)).append('\n');
+        }
+        if (sb.length() == 0) return userSource;
+        return sb.append(userSource).toString();
+    }
+
+    private static boolean declaresClass(String source, String name) {
+        return Pattern.compile("\\bclass\\s+" + Pattern.quote(name) + "\\b")
+                .matcher(source).find();
     }
 
     public String source() {
@@ -251,7 +309,7 @@ public class ZlangService {
             if (command == null || command.trim().isEmpty()) throw new IllegalArgumentException("SQL 为空");
             SqlEngine engine = ensureSqlEngine();
             List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
-            for (String one : command.split(";")) {
+            for (String one : splitStatements(command)) {
                 String stmt = one.trim();
                 if (stmt.isEmpty()) continue;
                 if (stmt.equalsIgnoreCase("EXIT")) {
@@ -289,12 +347,99 @@ public class ZlangService {
                 Map<String, Object> h = new LinkedHashMap<String, Object>();
                 h.put("sql", stmt);
                 h.put("ok", r.ok());
+                h.put("status", r.status.name());
+                h.put("message", r.message);
+                h.put("error", r.error);
+                // 只留前 8 行结果做日志摘要，完整结果在输出面板
+                if (r.rows != null && !r.rows.isEmpty()) {
+                    List<Map<String, Object>> brief = new ArrayList<Map<String, Object>>();
+                    for (int i = 0; i < r.rows.size() && i < 8; i++) brief.add(r.rows.get(i));
+                    h.put("rows", brief);
+                }
                 h.put("at", System.currentTimeMillis());
                 sqlHistory.add(h);
                 while (sqlHistory.size() > 50) sqlHistory.remove(0);
             }
             return out;
         }
+    }
+
+    /**
+     * 按顶层分号切分多语句。
+     *
+     * <p>不能用 {@code split(";")}：Z 源码（方法体）里的分号、引号里的分号都不是语句边界。
+     * 这里跟踪双引号字符串、单引号字符、$$ 美元块与 -- / 块注释，只在顶层分号处切。</p>
+     */
+    private static List<String> splitStatements(String input) {
+        List<String> list = new ArrayList<String>();
+        StringBuilder cur = new StringBuilder();
+        int i = 0;
+        int n = input.length();
+        while (i < n) {
+            char c = input.charAt(i);
+            // 行注释
+            if (c == '-' && i + 1 < n && input.charAt(i + 1) == '-') {
+                int end = input.indexOf('\n', i);
+                if (end < 0) end = n;
+                cur.append(input, i, end);
+                i = end;
+                continue;
+            }
+            // 块注释
+            if (c == '/' && i + 1 < n && input.charAt(i + 1) == '*') {
+                int end = input.indexOf("*/", i + 2);
+                end = end < 0 ? n : end + 2;
+                cur.append(input, i, end);
+                i = end;
+                continue;
+            }
+            // 美元引用块：内部的分号、引号、注释全部原样保留
+            if (c == '$' && i + 1 < n && input.charAt(i + 1) == '$') {
+                int end = input.indexOf("$$", i + 2);
+                end = end < 0 ? n : end + 2;
+                cur.append(input, i, end);
+                i = end;
+                continue;
+            }
+            // 双引号字符串
+            if (c == '"') {
+                int j = i + 1;
+                while (j < n) {
+                    char d = input.charAt(j);
+                    if (d == '\\' && j + 1 < n) { j += 2; continue; }
+                    if (d == '"') { j++; break; }
+                    j++;
+                }
+                cur.append(input, i, j);
+                i = j;
+                continue;
+            }
+            // 单引号字符字面量
+            if (c == '\'') {
+                int j = i + 1;
+                while (j < n) {
+                    char d = input.charAt(j);
+                    if (d == '\\' && j + 1 < n) { j += 2; continue; }
+                    if (d == '\'') { j++; break; }
+                    j++;
+                }
+                cur.append(input, i, j);
+                i = j;
+                continue;
+            }
+            if (c == ';') {
+                String s = cur.toString().trim();
+                if (!s.isEmpty()) list.add(s);
+                cur.setLength(0);
+                i++;
+                continue;
+            }
+            cur.append(c);
+            i++;
+        }
+        String last = cur.toString().trim();
+        if (!last.isEmpty()) list.add(last);
+        return list;
     }
 
     /** 命令历史。 */
@@ -432,7 +577,7 @@ public class ZlangService {
             try {
                 Path dir = runtimeDir();
                 Files.createDirectories(dir);
-                sqlEngine = SqlEngine.open(dir);
+                sqlEngine = SqlEngine.open(dir, sourceOutput::add);
             } catch (IOException e) {
                 throw new IllegalStateException("打开 z SQL 运行目录失败: " + runtimeDir(), e);
             }

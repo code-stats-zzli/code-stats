@@ -52,12 +52,18 @@
                         <code>SELECT OID, value FROM Counter;</code><br>
                         <code>CALL @1.method();</code>、<code>SHOW CLASSES;</code>、<code>SHOW STATUS;</code>。
                         支持 BEGIN/COMMIT/ROLLBACK 事务。</p>
+                    <h3>运行（不只是存储）</h3>
+                    <p><code>ALTER CLASS Counter ADD METHOD bump AS $$public int bump(int x) { ... }$$;</code><br>
+                        <code>RUN CLASS Counter CALL bump(2);</code> —— 遍历该类全部实例逐个执行，回显每个 OID 的结果；<br>
+                        <code>RUN SOURCE $$ ... $$;</code> —— 把一段完整 Z 程序（含 fn main）直接跑起来。<br>
+                        $$ 块原样传递，所以源码里的分号、引号、换行都不需要转义。</p>
                 </div>
                 <div class="zl-intro-card">
                     <h3>快速上手</h3>
                     <ol>
                         <li>「源码引擎」选示例 → 运行，看 print 输出；invoke 可传参调函数；</li>
                         <li>「SQL 控制台」选示例 → 执行，逐条看结构化结果；CHECKPOINT 落盘；</li>
+                        <li>「运行态」2 秒刷新：类、实例、字段默认值、方法数，点开看每个实例的当前值；引擎日志汇总源码 print 与每条 RUN/SQL；</li>
                         <li>「内存数据库」即原 ZDB 页，浏览表、CRUD、SQL、持久化。</li>
                     </ol>
                 </div>
@@ -86,7 +92,7 @@
                     </div>
                 </div>
                 <textarea class="zl-code" id="sourceEditor" spellcheck="false"
-                          placeholder="fn main() { var a: int = 3; print(a); }"></textarea>
+                          placeholder="fn main() { var a: int = 3; print(a); }&#10;// 也可直接用 SQL 目录里的类：var c: Counter = new Counter(0); c.bump(2);"></textarea>
                 <div class="zl-invoke-bar">
                     <input class="zl-input" id="invokeName" placeholder="函数名，如 add">
                     <input class="zl-input" id="invokeArgs" placeholder="参数，逗号分隔，如 7,8">
@@ -115,7 +121,7 @@
                     </div>
                 </div>
                 <textarea class="zl-code" id="sqlEditor" spellcheck="false"
-                          placeholder="SHOW CLASSES;"></textarea>
+                          placeholder="SHOW CLASSES;&#10;RUN CLASS Acc CALL bump(2);&#10;RUN SOURCE $$ ... $$;"></textarea>
                 <div class="zl-status" id="sqlStatus">—</div>
                 <div class="zl-history" id="sqlHistory"></div>
             </div>

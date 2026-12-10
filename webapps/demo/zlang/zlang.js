@@ -179,8 +179,8 @@
             $('runtimeClasses').innerHTML = classes.map(function (c) {
                 var open = !!state.expanded[c.name];
                 var fields = (c.fields || []).map(function (f) {
-                    return '<span class="zl-rt-field">' + esc(f.name) + '<i>' + esc(f.type) + '</i>='
-                        + esc(f.default) + '</span>';
+                    return '<span class="zl-rt-field" title="字段默认值（实例当前值展开类查看）">'
+                        + esc(f.name) + '<i>' + esc(f.type) + '</i> 默认 ' + esc(f.default) + '</span>';
                 }).join('');
                 var body = '';
                 if (open) {
@@ -222,7 +222,19 @@
         var logLines = [];
         (src.output || []).forEach(function (l) { logLines.push('[源码] ' + l); });
         (sql.history || []).forEach(function (h) {
-            logLines.push('[' + (h.ok ? 'SQL ' : 'SQL✗') + '] ' + h.sql);
+            var isRun = /^\s*run\b/i.test(h.sql || '');
+            var tag = isRun ? (h.ok ? 'RUN ' : 'RUN✗') : (h.ok ? 'SQL ' : 'SQL✗');
+            var line = '[' + tag + '] ' + short(h.sql, 72);
+            if (h.message) line += ' · ' + h.message;
+            if (h.error) line += ' · ' + h.error;
+            logLines.push(line);
+            if (isRun && h.rows && h.rows.length) {
+                h.rows.forEach(function (row) {
+                    var parts = [];
+                    Object.keys(row).forEach(function (k) { parts.push(k + '=' + (row[k] == null ? '' : row[k])); });
+                    logLines.push('    ' + parts.join(' '));
+                });
+            }
         });
         $('runtimeLog').innerHTML = logLines.length
             ? logLines.slice(-40).map(function (l) { return '<div class="zl-line">' + esc(l) + '</div>'; }).join('')
@@ -335,7 +347,7 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    function short(s) { return s && s.length > 300 ? s.substring(0, 300) + '…' : s; }
+    function short(s, n) { n = n || 300; return s && s.length > n ? s.substring(0, n) + '…' : s; }
     function showError(e) { console.error(e); toast('错误：' + e.message); }
     function toast(msg) {
         var el = document.createElement('div');

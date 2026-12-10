@@ -1,6 +1,6 @@
 package com.omni.framework.z.legacy.lang.ast;
 
-import z.legacy.lang.sema.Type;
+import com.omni.framework.z.legacy.lang.sema.Type;
 
 import java.util.List;
 

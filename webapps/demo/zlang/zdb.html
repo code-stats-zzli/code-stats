@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZDB 内存数据库</title>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="zdb.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="zdb-app">
+    <header class="zdb-header">
+        <div class="zdb-title">
+            <span class="zdb-logo">Z</span>
+            <div>
+                <h1>ZDB 内存数据库</h1>
+                <p>com.omni.framework.zdb · 启动加载磁盘 JSON · 操作走内存 · 定时持久化回文件</p>
+            </div>
+        </div>
+        <div class="zdb-header-actions">
+            <span class="zdb-badge" id="backendBadge">检测中…</span>
+            <button class="zdb-btn" id="btnPersist" title="把内存表立即写回 resources 下的 JSON 文件">立即持久化</button>
+            <button class="zdb-btn subtle" id="btnRefresh">刷新</button>
+        </div>
+    </header>
+
+    <section class="zdb-intro" id="introPanel">
+        <div class="zdb-intro-head">
+            <h2>功能与使用</h2>
+            <button class="zdb-link" id="btnToggleIntro">展开</button>
+        </div>
+        <div class="zdb-intro-body collapsed" id="introBody">
+            <div class="zdb-intro-grid">
+                <div class="zdb-intro-card">
+                    <h3>它是什么</h3>
+                    <p>ZDB 是项目内置的嵌入式 SQL 数据库（0.1.0）。本页把它作为平台配置的默认存储后端：
+                        启动时把 <code>resources/&lt;分组&gt;/&lt;表&gt;.json</code> 加载进内存，之后所有增删改查都走内存，
+                        定时（默认 30 秒）写回原文件。业务代码仍调用 <code>JsonTableStore</code>，无需改动。</p>
+                </div>
+                <div class="zdb-intro-card">
+                    <h3>如何启用</h3>
+                    <p>主文件 <code>application.properties</code> 设置 <code>storage.backend=zdb</code>（默认）即启用；
+                        <code>zdb.config=zdb.properties</code> 指向专属配置。改为 <code>disk</code> 则回退原纯磁盘模式。
+                        建表语句在 <code>resources/zdb/schema.sql</code>，启动时自动执行。</p>
+                </div>
+                <div class="zdb-intro-card">
+                    <h3>三步上手</h3>
+                    <ol>
+                        <li>左侧展开分组 → 选中表，右侧“数据”页显示内容；</li>
+                        <li>点“新增行 / 编辑 / 删除”做增删改，改动进内存；</li>
+                        <li>切到“命令行”执行 SQL，或点“立即持久化”写回文件。</li>
+                    </ol>
+                </div>
+                <div class="zdb-intro-card">
+                    <h3>SQL 提示</h3>
+                    <p>示例：<code>SELECT * FROM database__datasource_config</code>、
+                        <code>SELECT COUNT(*) FROM user__user</code>、
+                        <code>DELETE FROM database__datasource_config WHERE id = 'xxx'</code>。
+                        表名格式为 <code>分组__表名</code>。0.1.0 支持 CREATE/INSERT/SELECT/UPDATE/DELETE 与事务，
+                        不支持 NULL、小数、LIKE、别名。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="zdb-main">
+        <aside class="zdb-sidebar">
+            <div class="zdb-sidebar-head">
+                <span>数据库 / 表</span>
+                <span class="zdb-meta" id="tableCount">0 张</span>
+            </div>
+            <div class="zdb-status-box" id="statusBox"></div>
+            <div class="zdb-tree" id="tableTree"></div>
+        </aside>
+
+        <section class="zdb-work">
+            <div class="zdb-tabs">
+                <button class="zdb-tab active" data-view="data">数据浏览</button>
+                <button class="zdb-tab" data-view="sql">命令行</button>
+                <button class="zdb-tab" data-view="config">配置</button>
+            </div>
+
+            <div class="zdb-view active" id="view-data">
+                <div class="zdb-toolbar">
+                    <div class="zdb-crumb" id="crumb">请选择一张表</div>
+                    <div class="zdb-toolbar-right">
+                        <input class="zdb-input" id="rowFilter" placeholder="过滤（字段名或值）">
+                        <button class="zdb-btn primary" id="btnAddRow">新增行</button>
+                    </div>
+                </div>
+                <div class="zdb-table-wrap">
+                    <table class="zdb-table">
+                        <thead id="dataHead"></thead>
+                        <tbody id="dataBody"></tbody>
+                    </table>
+                    <div class="zdb-empty" id="dataEmpty">左侧选择一张表查看数据</div>
+                </div>
+                <div class="zdb-footer">
+                    <span id="rowSummary">—</span>
+                    <div>
+                        <button class="zdb-btn small" id="btnPrev">上一页</button>
+                        <button class="zdb-btn small" id="btnNext">下一页</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="zdb-view" id="view-sql">
+                <div class="zdb-sql-bar">
+                    <textarea class="zdb-sql-input" id="sqlInput" rows="4"
+                              placeholder="输入 SQL，Ctrl+Enter 执行&#10;例如：SELECT * FROM database__datasource_config"></textarea>
+                    <div class="zdb-sql-actions">
+                        <button class="zdb-btn primary" id="btnRunSql">执行 (Ctrl+Enter)</button>
+                        <button class="zdb-btn subtle" id="btnSqlExamples">示例</button>
+                    </div>
+                </div>
+                <div class="zdb-sql-output" id="sqlOutput">
+                    <div class="zdb-empty">输入 SQL 并点击执行</div>
+                </div>
+                <div class="zdb-history">
+                    <div class="zdb-history-head">最近执行</div>
+                    <div id="sqlHistory"></div>
+                </div>
+            </div>
+
+            <div class="zdb-view" id="view-config">
+                <div class="zdb-config-box" id="configBox">加载中…</div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div class="zdb-modal" id="rowModal">
+    <div class="zdb-modal-card">
+        <div class="zdb-modal-head">
+            <h3 id="modalTitle">编辑行</h3>
+            <button class="zdb-link" id="btnCloseModal">关闭</button>
+        </div>
+        <div class="zdb-modal-body" id="modalBody"></div>
+        <div class="zdb-modal-foot">
+            <span class="zdb-error" id="modalError"></span>
+            <button class="zdb-btn" id="btnCancelRow">取消</button>
+            <button class="zdb-btn primary" id="btnSaveRow">保存</button>
+        </div>
+    </div>
+</div>
+
+<script src="zdb.js"></script>
+</body>
+</html>

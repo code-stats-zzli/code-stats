@@ -1,16 +1,16 @@
 package com.omni.framework.z.console;
 
-import z.lang.Parser;
-import z.lang.ast.Ast;
-import z.runtime.Interpreter;
-import z.runtime.Values;
-import z.runtime.ZObject;
-import z.sql.SqlAst;
-import z.sql.SqlParser;
-import z.store.Catalog;
-import z.store.ClassDef;
-import z.store.ObjectStore;
-import z.store.RuntimeDirectory;
+import com.omni.framework.z.lang.Parser;
+import com.omni.framework.z.lang.ast.Ast;
+import com.omni.framework.z.runtime.Interpreter;
+import com.omni.framework.z.runtime.Values;
+import com.omni.framework.z.runtime.ZObject;
+import com.omni.framework.z.sql.SqlAst;
+import com.omni.framework.z.sql.SqlParser;
+import com.omni.framework.z.store.Catalog;
+import com.omni.framework.z.store.ClassDef;
+import com.omni.framework.z.store.ObjectStore;
+import com.omni.framework.z.store.RuntimeDirectory;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -619,6 +619,6 @@ public final class SqlEngine {
 
     /** 校验 Sema 的轻量包装（避免在 console 包直接暴露静态调用细节）。 */
     private static final class SemaCheck {
-        static void check(Ast.Program program) { z.lang.Sema.check(program); }
+        static void check(Ast.Program program) { com.omni.framework.z.lang.Sema.check(program); }
     }
 }

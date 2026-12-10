@@ -1,6 +1,6 @@
 package com.omni.framework.z.legacy.lang.sema;
 
-import z.legacy.compiler.ZCompileException;
+import com.omni.framework.z.legacy.compiler.ZCompileException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

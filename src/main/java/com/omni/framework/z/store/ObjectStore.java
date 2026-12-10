@@ -1,6 +1,6 @@
 package com.omni.framework.z.store;
 
-import z.runtime.ZObject;
+import com.omni.framework.z.runtime.ZObject;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -93,7 +93,7 @@ public final class ObjectStore {
             for (Map.Entry<String, Object> e : fields.entrySet()) {
                 ClassDef.FieldDef fd = def == null ? null : def.field(e.getKey());
                 Object value = Values.vdecode(e.getValue(), store::get);
-                if (value == null && fd != null && fd.type.kind != z.lang.ZType.Kind.REF) {
+                if (value == null && fd != null && fd.type.kind != com.omni.framework.z.lang.ZType.Kind.REF) {
                     value = fd.defaultValue;
                 }
                 object.fields.put(e.getKey(), value);

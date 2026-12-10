@@ -1,9 +1,9 @@
 package com.omni.framework.z.console;
 
-import z.lang.Parser;
-import z.lang.Sema;
-import z.lang.ast.Ast;
-import z.store.ClassDef;
+import com.omni.framework.z.lang.Parser;
+import com.omni.framework.z.lang.Sema;
+import com.omni.framework.z.lang.ast.Ast;
+import com.omni.framework.z.store.ClassDef;
 
 /**
  * 把结构化 ClassDef 渲染成 Z2 源码，再用 Z2 自带 Parser + Sema 校验。
@@ -66,7 +66,7 @@ public final class SchemaSource {
     }
 
     /** 把 Java 值渲染成 Z2 字面量文本。 */
-    public static String literal(z.lang.ZType type, Object value) {
+    public static String literal(com.omni.framework.z.lang.ZType type, Object value) {
         if (value == null) return "null";
         switch (type.kind) {
             case BYTE: return "(byte)" + ((Number) value).intValue();
@@ -89,18 +89,18 @@ public final class SchemaSource {
     }
 
     /** 把 SQL 字面量按字段类型做 checked 转换；溢出抛异常以回滚命令。 */
-    public static Object coerce(String context, z.lang.ZType type, Object value) {
+    public static Object coerce(String context, com.omni.framework.z.lang.ZType type, Object value) {
         if (value == null) {
-            if (type.kind == z.lang.ZType.Kind.REF) return null;
+            if (type.kind == com.omni.framework.z.lang.ZType.Kind.REF) return null;
             return type.zeroValue();
         }
-        if (type.kind == z.lang.ZType.Kind.REF) {
-            if (value instanceof z.runtime.ZObject) return value;
+        if (type.kind == com.omni.framework.z.lang.ZType.Kind.REF) {
+            if (value instanceof com.omni.framework.z.runtime.ZObject) return value;
             throw new IllegalArgumentException(context + " 需要对象引用");
         }
-        if (z.runtime.Values.convertSafe(value, type) == null) {
+        if (com.omni.framework.z.runtime.Values.convertSafe(value, type) == null) {
             throw new IllegalArgumentException(context + " 无法转换为 " + type);
         }
-        return z.runtime.Values.convertChecked(context, value, type);
+        return com.omni.framework.z.runtime.Values.convertChecked(context, value, type);
     }
 }

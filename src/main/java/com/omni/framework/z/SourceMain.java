@@ -1,9 +1,9 @@
 package com.omni.framework.z;
 
-import z.lang.Parser;
-import z.lang.Sema;
-import z.lang.ast.Ast;
-import z.runtime.Interpreter;
+import com.omni.framework.z.lang.Parser;
+import com.omni.framework.z.lang.Sema;
+import com.omni.framework.z.lang.ast.Ast;
+import com.omni.framework.z.runtime.Interpreter;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

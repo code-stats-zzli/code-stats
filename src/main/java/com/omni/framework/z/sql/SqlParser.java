@@ -1,12 +1,12 @@
 package com.omni.framework.z.sql;
 
-import z.lang.ZType;
-import z.sql.SqlAst.Command;
+import com.omni.framework.z.lang.ZType;
+import com.omni.framework.z.sql.SqlAst.Command;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static z.sql.SqlToken.Type.*;
+import static com.omni.framework.z.sql.SqlToken.Type.*;
 
 /** SQL 解析器：解析设计文档定义的 DDL / DML / CALL / CTRL 子集。 */
 public final class SqlParser {
@@ -257,7 +257,7 @@ public final class SqlParser {
             case CHAR:
                 return normalizeRuntime(t);
             case OID:
-                return new z.runtime.ZObject(((Number) t.literal).longValue(), "@ref");
+                return new com.omni.framework.z.runtime.ZObject(((Number) t.literal).longValue(), "@ref");
             case TRUE:
                 return true;
             case FALSE:

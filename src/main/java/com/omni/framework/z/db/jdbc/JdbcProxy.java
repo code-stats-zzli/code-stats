@@ -1,9 +1,9 @@
 package com.omni.framework.z.db.jdbc;
 
-import z.db.api.Database;
-import z.db.api.ResultSet;
-import z.db.api.Session;
-import z.db.common.*;
+import com.omni.framework.z.db.api.Database;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.api.Session;
+import com.omni.framework.z.db.common.*;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;

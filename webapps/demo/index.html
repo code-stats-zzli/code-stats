@@ -37,6 +37,7 @@
             <button class="topbar-tab" data-tab="diskmanager"><img class="ico" src="assets/icons/common/disk-brand.svg" alt="">磁盘</button>
             <button class="topbar-tab" data-tab="transfer"><img class="ico" src="assets/icons/common/arrow-down-brand.svg" alt="">下载</button>
             <button class="topbar-tab" data-tab="database"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">数据库</button>
+            <button class="topbar-tab" data-tab="zlang" title="ZLang：z 语言源码引擎 / SQL 对象库 / zdb 内存数据库（已迁入）"><img class="ico" src="assets/icons/common/settings-brand.svg" alt="">ZLang</button>
             <button class="topbar-tab" data-tab="zdb" title="ZDB 内存数据库：启动加载磁盘配置，操作走内存，定时持久化；支持 SQL 命令行与增删改"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">ZDB</button>
             <button class="topbar-tab" data-tab="connector" title="连接器：四类分层统一管理（WEB / DATABASE / SSH / MAIL），增删改查测试走统一 API"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">连接器</button>
             <button class="topbar-tab" data-tab="mucp" title="MUCP 功能：端口探测 / 指纹识别 / 场景测试 / 在线试跑"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">MUCP</button>
@@ -87,6 +88,9 @@
     </div>
     <div class="tab-panel" id="panel-database">
         <iframe id="iframeDatabase" src="db/dbclient.html" title="数据库浏览器" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-zlang">
+        <iframe id="iframeZlang" src="zlang/index.html" title="ZLang z 语言引擎" class="panel-iframe"></iframe>
     </div>
     <div class="tab-panel" id="panel-zdb">
         <iframe id="iframeZdb" src="zdb/index.html" title="ZDB 内存数据库" class="panel-iframe"></iframe>

@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.common.Row;
-import z.db.common.Value;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.Value;
 
 /** 列引用。通过 Row 绑定的 Schema 做大小写不敏感的名字解析。 */
 public final class ColumnRef implements Expression {

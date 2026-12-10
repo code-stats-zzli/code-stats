@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.common.Row;
-import z.db.common.Value;
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.Value;
+import com.omni.framework.z.db.common.ZdbException;
 
 /** 二元运算：AND / OR / = / <> / < / > / <= / >=。AND 与 OR 短路求值。 */
 public final class BinaryOp implements Expression {

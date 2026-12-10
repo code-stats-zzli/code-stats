@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.framework.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
-import com.omni.framework.zdb.runtime.ZdbRuntime;
+import com.omni.framework.z.db.runtime.ZdbRuntime;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -100,7 +100,7 @@ public class ZdbService {
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         result.put("saved", true);
         result.put("id", row.get(idField));
-        result.put("zdbTable", com.omni.framework.zdb.config.ZdbConfig.key(group, table));
+        result.put("zdbTable", com.omni.framework.z.db.config.ZdbConfig.key(group, table));
         return result;
     }
 

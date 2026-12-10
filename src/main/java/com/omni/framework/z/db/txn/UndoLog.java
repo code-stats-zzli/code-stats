@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.txn;
 
-import z.db.common.Row;
-import z.db.common.Value;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.Value;
 
 /**
  * Undo Log 记录：描述如何把一行恢复到事务开始前的状态。

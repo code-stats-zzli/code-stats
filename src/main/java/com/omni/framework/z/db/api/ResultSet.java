@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.api;
 
-import z.db.common.DataType;
-import z.db.common.Row;
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.common.DataType;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.ZdbException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,7 +52,7 @@ public final class ResultSet implements AutoCloseable {
         for (int i = 0; i < names.size(); i++) {
             types.add(rows.isEmpty() || rows.get(0).get(i) == null
                     ? DataType.VARCHAR
-                    : z.db.common.Value.ofObject(rows.get(0).get(i)).type());
+                    : com.omni.framework.z.db.common.Value.ofObject(rows.get(0).get(i)).type());
         }
         return types;
     }

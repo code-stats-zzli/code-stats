@@ -1,13 +1,13 @@
 package com.omni.framework.z;
 
-import z.console.Repl;
-import z.console.SqlEngine;
-import z.console.SqlResult;
-import z.engine.ZEngine;
-import z.engine.api.LoadResult;
-import z.lang.ZType;
-import z.runtime.ZObject;
-import z.store.ClassDef;
+import com.omni.framework.z.console.Repl;
+import com.omni.framework.z.console.SqlEngine;
+import com.omni.framework.z.console.SqlResult;
+import com.omni.framework.z.engine.ZEngine;
+import com.omni.framework.z.engine.api.LoadResult;
+import com.omni.framework.z.lang.ZType;
+import com.omni.framework.z.runtime.ZObject;
+import com.omni.framework.z.store.ClassDef;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

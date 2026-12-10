@@ -1,6 +1,6 @@
 package com.omni.framework.z.legacy.lang.ast;
 
-import z.legacy.lang.sema.Type;
+import com.omni.framework.z.legacy.lang.sema.Type;
 
 /** 函数形参，slot 由语义分析阶段分配。 */
 public final class Param extends Node {

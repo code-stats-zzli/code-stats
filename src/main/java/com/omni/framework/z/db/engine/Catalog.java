@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.engine;
 
-import z.db.common.Column;
-import z.db.common.Schema;
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.common.Column;
+import com.omni.framework.z.db.common.Schema;
+import com.omni.framework.z.db.common.ZdbException;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.sql.exec;
 
-import z.db.api.Session;
-import z.db.txn.Transaction;
+import com.omni.framework.z.db.api.Session;
+import com.omni.framework.z.db.txn.Transaction;
 
 /** 一次执行上下文：当前 Session 与其显式事务。 */
 public final class ExecutionContext {

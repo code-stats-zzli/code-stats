@@ -1,10 +1,10 @@
 package com.omni.framework.z.db.cli;
 
-import z.db.api.Database;
-import z.db.api.ResultSet;
-import z.db.api.Session;
-import z.db.common.Row;
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.api.Database;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.api.Session;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.ZdbException;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;

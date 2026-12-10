@@ -1,6 +1,6 @@
 package com.omni.framework.z.runtime;
 
-import z.compiler.Bytecode;
+import com.omni.framework.z.compiler.Bytecode;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -25,7 +25,7 @@ public final class Main {
 
         try {
             Bytecode.ProgramCode code = Bytecode.read(Files.readAllBytes(Paths.get(path)));
-            z.vm.Vm vm = new z.vm.Vm(code, System.out::println);
+            com.omni.framework.z.vm.Vm vm = new com.omni.framework.z.vm.Vm(code, System.out::println);
             vm.runMain(Collections.emptyList());
             if (trace) {
                 System.err.println("[zvm] 字节码模式（Z2 内核）");

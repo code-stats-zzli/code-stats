@@ -1,6 +1,6 @@
 package com.omni.framework.z.engine;
 
-import z.engine.api.LoadResult;
+import com.omni.framework.z.engine.api.LoadResult;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -94,7 +94,7 @@ public final class ZEngine {
         boolean hadProgram = lastSources > 0;
         // 先让内核解析+校验+装配（失败则抛异常，旧版本保持不变）
         kernel.install(sources);
-        z.lang.ast.Ast.Program p = kernel.program();
+        com.omni.framework.z.lang.ast.Ast.Program p = kernel.program();
         if (hadProgram) reloadCount++;
         lastSources = sources.size();
         lastClasses = p.classes.size();

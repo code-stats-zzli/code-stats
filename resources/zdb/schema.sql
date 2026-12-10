@@ -1,4 +1,4 @@
--- com.omni.framework.zdb 默认建表脚本
+-- com.omni.framework.z.db 默认建表脚本
 -- 启动时由 ZdbRuntime 执行；表已存在则跳过。
 -- 逻辑表 = group + "__" + table，主键固定为 id 字段（VARCHAR）。
 -- payload 列存放整行 JSON（含嵌套结构），保证与 JsonTableStore 数据无损互转。

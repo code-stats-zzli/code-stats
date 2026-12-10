@@ -1,6 +1,6 @@
 package com.omni.framework.z.db;
 
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.common.ZdbException;
 
 import java.io.IOException;
 import java.io.PrintStream;

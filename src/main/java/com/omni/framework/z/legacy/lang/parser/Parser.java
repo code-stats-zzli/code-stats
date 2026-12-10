@@ -1,10 +1,10 @@
 package com.omni.framework.z.legacy.lang.parser;
 
-import z.legacy.compiler.ZCompileException;
-import z.legacy.lang.ast.*;
-import z.legacy.lang.lexer.Token;
-import z.legacy.lang.lexer.TokenType;
-import z.legacy.lang.sema.Type;
+import com.omni.framework.z.legacy.compiler.ZCompileException;
+import com.omni.framework.z.legacy.lang.ast.*;
+import com.omni.framework.z.legacy.lang.lexer.Token;
+import com.omni.framework.z.legacy.lang.lexer.TokenType;
+import com.omni.framework.z.legacy.lang.sema.Type;
 
 import java.util.ArrayList;
 import java.util.List;

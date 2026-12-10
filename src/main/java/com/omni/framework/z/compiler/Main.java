@@ -1,10 +1,10 @@
 package com.omni.framework.z.compiler;
 
-import z.compiler.Bytecode;
-import z.compiler.Compiler;
-import z.lang.Parser;
-import z.lang.Sema;
-import z.lang.ast.Ast;
+import com.omni.framework.z.compiler.Bytecode;
+import com.omni.framework.z.compiler.Compiler;
+import com.omni.framework.z.lang.Parser;
+import com.omni.framework.z.lang.Sema;
+import com.omni.framework.z.lang.ast.Ast;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

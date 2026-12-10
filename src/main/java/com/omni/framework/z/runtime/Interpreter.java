@@ -1,7 +1,7 @@
 package com.omni.framework.z.runtime;
 
-import z.lang.TokenType;
-import z.lang.ast.Ast;
+import com.omni.framework.z.lang.TokenType;
+import com.omni.framework.z.lang.ast.Ast;
 
 import java.util.*;
 import java.util.function.Consumer;

@@ -2,7 +2,7 @@ package com.omni.framework.z.sql;
 
 import java.util.*;
 
-import static z.sql.SqlToken.Type.*;
+import static com.omni.framework.z.sql.SqlToken.Type.*;
 
 /** SQL 词法分析器：支持字符串中的 Z2 源码、八类型字面量与 @oid 引用。 */
 public final class SqlLexer {

@@ -1,6 +1,6 @@
 package com.omni.framework.z.store;
 
-import z.runtime.ZObject;
+import com.omni.framework.z.runtime.ZObject;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

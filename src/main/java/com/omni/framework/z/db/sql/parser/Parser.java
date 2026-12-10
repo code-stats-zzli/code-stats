@@ -1,13 +1,13 @@
 package com.omni.framework.z.db.sql.parser;
 
-import z.db.common.Column;
-import z.db.common.DataType;
-import z.db.common.Value;
-import z.db.common.ZdbException;
-import z.db.sql.ast.*;
-import z.db.sql.lexer.Lexer;
-import z.db.sql.lexer.Token;
-import z.db.sql.lexer.TokenType;
+import com.omni.framework.z.db.common.Column;
+import com.omni.framework.z.db.common.DataType;
+import com.omni.framework.z.db.common.Value;
+import com.omni.framework.z.db.common.ZdbException;
+import com.omni.framework.z.db.sql.ast.*;
+import com.omni.framework.z.db.sql.lexer.Lexer;
+import com.omni.framework.z.db.sql.lexer.Token;
+import com.omni.framework.z.db.sql.lexer.TokenType;
 
 import java.util.*;
 

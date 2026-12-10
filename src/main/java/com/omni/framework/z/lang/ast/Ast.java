@@ -1,7 +1,7 @@
 package com.omni.framework.z.lang.ast;
 
-import z.lang.Token;
-import z.lang.ZType;
+import com.omni.framework.z.lang.Token;
+import com.omni.framework.z.lang.ZType;
 
 import java.util.List;
 

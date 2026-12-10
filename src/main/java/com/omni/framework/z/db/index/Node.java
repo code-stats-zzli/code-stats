@@ -1,6 +1,6 @@
 package com.omni.framework.z.db.index;
 
-import z.db.common.Value;
+import com.omni.framework.z.db.common.Value;
 
 import java.util.List;
 

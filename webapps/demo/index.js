@@ -47,6 +47,12 @@
         // 特殊面板的初始化
         if (tabName === 'database') {
             initDatabasePanel();
+        } else if (tabName === 'zlang') {
+            const iframeZlang = document.getElementById('iframeZlang');
+            if (iframeZlang) {
+                iframeZlang.onload = () => updateStatus('ZLang 引擎面板已加载', true);
+                iframeZlang.onerror = () => updateStatus('ZLang 面板加载异常', false);
+            }
         } else if (tabName === 'zdb') {
             const iframeZdb = document.getElementById('iframeZdb');
             if (iframeZdb) {

@@ -1,7 +1,7 @@
 package com.omni.framework.z.legacy.lang.sema;
 
-import z.legacy.compiler.ZCompileException;
-import z.legacy.lang.ast.*;
+import com.omni.framework.z.legacy.compiler.ZCompileException;
+import com.omni.framework.z.legacy.lang.ast.*;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;

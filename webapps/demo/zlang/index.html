@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZLang · z 语言引擎</title>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="zlang.css">
+    <script src="../global.js"></script>
+</head>
+<body>
+<div class="zl-app">
+    <header class="zl-header">
+        <div class="zl-title">
+            <span class="zl-logo">Z</span>
+            <div>
+                <h1>ZLang · z 语言引擎</h1>
+                <p>com.omni.framework.z · 源码直跑 / SQL 对象库 / zdb 内存数据库（已迁入）</p>
+            </div>
+        </div>
+        <div class="zl-header-actions">
+            <span class="zl-badge" id="engineBadge">检测中…</span>
+            <button class="zl-btn subtle" id="btnRefresh">刷新状态</button>
+        </div>
+    </header>
+
+    <section class="zl-intro" id="introPanel">
+        <div class="zl-intro-head">
+            <h2>功能与使用</h2>
+            <button class="zl-link" id="btnToggleIntro">展开</button>
+        </div>
+        <div class="zl-intro-body collapsed" id="introBody">
+            <div class="zl-intro-grid">
+                <div class="zl-intro-card">
+                    <h3>三个引擎</h3>
+                    <p><b>源码引擎</b>（ZEngine）：加载 <code>.z</code> 源码，跑 <code>fn main()</code>，可 <code>invoke</code> 顶层函数。
+                        <b>SQL 引擎</b>（SqlEngine）：<code>CREATE CLASS / INSERT / SELECT / UPDATE / DELETE / CALL / SHOW</code>，
+                        运行目录 <code>.zrun</code> 用快照 + WAL 落盘。<b>内存数据库</b>（zdb）：原 ZDB tab 已迁入本页，
+                        作为平台配置的默认存储后端。</p>
+                </div>
+                <div class="zl-intro-card">
+                    <h3>z 语言语法</h3>
+                    <p><code>fn main() { var a: int = 3; print(a); }</code><br>
+                        函数返回类型用箭头：<code>fn add(x: int, y: int) -&gt; int { return x + y; }</code>。
+                        <b>源码必须包含 <code>fn main()</code> 入口</b>（可为空），否则语义检查报错；函数名不能用 <code>double</code> 等关键字。
+                        支持 while/if、类与方法、热重载。<code>print</code> 输出会回显到下方控制台。</p>
+                </div>
+                <div class="zl-intro-card">
+                    <h3>SQL 语法</h3>
+                    <p><code>CREATE CLASS Counter (value INT DEFAULT 0);</code><br>
+                        <code>INSERT INTO Counter (value) VALUES (10);</code><br>
+                        <code>SELECT OID, value FROM Counter;</code><br>
+                        <code>CALL @1.method();</code>、<code>SHOW CLASSES;</code>、<code>SHOW STATUS;</code>。
+                        支持 BEGIN/COMMIT/ROLLBACK 事务。</p>
+                </div>
+                <div class="zl-intro-card">
+                    <h3>快速上手</h3>
+                    <ol>
+                        <li>「源码引擎」选示例 → 运行，看 print 输出；invoke 可传参调函数；</li>
+                        <li>「SQL 控制台」选示例 → 执行，逐条看结构化结果；CHECKPOINT 落盘；</li>
+                        <li>「内存数据库」即原 ZDB 页，浏览表、CRUD、SQL、持久化。</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <nav class="zl-tabs">
+        <button class="zl-tab active" data-view="source">源码引擎</button>
+        <button class="zl-tab" data-view="sql">SQL 控制台</button>
+        <button class="zl-tab" data-view="zdb">内存数据库（zdb）</button>
+    </nav>
+
+    <div class="zl-main">
+        <!-- 源码引擎 -->
+        <section class="zl-view active" id="view-source">
+            <div class="zl-pane">
+                <div class="zl-pane-head">
+                    <span>源码编辑器</span>
+                    <div class="zl-pane-actions">
+                        <select class="zl-select" id="sourceExamples"><option value="">加载示例…</option></select>
+                        <button class="zl-btn" id="btnResetSource">重置示例</button>
+                        <button class="zl-btn" id="btnLoadSource">仅加载</button>
+                        <button class="zl-btn primary" id="btnRunSource">运行 (Ctrl+Enter)</button>
+                    </div>
+                </div>
+                <textarea class="zl-code" id="sourceEditor" spellcheck="false"
+                          placeholder="fn main() { var a: int = 3; print(a); }"></textarea>
+                <div class="zl-invoke-bar">
+                    <input class="zl-input" id="invokeName" placeholder="函数名，如 add">
+                    <input class="zl-input" id="invokeArgs" placeholder="参数，逗号分隔，如 7,8">
+                    <button class="zl-btn" id="btnInvoke">invoke 调用</button>
+                </div>
+            </div>
+            <div class="zl-pane zl-output-pane">
+                <div class="zl-pane-head">
+                    <span>运行输出</span>
+                    <button class="zl-link" id="btnClearSourceOut">清空</button>
+                </div>
+                <div class="zl-output" id="sourceOutput"><div class="zl-empty">运行源码后，print 输出显示在这里</div></div>
+                <div class="zl-status" id="sourceStatus">—</div>
+            </div>
+        </section>
+
+        <!-- SQL 控制台 -->
+        <section class="zl-view" id="view-sql">
+            <div class="zl-pane">
+                <div class="zl-pane-head">
+                    <span>SQL 命令</span>
+                    <div class="zl-pane-actions">
+                        <select class="zl-select" id="sqlExamples"><option value="">加载示例…</option></select>
+                        <button class="zl-btn" id="btnCheckpoint">CHECKPOINT 落盘</button>
+                        <button class="zl-btn primary" id="btnRunSql">执行 (Ctrl+Enter)</button>
+                    </div>
+                </div>
+                <textarea class="zl-code" id="sqlEditor" spellcheck="false"
+                          placeholder="SHOW CLASSES;"></textarea>
+                <div class="zl-status" id="sqlStatus">—</div>
+                <div class="zl-history" id="sqlHistory"></div>
+            </div>
+            <div class="zl-pane zl-output-pane">
+                <div class="zl-pane-head">
+                    <span>执行结果</span>
+                    <button class="zl-link" id="btnClearSqlOut">清空</button>
+                </div>
+                <div class="zl-output" id="sqlOutput"><div class="zl-empty">执行 SQL 后，逐条结果显示在这里</div></div>
+            </div>
+        </section>
+
+        <!-- 内存数据库（迁移的 zdb 页面） -->
+        <section class="zl-view" id="view-zdb">
+            <iframe src="zdb.html" title="zdb 内存数据库" class="zl-iframe"></iframe>
+        </section>
+    </div>
+</div>
+
+<script src="zlang.js"></script>
+</body>
+</html>

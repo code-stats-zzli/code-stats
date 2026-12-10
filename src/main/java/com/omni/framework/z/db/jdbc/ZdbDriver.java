@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.jdbc;
 
-import z.db.api.Database;
-import z.db.api.Session;
+import com.omni.framework.z.db.api.Database;
+import com.omni.framework.z.db.api.Session;
 
 import java.sql.*;
 import java.util.Properties;

@@ -1,9 +1,9 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.api.ResultSet;
-import z.db.common.Column;
-import z.db.sql.exec.ExecutionContext;
-import z.db.sql.exec.Executor;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.common.Column;
+import com.omni.framework.z.db.sql.exec.ExecutionContext;
+import com.omni.framework.z.db.sql.exec.Executor;
 
 import java.util.List;
 

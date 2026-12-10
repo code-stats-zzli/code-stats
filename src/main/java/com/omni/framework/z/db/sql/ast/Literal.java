@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.common.Row;
-import z.db.common.Value;
+import com.omni.framework.z.db.common.Row;
+import com.omni.framework.z.db.common.Value;
 
 /** 字面量：与行无关的常量表达式。 */
 public final class Literal implements Expression {

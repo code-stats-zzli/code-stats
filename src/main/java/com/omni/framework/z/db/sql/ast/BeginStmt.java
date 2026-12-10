@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.api.ResultSet;
-import z.db.sql.exec.ExecutionContext;
-import z.db.sql.exec.Executor;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.sql.exec.ExecutionContext;
+import com.omni.framework.z.db.sql.exec.Executor;
 
 /** BEGIN：开启显式事务。 */
 public final class BeginStmt implements Statement {

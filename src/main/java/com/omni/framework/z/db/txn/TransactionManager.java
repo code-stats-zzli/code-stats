@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.txn;
 
-import z.db.engine.Catalog;
-import z.db.engine.Table;
-import z.db.lock.LockManager;
+import com.omni.framework.z.db.engine.Catalog;
+import com.omni.framework.z.db.engine.Table;
+import com.omni.framework.z.db.lock.LockManager;
 
 import java.util.concurrent.atomic.AtomicLong;
 

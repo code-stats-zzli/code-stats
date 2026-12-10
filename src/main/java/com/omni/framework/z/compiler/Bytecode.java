@@ -1,6 +1,6 @@
 package com.omni.framework.z.compiler;
 
-import z.lang.ZType;
+import com.omni.framework.z.lang.ZType;
 
 import java.io.*;
 import java.util.ArrayList;

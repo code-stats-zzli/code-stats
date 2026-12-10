@@ -1,8 +1,8 @@
 package com.omni.framework.z.compiler;
 
-import z.lang.TokenType;
-import z.lang.ZType;
-import z.lang.ast.Ast;
+import com.omni.framework.z.lang.TokenType;
+import com.omni.framework.z.lang.ZType;
+import com.omni.framework.z.lang.ast.Ast;
 
 import java.util.*;
 

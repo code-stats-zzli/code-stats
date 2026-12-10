@@ -1,6 +1,6 @@
 package com.omni.framework.z.sql;
 
-import z.lang.ZType;
+import com.omni.framework.z.lang.ZType;
 
 import java.util.List;
 

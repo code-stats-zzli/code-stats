@@ -1,8 +1,8 @@
 package com.omni.framework.z.sql;
 
-import z.console.Repl;
-import z.console.SqlEngine;
-import z.console.SqlResult;
+import com.omni.framework.z.console.Repl;
+import com.omni.framework.z.console.SqlEngine;
+import com.omni.framework.z.console.SqlResult;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;

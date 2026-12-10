@@ -1,6 +1,6 @@
 package com.omni.framework.z.vm;
 
-import z.compiler.Bytecode;
+import com.omni.framework.z.compiler.Bytecode;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

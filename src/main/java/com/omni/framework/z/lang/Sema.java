@@ -1,6 +1,6 @@
 package com.omni.framework.z.lang;
 
-import z.lang.ast.Ast;
+import com.omni.framework.z.lang.ast.Ast;
 
 import java.util.*;
 

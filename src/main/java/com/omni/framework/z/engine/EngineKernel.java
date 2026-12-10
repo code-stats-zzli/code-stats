@@ -1,10 +1,10 @@
 package com.omni.framework.z.engine;
 
-import z.lang.Parser;
-import z.lang.Sema;
-import z.lang.ast.Ast;
-import z.runtime.Interpreter;
-import z.runtime.ObjectHeap;
+import com.omni.framework.z.lang.Parser;
+import com.omni.framework.z.lang.Sema;
+import com.omni.framework.z.lang.ast.Ast;
+import com.omni.framework.z.runtime.Interpreter;
+import com.omni.framework.z.runtime.ObjectHeap;
 
 import java.util.ArrayList;
 import java.util.List;

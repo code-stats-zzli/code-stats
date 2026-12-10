@@ -1,7 +1,7 @@
 package com.omni.framework.z;
 
-import z.engine.ZEngine;
-import z.engine.api.LoadResult;
+import com.omni.framework.z.engine.ZEngine;
+import com.omni.framework.z.engine.api.LoadResult;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -174,7 +174,7 @@ public final class Launcher {
         String[] sqlArgs = new String[args.length - 1];
         System.arraycopy(args, 1, sqlArgs, 0, sqlArgs.length);
         try {
-            z.sql.Main.main(sqlArgs);
+            com.omni.framework.z.sql.Main.main(sqlArgs);
         } catch (Exception e) {
             System.err.println("SQL 控制台启动失败: " + e.getMessage());
         }
@@ -185,7 +185,7 @@ public final class Launcher {
         String[] debugArgs = new String[args.length - 1];
         System.arraycopy(args, 1, debugArgs, 0, debugArgs.length);
         try {
-            z.EngineSqlDebugMain.main(debugArgs);
+            com.omni.framework.z.EngineSqlDebugMain.main(debugArgs);
         } catch (Exception e) {
             System.err.println("源码引擎 SQL 调试控制台启动失败: " + e.getMessage());
         }
@@ -195,7 +195,7 @@ public final class Launcher {
     private static void runZdb(String[] args) {
         String[] zdbArgs = new String[args.length - 1];
         System.arraycopy(args, 1, zdbArgs, 0, zdbArgs.length);
-        z.db.ZdbEngineMain.main(zdbArgs);
+        com.omni.framework.z.db.ZdbEngineMain.main(zdbArgs);
     }
 
     private static void printStats(ZEngine engine) {

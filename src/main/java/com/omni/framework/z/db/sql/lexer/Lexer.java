@@ -1,6 +1,6 @@
 package com.omni.framework.z.db.sql.lexer;
 
-import z.db.common.ZdbException;
+import com.omni.framework.z.db.common.ZdbException;
 
 import java.util.Arrays;
 import java.util.HashSet;

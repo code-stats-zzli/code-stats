@@ -1,9 +1,9 @@
 package com.omni.framework.z.db;
 
-import z.db.api.Database;
-import z.db.api.ResultSet;
-import z.db.api.Session;
-import z.db.cli.Repl;
+import com.omni.framework.z.db.api.Database;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.api.Session;
+import com.omni.framework.z.db.cli.Repl;
 
 import java.io.IOException;
 import java.io.PrintStream;

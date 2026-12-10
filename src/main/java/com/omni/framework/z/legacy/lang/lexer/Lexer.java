@@ -1,6 +1,6 @@
 package com.omni.framework.z.legacy.lang.lexer;
 
-import z.legacy.compiler.ZCompileException;
+import com.omni.framework.z.legacy.compiler.ZCompileException;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -1,10 +1,10 @@
 package com.omni.framework.z.vm;
 
-import z.compiler.Bytecode;
-import z.lang.TokenType;
-import z.lang.ZType;
-import z.runtime.Values;
-import z.runtime.ZObject;
+import com.omni.framework.z.compiler.Bytecode;
+import com.omni.framework.z.lang.TokenType;
+import com.omni.framework.z.lang.ZType;
+import com.omni.framework.z.runtime.Values;
+import com.omni.framework.z.runtime.ZObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;

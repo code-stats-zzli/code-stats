@@ -1,8 +1,8 @@
 package com.omni.framework.z.db.sql.ast;
 
-import z.db.api.ResultSet;
-import z.db.sql.exec.ExecutionContext;
-import z.db.sql.exec.Executor;
+import com.omni.framework.z.db.api.ResultSet;
+import com.omni.framework.z.db.sql.exec.ExecutionContext;
+import com.omni.framework.z.db.sql.exec.Executor;
 
 /** DELETE FROM name [WHERE expr]。 */
 public final class DeleteStmt implements Statement {

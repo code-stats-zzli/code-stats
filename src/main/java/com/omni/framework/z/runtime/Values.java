@@ -1,7 +1,7 @@
 package com.omni.framework.z.runtime;
 
-import z.lang.TokenType;
-import z.lang.ZType;
+import com.omni.framework.z.lang.TokenType;
+import com.omni.framework.z.lang.ZType;
 
 public final class Values {
     private Values() {}

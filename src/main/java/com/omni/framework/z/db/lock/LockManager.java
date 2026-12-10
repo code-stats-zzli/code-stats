@@ -1,6 +1,6 @@
 package com.omni.framework.z.db.lock;
 
-import z.db.txn.Transaction;
+import com.omni.framework.z.db.txn.Transaction;
 
 import java.util.HashMap;
 import java.util.Locale;

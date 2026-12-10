@@ -1,7 +1,7 @@
 package com.omni.framework.z.db.engine;
 
-import z.db.lock.LockManager;
-import z.db.txn.TransactionManager;
+import com.omni.framework.z.db.lock.LockManager;
+import com.omni.framework.z.db.txn.TransactionManager;
 
 /** 引擎装配入口：把 Catalog、锁管理器和事务管理器组装在一起。 */
 public final class DatabaseEngine implements AutoCloseable {

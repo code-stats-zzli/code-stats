@@ -10,7 +10,7 @@ omni-dev 的 `framework/z` 已从独立 `D:/work/git/zlang/zlang-core` 最新内
 - `ZHost` 是统一门面：源码引擎、SQL 数据面板、zdb 统一数据引擎、运行态快照、关系图、CHECKPOINT、内置示例全部经它暴露。
 - `ZdbDataEngine` / `z.db.data.*` 同时承载对象数据面板与关系表；旧 `z.sql`、`z.console`、`z.store` 包中不再需要的实现已移除，关系表 zdb 的 `api/common/engine` 保留。
 - `framework/z/db/config/ZdbConfig.java` 与 `framework/z/db/runtime/ZdbRuntime.java` 是 omni-dev 特有包装，继续作为 `JsonTableStore` 的默认内存后端；独立项目没有这两层，迁移中已保留。
-- `webapps/demo/zlang/` 已替换为独立 zlang-web 最新演示界面，并新增「ZDB 兼容」页签承载旧 zdb 页面；示例与演示源码复制到项目根 `examples/` 与 `demos/`。
+- `webapps/demo/zlang/` 已替换为独立 zlang-web 最新演示界面，五个页签为源码运行、SQL 数据面板、一键示例、运行态、关于 Z；旧 zdb 页面保留在顶层独立「ZDB」tab，不再内嵌于 zlang。示例与演示源码复制到项目根 `examples/` 与 `demos/`。
 - 后端 `ZlangService` / `ZlangController` 提供新版 `/zlang/api/*` 会话化 API，同时保留旧版无 `sessionId` 接口兼容老页面。
 
 ## 2. 使用限制
@@ -37,7 +37,7 @@ omni-dev 的 `framework/z` 已从独立 `D:/work/git/zlang/zlang-core` 最新内
 ### 2.3 zdb 兼容
 
 - zdb 仍是平台配置/页面分析/连接器等业务的默认存储后端，`JsonTableStore` 默认走 `ZdbRuntime`，磁盘后端只在 `storage.backend=disk` 时回退。
-- 新版 ZLang 的 SQL 数据面板是统一数据引擎，不等于直接改写 `JsonTableStore` 的关系表；旧 zdb 的库表浏览、CRUD、SQL、持久化入口以「ZDB 兼容」页签保留。
+- 新版 ZLang 的 SQL 数据面板是统一数据引擎，不等于直接改写 `JsonTableStore` 的关系表；旧 zdb 的库表浏览、CRUD、SQL、持久化入口保留在顶层独立「ZDB」tab。
 - zdb 启动从磁盘 JSON 加载数据到内存，按配置周期持久化；冒烟验证加载 15 张表、50 行数据正常。
 
 ## 3. API 映射
@@ -67,12 +67,13 @@ omni-dev 的 `framework/z` 已从独立 `D:/work/git/zlang/zlang-core` 最新内
 
 - 页面加载顺序：`style.css`（独立 zlang 最新样式）→ `assets/css/theme.css`（omni-dev 设计令牌，必须在其后）→ `zlang-theme.css`（把独立项目的暗色变量映射到 `--ui-*`）。
 - `global.js` 提供 context path 与 `Auth.apiFetch`；`assets/js/theme-config.js` 负责主题切换、BroadcastChannel/storage 同步。
-- ZDB 兼容 iframe 同时加载 `global.js` 与 `theme-config.js`，主题切换会同步到兼容页。
+- ZLang 顶栏已压缩：移除图标与标题副标题，状态点与「新会话」按钮移入页签横栏右侧。
+- 顶层 ZDB 页加载 `theme.css` → `zdb.css` → `zdb-theme.css`，并引入 `theme-config.js`，通过 BroadcastChannel 与父页面实时同步主题。
 
 ## 5. 验证结果
 
 - 后端整体编译：通过（迁移动态生成代码、ZlangService、ZlangController、ZdbService、ZdbController、JsonTableStore 同批编译）。
-- 前端 JS 语法：app.js 与 8 个模块、旧 zlang.js/zdb.js 全部 `node --check` 通过。
+- 前端 JS 语法：app.js 与 8 个模块全部 `node --check` 通过；zlang 内嵌 zdb 页面已移除。
 - 静态引用：新版 HTML 的脚本引用全部存在；动态弹窗字段由 `runtime-tab.js` 创建，不属于静态 HTML 缺失。
 - 服务直连冒烟：18/18 通过，覆盖 health、session、examples、源码运行、invoke、SQL CRUD、目录树、工作目录运行、状态/关系图、示例、循环启停、CHECKPOINT、zdb 兼容概览。
 - 需重启 28080 端口服务以加载新编译 class；之后从顶层 `ZLang` tab 进入。

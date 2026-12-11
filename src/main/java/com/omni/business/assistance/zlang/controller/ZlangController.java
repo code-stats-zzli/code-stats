@@ -42,6 +42,7 @@ public class ZlangController {
     @ResponseBody
     public String newSession() { return handle(() -> {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("ok", true);
         m.put("sessionId", zlangService.newSession());
         return m;
     }); }
@@ -51,6 +52,7 @@ public class ZlangController {
     public String sourceRun(@RequestBody Map<String, Object> req) {
         return handle(() -> {
             Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("ok", true);
             m.put("result", zlangService.runSource(str(req, "sessionId"), str(req, "source")));
             return m;
         });
@@ -61,6 +63,7 @@ public class ZlangController {
     public String sourceDirectory(@RequestBody Map<String, Object> req) {
         return handle(() -> {
             Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("ok", true);
             m.put("result", zlangService.runDirectory(str(req, "sessionId"), str(req, "dir")));
             return m;
         });
@@ -83,6 +86,7 @@ public class ZlangController {
             String file = str(req, "file");
             String scope = str(req, "scope");
             Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("ok", true);
             m.put("result", "workspace".equals(scope)
                     ? zlangService.createClassesFromWorkspace(sid, dir, file)
                     : zlangService.createClassesFromSource(sid, dir, file));
@@ -118,6 +122,7 @@ public class ZlangController {
             @SuppressWarnings("unchecked")
             List<Object> args = argsObj instanceof List ? (List<Object>) argsObj : new ArrayList<Object>();
             Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("ok", true);
             m.put("result", zlangService.invoke(str(req, "sessionId"), str(req, "source"), str(req, "function"), args));
             return m;
         });

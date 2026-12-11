@@ -5,25 +5,33 @@ import com.omni.framework.z.lang.Sema;
 import com.omni.framework.z.lang.ast.Ast;
 import com.omni.framework.z.runtime.Interpreter;
 import com.omni.framework.z.runtime.ObjectHeap;
+import com.omni.framework.z.runtime.ZObject;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 
 /**
  * 引擎内核：基于 Z2 单一语言内核，提供源码加载、类型检查、执行与宿主调用。
  *
- * <p>这是 z.engine.ZEngine 的底层实现。语言前端、语义分析与解释器全部来自 Z2 内核，
+ * <p>这是 com.omni.framework.z.engine.ZEngine 的底层实现。语言前端、语义分析与解释器全部来自 Z2 内核，
  * 引擎层只负责多源合并、装配与热重载的版本替换策略。</p>
  */
 final class EngineKernel {
     private final Consumer<String> output;
+    private final ToIntFunction<String> instanceCount;
     private Ast.Program program;
     private Interpreter interpreter;
     private ObjectHeap heap;
 
     EngineKernel(Consumer<String> output) {
+        this(output, null);
+    }
+
+    EngineKernel(Consumer<String> output, ToIntFunction<String> instanceCount) {
         this.output = output;
+        this.instanceCount = instanceCount;
     }
 
     /** 原子安装：先解析+校验+构建新解释器，全部成功才替换旧版本。 */
@@ -39,7 +47,7 @@ final class EngineKernel {
         Sema.check(merged);
 
         ObjectHeap nextHeap = new ObjectHeap();
-        Interpreter next = new Interpreter(merged, output, nextHeap);
+        Interpreter next = new Interpreter(merged, output, nextHeap, instanceCount);
         // 全部成功后才原子替换
         program = merged;
         heap = nextHeap;
@@ -49,6 +57,14 @@ final class EngineKernel {
     Object runMain() {
         requireLoaded();
         return interpreter.runMain(new ArrayList<>());
+    }
+
+    /** 当前解释器堆里的存活对象，供宿主把真实执行结果并入统一对象库。 */
+    List<ZObject> liveObjects() {
+        if (heap == null) return new ArrayList<>();
+        List<ZObject> alive = new ArrayList<>();
+        for (ZObject obj : heap.objects()) if (obj != null) alive.add(obj);
+        return alive;
     }
 
     Object invoke(String name, Object... args) {

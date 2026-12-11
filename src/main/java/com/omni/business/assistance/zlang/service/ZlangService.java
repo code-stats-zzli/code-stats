@@ -1,603 +1,903 @@
 package com.omni.business.assistance.zlang.service;
 
 import com.omni.framework.spring.annotation.Service;
-import com.omni.framework.z.console.SchemaSource;
-import com.omni.framework.z.console.SqlEngine;
-import com.omni.framework.z.console.SqlResult;
-import com.omni.framework.z.engine.ZEngine;
-import com.omni.framework.z.engine.api.LoadResult;
-import com.omni.framework.z.runtime.ZObject;
-import com.omni.framework.z.store.Catalog;
-import com.omni.framework.z.store.ClassDef;
-import com.omni.framework.z.store.ObjectStore;
+import com.omni.framework.z.host.SourceClasses;
+import com.omni.framework.z.host.ZHost;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * z 语言业务门面：为顶层 zlang tab 提供两个引擎的运行态。
+ * Z 语言 Web 演示服务（omni-dev 版）。
  *
- * <ul>
- *   <li><b>源码引擎</b> {@link ZEngine}：加载 .z 源码、跑 main、invoke 顶层函数；</li>
- *   <li><b>SQL 引擎</b> {@link SqlEngine}：CREATE CLASS / INSERT / SELECT / UPDATE / DELETE / CALL / SHOW，
- *       运行目录默认 {@code .zrun}，快照 + WAL 落盘，重启恢复。</li>
- * </ul>
- *
- * <p>两个引擎都非线程安全，所有方法同步在实例锁上。运行输出按调用收集，回传给前端展示。</p>
+ * <p>由独立 zlang 项目的 ZDemoService 迁入，底层统一走 {@link ZHost}
+ * （源码引擎 + SQL 数据面板 + zdb 统一数据引擎）。每个浏览器会话持有独立
+ * ZHost，用 sessionId 隔离；默认会话兼容旧版 zlang 前端（无 sessionId）。</p>
  */
 @Service
 public class ZlangService {
-    private static final String DEFAULT_RUNTIME_DIR = ".zrun";
-    private static final String DEFAULT_SOURCE =
-            "fn main() {\n"
-            + "    var a: int = 3;\n"
-            + "    var b: int = 4;\n"
-            + "    print(a + b * 2);   // 11\n"
-            + "}\n"
-            + "\n"
-            + "fn add(x: int, y: int) -> int {\n"
-            + "    return x + y;\n"
-            + "}\n";
+    private static final Map<String, String> DEMO_DIRS = new LinkedHashMap<String, String>();
+    static {
+        DEMO_DIRS.put("v2-directory", "examples/v2/directory-demo");
+        DEMO_DIRS.put("dynamic-render", "demos/dynamic-render");
+    }
 
-    private final Object lock = new Object();
-    private final List<String> sourceOutput = new ArrayList<String>();
-    private final List<Map<String, Object>> sqlHistory = new ArrayList<Map<String, Object>>();
-    /** 类数量上限：0 表示不限制，超过时拒绝 CREATE CLASS。 */
-    private final AtomicInteger classLimit = new AtomicInteger(0);
-    private static final Pattern CREATE_CLASS =
-            Pattern.compile("(?is)^\\s*CREATE\\s+(?:OR\\s+REPLACE\\s+)?CLASS\\s+([A-Za-z_][A-Za-z0-9_]*)");
-    private static final int SNAPSHOT_INSTANCE_CAP = 50;
-    private static final int SNAPSHOT_LOG_CAP = 40;
+    private static final Set<String> WORKSPACE_EXCLUDED_DIRS = new HashSet<String>(Arrays.asList(
+            ".git", ".idea", ".workbuddy", ".mvn", "target", "build", "node_modules", ".zrun"));
 
-    private volatile ZEngine zEngine;
-    private volatile SqlEngine sqlEngine;
-    private volatile String loadedSource;
-    private volatile LoadResult loadResult;
-    private volatile String lastRunResult;
-    private volatile String lastError;
+    private static final String LOOP_CLASS = "TickCounter";
+    private static final long LOOP_INTERVAL_MS = 2000L;
+    private static final int LOOP_RESET_AT = 100;
+    private static final Pattern CLASS_PATTERN = Pattern.compile("\\bclass\\s+([A-Za-z_$][\\w$]*)");
+    private static final Pattern NEW_PATTERN = Pattern.compile("\\bnew\\s+([A-Za-z_$][\\w$]*)\\s*\\(");
+    private static final Pattern MAIN_PATTERN = Pattern.compile(
+            "\\b(?:public\\s+)?static\\s+void\\s+main\\s*\\(\\s*\\)");
 
-    // ==================== 概览 ====================
+    private final ConcurrentHashMap<String, ZHost> sessions = new ConcurrentHashMap<String, ZHost>();
+    private final ConcurrentHashMap<String, LoopState> loops = new ConcurrentHashMap<String, LoopState>();
+    private final AtomicLong loopIds = new AtomicLong(1);
+
+    private ZHost host(String sessionId) {
+        String id = sessionKey(sessionId);
+        ZHost cached = sessions.get(id);
+        if (cached != null) return cached;
+        return sessions.computeIfAbsent(id, key -> {
+            try {
+                Path dir = Files.createTempDirectory("zlang-omni-" + key.replaceAll("[^A-Za-z0-9_-]", "_") + "-");
+                return new ZHost(dir);
+            } catch (Exception e) {
+                throw new IllegalStateException("创建 Z 运行目录失败", e);
+            }
+        });
+    }
+
+    public String newSession() {
+        String id = UUID.randomUUID().toString().substring(0, 8);
+        host(id);
+        return id;
+    }
+
+    private static String sessionKey(String sessionId) {
+        return sessionId == null || sessionId.trim().isEmpty() ? "default" : sessionId;
+    }
+
+    // ==================== 源码 / SQL / 状态 ====================
+
+    public Map<String, Object> runSource(String sessionId, String source) {
+        return host(sessionId).execute(source == null ? "" : source);
+    }
+
+    public Map<String, Object> invoke(String sessionId, String source, String function, List<Object> args) {
+        ZHost h = host(sessionId);
+        if (source != null && !source.trim().isEmpty()) h.load(source);
+        return h.invoke(function, args);
+    }
+
+    public List<Map<String, Object>> sql(String sessionId, String sql) {
+        return host(sessionId).sql(sql == null ? "" : sql);
+    }
+
+    public Map<String, Object> status(String sessionId) {
+        Map<String, Object> snapshot = host(sessionId).runtimeSnapshot();
+        snapshot.put("liveLoop", liveLoopSnapshot(sessionId));
+        return snapshot;
+    }
+
+    public Map<String, Object> graph(String sessionId) {
+        return host(sessionId).graphSnapshot();
+    }
+
+    public List<Map<String, Object>> history(String sessionId) {
+        return host(sessionId).history();
+    }
+
+    public Map<String, Object> setClassLimit(String sessionId, int limit) {
+        return host(sessionId).setClassLimit(limit);
+    }
+
+    public Map<String, Object> checkpoint(String sessionId) {
+        return host(sessionId).checkpoint();
+    }
+
+    public Map<String, Object> health() {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("ok", true);
+        m.put("engine", "zlang-core");
+        m.put("mode", "zdb-unified");
+        return m;
+    }
+
+    // ==================== 内置示例 ====================
+
+    public List<Map<String, Object>> examples() {
+        return host("default").examples();
+    }
+
+    public Map<String, Object> runDemo(String sessionId, String id) {
+        Map<String, Object> demo = null;
+        if (id != null) {
+            for (Map<String, Object> e : examples()) {
+                if (id.equals(e.get("id"))) { demo = e; break; }
+            }
+        }
+        if (demo == null) throw new IllegalArgumentException("未知示例: " + id);
+        String kind = String.valueOf(demo.get("kind"));
+        String content = String.valueOf(demo.get("content"));
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("id", id);
+        out.put("title", demo.get("title"));
+        out.put("kind", kind);
+        out.put("content", content);
+        if ("sql".equals(kind)) {
+            out.put("results", sql(sessionId, content));
+        } else {
+            out.put("results", Collections.singletonList(runSource(sessionId, content)));
+        }
+        return out;
+    }
+
+    // ==================== 白名单示例目录 ====================
+
+    public Map<String, Object> runDirectory(String sessionId, String dirId) throws Exception {
+        Path dir = demoDir(dirId);
+        ZHost h = host(sessionId);
+        Map<String, Object> loaded = h.loadDirectory(dir);
+        Map<String, Object> executed = h.run();
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("id", dirId);
+        out.put("title", demoTitle(dirId));
+        out.put("directory", dir.toAbsolutePath().normalize().toString());
+        out.put("loaded", loaded);
+        out.put("result", executed);
+        return out;
+    }
+
+    public List<Map<String, Object>> directories() {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<String, String> e : DEMO_DIRS.entrySet()) {
+            Map<String, Object> item = new LinkedHashMap<String, Object>();
+            item.put("id", e.getKey());
+            item.put("title", demoTitle(e.getKey()));
+            item.put("path", e.getValue());
+            item.put("mainClass", mainClassOf(e.getValue()));
+            list.add(item);
+        }
+        return list;
+    }
+
+    public List<Map<String, Object>> sourceBrowser() {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<String, String> e : DEMO_DIRS.entrySet()) {
+            Map<String, Object> item = new LinkedHashMap<String, Object>();
+            item.put("id", e.getKey());
+            item.put("title", demoTitle(e.getKey()));
+            item.put("path", e.getValue());
+            item.put("mainClass", mainClassOf(e.getValue()));
+            List<Map<String, Object>> files = new ArrayList<Map<String, Object>>();
+            Path dir = projectRoot().resolve(e.getValue()).toAbsolutePath().normalize();
+            if (Files.isDirectory(dir)) {
+                try (Stream<Path> stream = Files.walk(dir)) {
+                    List<Path> paths = stream.filter(Files::isRegularFile)
+                            .filter(p -> p.toString().endsWith(".z"))
+                            .sorted(Comparator.comparing(Path::toString))
+                            .collect(Collectors.toList());
+                    for (Path path : paths) {
+                        Map<String, Object> f = new LinkedHashMap<String, Object>();
+                        f.put("name", dir.relativize(path).toString().replace('\\', '/'));
+                        f.put("size", Files.size(path));
+                        f.put("content", readSource(path));
+                        files.add(f);
+                    }
+                } catch (Exception ignored) { }
+            }
+            item.put("files", files);
+            list.add(item);
+        }
+        return list;
+    }
+
+    public Map<String, Object> createClassesFromSource(String sessionId, String dirId, String file) throws Exception {
+        return createClassesUnder(sessionId, demoDir(dirId), dirId, file);
+    }
+
+    public Map<String, Object> createClassesFromWorkspace(String sessionId, String dirPath, String file) throws Exception {
+        Path target = workspacePath(dirPath);
+        if (Files.isRegularFile(target)) {
+            if (!target.toString().endsWith(".z")) throw new IllegalArgumentException("工作目录文件必须是 .z 源码: " + dirPath);
+            return createClassesUnder(sessionId, target.getParent(), dirPath, target.getFileName().toString());
+        }
+        if (!Files.isDirectory(target)) throw new IllegalArgumentException("工作目录路径不存在: " + dirPath);
+        return createClassesUnder(sessionId, target, dirPath, file);
+    }
+
+    private Map<String, Object> createClassesUnder(String sessionId, Path dir, String dirLabel, String file) throws Exception {
+        List<Path> selected = new ArrayList<Path>();
+        if (file != null && !file.trim().isEmpty()) {
+            Path single = dir.resolve(file).normalize();
+            Path base = dir.toAbsolutePath().normalize();
+            if (!single.toAbsolutePath().normalize().startsWith(base) || !Files.isRegularFile(single)) {
+                throw new IllegalArgumentException("文件不在指定目录内: " + file);
+            }
+            selected.add(single);
+        } else {
+            try (Stream<Path> stream = Files.walk(dir)) {
+                selected.addAll(stream.filter(Files::isRegularFile)
+                        .filter(p -> p.toString().endsWith(".z"))
+                        .sorted(Comparator.comparing(Path::toString))
+                        .collect(Collectors.toList()));
+            }
+        }
+        if (selected.isEmpty()) throw new IllegalArgumentException("目录中没有 .z 源码文件");
+
+        StringBuilder combined = new StringBuilder();
+        List<Map<String, Object>> files = new ArrayList<Map<String, Object>>();
+        for (Path path : selected) {
+            String content = readSource(path);
+            Map<String, Object> f = new LinkedHashMap<String, Object>();
+            f.put("name", dir.relativize(path).toString().replace('\\', '/'));
+            f.put("content", content);
+            files.add(f);
+            combined.append(content).append('\n');
+        }
+
+        ZHost h = host(sessionId);
+        boolean wholeDir = file == null || file.trim().isEmpty();
+        List<Map<String, Object>> created = new ArrayList<Map<String, Object>>();
+        int registered = 0;
+        for (Map.Entry<String, String> entry : SourceClasses.extract(combined.toString()).entrySet()) {
+            String name = entry.getKey();
+            String sql = "CREATE OR REPLACE CLASS " + name + " FROM SOURCE $$" + entry.getValue() + "$$;";
+            List<Map<String, Object>> results = h.sql(sql);
+            boolean ok = true;
+            for (Map<String, Object> r : results) {
+                if (!Boolean.TRUE.equals(r.get("ok"))) ok = false;
+            }
+            if (ok) registered++;
+            Map<String, Object> c = new LinkedHashMap<String, Object>();
+            c.put("class", name);
+            c.put("sql", sql);
+            c.put("results", results);
+            c.put("ok", ok);
+            created.add(c);
+        }
+        String fileNames = files.stream().map(f -> String.valueOf(f.get("name"))).collect(Collectors.joining(", "));
+        String classNames = created.stream().map(c -> String.valueOf(c.get("class"))).collect(Collectors.joining(", "));
+        String scope = wholeDir ? "（整个目录）" : " / " + file;
+        String head = "目录: " + dirLabel + scope + "\n加载文件: " + fileNames + "\n";
+        boolean allOk = registered > 0 && registered == created.size();
+        String summary = created.isEmpty()
+                ? head + "未发现完整 class 定义；仅按类加载，未执行入口或顶层函数。"
+                : head + "注册类: " + classNames + "\n" + (allOk ? "[OK] " : "[ERR] ")
+                  + registered + "/" + created.size() + " 个完整类已注册（仅类加载，不运行 main / 顶层函数）";
+        h.logSql("[代码页] 完整类加载 " + dirLabel, allOk, summary);
+
+        Map<String, Object> loaded = new LinkedHashMap<String, Object>();
+        loaded.put("mode", "class-only");
+        loaded.put("files", fileNames);
+        loaded.put("classes", created.size());
+        loaded.put("note", "仅注册完整类定义，不执行 main 或顶层函数");
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("dir", dirLabel);
+        out.put("file", wholeDir ? null : file);
+        out.put("files", files);
+        out.put("loaded", loaded);
+        out.put("created", created);
+        out.put("message", summary);
+        return out;
+    }
+
+    // ==================== 工作目录浏览 / 运行 ====================
+
+    public Map<String, Object> workspaceTree() {
+        Path root = projectRoot().toAbsolutePath().normalize();
+        List<Map<String, Object>> dirs = new ArrayList<Map<String, Object>>();
+        List<Map<String, Object>> files = new ArrayList<Map<String, Object>>();
+        try (Stream<Path> stream = Files.walk(root)) {
+            List<Path> paths = stream.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".z"))
+                    .filter(p -> !excludedByParent(root, p))
+                    .sorted(Comparator.comparing(Path::toString))
+                    .collect(Collectors.toList());
+            Set<String> seenDirs = new HashSet<String>();
+            for (Path path : paths) {
+                Map<String, Object> f = new LinkedHashMap<String, Object>();
+                f.put("path", relativeToRoot(root, path));
+                f.put("size", Files.size(path));
+                String content = readSource(path);
+                f.put("content", content);
+                f.put("className", firstClassName(content));
+                files.add(f);
+                Path parent = path.getParent();
+                while (parent != null && !parent.equals(root) && parent.startsWith(root)) {
+                    String rel = relativeToRoot(root, parent);
+                    if (seenDirs.add(rel)) {
+                        Map<String, Object> d = new LinkedHashMap<String, Object>();
+                        d.put("path", rel);
+                        dirs.add(d);
+                    }
+                    parent = parent.getParent();
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("读取工作目录失败", e);
+        }
+        dirs.sort(Comparator.comparing(d -> String.valueOf(d.get("path"))));
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("root", root.toString());
+        out.put("directories", dirs);
+        out.put("files", files);
+        return out;
+    }
+
+    public List<Map<String, Object>> workspaceRunTargets() {
+        Map<String, Object> tree = workspaceTree();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> files = (List<Map<String, Object>>) tree.get("files");
+        List<Map<String, Object>> targets = new ArrayList<Map<String, Object>>();
+        for (Map<String, Object> file : files) {
+            String path = String.valueOf(file.get("path"));
+            String content = file.get("content") == null ? "" : String.valueOf(file.get("content"));
+            boolean hasMain = MAIN_PATTERN.matcher(content).find();
+            String entry = hasMain ? path : findEntryInDir(files, parentPath(path));
+            Map<String, Object> item = new LinkedHashMap<String, Object>();
+            item.put("id", path);
+            item.put("path", path);
+            item.put("dir", parentPath(path));
+            item.put("hasMain", hasMain);
+            item.put("entry", entry);
+            item.put("mainClass", mainClassOfSource(content));
+            item.put("className", firstClassName(content));
+            item.put("runnable", entry != null);
+            String name = hasMain && item.get("mainClass") != null
+                    ? String.valueOf(item.get("mainClass")) : String.valueOf(item.get("className"));
+            item.put("label", name == null || name.trim().isEmpty() ? baseName(path) : name);
+            item.put("title", path + (hasMain ? " · main()"
+                    : (entry == null ? " · 无 main()" : " · 入口 " + entry)));
+            targets.add(item);
+        }
+        Collections.sort(targets, (a, b) -> {
+            int pa = runPriority(a);
+            int pb = runPriority(b);
+            if (pa != pb) return Integer.compare(pa, pb);
+            return String.valueOf(a.get("path")).compareTo(String.valueOf(b.get("path")));
+        });
+        return targets;
+    }
+
+    private static int runPriority(Map<String, Object> target) {
+        String path = String.valueOf(target.get("path"));
+        if ("demos/live-graph/main.z".equals(path)) return 0;
+        if ("examples/v2/directory-demo/main.z".equals(path)) return 1;
+        return 2;
+    }
+
+    public Map<String, Object> runWorkspaceFile(String sessionId, String path) {
+        Path target = workspacePath(path);
+        if (!Files.isRegularFile(target) || !path.endsWith(".z")) {
+            throw new IllegalArgumentException("不是 .z 源码文件: " + path);
+        }
+        String rel = relativeToRoot(projectRoot().toAbsolutePath().normalize(), target);
+        String dir = parentPath(rel);
+        Map<String, Object> tree = workspaceTree();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> files = (List<Map<String, Object>>) tree.get("files");
+        String entry = null;
+        String entryContent = null;
+        for (Map<String, Object> file : files) {
+            String p = String.valueOf(file.get("path"));
+            if (!rel.equals(p)) continue;
+            String c = String.valueOf(file.get("content") == null ? "" : file.get("content"));
+            if (MAIN_PATTERN.matcher(c).find()) { entry = p; entryContent = c; break; }
+        }
+        if (entry == null) {
+            for (Map<String, Object> file : files) {
+                String p = String.valueOf(file.get("path"));
+                if (!dir.equals(parentPath(p))) continue;
+                String c = String.valueOf(file.get("content") == null ? "" : file.get("content"));
+                if (!MAIN_PATTERN.matcher(c).find()) continue;
+                entry = p; entryContent = c;
+                if ("main.z".equals(p) || p.endsWith("/main.z")) break;
+            }
+        }
+        if (entry == null) throw new IllegalArgumentException("源码没有 main() 入口: " + path);
+
+        List<String> selected = new ArrayList<String>();
+        selected.add(entry);
+        for (Map<String, Object> file : files) {
+            String p = String.valueOf(file.get("path"));
+            if (!dir.equals(parentPath(p)) || entry.equals(p)) continue;
+            String c = String.valueOf(file.get("content") == null ? "" : file.get("content"));
+            if (MAIN_PATTERN.matcher(c).find()) continue;
+            selected.add(p);
+        }
+        Collections.sort(selected);
+        StringBuilder combined = new StringBuilder();
+        for (String f : selected) {
+            try {
+                combined.append("// ===== ").append(f).append(" =====\n")
+                        .append(readSource(workspacePath(f))).append('\n');
+            } catch (Exception e) {
+                throw new IllegalStateException("读取源码失败: " + f, e);
+            }
+        }
+        ZHost h = host(sessionId);
+        Map<String, Object> loaded = h.load(combined.toString());
+        Map<String, Object> executed = h.run();
+        Map<String, Object> published = h.publishSourceObjects();
+        String message = "工作目录运行 " + rel + " · 入口 " + entry
+                + " · 主类 " + (mainClassOfSource(entryContent) == null ? "main()" : mainClassOfSource(entryContent))
+                + " · 加载 " + selected.size() + " 个源码"
+                + " · 堆对象 +" + published.get("objectsAdded") + "（共 " + published.get("objectCount") + "）";
+        h.log("run", message);
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("path", rel);
+        out.put("entry", entry);
+        out.put("mainClass", mainClassOfSource(entryContent));
+        out.put("files", selected);
+        out.put("loaded", loaded);
+        out.put("result", executed);
+        out.put("published", published);
+        out.put("message", message);
+        return out;
+    }
+
+    public Map<String, Object> workspaceFile(String relPath) {
+        Path path = workspacePath(relPath);
+        if (!Files.isRegularFile(path) || !path.toString().endsWith(".z")) {
+            throw new IllegalArgumentException("不是 .z 源码文件: " + relPath);
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("path", relPath);
+        try { out.put("content", readSource(path)); }
+        catch (Exception e) { throw new IllegalStateException("读取源码失败", e); }
+        return out;
+    }
+
+    // ==================== 循环运行实例 ====================
+
+    public Map<String, Object> startLiveLoop(String sessionId) {
+        return startLiveLoop(sessionId, LOOP_INTERVAL_MS, LOOP_RESET_AT, 0);
+    }
+
+    public Map<String, Object> startLiveLoop(String sessionId, long intervalMs, int resetAt, int stopAfter) {
+        String key = sessionKey(sessionId);
+        LoopState state = loops.computeIfAbsent(key, k -> new LoopState());
+        synchronized (state) {
+            if (state.running) { state.lastMessage = "循环实例已在运行"; return snapshot(state); }
+            state.running = true; state.error = null; state.cycles = 0; state.current = 0;
+            state.startedAt = System.currentTimeMillis(); state.stoppedAt = 0;
+            state.resetAt = resetAt; state.intervalMs = intervalMs; state.stopAfter = stopAfter;
+            state.mode = "method"; state.dirId = null; state.mainClass = LOOP_CLASS;
+            state.targetLabel = "循环实例 · TickCounter.step()";
+            state.oid = null;
+            ZHost h = host(sessionId);
+            try {
+                state.oid = ensureLoopTarget(h, resetAt);
+                state.lastMessage = "循环实例已启动，目标 " + state.oid;
+                h.log("loop", state.lastMessage);
+            } catch (Throwable t) {
+                state.running = false; state.error = describe(t);
+                state.stoppedAt = System.currentTimeMillis();
+                return snapshot(state);
+            }
+            Thread thread = new Thread(() -> runLoop(sessionId, h, state), "zlang-loop-" + loopIds.getAndIncrement());
+            thread.setDaemon(true);
+            state.thread = thread;
+            thread.start();
+            return snapshot(state);
+        }
+    }
+
+    public Map<String, Object> startExampleLoop(String sessionId, String dirId, long intervalMs, int stopAfter) {
+        String key = sessionKey(sessionId);
+        LoopState state = loops.computeIfAbsent(key, k -> new LoopState());
+        synchronized (state) {
+            if (state.running) { state.lastMessage = "循环已在运行，请先停止或替换运行示例"; return snapshot(state); }
+            String target = demoTitle(dirId);
+            state.running = true; state.error = null; state.cycles = 0; state.current = 0;
+            state.startedAt = System.currentTimeMillis(); state.stoppedAt = 0;
+            state.resetAt = 0; state.intervalMs = intervalMs; state.stopAfter = stopAfter;
+            state.mode = "example"; state.dirId = dirId;
+            state.mainClass = mainClassOf(DEMO_DIRS.get(dirId));
+            state.targetLabel = target + (state.mainClass == null ? "" : " · " + state.mainClass);
+            state.oid = null;
+            ZHost h = host(sessionId);
+            state.lastMessage = "示例循环已启动 · " + state.targetLabel;
+            h.log("loop", state.lastMessage);
+            Thread thread = new Thread(() -> runLoop(sessionId, h, state), "zlang-example-loop-" + loopIds.getAndIncrement());
+            thread.setDaemon(true);
+            state.thread = thread;
+            thread.start();
+            return snapshot(state);
+        }
+    }
+
+    public Map<String, Object> startWorkspaceLoop(String sessionId, String sourcePath, long intervalMs, int stopAfter) {
+        Path target = workspacePath(sourcePath);
+        if (!Files.isRegularFile(target) || !sourcePath.endsWith(".z")) {
+            throw new IllegalArgumentException("不是 .z 源码文件: " + sourcePath);
+        }
+        String key = sessionKey(sessionId);
+        LoopState state = loops.computeIfAbsent(key, k -> new LoopState());
+        synchronized (state) {
+            if (state.running) { state.lastMessage = "循环已在运行，请先停止或替换运行源码"; return snapshot(state); }
+            String rel = relativeToRoot(projectRoot().toAbsolutePath().normalize(), target);
+            String mainClass = null;
+            String entry = rel;
+            for (Map<String, Object> item : workspaceRunTargets()) {
+                if (rel.equals(item.get("path"))) {
+                    mainClass = (String) item.get("mainClass");
+                    entry = item.get("entry") == null ? rel : String.valueOf(item.get("entry"));
+                    break;
+                }
+            }
+            state.running = true; state.error = null; state.cycles = 0; state.current = 0;
+            state.startedAt = System.currentTimeMillis(); state.stoppedAt = 0;
+            state.resetAt = 0; state.intervalMs = intervalMs; state.stopAfter = stopAfter;
+            state.mode = "workspace"; state.sourcePath = rel; state.dirId = null;
+            state.mainClass = mainClass;
+            state.targetLabel = rel + (mainClass == null ? " · main()" : " · " + mainClass)
+                    + (entry.equals(rel) ? "" : " · 入口 " + entry);
+            state.oid = null;
+            ZHost h = host(sessionId);
+            state.lastMessage = "工作目录循环已启动 · " + state.targetLabel;
+            h.log("loop", state.lastMessage);
+            Thread thread = new Thread(() -> runLoop(sessionId, h, state), "zlang-workspace-loop-" + loopIds.getAndIncrement());
+            thread.setDaemon(true);
+            state.thread = thread;
+            thread.start();
+            return snapshot(state);
+        }
+    }
+
+    public Map<String, Object> stopLiveLoop(String sessionId) {
+        LoopState state = loops.get(sessionKey(sessionId));
+        if (state == null) return emptyLoopSnapshot();
+        synchronized (state) {
+            state.running = false;
+            state.stoppedAt = System.currentTimeMillis();
+            state.lastMessage = "循环实例已停止";
+            Thread thread = state.thread;
+            if (thread != null) thread.interrupt();
+            ZHost h = sessions.get(sessionKey(sessionId));
+            if (h != null) h.log("loop", state.lastMessage);
+            return snapshot(state);
+        }
+    }
+
+    public Map<String, Object> liveLoopSnapshot(String sessionId) {
+        LoopState state = loops.get(sessionKey(sessionId));
+        return state == null ? emptyLoopSnapshot() : snapshot(state);
+    }
+
+    private String ensureLoopTarget(ZHost h, int resetAt) {
+        String source = "public class " + LOOP_CLASS + " {\n"
+                + "  private int tick = 0;\n"
+                + "  public " + LOOP_CLASS + "(int tick) { this.tick = tick; }\n"
+                + "  public int step() {\n"
+                + "    this.tick = this.tick + 1;\n"
+                + "    if (this.tick > " + Math.max(1, resetAt) + ") { this.tick = 0; }\n"
+                + "    return this.tick;\n"
+                + "  }\n"
+                + "}\n";
+        List<Map<String, Object>> created = h.sql("CREATE OR REPLACE CLASS " + LOOP_CLASS + " FROM SOURCE $$" + source + "$$;");
+        assertAllOk(created, "创建循环类失败");
+        List<Map<String, Object>> selected = h.sql("SELECT OID, tick FROM " + LOOP_CLASS + ";");
+        assertAllOk(selected, "查询循环实例失败");
+        String oid = firstOid(selected);
+        if (oid == null) {
+            List<Map<String, Object>> inserted = h.sql("INSERT INTO " + LOOP_CLASS + " (tick) VALUES (0) RETURN OID;");
+            assertAllOk(inserted, "创建循环实例失败");
+            oid = firstOid(inserted);
+        }
+        if (oid == null) throw new IllegalStateException("循环实例 OID 为空");
+        return oid;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void runLoop(String sessionId, ZHost h, LoopState state) {
+        try {
+            while (state.running) {
+                if ("example".equals(state.mode)) {
+                    Map<String, Object> executed;
+                    try { executed = runDirectory(sessionId, state.dirId); }
+                    catch (Exception e) { throw new IllegalStateException("运行示例失败", e); }
+                    Map<String, Object> result = (Map<String, Object>) executed.get("result");
+                    synchronized (state) {
+                        state.cycles++;
+                        state.current = (int) state.cycles;
+                        state.lastMessage = "第 " + state.cycles + " 次运行示例 · " + state.targetLabel
+                                + (result == null || result.get("output") == null ? "" : " · " + result.get("output"));
+                    }
+                } else if ("workspace".equals(state.mode)) {
+                    Map<String, Object> executed = runWorkspaceFile(sessionId, state.sourcePath);
+                    Map<String, Object> result = (Map<String, Object>) executed.get("result");
+                    synchronized (state) {
+                        state.cycles++;
+                        state.current = (int) state.cycles;
+                        state.lastMessage = "第 " + state.cycles + " 次运行工作目录 · " + state.targetLabel
+                                + (result == null || result.get("output") == null ? "" : " · " + result.get("output"));
+                    }
+                } else {
+                    List<Map<String, Object>> results = h.sql("CALL " + state.oid + ".step();");
+                    String value = firstResult(results);
+                    synchronized (state) {
+                        state.cycles++;
+                        state.current = parseInt(value, state.current + 1);
+                        state.lastMessage = "第 " + state.cycles + " 次执行，tick=" + state.current;
+                    }
+                }
+                h.log("loop", state.lastMessage);
+                if (state.stopAfter > 0 && state.cycles >= state.stopAfter) break;
+                Thread.sleep(Math.max(1L, state.intervalMs));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            synchronized (state) {
+                state.error = describe(t);
+                state.lastMessage = "循环实例异常: " + state.error;
+            }
+            h.log("error", state.lastMessage);
+        } finally {
+            synchronized (state) {
+                state.running = false;
+                state.stoppedAt = System.currentTimeMillis();
+            }
+        }
+    }
+
+    private Map<String, Object> snapshot(LoopState state) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("mode", state.mode);
+        m.put("className", state.mainClass == null ? LOOP_CLASS : state.mainClass);
+        m.put("mainClass", state.mainClass);
+        m.put("dirId", state.dirId);
+        m.put("path", state.sourcePath);
+        m.put("target", state.targetLabel);
+        m.put("running", state.running);
+        m.put("cycles", state.cycles);
+        m.put("current", state.current);
+        m.put("oid", state.oid);
+        m.put("intervalMs", state.intervalMs);
+        m.put("resetAt", state.resetAt);
+        m.put("startedAt", state.startedAt);
+        m.put("stoppedAt", state.stoppedAt);
+        m.put("lastMessage", state.lastMessage);
+        m.put("error", state.error);
+        return m;
+    }
+
+    private Map<String, Object> emptyLoopSnapshot() {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("mode", "method");
+        m.put("className", LOOP_CLASS);
+        m.put("mainClass", LOOP_CLASS);
+        m.put("dirId", null);
+        m.put("path", null);
+        m.put("target", "循环实例 · TickCounter.step()");
+        m.put("running", false);
+        m.put("cycles", 0);
+        m.put("current", 0);
+        m.put("oid", null);
+        m.put("intervalMs", LOOP_INTERVAL_MS);
+        m.put("resetAt", LOOP_RESET_AT);
+        m.put("startedAt", 0);
+        m.put("stoppedAt", 0);
+        m.put("lastMessage", "未启动");
+        m.put("error", null);
+        return m;
+    }
+
+    // ==================== 兼容旧 API（无 sessionId）====================
 
     public Map<String, Object> overview() {
         Map<String, Object> m = new LinkedHashMap<String, Object>();
-        synchronized (lock) {
-            m.put("sourceEngine", sourceEngineStatus());
-            m.put("sqlEngine", sqlEngineStatus());
-            m.put("runtimeDir", runtimeDir().toString());
-            m.put("examples", examples());
-        }
+        m.put("engine", health());
+        m.put("examples", examples());
+        m.put("source", source());
         return m;
     }
 
-    private Map<String, Object> sourceEngineStatus() {
-        Map<String, Object> m = new LinkedHashMap<String, Object>();
-        m.put("loaded", zEngine != null);
-        m.put("sourceLength", loadedSource == null ? 0 : loadedSource.length());
-        m.put("functions", loadResult == null ? 0 : loadResult.functions);
-        m.put("classes", loadResult == null ? 0 : loadResult.classes);
-        m.put("reloadCount", loadResult == null ? 0 : loadResult.reloadCount);
-        m.put("lastRun", lastRunResult);
-        m.put("lastError", lastError);
-        return m;
+    public String source() { return host("default").source(); }
+
+    public Map<String, Object> load(String source) { return host("default").load(source); }
+
+    public Map<String, Object> run() { return host("default").run(); }
+
+    public Map<String, Object> execute(String source) { return runSource("default", source); }
+
+    public Map<String, Object> invoke(String name, List<Object> args) { return invoke("default", null, name, args); }
+
+    public Map<String, Object> resetSource() { return host("default").resetSource(); }
+
+    public List<Map<String, Object>> sql(String sql) { return sql("default", sql); }
+
+    public Map<String, Object> checkpoint() { return checkpoint("default"); }
+
+    public Map<String, Object> runtimeSnapshot() { return status("default"); }
+
+    public Map<String, Object> setClassLimit(int limit) { return setClassLimit("default", limit); }
+
+    // ==================== 工具 ====================
+
+    private static void assertAllOk(List<Map<String, Object>> results, String message) {
+        if (results == null || results.isEmpty()) throw new IllegalStateException(message);
+        for (Map<String, Object> r : results) {
+            if (!Boolean.TRUE.equals(r.get("ok"))) throw new IllegalStateException(message + ": " + r.get("error"));
+        }
     }
 
-    private Map<String, Object> sqlEngineStatus() {
-        Map<String, Object> m = new LinkedHashMap<String, Object>();
-        m.put("open", sqlEngine != null);
-        m.put("runtimeDir", runtimeDir().toString());
-        m.put("classCount", sqlEngine == null ? 0 : sqlEngine.catalog().size());
-        m.put("objectCount", sqlEngine == null ? 0 : sqlEngine.store().all().size());
-        m.put("classLimit", classLimit.get());
-        m.put("history", new ArrayList<Map<String, Object>>(sqlHistory));
-        return m;
+    private static String firstOid(List<Map<String, Object>> results) {
+        if (results == null || results.isEmpty()) return null;
+        Object rows = results.get(0).get("rows");
+        if (!(rows instanceof List) || ((List<?>) rows).isEmpty()) return null;
+        Object first = ((List<?>) rows).get(0);
+        if (!(first instanceof Map)) return null;
+        Object oid = ((Map<?, ?>) first).get("OID");
+        return oid == null ? null : String.valueOf(oid);
     }
 
-    /** 内置示例：源码示例 + SQL 示例，供前端一键填充。 */
-    public List<Map<String, Object>> examples() {
-        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
-        list.add(example("source-basic", "源码 · 算术与函数", "source",
-                "fn main() {\n"
-                + "    var a: int = 3;\n"
-                + "    var b: int = 4;\n"
-                + "    print(a + b * 2);   // 11\n"
-                + "}\n"
-                + "\n"
-                + "fn add(x: int, y: int) -> int {\n"
-                + "    return x + y;\n"
-                + "}\n"));
-        list.add(example("source-loop", "源码 · 循环求和", "source",
-                "fn main() {\n"
-                + "    var sum: int = 0;\n"
-                + "    var i: int = 1;\n"
-                + "    while (i <= 5) {\n"
-                + "        sum = sum + i;\n"
-                + "        i = i + 1;\n"
-                + "    }\n"
-                + "    print(sum);   // 15\n"
-                + "}\n"));
-        list.add(example("sql-class", "SQL · 建类/增删改查", "sql",
-                "CREATE CLASS Counter (value INT DEFAULT 0);\n"
-                + "INSERT INTO Counter (value) VALUES (10);\n"
-                + "SELECT OID, value FROM Counter;\n"
-                + "UPDATE Counter SET value = 20 WHERE OID = @1;\n"
-                + "SELECT OID, value FROM Counter;"));
-        list.add(example("sql-show", "SQL · 目录与状态", "sql",
-                "SHOW CLASSES;\n"
-                + "DESCRIBE CLASS Counter;\n"
-                + "SHOW STATUS;\n"
-                + "SHOW COMMANDS;"));
-        list.add(example("sql-txn", "SQL · 事务", "sql",
-                "BEGIN;\n"
-                + "INSERT INTO Counter (value) VALUES (99);\n"
-                + "ROLLBACK;\n"
-                + "SELECT OID, value FROM Counter;"));
-        list.add(example("sql-run", "SQL · 建类 → 加方法 → RUN 批量跑", "sql",
-                "CREATE OR REPLACE CLASS Acc (total INT DEFAULT 0);\n"
-                + "DELETE FROM Acc;\n"
-                + "INSERT INTO Acc (total) VALUES (0);\n"
-                + "INSERT INTO Acc (total) VALUES (10);\n"
-                + "INSERT INTO Acc (total) VALUES (100);\n"
-                + "ALTER CLASS Acc ADD METHOD bump AS $$public int bump(int x) {\n"
-                + "  var i: int = 0;\n"
-                + "  while (i < 3) { this.total = this.total + x; i = i + 1; }\n"
-                + "  return this.total;\n"
-                + "}$$;\n"
-                + "RUN CLASS Acc CALL bump(2);\n"
-                + "SELECT OID, total FROM Acc;"));
-        list.add(example("sql-run-source", "SQL · RUN SOURCE 跑一段程序", "sql",
-                "RUN SOURCE $$\n"
-                + "class Bus {\n"
-                + "  private int n = 0;\n"
-                + "  public int step(int k) {\n"
-                + "    var i: int = 0;\n"
-                + "    while (i < k) { this.n = this.n + i; i = i + 1; }\n"
-                + "    return this.n;\n"
-                + "  }\n"
-                + "}\n"
-                + "fn main() {\n"
-                + "  var b: Bus = new Bus();\n"
-                + "  print(b.step(5));\n"
-                + "}\n"
-                + "$$;"));
-        return list;
+    private static String firstResult(List<Map<String, Object>> results) {
+        if (results == null || results.isEmpty()) return null;
+        Object rows = results.get(0).get("rows");
+        if (!(rows instanceof List) || ((List<?>) rows).isEmpty()) return null;
+        Object first = ((List<?>) rows).get(0);
+        if (!(first instanceof Map)) return null;
+        Object value = ((Map<?, ?>) first).get("result");
+        return value == null ? null : String.valueOf(value);
     }
 
-    private Map<String, Object> example(String id, String title, String kind, String content) {
-        Map<String, Object> m = new LinkedHashMap<String, Object>();
-        m.put("id", id);
-        m.put("title", title);
-        m.put("kind", kind);
-        m.put("content", content);
-        return m;
+    private static int parseInt(String text, int fallback) {
+        try { return Integer.parseInt(text == null ? "" : text.trim()); }
+        catch (NumberFormatException e) { return fallback; }
     }
 
-    // ==================== 源码引擎 ====================
+    private static String describe(Throwable t) {
+        return t.getClass().getSimpleName() + (t.getMessage() == null ? "" : ": " + t.getMessage());
+    }
 
-    /** 加载源码（不运行）。 */
-    public Map<String, Object> load(String source) {
-        synchronized (lock) {
-            if (source == null || source.trim().isEmpty()) throw new IllegalArgumentException("源码为空");
-            try {
-                ZEngine engine = ZEngine.withOutput(sourceOutput::add);
-                LoadResult r = engine.loadSource(catalogSourcePrefix(source), "<web>");
-                zEngine = engine;
-                loadedSource = source;
-                loadResult = r;
-                lastError = null;
-                Map<String, Object> m = new LinkedHashMap<String, Object>();
-                m.put("loaded", true);
-                m.put("functions", r.functions);
-                m.put("classes", r.classes);
-                m.put("reloadCount", r.reloadCount);
-                m.put("output", new ArrayList<String>(sourceOutput));
-                return m;
-            } catch (Exception e) {
-                lastError = describe(e);
-                throw e;
+    private static String readSource(Path path) throws Exception {
+        return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+    }
+
+    private static Path demoDir(String id) {
+        String relative = DEMO_DIRS.get(id);
+        if (relative == null) throw new IllegalArgumentException("未知示例目录: " + id);
+        Path dir = projectRoot().resolve(relative).toAbsolutePath().normalize();
+        if (!Files.isDirectory(dir)) throw new IllegalArgumentException("示例目录不存在: " + dir);
+        return dir;
+    }
+
+    private static String demoTitle(String id) {
+        return "v2-directory".equals(id) ? "多文件目录 · Java 语法"
+                : "dynamic-render".equals(id) ? "动态渲染 · 热重载演示" : id;
+    }
+
+    private static String mainClassOf(String relativeDir) {
+        Path dir = projectRoot().resolve(relativeDir).toAbsolutePath().normalize();
+        if (!Files.isDirectory(dir)) return null;
+        List<String> classes = new ArrayList<String>();
+        String mainSource = null;
+        try (Stream<Path> stream = Files.walk(dir)) {
+            List<Path> paths = stream.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".z"))
+                    .sorted(Comparator.comparing(Path::toString))
+                    .collect(Collectors.toList());
+            for (Path path : paths) {
+                String text = readSource(path);
+                Matcher cm = CLASS_PATTERN.matcher(text);
+                while (cm.find()) { if (!classes.contains(cm.group(1))) classes.add(cm.group(1)); }
+                if (mainSource == null && text.contains("main")) mainSource = text;
             }
+        } catch (Exception ignored) { }
+        if (mainSource != null) {
+            Matcher nm = NEW_PATTERN.matcher(mainSource);
+            if (nm.find()) return nm.group(1);
         }
+        return classes.isEmpty() ? null : classes.get(0);
     }
 
-    /** 运行已加载源码的 main，收集 print 输出。 */
-    public Map<String, Object> run() {
-        synchronized (lock) {
-            ensureEngine();
-            sourceOutput.clear();
-            try {
-                Object ret = zEngine.runMain();
-                lastError = null;
-                lastRunResult = "OK";
-                Map<String, Object> m = new LinkedHashMap<String, Object>();
-                m.put("output", new ArrayList<String>(sourceOutput));
-                m.put("return", ret == null ? null : String.valueOf(ret));
-                return m;
-            } catch (Exception e) {
-                lastError = describe(e);
-                lastRunResult = "ERROR";
-                throw e;
-            }
+    private static String firstClassName(String content) {
+        Matcher m = CLASS_PATTERN.matcher(content == null ? "" : content);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static String mainClassOfSource(String content) {
+        Matcher m = NEW_PATTERN.matcher(content == null ? "" : content);
+        return m.find() ? m.group(1) : firstClassName(content);
+    }
+
+    private static String findEntryInDir(List<Map<String, Object>> files, String dir) {
+        for (Map<String, Object> f : files) {
+            String p = String.valueOf(f.get("path"));
+            if (!dir.equals(parentPath(p))) continue;
+            String c = String.valueOf(f.get("content") == null ? "" : f.get("content"));
+            if (MAIN_PATTERN.matcher(c).find()) return p;
         }
+        return null;
     }
 
-    /** 加载 + 运行一步到位。 */
-    public Map<String, Object> execute(String source) {
-        synchronized (lock) {
-            load(source);
-            return run();
+    private static String baseName(String path) {
+        int slash = path == null ? -1 : path.lastIndexOf('/');
+        return slash < 0 ? path : path.substring(slash + 1);
+    }
+
+    private static String parentPath(String path) {
+        if (path == null) return "";
+        int i = path.lastIndexOf('/');
+        return i < 0 ? "" : path.substring(0, i);
+    }
+
+    private static Path workspacePath(String relPath) {
+        Path root = projectRoot().toAbsolutePath().normalize();
+        if (relPath == null || relPath.trim().isEmpty()) return root;
+        Path target = root.resolve(relPath).normalize();
+        if (!target.startsWith(root) || excludedByParent(root, target)) {
+            throw new IllegalArgumentException("路径超出工作目录: " + relPath);
         }
+        return target;
     }
 
-    /** 调用顶层函数。 */
-    public Map<String, Object> invoke(String name, List<Object> args) {
-        synchronized (lock) {
-            ensureEngine();
-            sourceOutput.clear();
-            Object[] argv = args == null ? new Object[0] : args.toArray();
-            Object ret = zEngine.invoke(name, argv);
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            m.put("output", new ArrayList<String>(sourceOutput));
-            m.put("return", ret == null ? null : String.valueOf(ret));
-            return m;
+    private static boolean excludedByParent(Path root, Path target) {
+        Path cur = target;
+        while (cur != null && !cur.equals(root) && cur.startsWith(root)) {
+            String name = cur.getFileName().toString();
+            if (WORKSPACE_EXCLUDED_DIRS.contains(name)) return true;
+            if (name.startsWith(".")) return true;
+            cur = cur.getParent();
         }
+        return false;
     }
 
-    /** 重置为内置示例源码。 */
-    public Map<String, Object> resetSource() {
-        return execute(DEFAULT_SOURCE);
+    private static String relativeToRoot(Path root, Path path) {
+        return root.relativize(path).toString().replace('\\', '/');
     }
 
-    private void ensureEngine() {
-        if (zEngine == null) {
-            ZEngine engine = ZEngine.withOutput(sourceOutput::add);
-            LoadResult r = engine.loadSource(catalogSourcePrefix(DEFAULT_SOURCE), "<default>");
-            zEngine = engine;
-            loadedSource = DEFAULT_SOURCE;
-            loadResult = r;
+    /** 项目根：包含 pom.xml 的目录，向上查找。 */
+    private static Path projectRoot() {
+        Path start = Paths.get(System.getProperty("user.dir", ".")).toAbsolutePath().normalize();
+        for (Path p = start; p != null; p = p.getParent()) {
+            if (Files.isRegularFile(p.resolve("pom.xml"))) return p;
         }
+        return start;
     }
 
-    /**
-     * 把 SQL 目录里已有的类渲染成 Z 源码，拼在用户源码前面。
-     *
-     * <p>这样「SQL 建的类」和「源码里 new 的类」不再是两个世界：源码可以直接
-     * {@code var a: Acc = new Acc(0); a.bump(2);}。用户源码里同名类优先，不重复注入。</p>
-     */
-    private String catalogSourcePrefix(String userSource) {
-        SqlEngine engine;
-        try {
-            engine = ensureSqlEngine();
-        } catch (RuntimeException e) {
-            return userSource;
-        }
-        if (engine == null || engine.catalog() == null || engine.catalog().size() == 0) return userSource;
-
-        StringBuilder sb = new StringBuilder();
-        for (ClassDef def : engine.catalog().all()) {
-            if (declaresClass(userSource, def.name)) continue;
-            sb.append(SchemaSource.renderClass(def)).append('\n');
-        }
-        if (sb.length() == 0) return userSource;
-        return sb.append(userSource).toString();
-    }
-
-    private static boolean declaresClass(String source, String name) {
-        return Pattern.compile("\\bclass\\s+" + Pattern.quote(name) + "\\b")
-                .matcher(source).find();
-    }
-
-    public String source() {
-        synchronized (lock) {
-            return loadedSource == null ? DEFAULT_SOURCE : loadedSource;
-        }
-    }
-
-    // ==================== SQL 引擎 ====================
-
-    /** 执行一条或多条 SQL（分号分隔），逐条返回结果。 */
-    public List<Map<String, Object>> sql(String command) {
-        synchronized (lock) {
-            if (command == null || command.trim().isEmpty()) throw new IllegalArgumentException("SQL 为空");
-            SqlEngine engine = ensureSqlEngine();
-            List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
-            for (String one : splitStatements(command)) {
-                String stmt = one.trim();
-                if (stmt.isEmpty()) continue;
-                if (stmt.equalsIgnoreCase("EXIT")) {
-                    Map<String, Object> m = new LinkedHashMap<String, Object>();
-                    m.put("ok", true);
-                    m.put("command", stmt);
-                    m.put("message", "EXIT（Web 会话忽略）");
-                    out.add(m);
-                    continue;
-                }
-                Matcher creating = CREATE_CLASS.matcher(stmt);
-                if (creating.find() && classLimit.get() > 0) {
-                    String newName = creating.group(1);
-                    if (!engine.catalog().has(newName) && engine.catalog().size() >= classLimit.get()) {
-                        Map<String, Object> m = new LinkedHashMap<String, Object>();
-                        m.put("ok", false);
-                        m.put("command", stmt);
-                        m.put("status", "LIMIT");
-                        m.put("message", null);
-                        m.put("error", "类数量已达上限 " + classLimit.get() + "（运行态面板可调整上限，0 表示不限）");
-                        m.put("rows", new ArrayList<Object>());
-                        out.add(m);
-                        continue;
-                    }
-                }
-                SqlResult r = engine.sql(stmt + ";");
-                Map<String, Object> m = new LinkedHashMap<String, Object>();
-                m.put("ok", r.ok());
-                m.put("command", stmt);
-                m.put("status", r.status.name());
-                m.put("message", r.message);
-                m.put("error", r.error);
-                m.put("rows", r.rows);
-                out.add(m);
-                Map<String, Object> h = new LinkedHashMap<String, Object>();
-                h.put("sql", stmt);
-                h.put("ok", r.ok());
-                h.put("status", r.status.name());
-                h.put("message", r.message);
-                h.put("error", r.error);
-                // 只留前 8 行结果做日志摘要，完整结果在输出面板
-                if (r.rows != null && !r.rows.isEmpty()) {
-                    List<Map<String, Object>> brief = new ArrayList<Map<String, Object>>();
-                    for (int i = 0; i < r.rows.size() && i < 8; i++) brief.add(r.rows.get(i));
-                    h.put("rows", brief);
-                }
-                h.put("at", System.currentTimeMillis());
-                sqlHistory.add(h);
-                while (sqlHistory.size() > 50) sqlHistory.remove(0);
-            }
-            return out;
-        }
-    }
-
-    /**
-     * 按顶层分号切分多语句。
-     *
-     * <p>不能用 {@code split(";")}：Z 源码（方法体）里的分号、引号里的分号都不是语句边界。
-     * 这里跟踪双引号字符串、单引号字符、$$ 美元块与 -- / 块注释，只在顶层分号处切。</p>
-     */
-    private static List<String> splitStatements(String input) {
-        List<String> list = new ArrayList<String>();
-        StringBuilder cur = new StringBuilder();
-        int i = 0;
-        int n = input.length();
-        while (i < n) {
-            char c = input.charAt(i);
-            // 行注释
-            if (c == '-' && i + 1 < n && input.charAt(i + 1) == '-') {
-                int end = input.indexOf('\n', i);
-                if (end < 0) end = n;
-                cur.append(input, i, end);
-                i = end;
-                continue;
-            }
-            // 块注释
-            if (c == '/' && i + 1 < n && input.charAt(i + 1) == '*') {
-                int end = input.indexOf("*/", i + 2);
-                end = end < 0 ? n : end + 2;
-                cur.append(input, i, end);
-                i = end;
-                continue;
-            }
-            // 美元引用块：内部的分号、引号、注释全部原样保留
-            if (c == '$' && i + 1 < n && input.charAt(i + 1) == '$') {
-                int end = input.indexOf("$$", i + 2);
-                end = end < 0 ? n : end + 2;
-                cur.append(input, i, end);
-                i = end;
-                continue;
-            }
-            // 双引号字符串
-            if (c == '"') {
-                int j = i + 1;
-                while (j < n) {
-                    char d = input.charAt(j);
-                    if (d == '\\' && j + 1 < n) { j += 2; continue; }
-                    if (d == '"') { j++; break; }
-                    j++;
-                }
-                cur.append(input, i, j);
-                i = j;
-                continue;
-            }
-            // 单引号字符字面量
-            if (c == '\'') {
-                int j = i + 1;
-                while (j < n) {
-                    char d = input.charAt(j);
-                    if (d == '\\' && j + 1 < n) { j += 2; continue; }
-                    if (d == '\'') { j++; break; }
-                    j++;
-                }
-                cur.append(input, i, j);
-                i = j;
-                continue;
-            }
-            if (c == ';') {
-                String s = cur.toString().trim();
-                if (!s.isEmpty()) list.add(s);
-                cur.setLength(0);
-                i++;
-                continue;
-            }
-            cur.append(c);
-            i++;
-        }
-        String last = cur.toString().trim();
-        if (!last.isEmpty()) list.add(last);
-        return list;
-    }
-
-    /** 命令历史。 */
-    public List<Map<String, Object>> history() {
-        synchronized (lock) {
-            return new ArrayList<Map<String, Object>>(sqlHistory);
-        }
-    }
-
-    // ==================== 运行态快照（类 / 实例 / 日志） ====================
-
-    /**
-     * 一次读取两个引擎的活状态，供前端轮询「实时显示运行中的类和实例」。
-     * 只读、不触发执行；未初始化的引擎返回 open=false。
-     */
-    public Map<String, Object> runtimeSnapshot() {
-        synchronized (lock) {
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            m.put("at", System.currentTimeMillis());
-            m.put("sourceEngine", sourceRuntime());
-            m.put("sqlEngine", sqlRuntime());
-            return m;
-        }
-    }
-
-    private Map<String, Object> sourceRuntime() {
-        Map<String, Object> s = new LinkedHashMap<String, Object>();
-        boolean loaded = zEngine != null;
-        s.put("loaded", loaded);
-        s.put("classes", loadResult == null ? 0 : loadResult.classes);
-        s.put("functions", loadResult == null ? 0 : loadResult.functions);
-        s.put("liveObjects", loaded ? zEngine.liveCount() : 0);
-        s.put("gcCount", loaded ? zEngine.gcCount() : 0);
-        s.put("maxCallDepth", loaded ? zEngine.maxCallDepth() : 0);
-        s.put("lastRun", lastRunResult);
-        s.put("lastError", lastError);
-        s.put("output", tail(sourceOutput, SNAPSHOT_LOG_CAP));
-        return s;
-    }
-
-    private Map<String, Object> sqlRuntime() {
-        Map<String, Object> s = new LinkedHashMap<String, Object>();
-        s.put("open", sqlEngine != null);
-        s.put("classLimit", classLimit.get());
-        if (sqlEngine == null) {
-            s.put("classCount", 0);
-            s.put("objectCount", 0);
-            s.put("classes", new ArrayList<Map<String, Object>>());
-            return s;
-        }
-        Catalog catalog = sqlEngine.catalog();
-        ObjectStore store = sqlEngine.store();
-        List<Map<String, Object>> classes = new ArrayList<Map<String, Object>>();
-        int totalObjects = 0;
-        for (String name : catalog.names()) {
-            ClassDef def = catalog.get(name);
-            List<ZObject> objects = store.ofClass(name);
-            totalObjects += objects.size();
-
-            Map<String, Object> c = new LinkedHashMap<String, Object>();
-            c.put("name", name);
-            c.put("version", def.version);
-            List<Map<String, Object>> fields = new ArrayList<Map<String, Object>>();
-            for (ClassDef.FieldDef f : def.fields) {
-                Map<String, Object> fm = new LinkedHashMap<String, Object>();
-                fm.put("name", f.name);
-                fm.put("type", String.valueOf(f.type));
-                fm.put("default", String.valueOf(f.defaultValue));
-                fields.add(fm);
-            }
-            c.put("fields", fields);
-            c.put("methods", def.methods.size());
-            c.put("instances", objects.size());
-
-            List<Map<String, Object>> inst = new ArrayList<Map<String, Object>>();
-            for (int i = 0; i < objects.size() && i < SNAPSHOT_INSTANCE_CAP; i++) {
-                ZObject o = objects.get(i);
-                Map<String, Object> om = new LinkedHashMap<String, Object>();
-                om.put("oid", "@" + o.oid);
-                Map<String, String> vals = new LinkedHashMap<String, String>();
-                for (Map.Entry<String, Object> e : o.fields.entrySet()) {
-                    vals.put(e.getKey(), String.valueOf(e.getValue()));
-                }
-                om.put("values", vals);
-                inst.add(om);
-            }
-            c.put("objects", inst);
-            c.put("truncated", objects.size() > SNAPSHOT_INSTANCE_CAP);
-            classes.add(c);
-        }
-        s.put("classCount", catalog.size());
-        s.put("objectCount", totalObjects);
-        s.put("classes", classes);
-        s.put("logSeq", sqlEngine.logSeq());
-        s.put("history", tailMaps(sqlHistory, 10));
-        return s;
-    }
-
-    private static List<String> tail(List<String> src, int n) {
-        int from = Math.max(0, src.size() - n);
-        return new ArrayList<String>(src.subList(from, src.size()));
-    }
-
-    private static List<Map<String, Object>> tailMaps(List<Map<String, Object>> src, int n) {
-        int from = Math.max(0, src.size() - n);
-        return new ArrayList<Map<String, Object>>(src.subList(from, src.size()));
-    }
-
-    /** 设置类数量上限（0 = 不限）。 */
-    public Map<String, Object> setClassLimit(int limit) {
-        synchronized (lock) {
-            int v = limit < 0 ? 0 : limit;
-            classLimit.set(v);
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            m.put("classLimit", v);
-            m.put("classCount", sqlEngine == null ? 0 : sqlEngine.catalog().size());
-            return m;
-        }
-    }
-
-    /** 检查点：把内存状态落盘到快照。 */
-    public Map<String, Object> checkpoint() {
-        synchronized (lock) {
-            SqlResult r = ensureSqlEngine().sql("CHECKPOINT;");
-            Map<String, Object> m = new LinkedHashMap<String, Object>();
-            m.put("ok", r.ok());
-            m.put("message", r.message);
-            m.put("error", r.error);
-            return m;
-        }
-    }
-
-    private SqlEngine ensureSqlEngine() {
-        if (sqlEngine == null) {
-            try {
-                Path dir = runtimeDir();
-                Files.createDirectories(dir);
-                sqlEngine = SqlEngine.open(dir, sourceOutput::add);
-            } catch (IOException e) {
-                throw new IllegalStateException("打开 z SQL 运行目录失败: " + runtimeDir(), e);
-            }
-        }
-        return sqlEngine;
-    }
-
-    private Path runtimeDir() {
-        String configured = System.getProperty("zlang.runtime.dir", DEFAULT_RUNTIME_DIR);
-        return Paths.get(System.getProperty("user.dir"), configured).toAbsolutePath().normalize();
-    }
-
-    private static String describe(Throwable e) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(e.getClass().getSimpleName());
-        if (e.getMessage() != null) sb.append(": ").append(e.getMessage());
-        Throwable cause = e.getCause();
-        if (cause != null && cause != e && cause.getMessage() != null) {
-            sb.append(" <- ").append(cause.getClass().getSimpleName()).append(": ").append(cause.getMessage());
-        }
-        return sb.toString();
+    private static final class LoopState {
+        volatile boolean running;
+        volatile String mode = "method";
+        volatile String dirId;
+        volatile String sourcePath;
+        volatile String mainClass = LOOP_CLASS;
+        volatile String targetLabel = "循环实例 · TickCounter.step()";
+        volatile Thread thread;
+        volatile long cycles;
+        volatile int current;
+        volatile int resetAt = LOOP_RESET_AT;
+        volatile long intervalMs = LOOP_INTERVAL_MS;
+        volatile int stopAfter;
+        volatile String oid;
+        volatile long startedAt;
+        volatile long stoppedAt;
+        volatile String lastMessage = "未启动";
+        volatile String error;
     }
 }

@@ -4,12 +4,28 @@ import com.omni.framework.z.db.common.Column;
 import com.omni.framework.z.db.common.DataType;
 import com.omni.framework.z.db.common.Value;
 import com.omni.framework.z.db.common.ZdbException;
-import com.omni.framework.z.db.sql.ast.*;
+import com.omni.framework.z.db.sql.ast.BeginStmt;
+import com.omni.framework.z.db.sql.ast.BinaryOp;
+import com.omni.framework.z.db.sql.ast.ColumnRef;
+import com.omni.framework.z.db.sql.ast.CommitStmt;
+import com.omni.framework.z.db.sql.ast.CreateTableStmt;
+import com.omni.framework.z.db.sql.ast.DeleteStmt;
+import com.omni.framework.z.db.sql.ast.Expression;
+import com.omni.framework.z.db.sql.ast.InsertStmt;
+import com.omni.framework.z.db.sql.ast.Literal;
+import com.omni.framework.z.db.sql.ast.RollbackStmt;
+import com.omni.framework.z.db.sql.ast.SelectStmt;
+import com.omni.framework.z.db.sql.ast.Statement;
+import com.omni.framework.z.db.sql.ast.UpdateStmt;
 import com.omni.framework.z.db.sql.lexer.Lexer;
 import com.omni.framework.z.db.sql.lexer.Token;
 import com.omni.framework.z.db.sql.lexer.TokenType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * 递归下降 Parser。支持 zdb 0.1.0 的 SQL 子集：

@@ -1,13 +1,15 @@
 package com.omni.framework.z;
 
-import com.omni.framework.z.console.Repl;
-import com.omni.framework.z.console.SqlEngine;
-import com.omni.framework.z.console.SqlResult;
+import com.omni.framework.z.db.data.engine.Repl;
+import com.omni.framework.z.db.data.engine.SqlEngine;
+import com.omni.framework.z.db.data.engine.SqlResult;
 import com.omni.framework.z.engine.ZEngine;
 import com.omni.framework.z.engine.api.LoadResult;
 import com.omni.framework.z.lang.ZType;
+import com.omni.framework.z.db.data.sql.SqlStatements;
 import com.omni.framework.z.runtime.ZObject;
-import com.omni.framework.z.store.ClassDef;
+import com.omni.framework.z.db.data.store.ClassDef;
+import com.omni.framework.z.host.SourceClasses;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,8 +20,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * 源码引擎 + SQL 控制台调试启动类。
@@ -31,17 +31,14 @@ import java.util.regex.Pattern;
  *   <li>进入 SQL 控制台，或用 --sql / --file 非交互执行调试命令。</li>
  * </ol>
  *
- * <p>无参数直接运行默认示例：class_field.z、gc_stress.z、v2/main.z。</p>
+ * <p>无参数直接运行默认 Java 语法示例：v2/main.z、v2/class_field.z、v2/gc_stress.z。</p>
  */
 public final class EngineSqlDebugMain {
     private static final String[] DEFAULT_SOURCES = {
             "examples/v2/main.z",
-            "examples/class_field.z",
-            "examples/gc_stress.z"
+            "examples/v2/class_field.z",
+            "examples/v2/gc_stress.z"
     };
-
-    private static final Pattern CLASS_PATTERN =
-            Pattern.compile("\\b(?:public\\s+)?class\\s+([A-Za-z_$][\\w$]*)");
 
     private EngineSqlDebugMain() {}
 
@@ -93,64 +90,12 @@ public final class EngineSqlDebugMain {
         new Repl(sql).run(Repl.stdin());
     }
 
-    /** 执行 --sql 传入的一条或多条命令；按分号切分，忽略字符串/注释中的分号。 */
+    /** 执行 --sql 传入的一条或多条命令；切分规则与 SQL 控制台共用。 */
     private static void executeInlineSql(SqlEngine sql, String text) {
-        for (String command : splitCommands(text)) {
+        for (String command : SqlStatements.split(text)) {
             if (command.isEmpty()) continue;
             System.out.println(sql.sql(command).render());
         }
-    }
-
-    /** SQL 命令切分器：支持双引号字符串、单引号字符、行注释和块注释。 */
-    private static List<String> splitCommands(String text) {
-        List<String> commands = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inString = false;
-        boolean inChar = false;
-        boolean inLine = false;
-        boolean inBlock = false;
-        boolean escape = false;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (inLine) {
-                if (c == '\n') { inLine = false; current.append(' '); }
-                continue;
-            }
-            if (inBlock) {
-                if (c == '*' && i + 1 < text.length() && text.charAt(i + 1) == '/') {
-                    inBlock = false;
-                    i++;
-                    current.append(' ');
-                }
-                continue;
-            }
-            if (escape) {
-                current.append(c);
-                escape = false;
-                continue;
-            }
-            if (inString || inChar) {
-                current.append(c);
-                if (c == '\\') escape = true;
-                else if (inString && c == '"') inString = false;
-                else if (inChar && c == '\'') inChar = false;
-                continue;
-            }
-            if (c == '/' && i + 1 < text.length()) {
-                if (text.charAt(i + 1) == '/') { inLine = true; i++; current.append(' '); continue; }
-                if (text.charAt(i + 1) == '*') { inBlock = true; i++; current.append(' '); continue; }
-            }
-            if (c == '"') { inString = true; current.append(c); continue; }
-            if (c == '\'') { inChar = true; current.append(c); continue; }
-            if (c == ';') {
-                commands.add(current.toString().trim());
-                current.setLength(0);
-                continue;
-            }
-            current.append(c);
-        }
-        if (current.toString().trim().length() > 0) commands.add(current.toString().trim());
-        return commands;
     }
 
     /** 加载单个源码文件、运行 main，并抽取其中的类源码交给 SQL Catalog。 */
@@ -179,63 +124,7 @@ public final class EngineSqlDebugMain {
 
     /** 从源码中按 class 声明抽取完整类块，供 SQL FROM SOURCE 使用。 */
     private static Map<String, String> extractClasses(String source) {
-        Map<String, String> result = new LinkedHashMap<>();
-        Matcher matcher = CLASS_PATTERN.matcher(source);
-        while (matcher.find()) {
-            int start = matcher.start();
-            int brace = source.indexOf('{', matcher.end());
-            if (brace < 0) continue;
-            int end = matchingBrace(source, brace);
-            if (end < 0) continue;
-            result.put(matcher.group(1), source.substring(start, end + 1).trim());
-        }
-        return result;
-    }
-
-    /** 跳过字符串、字符和注释的括号配对，返回与 open 对应的右花括号下标。 */
-    private static int matchingBrace(String s, int open) {
-        int depth = 0;
-        boolean inString = false;
-        boolean inChar = false;
-        boolean inLine = false;
-        boolean inBlock = false;
-        boolean escape = false;
-        for (int i = open; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (inLine) {
-                if (c == '\n') inLine = false;
-                continue;
-            }
-            if (inBlock) {
-                if (c == '*' && i + 1 < s.length() && s.charAt(i + 1) == '/') {
-                    inBlock = false;
-                    i++;
-                }
-                continue;
-            }
-            if (escape) {
-                escape = false;
-                continue;
-            }
-            if (inString || inChar) {
-                if (c == '\\') escape = true;
-                else if (inString && c == '"') inString = false;
-                else if (inChar && c == '\'') inChar = false;
-                continue;
-            }
-            if (c == '/' && i + 1 < s.length()) {
-                if (s.charAt(i + 1) == '/') { inLine = true; i++; continue; }
-                if (s.charAt(i + 1) == '*') { inBlock = true; i++; continue; }
-            }
-            if (c == '"') { inString = true; continue; }
-            if (c == '\'') { inChar = true; continue; }
-            if (c == '{') depth++;
-            else if (c == '}') {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1;
+        return SourceClasses.extract(source);
     }
 
     /** 每个类重置为一条默认值对象，方便用户马上 SELECT / CALL。 */
@@ -336,7 +225,7 @@ public final class EngineSqlDebugMain {
     private static void printHelp() {
         System.out.println("EngineSqlDebugMain —— 源码引擎 + SQL 调试控制台");
         System.out.println("  无参数                    加载并运行默认 3 个示例，然后进入 SQL 控制台");
-        System.out.println("  --src <path>              指定源码文件（可重复；默认 v2.main/class_field/gc_stress）");
+        System.out.println("  --src <path>              指定源码文件（可重复；默认 examples/v2 下三个 Java 语法示例）");
         System.out.println("  --dir <path>              SQL 运行目录（默认 .zrun）");
         System.out.println("  --sql <sql>               启动后执行一条/多条 SQL 并退出");
         System.out.println("  --file <path>             启动后执行 SQL 文件并退出");

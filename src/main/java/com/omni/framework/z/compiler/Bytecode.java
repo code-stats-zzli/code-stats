@@ -2,7 +2,11 @@ package com.omni.framework.z.compiler;
 
 import com.omni.framework.z.lang.ZType;
 
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +22,8 @@ public final class Bytecode {
         BIT_AND, BIT_OR, BIT_XOR, SHL, SHR, USHR,
         JMP, JMP_IF_FALSE, JMP_IF_TRUE,
         CALL, CALL_VIRTUAL, NEW, CONVERT,
-        PRINT, POP, DUP, SWAP, NOP, RETURN, HALT
+        PRINT, POP, DUP, SWAP, NOP, RETURN, HALT,
+        INSTANCES
     }
 
     public static final class Instr implements Serializable {

@@ -3,7 +3,11 @@ package com.omni.framework.z.db.jdbc;
 import com.omni.framework.z.db.api.Database;
 import com.omni.framework.z.db.api.Session;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.Driver;
+import java.sql.DriverManager;
+import java.sql.DriverPropertyInfo;
+import java.sql.SQLException;
 import java.util.Properties;
 import java.util.logging.Logger;
 
@@ -59,6 +63,6 @@ public final class ZdbDriver implements Driver {
 
     @Override
     public Logger getParentLogger() {
-        return Logger.getLogger("z.db.jdbc");
+        return Logger.getLogger("com.omni.framework.z.db.jdbc");
     }
 }

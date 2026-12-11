@@ -1,49 +1,13 @@
 package com.omni.framework.z.sql;
 
-import com.omni.framework.z.console.Repl;
-import com.omni.framework.z.console.SqlEngine;
-import com.omni.framework.z.console.SqlResult;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
 /**
- * Z2 SQL 控制台入口：
- *   java -cp z.jar z.sql.Main --dir .zrun           交互模式
- *   java -cp z.jar z.sql.Main --dir .zrun --file a.sql   批处理
- *   java -cp z.jar z.sql.Main --dir .zrun "SQL..."  单条命令
+ * 兼容入口：SQL 数据面板执行能力已整体迁入 com.omni.framework.z.db.data，
+ * 此类仅转发参数到统一实现，确保历史命令 java -cp com.omni.framework.z.jar com.omni.framework.z.sql.Main 继续可用。
  */
 public final class Main {
-    public static void main(String[] args) throws Exception {
-        Path dir = Paths.get(".zrun");
-        Path file = null;
-        String inline = null;
-        for (int i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--dir":
-                    if (i + 1 >= args.length) { System.err.println("--dir 缺少目录参数"); return; }
-                    dir = Paths.get(args[++i]);
-                    break;
-                case "--file":
-                    if (i + 1 >= args.length) { System.err.println("--file 缺少文件参数"); return; }
-                    file = Paths.get(args[++i]);
-                    break;
-                default:
-                    inline = args[i];
-                    break;
-            }
-        }
+    private Main() {}
 
-        SqlEngine engine = SqlEngine.open(dir, System.out::println);
-        Repl repl = new Repl(engine);
-        if (file != null) {
-            repl.runFile(file);
-        } else if (inline != null) {
-            SqlResult result = engine.sql(inline);
-            System.out.println(result.render());
-            if (!result.ok()) System.exit(2);
-        } else {
-            repl.run(Repl.stdin());
-        }
+    public static void main(String[] args) throws Exception {
+        com.omni.framework.z.db.data.sql.ZsqlMain.main(args);
     }
 }

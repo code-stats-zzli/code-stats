@@ -1,6 +1,10 @@
 package com.omni.framework.z.db.txn;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** 事务对象：id + Undo Log 序列 + 本事务持有的表锁集合。 */
 public final class Transaction {

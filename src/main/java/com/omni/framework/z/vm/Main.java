@@ -11,7 +11,7 @@ import java.util.Collections;
 public final class Main {
     public static void main(String[] args) throws Exception {
         if (args.length < 1) {
-            System.err.println("用法: java -cp z.jar z.vm.Main <program.zbc2>");
+            System.err.println("用法: java -cp com.omni.framework.z.jar com.omni.framework.z.vm.Main <program.zbc2>");
             System.exit(2);
         }
         Path file = Paths.get(args[0]);

@@ -12,14 +12,14 @@ import java.nio.file.Paths;
  * Z 内嵌内存数据库启动类：右键 Run 即可执行 SQL 演示。
  *
  * <p>无参数时自动寻找项目根的 {@code examples/zdb/demo.sql}；找不到则运行内置演示 SQL。
- * 这个类只负责启动与参数分发，SQL 解析/执行全部由 {@code z.db} 包完成。</p>
+ * 这个类只负责启动与参数分发，SQL 解析/执行全部由 {@code com.omni.framework.z.db} 包完成。</p>
  *
  * <pre>
- *   java -cp target/z.jar z.db.ZdbEngineMain
- *   java -cp target/z.jar z.db.ZdbEngineMain --file examples/zdb/demo.sql
- *   java -cp target/z.jar z.db.ZdbEngineMain --sql "SELECT COUNT(*) FROM user;"
- *   java -cp target/z.jar z.db.ZdbEngineMain --repl
- *   java -jar target/z.jar --zdb --file examples/zdb/demo.sql
+ *   java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain
+ *   java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain --file examples/zdb/demo.sql
+ *   java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain --sql "SELECT COUNT(*) FROM user;"
+ *   java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain --repl
+ *   java -jar target/com.omni.framework.z.jar --zdb --file examples/zdb/demo.sql
  * </pre>
  */
 public final class ZdbEngineMain {
@@ -159,9 +159,9 @@ public final class ZdbEngineMain {
 
     private static void printHint() {
         OUT.println();
-        OUT.println("提示：java -cp target/z.jar z.db.ZdbEngineMain --file examples/zdb/demo.sql");
-        OUT.println("      java -jar target/z.jar --zdb --sql \"SELECT 1;\"");
-        OUT.println("      java -cp target/z.jar z.db.ZdbEngineMain --repl");
+        OUT.println("提示：java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain --file examples/zdb/demo.sql");
+        OUT.println("      java -jar target/com.omni.framework.z.jar --zdb --sql \"SELECT 1;\"");
+        OUT.println("      java -cp target/com.omni.framework.z.jar com.omni.framework.z.db.ZdbEngineMain --repl");
     }
 
     private static void printHelp() {

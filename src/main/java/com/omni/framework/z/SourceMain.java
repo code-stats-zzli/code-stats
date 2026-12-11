@@ -15,7 +15,7 @@ import java.util.Collections;
 public final class SourceMain {
     public static void main(String[] args) throws Exception {
         if (args.length < 1) {
-            System.err.println("用法: java -cp z.jar z.SourceMain <source.z>");
+            System.err.println("用法: java -cp com.omni.framework.z.jar com.omni.framework.z.SourceMain <source.z>");
             System.exit(2);
         }
         Path source = Paths.get(args[0]);

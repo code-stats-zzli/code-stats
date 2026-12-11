@@ -1,6 +1,11 @@
 package com.omni.framework.z.db.common;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * 表结构。持有列的 ordered list 与 name→下标 映射。

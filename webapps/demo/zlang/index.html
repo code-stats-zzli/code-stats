@@ -1,175 +1,338 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZLang · z 语言引擎</title>
-    <link rel="stylesheet" href="../assets/css/theme.css">
-    <link rel="stylesheet" href="zlang.css">
-    <script src="../global.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZLang · z 语言实时演示台（omni-dev）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="zlang-theme.css">
+<script src="../global.js"></script>
+<script src="../assets/js/theme-config.js"></script>
 </head>
 <body>
-<div class="zl-app">
-    <header class="zl-header">
-        <div class="zl-title">
-            <span class="zl-logo">Z</span>
-            <div>
-                <h1>ZLang · z 语言引擎</h1>
-                <p>com.omni.framework.z · 源码直跑 / SQL 对象库 / zdb 内存数据库（已迁入）</p>
-            </div>
-        </div>
-        <div class="zl-header-actions">
-            <span class="zl-badge" id="engineBadge">检测中…</span>
-            <button class="zl-btn subtle" id="btnRefresh">刷新状态</button>
-        </div>
-    </header>
-
-    <section class="zl-intro" id="introPanel">
-        <div class="zl-intro-head">
-            <h2>功能与使用</h2>
-            <button class="zl-link" id="btnToggleIntro">展开</button>
-        </div>
-        <div class="zl-intro-body collapsed" id="introBody">
-            <div class="zl-intro-grid">
-                <div class="zl-intro-card">
-                    <h3>三个引擎</h3>
-                    <p><b>源码引擎</b>（ZEngine）：加载 <code>.z</code> 源码，跑 <code>fn main()</code>，可 <code>invoke</code> 顶层函数。
-                        <b>SQL 引擎</b>（SqlEngine）：<code>CREATE CLASS / INSERT / SELECT / UPDATE / DELETE / CALL / SHOW</code>，
-                        运行目录 <code>.zrun</code> 用快照 + WAL 落盘。<b>内存数据库</b>（zdb）：原 ZDB tab 已迁入本页，
-                        作为平台配置的默认存储后端。</p>
-                </div>
-                <div class="zl-intro-card">
-                    <h3>z 语言语法</h3>
-                    <p><code>fn main() { var a: int = 3; print(a); }</code><br>
-                        函数返回类型用箭头：<code>fn add(x: int, y: int) -&gt; int { return x + y; }</code>。
-                        <b>源码必须包含 <code>fn main()</code> 入口</b>（可为空），否则语义检查报错；函数名不能用 <code>double</code> 等关键字。
-                        支持 while/if、类与方法、热重载。<code>print</code> 输出会回显到下方控制台。</p>
-                </div>
-                <div class="zl-intro-card">
-                    <h3>SQL 语法</h3>
-                    <p><code>CREATE CLASS Counter (value INT DEFAULT 0);</code><br>
-                        <code>INSERT INTO Counter (value) VALUES (10);</code><br>
-                        <code>SELECT OID, value FROM Counter;</code><br>
-                        <code>CALL @1.method();</code>、<code>SHOW CLASSES;</code>、<code>SHOW STATUS;</code>。
-                        支持 BEGIN/COMMIT/ROLLBACK 事务。</p>
-                    <h3>运行（不只是存储）</h3>
-                    <p><code>ALTER CLASS Counter ADD METHOD bump AS $$public int bump(int x) { ... }$$;</code><br>
-                        <code>RUN CLASS Counter CALL bump(2);</code> —— 遍历该类全部实例逐个执行，回显每个 OID 的结果；<br>
-                        <code>RUN SOURCE $$ ... $$;</code> —— 把一段完整 Z 程序（含 fn main）直接跑起来。<br>
-                        $$ 块原样传递，所以源码里的分号、引号、换行都不需要转义。</p>
-                </div>
-                <div class="zl-intro-card">
-                    <h3>快速上手</h3>
-                    <ol>
-                        <li>「源码引擎」选示例 → 运行，看 print 输出；invoke 可传参调函数；</li>
-                        <li>「SQL 控制台」选示例 → 执行，逐条看结构化结果；CHECKPOINT 落盘；</li>
-                        <li>「运行态」2 秒刷新：类、实例、字段默认值、方法数，点开看每个实例的当前值；引擎日志汇总源码 print 与每条 RUN/SQL；</li>
-                        <li>「内存数据库」即原 ZDB 页，浏览表、CRUD、SQL、持久化。</li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <nav class="zl-tabs">
-        <button class="zl-tab active" data-view="source">源码引擎</button>
-        <button class="zl-tab" data-view="sql">SQL 控制台</button>
-        <button class="zl-tab" data-view="runtime">运行态</button>
-        <button class="zl-tab" data-view="zdb">内存数据库（zdb）</button>
-    </nav>
-
-    <div class="zl-main">
-        <!-- 源码引擎 -->
-        <section class="zl-view active" id="view-source">
-            <div class="zl-pane">
-                <div class="zl-pane-head">
-                    <span>源码编辑器</span>
-                    <div class="zl-pane-actions">
-                        <select class="zl-select" id="sourceExamples"><option value="">加载示例…</option></select>
-                        <button class="zl-btn" id="btnResetSource">重置示例</button>
-                        <button class="zl-btn" id="btnLoadSource">仅加载</button>
-                        <button class="zl-btn primary" id="btnRunSource">运行 (Ctrl+Enter)</button>
-                    </div>
-                </div>
-                <textarea class="zl-code" id="sourceEditor" spellcheck="false"
-                          placeholder="fn main() { var a: int = 3; print(a); }&#10;// 也可直接用 SQL 目录里的类：var c: Counter = new Counter(0); c.bump(2);"></textarea>
-                <div class="zl-invoke-bar">
-                    <input class="zl-input" id="invokeName" placeholder="函数名，如 add">
-                    <input class="zl-input" id="invokeArgs" placeholder="参数，逗号分隔，如 7,8">
-                    <button class="zl-btn" id="btnInvoke">invoke 调用</button>
-                </div>
-            </div>
-            <div class="zl-pane zl-output-pane">
-                <div class="zl-pane-head">
-                    <span>运行输出</span>
-                    <button class="zl-link" id="btnClearSourceOut">清空</button>
-                </div>
-                <div class="zl-output" id="sourceOutput"><div class="zl-empty">运行源码后，print 输出显示在这里</div></div>
-                <div class="zl-status" id="sourceStatus">—</div>
-            </div>
-        </section>
-
-        <!-- SQL 控制台 -->
-        <section class="zl-view" id="view-sql">
-            <div class="zl-pane">
-                <div class="zl-pane-head">
-                    <span>SQL 命令</span>
-                    <div class="zl-pane-actions">
-                        <select class="zl-select" id="sqlExamples"><option value="">加载示例…</option></select>
-                        <button class="zl-btn" id="btnCheckpoint">CHECKPOINT 落盘</button>
-                        <button class="zl-btn primary" id="btnRunSql">执行 (Ctrl+Enter)</button>
-                    </div>
-                </div>
-                <textarea class="zl-code" id="sqlEditor" spellcheck="false"
-                          placeholder="SHOW CLASSES;&#10;RUN CLASS Acc CALL bump(2);&#10;RUN SOURCE $$ ... $$;"></textarea>
-                <div class="zl-status" id="sqlStatus">—</div>
-                <div class="zl-history" id="sqlHistory"></div>
-            </div>
-            <div class="zl-pane zl-output-pane">
-                <div class="zl-pane-head">
-                    <span>执行结果</span>
-                    <button class="zl-link" id="btnClearSqlOut">清空</button>
-                </div>
-                <div class="zl-output" id="sqlOutput"><div class="zl-empty">执行 SQL 后，逐条结果显示在这里</div></div>
-            </div>
-        </section>
-
-        <!-- 运行态：实时类 / 实例 / 日志 -->
-        <section class="zl-view" id="view-runtime">
-            <div class="zl-pane">
-                <div class="zl-pane-head">
-                    <span>运行中的类与实例</span>
-                    <div class="zl-pane-actions">
-                        <label class="zl-rt-limit-label">类上限
-                            <input class="zl-input zl-rt-limit" id="classLimit" type="number" min="0" step="1" value="0">
-                        </label>
-                        <button class="zl-btn" id="btnApplyLimit">应用</button>
-                        <button class="zl-btn" id="btnRefreshRuntime">刷新</button>
-                        <button class="zl-btn primary" id="btnToggleAuto">自动刷新 开</button>
-                    </div>
-                </div>
-                <div class="zl-stat-row" id="runtimeStats"></div>
-                <div class="zl-rt-list" id="runtimeClasses">
-                    <div class="zl-empty">还没有类。在 SQL 控制台执行 CREATE CLASS 后会实时出现在这里。</div>
-                </div>
-                <div class="zl-status" id="runtimeStatus">—</div>
-            </div>
-            <div class="zl-pane zl-output-pane">
-                <div class="zl-pane-head">
-                    <span>引擎日志</span>
-                    <button class="zl-link" id="btnClearRuntimeLog">清空</button>
-                </div>
-                <div class="zl-output" id="runtimeLog"><div class="zl-empty">引擎每次执行都会刷新这里的日志</div></div>
-            </div>
-        </section>
-
-        <!-- 内存数据库（迁移的 zdb 页面） -->
-        <section class="zl-view" id="view-zdb">
-            <iframe src="zdb.html" title="zdb 内存数据库" class="zl-iframe"></iframe>
-        </section>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">Z</span>
+    <div>
+      <h1>Z 语言实时演示台</h1>
+      <p>源码直跑 · SQL 数据面板 · 运行中改类改对象 · 真执行</p>
     </div>
+  </div>
+  <div class="session-box">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">连接中…</span>
+    <button id="newSessionBtn" class="btn ghost">新会话</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="source">源码运行</button>
+  <button class="tab" data-tab="sql">SQL 数据面板</button>
+  <button class="tab" data-tab="examples">一键示例</button>
+  <button class="tab" data-tab="runtime">运行态</button>
+  <button class="tab" data-tab="zdb">ZDB 兼容</button>
+  <button class="tab" data-tab="about">关于 Z</button>
+</nav>
+
+<main>
+  <section class="panel active" id="panel-source">
+    <div class="split">
+      <div class="editor-col">
+        <div class="col-head">
+          <h2>Z 源码</h2>
+          <div>
+            <select id="sourceExample" class="sel"></select>
+            <button id="runSourceBtn" class="btn primary">▶ 运行</button>
+          </div>
+        </div>
+        <textarea id="sourceCode" spellcheck="false"></textarea>
+        <div class="hint">类 Java 语法、八种基本类型、函数、类、循环。点击运行后由后端真实编译执行。</div>
+      </div>
+      <div class="output-col">
+        <div class="col-head"><h2>输出</h2><button id="clearSourceOut" class="btn ghost">清空</button></div>
+        <pre id="sourceOut" class="output">// 运行结果显示在这里</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-sql">
+    <div class="split">
+      <div class="editor-col">
+        <div class="col-head">
+          <h2>SQL 命令</h2>
+          <div>
+            <select id="sqlExample" class="sel"></select>
+            <button id="runSqlBtn" class="btn primary">▶ 执行</button>
+          </div>
+        </div>
+        <textarea id="sqlCode" spellcheck="false"></textarea>
+        <div class="hint">CREATE CLASS / ALTER / INSERT / SELECT / CALL / RUN / 事务。改动立即生效并可持久化。</div>
+      </div>
+      <div class="output-col">
+        <div class="col-head"><h2>结果</h2><button id="clearSqlOut" class="btn ghost">清空</button></div>
+        <pre id="sqlOut" class="output">// SQL 执行结果显示在这里</pre>
+        <div id="sqlResultTable" class="query-result"><div class="muted empty">查询类结果以表格显示</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-examples">
+    <div class="example-layout">
+      <aside class="example-list" id="exampleList"></aside>
+      <div class="example-detail">
+        <div class="col-head"><h2 id="demoTitle">选择一个示例</h2><button id="runDemoBtn" class="btn primary">▶ 一键运行</button></div>
+        <pre id="demoContent" class="output">从左侧选择一个完整示例，点击「一键运行」查看效果。</pre>
+        <h3>运行结果</h3>
+        <pre id="demoResult" class="output">// 结果</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-runtime">
+    <div class="runtime-head">
+      <div class="runtime-title">
+        <h2>实时运行态</h2>
+        <span class="hint-icon" tabindex="0" role="button" aria-label="布局说明">?<span class="hint-bubble">左：工作目录源码树（默认显示）· 中：类（数据/字段/方法/引用）· SQL · 代码 · 关系图 · SQL命令 · 底：运行日志（含执行记录/循环实例）/SQL执行/查询结果/类列表，可拖动、可切换下方/右方。</span></span>
+      </div>
+      <div class="runtime-tools">
+        <span class="badge" id="runtimeClock">--:--:--</span>
+        <span class="badge" id="statusSummary">循环未启动</span>
+        <div class="run-controls">
+          <select id="runTargetSelect" class="sel run-target" title="工作目录全部 .z 源码，选择真实运行主类"></select>
+          <span class="badge" id="runMainClass">工作目录 · 默认演示</span>
+          <button id="runOnceBtn" class="btn ghost mini">单次运行</button>
+          <button id="liveLoopBtn" class="btn primary mini">▶ 循环运行</button>
+        </div>
+        <button id="dockToggleBtn" class="btn ghost">停靠：下方</button>
+        <button id="refreshRuntimeBtn" class="btn ghost">立即刷新</button>
+      </div>
+    </div>
+
+    <div class="runtime-shell" id="runtimeShell">
+      <div class="runtime-main">
+        <aside class="runtime-left">
+          <div class="tree-card tree-card-main">
+            <div class="col-head">
+              <h3>工作目录 · 源码</h3>
+              <span class="badge" id="workspaceBadge">.z 文件</span>
+            </div>
+            <div id="codeWorkspaceTree" class="tree-view"><div class="muted">加载中…</div></div>
+            <div class="muted tree-tip">单击文件/目录 → 右侧显示源码并设为当前加载目标；悬浮显示完整路径。</div>
+          </div>
+        </aside>
+
+        <section class="runtime-center">
+          <div class="toplevel-tabs" id="runtimeTopTabs">
+            <button type="button" class="toplevel-tab active" data-toptab="class">类</button>
+            <button type="button" class="toplevel-tab" data-toptab="sql">SQL</button>
+            <button type="button" class="toplevel-tab" data-toptab="code">代码</button>
+            <button type="button" class="toplevel-tab" data-toptab="graph">关系图</button>
+            <button type="button" class="toplevel-tab" data-toptab="sqldoc">SQL命令</button>
+          </div>
+
+          <div class="toplevel-panel active" data-toptab="class">
+            <div class="subtabs" id="classTabs">
+              <button type="button" class="subtab active" data-subtab="data">数据</button>
+              <button type="button" class="subtab" data-subtab="fields">字段</button>
+              <button type="button" class="subtab" data-subtab="methods">方法</button>
+              <button type="button" class="subtab" data-subtab="refs">引用</button>
+            </div>
+
+            <div class="subpanel active" id="centerData" data-subtab="data">
+              <div class="col-head"><h2 id="detailTitle">实例数据</h2><span class="badge" id="dataBadge">未选中类</span></div>
+              <div id="classDetail" class="detail-body"><div class="muted empty">请从左侧「类列表」选择一个类。</div></div>
+            </div>
+            <div class="subpanel" id="centerFields" data-subtab="fields">
+              <div class="col-head"><h2>字段</h2><span class="badge" id="fieldBadge">0 个字段</span></div>
+              <div id="fieldsDetail" class="detail-body"><div class="muted empty">未选中类</div></div>
+            </div>
+            <div class="subpanel" id="centerMethods" data-subtab="methods">
+              <div class="col-head"><h2>方法</h2><span class="badge" id="methodBadge">0 个方法</span></div>
+              <div id="methodsDetail" class="detail-body"><div class="muted empty">未选中类</div></div>
+            </div>
+            <div class="subpanel" id="centerRefs" data-subtab="refs">
+              <div class="col-head"><h2>引用关系</h2><span class="badge" id="refBadge">0 条引用</span></div>
+              <div id="refsDetail" class="detail-body"><div class="muted empty">未选中类</div></div>
+            </div>
+          </div>
+
+          <div class="toplevel-panel" data-toptab="sql">
+            <div class="subpanel active" id="centerSql">
+              <div class="col-head">
+                <h2>SQL 命令（运行中可改类）</h2>
+                <div>
+                  <select id="runtimeSqlExample" class="sel"></select>
+                  <button id="runRuntimeSqlBtn" class="btn primary mini">执行</button>
+                </div>
+              </div>
+              <textarea id="runtimeSqlCode" class="sql-textarea" spellcheck="false"></textarea>
+              <div class="muted">普通执行进底部「SQL执行」；查询类结果单独以表格显示在底部「查询结果」页签。</div>
+            </div>
+          </div>
+
+          <div class="toplevel-panel" data-toptab="code">
+            <div class="subpanel active" id="centerCode">
+              <div class="code-head">
+                <div>
+                  <b>工作目录</b>
+                  <span class="muted">左侧选文件或目录，右侧自动显示并设为当前加载目标。</span>
+                </div>
+                <div>
+                  <span class="badge" id="codeCurrentClass">未选中类</span>
+                  <button id="codeLoadBtn" class="btn primary mini">加载并创建类</button>
+                  <button id="classDdlBtn" class="btn ghost mini" disabled>当前类 DDL / 修改</button>
+                </div>
+              </div>
+              <div class="code-pane">
+                <div class="code-pane-head"><b>文件内容 / 目录内容</b><span class="badge" id="codeFileBadge">未选择</span></div>
+                <pre id="codeFileView" class="code-file-view">// 从左侧「工作目录」树选择文件或目录</pre>
+                <div class="muted">左侧目录树默认显示在类列表位置，选中文件/目录后自动显示内容并设为当前加载目标；仅按完整类加载，摘要统一显示在底部「SQL执行」日志。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="toplevel-panel" data-toptab="graph">
+            <div class="subpanel active" id="centerGraph">
+              <div class="graph-head">
+                <div>
+                  <b>堆关系真相图</b>
+                  <span class="muted">从入口类开始按层次指向；实线箭头为引用，虚线为实例归属。拖动画布平移，滚轮/按钮缩放，悬浮节点看详情。</span>
+                </div>
+                <div class="graph-tools">
+                  <span class="badge" id="graphSummary">类 0 · 对象 0 · 边 0</span>
+                  <button id="graphZoomOutBtn" class="btn ghost mini" title="缩小">−</button>
+                  <span class="badge" id="graphZoomLabel">100%</span>
+                  <button id="graphZoomInBtn" class="btn ghost mini" title="放大">＋</button>
+                  <button id="graphZoomResetBtn" class="btn ghost mini" title="复位比例与位置">复位</button>
+                  <button id="graphFullscreenBtn" class="btn ghost mini" title="全屏展示 / 退出全屏（Esc）">全屏</button>
+                  <button id="graphRefreshBtn" class="btn ghost mini">重新渲染</button>
+                </div>
+              </div>
+              <div class="graph-stage" id="graphStage">
+                <svg id="graphCanvas" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin meet"></svg>
+                <div id="graphEmpty" class="muted empty">暂无运行类，先在「代码」页加载类或在 SQL 页建类。</div>
+              </div>
+              <div id="graphTip" class="graph-tip" hidden></div>
+            </div>
+          </div>
+
+          <div class="toplevel-panel" data-toptab="sqldoc">
+            <div class="subpanel active" id="centerSqlDoc">
+              <div class="sql-doc-workbench" id="sqlDocWorkbench">
+                <section class="sql-console-pane" id="sqlConsolePane">
+                  <div class="col-head">
+                    <h2>SQL 命令执行 · 控制台</h2>
+                    <div class="doc-tools">
+                      <span class="badge" id="sqlConsoleHintCount">提示 0</span>
+                      <button id="sqlConsoleHelpBtn" class="btn ghost mini">help</button>
+                      <button id="sqlConsoleClearBtn" class="btn ghost mini">清屏</button>
+                    </div>
+                  </div>
+                  <div id="sqlConsoleOutput" class="sql-console-output"><div class="sql-console-entry welcome">输入 help 查看帮助；输入时自动提示，Tab 采纳、↑/↓ 切换；Enter 执行当前命令，Ctrl+Enter 或「执行」直接提交。</div></div>
+                  <div class="sql-console-input-wrap">
+                    <span class="sql-console-prompt">&gt;</span>
+                    <input id="sqlConsoleInput" class="sql-console-input" type="text" autocomplete="off" spellcheck="false" placeholder="例如：SELECT OID, value FROM Sensor;" />
+                    <button id="sqlConsoleRunBtn" class="btn primary mini">执行</button>
+                    <div id="sqlConsoleHints" class="sql-console-hints" hidden></div>
+                  </div>
+                  <div class="muted sql-console-foot">提示覆盖关键字、类、字段、对象数据与类方法；类元数据随运行态实时刷新。结果同时进入底部「SQL执行」日志，查询行走「查询结果」表格。</div>
+                </section>
+
+                <div class="sql-doc-splitter" id="sqlDocSplitter" title="拖动调整两栏宽度"></div>
+
+                <section class="sql-doc-pane" id="sqlDocPane">
+                  <div class="doc-head">
+                    <div>
+                      <b>SQL 命令手册</b>
+                      <span class="muted">按分类列出全部已实现命令；每条可单独复制语法与完整示例。</span>
+                    </div>
+                    <div class="doc-tools">
+                      <span class="badge" id="sqlDocSummary">命令 0 条</span>
+                      <button id="sqlDocCopyAllBtn" class="btn ghost mini">复制全部示例</button>
+                    </div>
+                  </div>
+                  <div id="sqlDocCats" class="doc-cats"></div>
+                  <div id="sqlDocList" class="doc-list"><div class="muted">SQL 命令加载中…</div></div>
+                  <div class="muted doc-foot">语法对应当前内核真实解析器；设计稿中的 ORDER BY / LIMIT / CASCADE / USING / CALL Class.method(...) 尚未实现。</div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="log-dock" id="logDock">
+        <div class="dock-handle" id="dockHandle" title="拖动调整日志区大小"></div>
+        <div class="dock-head">
+          <div class="logtabs" id="logTabs">
+            <button type="button" class="logtab active" data-logtab="logs">运行日志</button>
+            <button type="button" class="logtab" data-logtab="sqllogs">SQL执行</button>
+            <button type="button" class="logtab" data-logtab="results">查询结果</button>
+            <button type="button" class="logtab" data-logtab="classes">类列表</button>
+          </div>
+          <div class="dock-actions">
+            <span id="loopState" class="badge">未启动</span>
+            <button id="clearLogBtn" class="btn ghost mini">清空视图</button>
+          </div>
+        </div>
+
+        <pre class="log-panel active" data-logtab="logs" id="runtimeLog">// 暂无运行日志</pre>
+        <pre class="log-panel" data-logtab="sqllogs" id="sqlLog">// 暂无 SQL 执行日志</pre>
+        <div class="log-panel query-result" data-logtab="results" id="queryResultPanel"><div class="muted empty">暂无查询结果，执行 SELECT 后显示表格</div></div>
+        <div class="log-panel class-list-panel" data-logtab="classes" id="classListPanel">
+          <div class="col-head">
+            <h3>类列表</h3>
+            <span class="badge" id="classSummary">类 0 · 对象 0</span>
+          </div>
+          <div id="classTree" class="tree-view"><div class="muted">暂无运行类</div></div>
+          <div class="muted tree-tip">单击类选中 · 双击类打开编辑弹窗</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-zdb">
+<div class="zdb-compat-wrap">
+<div class="col-head"><h2>ZDB 内存数据库（兼容页）</h2><span class="badge">旧功能保留 · SQL / CRUD / 持久化</span></div>
+<iframe src="zdb.html" title="ZDB 兼容" class="zdb-compat-iframe"></iframe>
+</div>
+</section>
+
+<section class="panel" id="panel-about">
+    <div class="about">
+      <h2>Z 语言核心特点</h2>
+      <ul>
+        <li><b>实时运行，改完即跑</b>：源码直跑或编译为字节码，双模式一致。</li>
+        <li><b>像 SQL 一样修改语言本身</b>：<code>CREATE CLASS</code> / <code>ALTER CLASS</code> 运行中改类、改字段、加方法，下次调用立即用新版本。</li>
+        <li><b>SQL 与源码互通</b>：SQL 建的类源码里可直接 <code>new</code>；<code>CALL @oid.method()</code> 直接跑对象方法。</li>
+        <li><b>RUN 批量执行</b>：<code>RUN CLASS ... CALL</code> 对全部实例执行方法，<code>$$...$$</code> 原样代码块。</li>
+        <li><b>统一数据引擎</b>：数据面板已并入 z.db，关系表与对象库由同一引擎承载。</li>
+      </ul>
+      <p class="foot">后端：<span id="aboutEngine">zlang-core</span> · 界面：原生 HTML/JS，按页签模块化，无第三方前端依赖。</p>
+    </div>
+  </section>
+</main>
+
+<div id="modalBackdrop" class="modal-backdrop" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">编辑</h2>
+      <button type="button" class="btn ghost" onclick="window.ZApp.closeModal()">×</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFooter" class="modal-footer"></div>
+  </div>
 </div>
 
-<script src="zlang.js"></script>
+<script src="js/common.js"></script>
+<script src="js/source-tab.js"></script>
+<script src="js/sql-tab.js"></script>
+<script src="js/examples-tab.js"></script>
+<script src="js/runtime-tab.js"></script>
+<script src="js/graph-tab.js"></script>
+<script src="js/sql-doc-tab.js"></script>
+<script src="js/about-tab.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

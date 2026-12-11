@@ -4,7 +4,12 @@ import com.omni.framework.z.lang.TokenType;
 import com.omni.framework.z.lang.ZType;
 import com.omni.framework.z.lang.ast.Ast;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public final class Compiler {
     private final Ast.Program program;
@@ -234,6 +239,13 @@ public final class Compiler {
                 Ast.Call call = (Ast.Call) expr;
                 if (call.callee instanceof Ast.Var) {
                     String name = ((Ast.Var) call.callee).name;
+                    // count(ClassName)：类名标识符作为操作数，不当作变量求值。
+                    if (name.equals("count") && call.args.size() == 1
+                            && call.args.get(0) instanceof Ast.Var) {
+                        String className = ((Ast.Var) call.args.get(0)).name;
+                        emit(Bytecode.Instr.of(Bytecode.Op.INSTANCES, className));
+                        return;
+                    }
                     for (Ast.Expr a : call.args) expr(a);
                     if (name.equals("print")) {
                         emit(Bytecode.Instr.of(Bytecode.Op.PRINT));

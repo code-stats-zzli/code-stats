@@ -1,0 +1,5 @@
+{"seq":1,"schemaVersion":1,"normalized":"CREATE CLASS Counter (value INT DEFAULT 0);","ts":"2026-12-10T11:23:56.996944100Z"}
+{"seq":2,"schemaVersion":1,"normalized":"INSERT INTO Counter (value) VALUES (10);","ts":"2026-12-10T11:23:57.010724400Z"}
+{"seq":3,"schemaVersion":1,"normalized":"UPDATE Counter SET value = 20 WHERE OID = @1;","ts":"2026-12-10T11:23:57.018499900Z"}
+{"seq":4,"schemaVersion":1,"normalized":"INSERT INTO Counter (value) VALUES (10);","ts":"2026-12-11T10:28:48.722265100Z"}
+{"seq":5,"schemaVersion":1,"normalized":"UPDATE Counter SET value = 20 WHERE OID = @1;","ts":"2026-12-11T10:28:48.725856700Z"}

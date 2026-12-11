@@ -1,0 +1,119 @@
+/* ZLang 新版演示台 · omni-dev 主题适配层
+ * 加载顺序：theme.css → zlang-theme.css，确保覆盖独立 zlang-project 的暗色硬编码。 */
+:root {
+    --zl-bg: var(--ui-bg);
+    --zl-panel: var(--ui-surface);
+    --zl-panel-2: var(--ui-surface-2);
+    --zl-border: var(--ui-border);
+    --zl-ink: var(--ui-ink);
+    --zl-muted: var(--ui-muted);
+    --zl-accent: var(--ui-highlight);
+    --zl-accent-2: var(--ui-success);
+    --zl-danger: var(--ui-danger);
+}
+
+body {
+    background: var(--zl-bg);
+    color: var(--zl-ink);
+    font-family: var(--ui-font);
+    font-size: var(--fs-base);
+}
+
+.topbar, .tabs { background: var(--ui-topbar); border-bottom: 1px solid var(--zl-border); }
+.topbar h1, .brand h1, .col-head h2, .col-head h3 { color: var(--ui-heading); }
+.brand p, .hint, .muted { color: var(--zl-muted); }
+
+.editor-col, .output-col, .example-detail, .about, .runtime-card, .tree-card,
+.sql-doc-workbench, .log-dock, .modal, .zdb-compat-wrap {
+    background: var(--zl-panel);
+    border: 1px solid var(--zl-border);
+    box-shadow: var(--ui-shadow-sm);
+}
+
+textarea, .output, .mini-out, .tree, .code-file-view, .ddl-box, .ddl-line,
+.method-view, .method-src, .detail-body, .log-panel, .sql-console-output,
+.doc-syntax, .doc-example, .modal-code, .sql-console-input, .sel,
+.modal-grid input, .modal-grid select {
+    background: var(--zl-panel-2);
+    color: var(--zl-ink);
+    border: 1px solid var(--zl-border);
+}
+textarea:focus, .sql-console-input:focus { border-color: var(--zl-accent); }
+
+.btn, .sel, .item-btn, .doc-cat, .tab, .toplevel-tab, .subtab, .logtab, .section-tab {
+    color: var(--zl-ink);
+    border-color: var(--zl-border);
+    background: var(--zl-panel);
+}
+.btn.primary { background: var(--zl-accent); border-color: var(--zl-accent); color: var(--ui-on-brand); }
+.btn.danger { background: var(--zl-danger); border-color: var(--zl-danger); color: #fff; }
+.btn.ghost, .tab, .toplevel-tab, .subtab, .logtab, .section-tab { background: transparent; }
+.tab.active, .subtab.active, .logtab.active { color: var(--zl-accent); border-bottom-color: var(--zl-accent); }
+.toplevel-tab.active, .section-tab.active, .doc-cat.active { color: var(--zl-accent-2); border-color: var(--zl-accent-2); }
+.btn:hover, .item-btn:hover, .doc-cat:hover { border-color: var(--zl-accent); }
+
+.badge { background: var(--ui-brand-soft); border: 1px solid var(--zl-border); color: var(--zl-muted); }
+.badge.on { color: var(--zl-accent-2); border-color: var(--zl-accent-2); }
+.badge.err { color: var(--zl-danger); border-color: var(--zl-danger); }
+.ok, .exec-ok, .chip { color: var(--zl-accent-2); }
+.err, .exec-err { color: var(--zl-danger); }
+.doc-note { color: var(--ui-warn); }
+.hint-bubble, .graph-tip, .sql-console-hints {
+    background: var(--zl-panel);
+    border-color: var(--zl-accent);
+    color: var(--zl-ink);
+}
+
+/* 原 style.css 用 id 选择器写死深色，这里同优先级覆盖 */
+#runtimeLog, #sqlLog, .class-list-panel .tree-view { background: var(--zl-panel-2); color: var(--zl-ink); }
+
+.query-result th, .detail-body th, .sql-console-entry th { color: var(--zl-muted); background: var(--zl-panel); }
+.query-result td, .detail-body td, .sql-console-entry td { border-color: var(--zl-border); }
+.query-set-head + .table-wrap { border-color: var(--zl-border); }
+
+.tree-node:hover { background: rgba(var(--ui-highlight-rgb), .10); }
+.tree-caret { color: var(--zl-muted); }
+.tree-label.kind-class, .tree-label.kind-object, .tree-label.kind-dir, .tree-label.kind-group { color: var(--zl-accent); }
+.tree-label.kind-source { color: var(--zl-accent-2); }
+.tree-label.kind-method { color: var(--ui-warn); }
+#codeWorkspaceTree .tree-label.selected { color: var(--zl-accent); }
+
+.graph-stage { background: var(--zl-panel-2); }
+.graph-node-class rect { fill: var(--ui-brand-soft); stroke: var(--zl-accent); }
+.graph-node-class.root rect { stroke: var(--ui-warn); }
+.graph-node-object rect { fill: var(--ui-success-soft); stroke: var(--zl-accent-2); }
+.graph-node text { fill: var(--zl-ink); }
+.graph-edge { stroke: var(--zl-muted); }
+.graph-edge.type { stroke: var(--zl-accent); }
+.graph-edge.heap { stroke: var(--zl-danger); }
+.graph-edge.own { stroke: var(--zl-accent-2); }
+
+.dock-handle, .sql-doc-splitter, .sql-doc-splitter::after { background: var(--ui-surface-3); }
+.dock-handle:hover, .sql-doc-splitter:hover, .sql-doc-splitter.dragging { background: var(--ui-brand-soft); }
+
+.modal-backdrop { background: rgba(0, 0, 0, .48); }
+.zdb-compat-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    height: calc(100vh - 170px);
+    min-height: 420px;
+    border-radius: var(--ui-radius);
+}
+.zdb-compat-iframe {
+    flex: 1 1 auto;
+    width: 100%;
+    border: 1px solid var(--zl-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--zl-panel);
+}
+
+/* 细滚动条跟随主题 */
+* { scrollbar-width: thin; scrollbar-color: var(--zl-border) transparent; }
+*::-webkit-scrollbar-thumb { background: var(--zl-border); }
+*::-webkit-scrollbar-thumb:hover { background: var(--zl-accent); }
+
+@media (max-width: 900px) {
+    .zdb-compat-wrap { height: calc(100vh - 140px); }
+}

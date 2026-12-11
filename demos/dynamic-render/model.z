@@ -1,0 +1,18 @@
+// 领域模型：类定义单独放在 model.z，由引擎按目录合并。
+public class Counter {
+    private int value;
+
+    public Counter(int value) {
+        this.value = value;
+    }
+
+    public int init(int v) {
+        this.value = v;
+        return this.value;
+    }
+
+    public int next() {
+        this.value = this.value + 1;
+        return this.value;
+    }
+}

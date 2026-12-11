@@ -1,0 +1,1 @@
+{"objects":[{"oid":1,"className":"Counter","fields":{"value":{"$t":"int","v":20}}}]}

@@ -1,0 +1,1 @@
+{"logSeq":3,"catalog":{"classes":[{"format":"zclass/2","name":"Counter","version":1,"source":"","fields":[{"name":"value","type":"int","default":{"$t":"int","v":0},"slot":0}],"methods":[]}]},"objects":{"objects":[{"oid":1,"className":"Counter","fields":{"value":{"$t":"int","v":20}}}]}}

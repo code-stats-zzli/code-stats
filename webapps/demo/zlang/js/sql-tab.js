@@ -42,6 +42,8 @@
           out.textContent = !data.ok ? App.format(data)
             : (queries.length ? '共 ' + queries.length + ' 条查询，结果见下方表格' : App.formatSqlResults(data.results));
           App.renderQueryTables('sqlResultTable', data.results);
+          var table = App.$('sqlResultTable');
+          if (table) table.classList.toggle('active', !!queries.length);
           App.refreshStatus();
         });
       };
@@ -49,6 +51,8 @@
       App.$('clearSqlOut').onclick = function () {
         App.$('sqlOut').textContent = '';
         App.renderQueryTables('sqlResultTable', []);
+        var table = App.$('sqlResultTable');
+        if (table) table.classList.remove('active');
       };
     }
   });

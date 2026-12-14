@@ -82,7 +82,13 @@ public final class LoginHelper {
             String token = hit.value;
             if (token == null || token.isEmpty()) token = spec.presetToken;
 
-            if (resp.statusCode() / 100 == 2) {
+            // 业务成功校验：仅设置 businessSuccessField 时启用，避免 HTTP 200 + success:false 误判成功。
+            String bizFailReason = "";
+            if (resp.statusCode() / 100 == 2 && spec.businessSuccessField != null
+                    && !spec.businessSuccessField.trim().isEmpty()) {
+                bizFailReason = checkBusinessFailure(resp.body(), spec.businessSuccessField.trim());
+            }
+            if (resp.statusCode() / 100 == 2 && bizFailReason.isEmpty()) {
                 state.loggedIn = true;
                 state.token = token == null ? "" : token;
                 state.tokenField = hit.path == null ? "" : hit.path;
@@ -99,7 +105,9 @@ public final class LoginHelper {
                 state.tokenName = spec.tokenName;
                 state.tokenPlacement = spec.tokenPlacement;
                 state.tokenPrefix = spec.tokenPrefix;
-                state.message = "登录接口返回 HTTP " + resp.statusCode() + "，改用匿名会话继续抓取";
+                state.message = !bizFailReason.isEmpty()
+                        ? ("登录业务失败（HTTP " + resp.statusCode() + "：" + bizFailReason + "）")
+                        : ("登录接口返回 HTTP " + resp.statusCode() + "，改用匿名会话继续抓取");
             }
             state.extraHeaders.put("X-Login-Elapsed-Ms", String.valueOf(System.currentTimeMillis() - begin));
         } catch (Exception e) {
@@ -189,6 +197,63 @@ public final class LoginHelper {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    /**
+     * 校验响应 JSON 的业务成功标志。返回空串=成功；非空=失败原因。
+     * 规则：指定字段为布尔 false / 数值非 0 / 字符串 error|fail|false 均判失败；
+     * 同时兼容顶层 success/ok=false 与 error/msg 错误字段。
+     */
+    static String checkBusinessFailure(String body, String successField) {
+        if (body == null || body.trim().isEmpty()) return "";
+        String trimmed = body.trim();
+        if (trimmed.charAt(0) != '{') return ""; // 非 JSON（HTML）不校验，沿用 HTTP 判定
+        try {
+            JsonNode node = MAPPER.readTree(trimmed);
+            if (node == null || !node.isObject()) return "";
+            // 1) 指定字段（支持 a.b 路径）
+            JsonNode flag = node;
+            for (String seg : successField.split("\\.")) {
+                if (flag == null) break;
+                flag = flag.get(seg);
+            }
+            String fail = judgeFlag(successField, flag);
+            if (!fail.isEmpty()) return fail;
+            // 2) 兼容常见业务失败字段
+            String[] aliases = {"success", "ok"};
+            for (String a : aliases) {
+                if (a.equals(successField)) continue;
+                JsonNode f = node.get(a);
+                String r = judgeFlag(a, f);
+                if (!r.isEmpty()) return r;
+            }
+            JsonNode err = node.get("error");
+            if (err != null && !err.isNull() && !err.asText().trim().isEmpty()) {
+                return "error=" + abbreviate(err.asText(), 80);
+            }
+        } catch (Exception e) {
+            return ""; // 解析失败不阻断（无业务校验能力）
+        }
+        return "";
+    }
+
+    private static String judgeFlag(String name, JsonNode flag) {
+        if (flag == null || flag.isNull()) return ""; // 字段缺失不判失败
+        if (flag.isBoolean()) return flag.asBoolean() ? "" : (name + "=false");
+        if (flag.isNumber()) return flag.asInt() == 0 ? "" : (name + "=" + flag.asText());
+        if (flag.isValueNode()) {
+            String v = flag.asText().trim().toLowerCase(Locale.ROOT);
+            if (v.equals("false") || v.equals("error") || v.equals("fail") || v.equals("failed")) {
+                return name + "=" + v;
+            }
+            if (v.equals("true") || v.equals("ok") || v.equals("success") || v.equals("0")) return "";
+        }
+        return "";
+    }
+
+    private static String abbreviate(String s, int max) {
+        String v = s.replaceAll("\\s+", " ").trim();
+        return v.length() <= max ? v : v.substring(0, max) + "…";
     }
 
     static String extractToken(String body, String field) {

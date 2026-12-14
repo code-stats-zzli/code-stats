@@ -137,10 +137,9 @@ public class MucpInteractiveDetectService {
                 login = filledLogin;
                 loginSource = SRC_CROSS;
                 loginConfidence = 96;
-                loginEvidence = "填写地址与页面探测一致（" + login + "），互相印证";
+                loginEvidence = "填写地址与页面探测一致（" + login + "），互相印证；探测来源：" + page.loginEvidence;
                 step(steps, "登录接口探测", "ok", SRC_CROSS, loginConfidence,
-                        loginEvidence + (page.noAction ? "（页面表单无 action，JS 提交）" : "")
-                                + (blank(page.usernameField) ? "" : "；用户名字段 " + page.usernameField
+                        loginEvidence + (blank(page.usernameField) ? "" : "；用户名字段 " + page.usernameField
                                 + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField)),
                         login);
             } else {
@@ -166,12 +165,22 @@ public class MucpInteractiveDetectService {
             missing.add("登录接口仅来自填写（" + filledLogin
                     + "），页面未能验证；请确认首页可访问且含登录表单，或核对填写地址。");
         } else if (!blank(probedLogin)) {
-            // 只有探测值：沿用页面分析可信度
+            // 只有探测值：JS 真实交互接口 > 表单 action > 链接/回退
             login = probedLogin;
             loginSource = SRC_PROBE;
-            loginConfidence = page.noAction ? 72 : (page.formFound ? 88 : 70);
-            loginEvidence = "页面分析发现" + (page.formFound ? "登录表单" : "疑似登录链接") + "：" + login
-                    + (page.noAction ? "（表单无 action，JS 提交，回退用当前页地址，可信度下调）" : "");
+            if (page.loginFromJs) {
+                loginConfidence = 90;
+                loginEvidence = "从页面 JS 真实交互调用提取：" + login;
+            } else if (page.noAction) {
+                loginConfidence = 60;
+                loginEvidence = "表单无 action 且 JS 未找到真实接口，回退当前页地址（不可靠）：" + login;
+            } else if (page.formFound) {
+                loginConfidence = 88;
+                loginEvidence = "HTML 登录表单 action：" + login;
+            } else {
+                loginConfidence = 70;
+                loginEvidence = "页面疑似登录链接：" + login;
+            }
             step(steps, "登录接口探测", "ok", SRC_PROBE, loginConfidence,
                     loginEvidence + (blank(page.usernameField) ? "" : "；用户名字段 " + page.usernameField
                     + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField)),
@@ -315,13 +324,20 @@ public class MucpInteractiveDetectService {
         spec.tokenField = firstNonBlank(c.tokenField, "token");
         spec.tokenName = firstNonBlank(c.keyName, "Authorization");
         spec.timeoutSeconds = READ_SEC;
-        // 有明确表单且为 urlencoded → form；否则按 JSON 登录尝试（与网站分析一致）
-        spec.type = page.formFound && "form".equalsIgnoreCase(page.formMethod) ? "form" : "json";
+        // 交互探测必须校验业务成功标志：HTTP 200 + success:false 不算登录成功
+        spec.businessSuccessField = "success";
+        // 从 JS 探测出的真实接口通常是 JSON fetch；表单 action 且为 urlencoded 才用 form
+        spec.type = (!page.loginFromJs && page.formFound && "form".equalsIgnoreCase(page.formMethod))
+                ? "form" : "json";
 
+        String loginOrigin = page.loginFromJs
+                ? "登录接口来自页面 JS 真实交互调用" : "登录接口来自" + (page.noAction ? "表单回退" : "页面分析");
         try {
             SessionState st = LoginHelper.login(spec);
             out.put("result", st.loggedIn ? "success" : "fail");
             out.put("detail", st.message);
+            out.put("urlSource", page.loginFromJs ? "js" : (page.noAction ? "fallback" : "form"));
+            out.put("businessChecked", true);
             out.put("authMode", nullToEmpty(st.authMode));
             out.put("cookies", st.cookies.size());
             out.put("hasToken", st.hasToken());
@@ -329,8 +345,9 @@ public class MucpInteractiveDetectService {
             if (st.loggedIn) {
                 // 登录成功：有 token 走 token-header，否则 form-cookie；用探测结果纠正授权方式
                 String verified = st.hasToken() ? "token-header" : "form-cookie";
-                String detail = "登录成功（HTTP 2xx），" + (st.hasToken()
-                        ? "响应含 token → token-header" : "获得 Cookie " + st.cookies.size() + " 个 → form-cookie");
+                String detail = "登录成功（HTTP 2xx，业务 success=true 已校验），" + (st.hasToken()
+                        ? "响应含 token → token-header" : "获得 Cookie " + st.cookies.size() + " 个 → form-cookie")
+                        + "；" + loginOrigin + " " + login;
                 step(steps, "登录尝试", "ok", SRC_PROBE, 95, detail, login);
                 findings.put("authStrategy", finding(verified, SRC_PROBE, 95,
                         "登录验证：" + detail));
@@ -356,12 +373,17 @@ public class MucpInteractiveDetectService {
         return out;
     }
 
-    /** 页面分析：从首页 HTML 提取登录表单 / 登录链接与字段名。 */
+    /**
+     * 页面分析：从首页 HTML 提取登录表单 / 登录链接与字段名，
+     * 并进一步抓取页面引用的 JS，从 fetch/apiUrl('/auth/api/login') 这类真实交互调用里提取登录接口。
+     * JS 里发现的接口优先于「表单无 action 回退当前页」，因为它才是浏览器真实提交的接口。
+     */
     private PageFacts analyzePage(String html, String baseUrl) {
         PageFacts p = new PageFacts();
+        Document doc = null;
         try {
-            Document doc = Jsoup.parse(html, blank(baseUrl) ? "http://localhost/" : baseUrl);
-            // 1) 含 password 输入框的表单优先
+            doc = Jsoup.parse(html, blank(baseUrl) ? "http://localhost/" : baseUrl);
+            // 1) 含 password 输入框的表单
             Elements forms = doc.select("form");
             for (Element form : forms) {
                 Elements pw = form.select("input[type=password]");
@@ -375,30 +397,115 @@ public class MucpInteractiveDetectService {
                         "input[type=text],input[type=email],input[name]");
                 p.passwordField = firstNonBlank(pw.first().attr("name"), pw.first().attr("id"));
                 p.loginUrl = absolute(action, baseUrl);
-                // 表单无 action（JS 提交，如登录页脚本接管）：用当前页面地址作为登录接口候选，
-                // 这是页面分析的合理回退，可信度由调用方按「无显式 action」下调。
-                if (blank(p.loginUrl)) {
-                    p.loginUrl = blank(baseUrl) ? "" : baseUrl;
-                    p.noAction = true;
-                }
-                if (!blank(p.loginUrl)) return p;
+                if (blank(p.loginUrl)) p.noAction = true; // 表单无 action，等待 JS 探测确认真实接口
+                break;
             }
             // 2) 没有密码表单，找疑似登录链接
-            Elements links = doc.select("a[href]");
-            for (Element a : links) {
-                String href = a.attr("href");
-                String text = a.text();
-                if (blank(href)) continue;
-                if (looksLikeLogin(href) || looksLikeLogin(text)) {
-                    p.loginUrl = absolute(a.absUrl("href"), baseUrl);
-                    p.formFound = false;
-                    return p;
+            if (blank(p.loginUrl)) {
+                Elements links = doc.select("a[href]");
+                for (Element a : links) {
+                    String href = a.attr("href");
+                    if (blank(href)) continue;
+                    if (looksLikeLogin(href) || looksLikeLogin(a.text())) {
+                        p.loginUrl = absolute(a.absUrl("href"), baseUrl);
+                        p.formFound = false;
+                        p.loginEvidence = "页面登录链接 <a href>";
+                        break;
+                    }
                 }
             }
         } catch (Exception e) {
             LOG.warn("交互探测页面分析失败: {}", e.getMessage());
         }
+
+        // 3) 关键：抓取页面引用的 JS，从真实 fetch/apiUrl 调用里提取登录接口。
+        //    取到后覆盖表单回退值（含 noAction 的当前页地址），因为 JS 调用才是浏览器实际提交的接口。
+        if (doc != null && !blank(baseUrl)) {
+            String jsLogin = discoverLoginFromScripts(doc, baseUrl);
+            if (!blank(jsLogin)) {
+                p.loginUrl = jsLogin;
+                p.loginFromJs = true;
+                p.noAction = false;
+                p.formFound = true; // JS fetch 登录通常发 JSON，登录尝试仍按需要先探测
+                p.loginEvidence = "页面 JS fetch/apiUrl 调用（真实交互登录接口）";
+            }
+        }
+        if (blank(p.loginUrl) && p.noAction) {
+            // JS 也没找到真实接口，才回退当前页地址，并明确标注不可靠
+            p.loginUrl = blank(baseUrl) ? "" : baseUrl;
+        }
+        if (blank(p.loginEvidence)) {
+            p.loginEvidence = p.loginFromJs ? "页面 JS" : (p.formFound ? "HTML <form action>" : "链接/回退");
+        }
         return p;
+    }
+
+    /**
+     * 抓取 HTML 引用的同源 JS，从 JS 源码中提取登录接口路径（真实交互调用）。
+     * 支持：fetch(apiUrl('/auth/api/login'))、apiUrl("/login")、url:'/xxx/login'、axios.post('/login') 等，
+     * 以及 apiUrl 定义的 contextPath 拼接。返回可访问的绝对 URL，取不到返回空串。
+     */
+    private String discoverLoginFromScripts(Document doc, String baseUrl) {
+        Elements scripts = doc.select("script[src]");
+        if (scripts.isEmpty()) return "";
+        java.net.URI base;
+        try { base = java.net.URI.create(baseUrl); } catch (Exception e) { return ""; }
+        String origin = base.getScheme() + "://" + base.getAuthority();
+        // apiUrl = CONTEXT_PATH + path；CONTEXT_PATH 取首页 path 第一段（如 /omni）
+        String contextPath = "";
+        String bp = base.getPath() == null ? "" : base.getPath();
+        String[] segs = bp.split("/");
+        if (segs.length > 1 && !segs[1].isEmpty()) contextPath = "/" + segs[1];
+
+        int checked = 0;
+        for (Element s : scripts) {
+            if (checked++ >= 8) break; // 最多查 8 个脚本，避免探测过慢
+            String src = s.attr("src");
+            if (blank(src)) continue;
+            String scriptUrl = absolute(src, baseUrl);
+            // 只抓同源脚本
+            if (!scriptUrl.startsWith(origin)) continue;
+            HttpResult js = httpGet(scriptUrl, true);
+            if (!js.ok || blank(js.body)) continue;
+            String found = extractLoginPathFromJs(js.body);
+            if (blank(found)) continue;
+            // 归一化：去掉 apiUrl(...) 包装后，拼 contextPath
+            String path = found.trim();
+            if (path.startsWith("http://") || path.startsWith("https://")) return path;
+            if (!path.startsWith("/")) path = "/" + path;
+            // apiUrl 语义：contextPath + path；若 path 已含 contextPath 则不重复加
+            String full;
+            if (!blank(contextPath) && path.startsWith(contextPath + "/")) full = origin + path;
+            else full = origin + contextPath + path;
+            LOG.info("交互探测 JS 登录接口：脚本 {} → {}", scriptUrl, full);
+            return full;
+        }
+        return "";
+    }
+
+    /** 从 JS 源码里提取含 login/signin/auth 等关键字的请求路径。 */
+    private static String extractLoginPathFromJs(String js) {
+        if (blank(js)) return "";
+        // 形如：fetch(apiUrl('/auth/api/login'))、apiUrl("/login")、url:'/api/login'、post("/login")
+        String[] patterns = {
+            "apiUrl\\s*\\(\\s*['\"]([^'\"]+)['\"]\\s*\\)",
+            "fetch\\s*\\(\\s*['\"]([^'\"]+)['\"]",
+            "(?:url|action|path|endpoint)\\s*[:=]\\s*['\"]([^'\"]+)['\"]",
+            "(?:post|get|request)\\s*\\(\\s*['\"]([^'\"]+)['\"]"
+        };
+        for (String regex : patterns) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(js);
+            while (m.find()) {
+                String candidate = m.group(1).trim();
+                if (blank(candidate)) continue;
+                String low = candidate.toLowerCase(Locale.ROOT);
+                if ((low.contains("login") || low.contains("signin") || low.contains("sign-in")
+                        || low.contains("logon")) && !low.endsWith(".js") && !low.endsWith(".html")) {
+                    return candidate;
+                }
+            }
+        }
+        return "";
     }
 
     private static boolean looksLikeLogin(String s) {
@@ -611,6 +718,10 @@ public class MucpInteractiveDetectService {
     private static final class PageFacts {
         boolean formFound;
         boolean noAction;
+        /** 登录接口是否来自页面 JS 里的 fetch/apiUrl 调用（真实交互登录地址） */
+        boolean loginFromJs;
+        /** 登录接口的提取证据，如 JS 片段或表单 action */
+        String loginEvidence = "";
         String formMethod = "post";
         String loginUrl = "";
         String usernameField = "";

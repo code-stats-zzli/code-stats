@@ -76,6 +76,38 @@
         ] }
     ];
 
+    // 每种 WEB 授权策略的凭证获取方式与填写位置说明（切换策略时随表单顶部展示）
+    var WEB_CRED_GUIDE = {
+        'generic-http': {
+            obtain: '多数公开站点无需凭证；需登录的站点向站点管理员申请账号/密码。',
+            place: '「认证方式」选「表单登录」：账号填「用户名」、密码填「密码」、登录页填「登录地址」；匿名站点选「匿名」即可。'
+        },
+        'github': {
+            obtain: '登录 GitHub → Settings → Developer settings → Personal access tokens → Generate new token，生成后立即复制 token（仅显示一次）；也可用 GitHub 账号密码。',
+            place: '用 Token：「认证方式」选「Token / API Key」，token 填「Token / API Key」，「Token Header 名」填 Authorization，「Token 前缀」填 Bearer （含空格）。用账号密码：选「表单登录」，填「用户名」「密码」「登录地址」。'
+        },
+        'http-service': {
+            obtain: '向内部 HTTP 服务提供方索取账号/密码或访问 Token。',
+            place: '按提供方要求：「表单登录」填「用户名」「密码」；Token 则选「Token / API Key」并把令牌填入「Token / API Key」。'
+        },
+        'token-header': {
+            obtain: '在服务端控制台申请 access_token，或先调用登录/鉴权接口，从响应中取得 token。',
+            place: '「认证方式」选「Token / API Key」；token 填「Token / API Key」，「Token Header 名」填 Authorization，「Token 前缀」填 Bearer （含空格）；若 token 由登录接口返回，在「Token 响应字段」填其 JSON 键名。'
+        },
+        'api-key': {
+            obtain: '在服务商控制台创建 API Key 并复制（通常仅显示一次）。',
+            place: '「认证方式」选「Token / API Key」；Key 填「Token / API Key」，「Token Header 名」填 X-API-Key（或服务方指定名称），「Token 前缀」一般留空。'
+        },
+        'custom-web': {
+            obtain: '按目标站点的登录/鉴权方式自行准备账号、密码或令牌。',
+            place: '所有字段均可编辑：按站点实际要求填写「认证方式」及对应凭证字段。'
+        },
+        'custom-api': {
+            obtain: '按目标接口的鉴权文档获取 Token / API Key。',
+            place: '所有字段均可编辑：按接口文档填写「Token Header 名」「Token 前缀」「Token 响应字段」及「Token / API Key」。'
+        }
+    };
+
     var FIELDS = {
         WEB: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
@@ -619,6 +651,16 @@
                     return '<option value="' + esc(w.key) + '"' + (w.key === sys.key ? ' selected' : '') + '>' +
                         esc(w.name) + (w.system.builtin ? ' · 内置' : ' · 自定义') + '</option>';
                 }).join('') + '</select></div>';
+
+            // 顶部凭证指引：当前策略「凭证怎么拿 / 放到哪个字段」，切换策略时随之更新
+            var g = WEB_CRED_GUIDE[sys.key] || WEB_CRED_GUIDE['generic-http'];
+            strategyHtml += '<div class="cn-cred-guide">' +
+                '<div class="cn-cred-title">凭证指引 · ' + esc(sys.name || sys.key || '') + '</div>' +
+                '<div class="cn-cred-row"><span class="cn-cred-k">如何获取</span>' +
+                    '<span class="cn-cred-v">' + esc(g.obtain) + '</span></div>' +
+                '<div class="cn-cred-row"><span class="cn-cred-k">放到哪里</span>' +
+                    '<span class="cn-cred-v">' + esc(g.place) + '</span></div>' +
+                '</div>';
         }
 
         $('modalFormGrid').innerHTML = strategyHtml + fields.map(function (f) {

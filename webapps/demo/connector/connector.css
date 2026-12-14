@@ -178,6 +178,16 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
     color:var(--ui-ink); outline:none; width:100%; }
 .cn-field input:focus, .cn-field select:focus { border-color:var(--ui-highlight); }
 
+/* WEB 授权策略凭证指引：如何获取 / 放到哪里 */
+.cn-cred-guide { grid-column:1 / -1; border:1px solid var(--ui-brand-line, var(--ui-border));
+    border-radius:8px; background:var(--ui-bg); padding:10px 12px; display:flex; flex-direction:column; gap:7px; }
+.cn-cred-title { font-size:12px; font-weight:700; color:var(--ui-brand-ink); }
+.cn-cred-row { display:flex; gap:9px; align-items:flex-start; font-size:12px; line-height:1.6; }
+.cn-cred-k { flex:none; min-width:64px; padding:1px 7px; border-radius:9px; font-size:11px;
+    color:var(--ui-brand-ink); background:var(--ui-brand-active, var(--ui-surface));
+    border:1px solid var(--ui-brand-line, var(--ui-border)); text-align:center; }
+.cn-cred-v { color:var(--ui-ink); }
+
 /* WEB 内置型号：配置只读展示 */
 .cn-card-desc.locked-hint { color:var(--ui-warn, #b8860b); }
 .cn-card-desc.custom-hint { color:var(--ui-brand-ink); }

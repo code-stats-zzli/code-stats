@@ -178,6 +178,44 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
     color:var(--ui-ink); outline:none; width:100%; }
 .cn-field input:focus, .cn-field select:focus { border-color:var(--ui-highlight); }
 
+/* WEB 内置型号：配置只读展示 */
+.cn-card-desc.locked-hint { color:var(--ui-warn, #b8860b); }
+.cn-card-desc.custom-hint { color:var(--ui-brand-ink); }
+.cn-field.is-locked input, .cn-field.is-locked select {
+    background:var(--ui-bg); color:var(--ui-muted); cursor:not-allowed; opacity:.85; }
+.cn-lock { font-size:10px; font-weight:400; padding:1px 6px; border-radius:9px;
+    color:var(--ui-muted); background:var(--ui-bg); border:1px solid var(--ui-border); }
+
+/* 智能探测结果：大类 → 小类 → 系统 */
+.cn-detect-view { border:1px solid var(--ui-border); border-radius:8px; overflow:hidden;
+    background:var(--ui-surface); }
+.cn-detect-head { display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:8px 11px; background:var(--ui-bg); font-size:12px; font-weight:600; color:var(--ui-ink);
+    border-bottom:1px solid var(--ui-border); }
+.cn-detect-endpoint { font-size:11px; font-weight:400; color:var(--ui-muted); }
+.cn-detect-chain { display:flex; flex-wrap:wrap; align-items:stretch; gap:0; padding:12px 11px 8px; }
+.cn-detect-step { position:relative; display:flex; flex-direction:column; gap:3px; min-width:96px; padding:7px 12px;
+    border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-bg); }
+.cn-detect-step.with-arrow { margin-left:18px; }
+.cn-detect-step.with-arrow::before { content:'›'; position:absolute; margin-left:-24px;
+    font-size:20px; color:var(--ui-muted); line-height:34px; }
+.cn-detect-label { font-size:10px; color:var(--ui-muted); }
+.cn-detect-value { font-size:13px; font-weight:600; color:var(--ui-ink); }
+.cn-detect-sub { font-size:10px; color:var(--ui-muted); }
+.cn-detect-tags { display:flex; flex-wrap:wrap; gap:6px; padding:2px 11px 10px; }
+.cn-detect-badge { font-size:10px; padding:2px 8px; border-radius:9px; color:var(--ui-muted);
+    background:var(--ui-bg); border:1px solid var(--ui-border); }
+.cn-detect-badge.ok { color:#1d9e75; border-color:rgba(29,158,117,.4); }
+.cn-detect-badge.warn { color:var(--ui-warn, #b8860b); border-color:rgba(184,134,11,.4); }
+.cn-detect-hint { font-size:12px; line-height:1.55; color:var(--ui-ink); padding:9px 11px;
+    border-top:1px solid var(--ui-border); background:var(--ui-bg); }
+.cn-detect-view.err .cn-detect-hint { color:#d94848; }
+.cn-detect-evidence { padding:0 11px 11px; }
+.cn-detect-evidence b { font-size:11px; color:var(--ui-muted); }
+.cn-detect-evidence pre { margin:5px 0 0; padding:8px 10px; max-height:130px; overflow:auto;
+    font-size:11px; white-space:pre-wrap; word-break:break-all; border:1px solid var(--ui-border);
+    border-radius:6px; background:var(--ui-surface); color:var(--ui-ink); }
+
 /* 弹窗内目录树 */
 .cn-tree { flex:1; min-height:0; overflow:auto; padding:7px; }
 .cn-cat-row, .cn-scene-row { display:flex; align-items:center; gap:7px; width:100%; text-align:left;

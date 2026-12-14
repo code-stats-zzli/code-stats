@@ -18,23 +18,28 @@
     var CATALOG = [
         { cat: 'WEB', label: 'WEB', sub: '网页 / 接口', connector: 'web-connector', scenes: [
             { name: '网站访问', desc: '表单 / Cookie 会话', systems: [
-                { key: 'generic-http', name: '通用 HTTP 站点', hint: '80 / 8080', values: {
+                { key: 'generic-http', name: '通用 HTTP 站点', hint: '内置 · 只读', builtin: true, values: {
                     ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
                     username: '', password: '', authMode: 'none' } },
-                { key: 'github', name: 'GitHub', hint: 'github.com', values: {
+                { key: 'github', name: 'GitHub', hint: '内置 · 只读', builtin: true, values: {
                     ip: 'github.com', port: 443, homeUrl: 'https://github.com', loginUrl: '/login',
                     username: '', password: '', authMode: 'form' } },
-                { key: 'http-service', name: 'HTTP 服务', hint: '无认证', values: {
+                { key: 'http-service', name: 'HTTP 服务', hint: '内置 · 只读', builtin: true, values: {
                     ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
-                    authMode: 'none' } }
+                    authMode: 'none' } },
+                { key: 'custom-web', name: '自定义 WEB', hint: '可编辑', custom: true, values: {
+                    ip: '', port: 80, homeUrl: '', loginUrl: '', username: '', password: '', authMode: 'none' } }
             ] },
             { name: '接口调用', desc: 'Token / API Key', systems: [
-                { key: 'token-header', name: 'Bearer Token API', hint: 'Header 注入', values: {
+                { key: 'token-header', name: 'Bearer Token API', hint: '内置 · 只读', builtin: true, values: {
                     ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
                     authMode: 'token', keyName: 'Authorization', keyPrefix: 'Bearer ', tokenField: 'token' } },
-                { key: 'api-key', name: 'API Key 服务', hint: 'api-key', values: {
+                { key: 'api-key', name: 'API Key 服务', hint: '内置 · 只读', builtin: true, values: {
                     ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
-                    authMode: 'token', keyName: 'X-API-Key', keyPrefix: '', tokenField: 'apiKey' } }
+                    authMode: 'token', keyName: 'X-API-Key', keyPrefix: '', tokenField: 'apiKey' } },
+                { key: 'custom-api', name: '自定义接口', hint: '可编辑', custom: true, values: {
+                    ip: '', port: 443, homeUrl: '', authMode: 'token', keyName: 'Authorization',
+                    keyPrefix: 'Bearer ', tokenField: 'token' } }
             ] }
         ] },
         { cat: 'DATABASE', label: 'DATABASE', sub: '数据库', connector: 'database-connector', scenes: [
@@ -174,12 +179,16 @@
     function systemForItem(cat, item) {
         var def = catDef(cat);
         var want = '';
-        if (cat === 'DATABASE' && item.dbType) want = String(item.dbType).toLowerCase();
-        else if (cat === 'WEB' && /github/i.test(item.homeUrl || item.ip || '')) want = 'github';
-        for (var si = 0; si < def.scenes.length; si++) {
-            for (var yi = 0; yi < def.scenes[si].systems.length; yi++) {
-                var s = def.scenes[si].systems[yi];
-                if (want && s.key === want) return { scene: def.scenes[si], system: s };
+        if (item && item.system) want = String(item.system);
+        if (!want && cat === 'DATABASE' && item.dbType) want = String(item.dbType).toLowerCase();
+        if (!want && cat === 'WEB' && /github/i.test(item.homeUrl || item.ip || '')) want = 'github';
+        // 精确匹配目录型号（内置 / 自定义均可回显）
+        if (want) {
+            for (var si = 0; si < def.scenes.length; si++) {
+                for (var yi = 0; yi < def.scenes[si].systems.length; yi++) {
+                    var s = def.scenes[si].systems[yi];
+                    if (s.key === want) return { scene: def.scenes[si], system: s };
+                }
             }
         }
         return { scene: def.scenes[0], system: def.scenes[0].systems[0] };
@@ -568,28 +577,46 @@
 
     function renderForm(ctx, values) {
         var fields = FIELDS[ctx.cat] || [];
-        $('modalFormTitle').textContent = (values && values.name) ? values.name : (ctx.system ? ctx.system.name : '连接配置');
-        $('modalSystemTag').textContent = 'system=' + (ctx.system ? ctx.system.key : '-');
+        var sys = ctx.system || {};
+        // WEB 内置型号（MUCP 默认 5 种）配置只读展示；「自定义」才允许修改。其余大类保持可编辑。
+        var locked = ctx.cat === 'WEB' && !!sys.builtin;
+        $('modalFormTitle').textContent = (values && values.name) ? values.name : (sys.name || '连接配置');
+        $('modalSystemTag').textContent = 'system=' + (sys.key || '-');
         $('modalConnectorTag').textContent = catDef(ctx.cat).connector;
-        $('modalFormDesc').textContent = '系统型号「' + (ctx.system ? ctx.system.key : '-') +
-            '」，探测与建连走 MUCP ' + catDef(ctx.cat).connector +
-            '；主机/端口支持逗号多段与 1-60000 范围（仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
+        if (locked) {
+            $('modalFormDesc').textContent = 'MUCP 内置型号「' + sys.key +
+                '」（默认 5 种之一）：配置已预填且只读，不可修改。如需自定义参数，请在左侧目录选择「自定义 WEB / 自定义接口」。';
+            $('modalFormDesc').className = 'cn-card-desc locked-hint';
+        } else if (sys.custom) {
+            $('modalFormDesc').textContent = '自定义型号「' + sys.key +
+                '」：可按实际环境修改全部参数；主机/端口支持逗号多段与 1-60000 范围（多段仅只读探测展开，连接与保存取第一段）。';
+            $('modalFormDesc').className = 'cn-card-desc custom-hint';
+        } else {
+            $('modalFormDesc').textContent = '系统型号「' + sys.key +
+                '」，探测与建连走 MUCP ' + catDef(ctx.cat).connector +
+                '；主机/端口支持逗号多段与 1-60000 范围（仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
+            $('modalFormDesc').className = 'cn-card-desc';
+        }
+        modalCtx.locked = locked;
         $('modalFormGrid').innerHTML = fields.map(function (f) {
             var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
-            var cls = 'cn-field' + (f.wide ? ' wide' : '');
-            var html = '<div class="' + cls + '"><label>' + esc(f.label) + '</label>';
+            var cls = 'cn-field' + (f.wide ? ' wide' : '') + (locked ? ' is-locked' : '');
+            var ro = locked ? ' disabled' : '';
+            var html = '<div class="' + cls + '"><label>' + esc(f.label) +
+                (locked ? ' <span class="cn-lock">只读</span>' : '') + '</label>';
             if (f.type === 'select') {
-                html += '<select data-field="' + f.k + '">' + f.options.map(function (o) {
+                html += '<select data-field="' + f.k + '"' + ro + '>' + f.options.map(function (o) {
                     return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' +
                         esc(o[1]) + '</option>';
                 }).join('') + '</select>';
             } else {
                 html += '<input data-field="' + f.k + '" type="' + (f.type || 'text') +
-                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
+                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off"' + ro + '>';
             }
             return html + '</div>';
         }).join('');
         $('modalResult').hidden = true;
+        if ($('modalDetectView')) $('modalDetectView').hidden = true;
     }
 
     function selectModalSystem(cat, scene, sys, values) {
@@ -716,16 +743,95 @@
     }
 
     function busy(on) {
-        ['modalProbeBtn', 'modalConnectBtn', 'modalTestBtn', 'modalSaveBtn'].forEach(function (id) {
+        ['modalDetectBtn', 'modalProbeBtn', 'modalConnectBtn', 'modalTestBtn', 'modalSaveBtn'].forEach(function (id) {
             $(id).disabled = on;
         });
     }
     function showModalResult(text, ok, title) {
+        $('modalDetectView').hidden = true;
         var box = $('modalResult');
         box.hidden = false;
         box.className = 'cn-result ' + (ok ? 'ok' : 'err');
         $('modalResultTitle').textContent = title || '结果';
         $('modalResultText').textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+    }
+
+    // 智能探测结果：大类 → 小类 → 系统 三层分类 + WEB 默认 5 种命中提示
+    function showDetectView(d, ok) {
+        $('modalResult').hidden = true;
+        var box = $('modalDetectView');
+        box.hidden = false;
+        if (!ok) {
+            box.className = 'cn-detect-view err';
+            box.innerHTML = '<div class="cn-detect-hint">智能探测失败：' + esc(d) + '</div>';
+            return;
+        }
+        var cat = d.category || {};
+        var sys = d.system || {};
+        var type = cat.type || '';
+        var builtin = !!d.isWebDefault;
+        var chain = [
+            { label: '大类', value: (cat.name || type || '未识别'), sub: type },
+            { label: '小类', value: d.scene || '-' },
+            { label: '系统', value: (sys.name || sys.key || '-'), sub: sys.key }
+        ].map(function (c, i) {
+            return '<div class="cn-detect-step' + (i ? ' with-arrow' : '') + '">' +
+                '<span class="cn-detect-label">' + esc(c.label) + '</span>' +
+                '<span class="cn-detect-value">' + esc(c.value) + '</span>' +
+                (c.sub ? '<span class="cn-detect-sub">' + esc(c.sub) + '</span>' : '') + '</div>';
+        }).join('');
+        var tags = '<span class="cn-detect-badge ' + (d.recognized ? 'ok' : 'warn') + '">' +
+            (d.recognized ? '已识别' : '未识别') + '</span>' +
+            '<span class="cn-detect-badge">协议 ' + esc(d.protocol || '-') + '</span>' +
+            '<span class="cn-detect-badge">置信度 ' + esc(d.confidence == null ? '-' : d.confidence) + '</span>';
+        if (type === 'WEB') {
+            tags += '<span class="cn-detect-badge ' + (builtin ? 'ok' : 'warn') + '">' +
+                (builtin ? '命中默认 5 种' : '非内置型号') + '</span>';
+        }
+        var evidence = d.evidence ? '<div class="cn-detect-evidence"><b>探测依据</b><pre>' +
+            esc(d.evidence) + '</pre></div>' : '';
+        box.className = 'cn-detect-view ' + (d.recognized ? 'ok' : 'warn');
+        box.innerHTML =
+            '<div class="cn-detect-head"><span>智能探测结果</span><span class="cn-detect-endpoint">' +
+                esc(d.endpoint || '') + '</span></div>' +
+            '<div class="cn-detect-chain">' + chain + '</div>' +
+            '<div class="cn-detect-tags">' + tags + '</div>' +
+            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence;
+    }
+
+    // 智能探测：按表单里填写的主机/端口（取第一段）调用 /detect，展示分类与默认型号提示
+    async function detectModal() {
+        busy(true);
+        try {
+            var host = firstHost(hostExpr(modalCtx)) || '127.0.0.1';
+            var port = num('port') || defaults(modalCtx.cat, 'port');
+            var d = await request('/detect', {
+                type: modalCtx.cat,
+                target: { host: host, port: port }
+            });
+            showDetectView(d, true);
+            // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（只读展示）
+            if (d && d.isWebDefault && d.suggestSystem) {
+                var found = findSystemByKey('WEB', d.suggestSystem);
+                if (found) {
+                    selectModalSystem(found.cat, found.scene, found.system, found.system.values);
+                    $('modalDetectView').hidden = false; // selectModalSystem 会渲染表单，重新显示结果
+                    showDetectView(d, true);
+                }
+            }
+        } catch (e) { showDetectView(e.message, false); }
+        finally { busy(false); }
+    }
+
+    function findSystemByKey(cat, key) {
+        var def = catDef(cat);
+        for (var si = 0; si < def.scenes.length; si++) {
+            for (var yi = 0; yi < def.scenes[si].systems.length; yi++) {
+                var s = def.scenes[si].systems[yi];
+                if (s.key === key) return { cat: cat, scene: def.scenes[si], system: s };
+            }
+        }
+        return null;
     }
 
     async function probeModal() {
@@ -838,6 +944,7 @@
 
     $('modalClose').addEventListener('click', closeModal);
     $('modalCancelBtn').addEventListener('click', closeModal);
+    $('modalDetectBtn').addEventListener('click', detectModal);
     $('modalProbeBtn').addEventListener('click', probeModal);
     $('modalConnectBtn').addEventListener('click', connectModal);
     $('modalTestBtn').addEventListener('click', testModal);

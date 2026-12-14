@@ -65,6 +65,29 @@ public class MucpConnectorController {
         }
     }
 
+    /**
+     * 智能探测：{"host":"127.0.0.1","port":8080,"hintType":"WEB"}
+     * 不预设型号，返回「大类 → 小类 → 系统」三层分类 + WEB 默认 5 种命中提示。
+     */
+    @RequestMapping("/detect")
+    @ResponseBody
+    public String detect(@RequestBody Map<String, Object> req) {
+        try {
+            if (req == null) throw new IllegalArgumentException("请求体为空");
+            Object raw = req.get("target");
+            Map<String, Object> t = raw instanceof Map ? (Map<String, Object>) raw : req;
+            String host = str(t.get("host"));
+            if (blank(host)) host = str(t.get("ip"));
+            Object portObj = t.get("port");
+            int port = portObj == null ? 0 : num(portObj);
+            String hintType = str(req.get("type"));
+            if (blank(hintType)) hintType = str(t.get("type"));
+            return ok(connectorService.detect(host, port, hintType));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
     /** 弹窗多段探测：{"type":"WEB","target":{"ip":"...","port":"22,80"},"props":{...}} */
     @RequestMapping("/probe/batch")
     @ResponseBody

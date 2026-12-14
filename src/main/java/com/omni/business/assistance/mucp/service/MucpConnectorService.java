@@ -14,10 +14,14 @@ import org.slf4j.LoggerFactory;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 
 /**
  * 业务层统一连接器服务：把四类业务连接器收敛到 MUCP 一条链路上。
@@ -52,6 +56,55 @@ public class MucpConnectorService {
     public static final String DATABASE = "DATABASE";
     public static final String SSH = "SSH";
     public static final String MAIL = "MAIL";
+
+    /**
+     * WEB 连接器 MUCP 默认支持的 5 种系统型号（内置选项）。
+     * 顺序与前端目录一致；内置选项的配置展示后只读，仅「自定义」可编辑。
+     */
+    public static final List<String> WEB_DEFAULT_SYSTEMS = Collections.unmodifiableList(Arrays.asList(
+            "generic-http", "github", "http-service", "token-header", "api-key"));
+
+    /** connector id → 大类 type。 */
+    private static final Map<String, String> CONNECTOR_TYPE = new LinkedHashMap<String, String>();
+    /** 大类 type → 中文名。 */
+    private static final Map<String, String> TYPE_NAME = new LinkedHashMap<String, String>();
+    /** system key → 中文名。 */
+    private static final Map<String, String> SYSTEM_NAME = new LinkedHashMap<String, String>();
+    /** system key → 小类（场景）。 */
+    private static final Map<String, String> SYSTEM_SCENE = new LinkedHashMap<String, String>();
+
+    static {
+        CONNECTOR_TYPE.put("web-connector", WEB);
+        CONNECTOR_TYPE.put("database-connector", DATABASE);
+        CONNECTOR_TYPE.put("ssh-connector", SSH);
+        CONNECTOR_TYPE.put("mail-connector", MAIL);
+        TYPE_NAME.put(WEB, "网站 / 接口");
+        TYPE_NAME.put(DATABASE, "数据库");
+        TYPE_NAME.put(SSH, "远程终端");
+        TYPE_NAME.put(MAIL, "邮箱");
+        SYSTEM_NAME.put("generic-http", "通用 HTTP 站点");
+        SYSTEM_NAME.put("github", "GitHub");
+        SYSTEM_NAME.put("http-service", "HTTP 服务");
+        SYSTEM_NAME.put("token-header", "Bearer Token API");
+        SYSTEM_NAME.put("api-key", "API Key 服务");
+        SYSTEM_NAME.put("mysql", "MySQL");
+        SYSTEM_NAME.put("postgresql", "PostgreSQL");
+        SYSTEM_NAME.put("oracle", "Oracle");
+        SYSTEM_NAME.put("linux", "Linux SSH");
+        SYSTEM_NAME.put("mail-163", "163 邮箱 IMAP");
+        SYSTEM_NAME.put("generic-imaps", "通用 IMAP");
+        SYSTEM_SCENE.put("generic-http", "网站访问");
+        SYSTEM_SCENE.put("github", "网站访问");
+        SYSTEM_SCENE.put("http-service", "网站访问");
+        SYSTEM_SCENE.put("token-header", "接口调用");
+        SYSTEM_SCENE.put("api-key", "接口调用");
+        SYSTEM_SCENE.put("mysql", "关系型数据库");
+        SYSTEM_SCENE.put("postgresql", "关系型数据库");
+        SYSTEM_SCENE.put("oracle", "关系型数据库");
+        SYSTEM_SCENE.put("linux", "远程运维");
+        SYSTEM_SCENE.put("mail-163", "邮件收取");
+        SYSTEM_SCENE.put("generic-imaps", "邮件收取");
+    }
 
     /** 各类型的验证能力：连上后跑一条只读能力，证明数据面真的可用。 */
     private static final Map<String, String> VERIFY_CAPABILITY = new LinkedHashMap<String, String>();
@@ -242,6 +295,103 @@ public class MucpConnectorService {
         return mucpService.probe(spec);
     }
 
+    /**
+     * 智能探测：给 host + port，自由推断大类 / 小类 / 系统，并判断 WEB 是否命中默认 5 种型号。
+     *
+     * <p>与 probe 的区别：probe 依赖上层先选好 type/system 才能构造 URL；
+     * detect 不预设任何型号，直接把 "host:port" 交给 MUCP 指纹引擎自由推断，
+     * 再把 connector/system 翻译成「大类 → 小类 → 系统」三层，附带是否为内置默认型号的提示。
+     * 整个链路只读，不改会话、不建连。</p>
+     *
+     * @param host     主机 / 域名
+     * @param port     端口
+     * @param hintType 调用方当前选择的大类（WEB/DATABASE/SSH/MAIL）作为软提示，可为空
+     */
+    public Map<String, Object> detect(String host, int port, String hintType) {
+        Map<String, Object> result = new LinkedHashMap<String, Object>();
+        String h = host == null ? "" : host.trim();
+        int p = port <= 0 ? 80 : port;
+        result.put("endpoint", h + ":" + p);
+        result.put("hintType", hintType == null ? "" : hintType.toUpperCase());
+
+        Map<String, Object> probe = null;
+        String err = null;
+        try {
+            probe = mucpService.probe(h + ":" + p, new Properties());
+        } catch (Exception e) {
+            err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        }
+
+        String connector = probe == null ? null : str(probe.get("connector"));
+        boolean recognized = probe != null && Boolean.TRUE.equals(probe.get("recognized"));
+        String system = probe == null ? null : str(recognized ? probe.get("verdictSystem") : probe.get("system"));
+        if (isBlank(system) && probe != null) system = str(probe.get("system"));
+
+        String type = CONNECTOR_TYPE.get(connector);
+        if (isBlank(type) && !isBlank(hintType)) {
+            // 指纹未命中时，退回调用方选择的大类，保证分类结果始终可展示
+            String hint = hintType.trim().toUpperCase();
+            if (WEB.equals(hint) || DATABASE.equals(hint) || SSH.equals(hint) || MAIL.equals(hint)) type = hint;
+        }
+
+        // WEB 指纹未给出型号时：按端口回退到内置默认型号，使"是否默认 5 种"判定有意义
+        String evidence = probe == null ? null : str(probe.get("evidence"));
+        if (WEB.equals(type) && isBlank(system)) {
+            String byPort = webSystemByPort(p);
+            if (!isBlank(byPort)) {
+                system = byPort;
+                connector = "web-connector";
+                evidence = (isBlank(evidence) ? "" : evidence + " | ") + "端口 " + p + " 推断为内置型号 " + byPort;
+            }
+        }
+
+        boolean webDefault = WEB.equals(type) && WEB_DEFAULT_SYSTEMS.contains(system);
+        String scene = SYSTEM_SCENE.get(system);
+        if (isBlank(scene)) scene = type == null ? "未知类型" : ("其它" + (TYPE_NAME.get(type) == null ? type : TYPE_NAME.get(type)));
+
+        // 三层分类：大类 → 小类 → 系统
+        Map<String, Object> category = new LinkedHashMap<String, Object>();
+        category.put("type", type == null ? "" : type);
+        category.put("name", type == null ? "未识别" : nullToEmpty(TYPE_NAME.get(type)));
+        category.put("connector", connector == null ? "" : connector);
+
+        Map<String, Object> systemView = new LinkedHashMap<String, Object>();
+        systemView.put("key", system == null ? "" : system);
+        systemView.put("name", nullToEmpty(SYSTEM_NAME.get(system)));
+        systemView.put("builtinDefault", webDefault);
+
+        result.put("recognized", recognized);
+        result.put("category", category);
+        result.put("scene", scene);
+        result.put("system", systemView);
+        result.put("protocol", probe == null ? "" : str(probe.get("protocol")));
+        result.put("confidence", probe == null ? 0 : probe.get("confidence"));
+        result.put("evidence", evidence == null ? "" : evidence);
+        result.put("sources", probe == null ? Collections.emptyMap() : probe.get("sources"));
+        result.put("isWebDefault", webDefault);
+        result.put("webDefaultSystems", new ArrayList<String>(WEB_DEFAULT_SYSTEMS));
+
+        // 人类可读提示：WEB 命中默认 5 种 / 未命中建议自定义 / 其它大类 / 未识别
+        String hint;
+        if (!recognized && isBlank(type)) {
+            hint = "未能识别该端点的系统类型：" + (err == null ? "指纹无匹配" : err) + "。建议选择「自定义」手动填写参数。";
+        } else if (WEB.equals(type) && webDefault) {
+            hint = "识别为 WEB 大类 · " + nullToEmpty(scene) + " · " + nullToEmpty(SYSTEM_NAME.get(system)) +
+                    "，命中 MUCP 默认 5 种型号之一，已按内置配置展示（只读）。";
+        } else if (WEB.equals(type)) {
+            hint = "识别为 WEB 大类，但型号「" + (system == null ? "-" : system) +
+                    "」不在 MUCP 默认 5 种之内，请选择「自定义 WEB」手动填写参数。";
+        } else {
+            hint = "识别为 " + nullToEmpty(TYPE_NAME.get(type)) + " 大类 · " + nullToEmpty(scene) +
+                    " · " + (isBlank(SYSTEM_NAME.get(system)) ? (system == null ? "-" : system) : SYSTEM_NAME.get(system)) +
+                    "。可到左侧目录选择对应型号。";
+        }
+        result.put("hint", hint);
+        result.put("suggestType", type == null ? "" : type);
+        result.put("suggestSystem", system == null ? "" : system);
+        return result;
+    }
+
     /** 建连 + 能力验证：连接测试走这条。 */
     public Map<String, Object> test(EndpointSpec spec, String type) throws MucpException {
         String capability = VERIFY_CAPABILITY.get(type);
@@ -383,4 +533,12 @@ public class MucpConnectorService {
     private static boolean isBlank(String s) { return s == null || s.trim().isEmpty(); }
     private static String first(String a, String b) { return isBlank(a) ? b : a; }
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
+    private static String str(Object v) { return v == null ? "" : String.valueOf(v); }
+
+    /** WEB 端口 → MUCP 内置默认型号（与 mucp-default.yml web-connector 端口一致）。 */
+    private static String webSystemByPort(int port) {
+        if (port == 443 || port == 8443) return "generic-http";
+        if (port == 80 || port == 8080 || port == 8000 || port == 8888 || port == 8008) return "generic-http";
+        return "";
+    }
 }

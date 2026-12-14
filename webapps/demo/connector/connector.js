@@ -938,6 +938,13 @@
             if (el) el.disabled = on;
         });
     }
+    function scrollResultIntoView(box) {
+        try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+        catch (e) { box.scrollIntoView(false); }
+        // 兼容部分 WebView：直接把右栏滚到底
+        var right = box.closest ? box.closest('.cn-modal-right') : null;
+        if (right) right.scrollTop = right.scrollHeight;
+    }
     function showModalResult(text, ok, title) {
         $('modalDetectView').hidden = true;
         var box = $('modalResult');
@@ -945,6 +952,7 @@
         box.className = 'cn-result ' + (ok ? 'ok' : 'err');
         $('modalResultTitle').textContent = title || '结果';
         $('modalResultText').textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+        scrollResultIntoView(box);
     }
 
     // 智能探测结果：与 MUCP 探测信息保持一致并完整展示
@@ -956,6 +964,7 @@
         if (!ok) {
             box.className = 'cn-detect-view err';
             box.innerHTML = '<div class="cn-detect-hint">智能探测失败：' + esc(d) + '</div>';
+            scrollResultIntoView(box);
             return;
         }
         var cat = d.category || {};
@@ -1010,6 +1019,7 @@
             '<div class="cn-detect-tags">' + tags + '</div>' +
             details +
             '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence;
+        scrollResultIntoView(box);
     }
 
     function sourcesText(sources) {
@@ -1030,11 +1040,15 @@
                 target: { host: host, port: port }
             });
             showDetectView(d, true);
-            // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（预填后仍可自由编辑）
+            // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（仅定位，不清空用户已填字段）
             if (d && d.isWebDefault && d.suggestSystem) {
                 var found = findSystemByKey('WEB', d.suggestSystem);
                 if (found) {
-                    selectModalSystem(found.cat, found.scene, found.system, found.system.values);
+                    // 关键：selectModalSystem 会用型号默认值重渲染表单，必须把用户已填的
+                    // 主机/端口/账号/凭证/策略合并回去，否则探测一次就把 28080 重置成 8080。
+                    var current = collectFields();
+                    var merged = Object.assign({}, found.system.values || {}, current);
+                    selectModalSystem(found.cat, found.scene, found.system, merged);
                     $('modalDetectView').hidden = false; // selectModalSystem 会渲染表单，重新显示结果
                     showDetectView(d, true);
                 }

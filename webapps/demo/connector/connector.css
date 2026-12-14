@@ -152,7 +152,10 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
 .cn-modal-foot { flex:none; display:flex; justify-content:flex-end; gap:9px; flex-wrap:wrap;
     padding:11px 16px; border-top:1px solid var(--ui-border); background:var(--ui-bg); }
 .cn-modal-notice { font-size:12px; color:var(--ui-brand-ink); background:var(--ui-brand-active);
-    border:1px solid var(--ui-brand-line); border-radius:7px; padding:8px 10px; }
+    border:1px solid var(--ui-brand-line); border-radius:7px; padding:8px 10px; flex-shrink:0; }
+/* 右栏为 overflow:auto 的 flex 列：子项禁止收缩，否则探测/测试结果会被压成 2px 高而看不见 */
+.cn-modal-right > .cn-card, .cn-modal-right > .cn-detect-view,
+.cn-modal-right > .cn-result, .cn-modal-right > .cn-modal-notice { flex-shrink:0; }
 
 .cn-crumb { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px;
     color:var(--ui-muted); padding:1px 2px; }

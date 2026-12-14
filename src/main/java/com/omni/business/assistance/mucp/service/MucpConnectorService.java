@@ -399,15 +399,18 @@ public class MucpConnectorService {
             if (WEB.equals(hint) || DATABASE.equals(hint) || SSH.equals(hint) || MAIL.equals(hint)) type = hint;
         }
 
-        // WEB 指纹未给出型号时：按端口回退到内置默认型号，使"是否默认 5 种"判定有意义
+        // WEB 指纹未给出型号时：按端口回退；自定义端口无匹配时一律用通用 HTTP 型号，
+        // 保证探测结果始终带出完整的授权类型/协议/登录接口，不出现"什么都没有"的空结果。
         String evidence = probe == null ? null : str(probe.get("evidence"));
         if (WEB.equals(type) && isBlank(system)) {
             String byPort = webSystemByPort(p);
-            if (!isBlank(byPort)) {
-                system = byPort;
-                connector = "web-connector";
-                evidence = (isBlank(evidence) ? "" : evidence + " | ") + "端口 " + p + " 推断为内置型号 " + byPort;
-            }
+            if (isBlank(byPort)) byPort = "generic-http"; // 自定义端口兜底
+            system = byPort;
+            connector = "web-connector";
+            evidence = (isBlank(evidence) ? "" : evidence + " | ") +
+                    (webSystemByPort(p).isEmpty()
+                            ? "自定义端口 " + p + "，按通用 HTTP 型号展示 MUCP 默认配置"
+                            : "端口 " + p + " 推断为内置型号 " + byPort);
         }
 
         // 目录画像：从 MUCP 目录取该型号的授权类型 / 协议 / 登录接口 / 默认端口，

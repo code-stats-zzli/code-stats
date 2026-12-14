@@ -512,9 +512,31 @@ public final class ZdbRuntime implements AutoCloseable {
         Path parent = path.getParent();
         if (parent != null) Files.createDirectories(parent);
         byte[] bytes = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsBytes(rows);
-        Path tmp = path.resolveSibling(path.getFileName().toString() + ".zdb.tmp");
+        // 每次写用唯一临时文件名：避免多实例/残留 .zdb.tmp 互相占用导致 move 失败
+        Path tmp = path.resolveSibling(path.getFileName().toString() + ".zdb." +
+                UUID.randomUUID().toString().replace("-", "") + ".tmp");
         Files.write(tmp, bytes);
-        Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+        try {
+            // 先尝试原子替换；Windows 上目标被浏览器/编辑器/杀软占用时会抛 AccessDeniedException
+            try {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (java.nio.file.AccessDeniedException locked) {
+            // 兜底：目标文件被占用无法替换时，直接截断覆盖写同路径（同一字节流，不依赖 rename）
+            // 若仍被占用则抛出，由 persistNow 记录并保留 tmp 供下次重试
+            Files.write(path, bytes);
+            Files.deleteIfExists(tmp);
+        } catch (Exception other) {
+            // 其它 move 异常也尝试直接覆盖，覆盖失败再抛原始异常
+            try {
+                Files.write(path, bytes);
+                Files.deleteIfExists(tmp);
+            } catch (Exception writeFail) {
+                throw other;
+            }
+        }
     }
 
     // ==================== 工具 ====================

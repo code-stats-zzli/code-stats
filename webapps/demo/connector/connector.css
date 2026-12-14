@@ -320,6 +320,14 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
 .cn-iv-login b { color:var(--ui-ink); }
 .cn-iv-login span { color:var(--ui-muted); }
 .cn-iv-ldetail { flex:1 1 100%; word-break:break-all; }
+.cn-iv-verify { padding:1px 7px; border-radius:9px; font-size:10px; font-weight:600;
+    border:1px solid var(--ui-border); }
+.cn-iv-verify.ok { color:#1d9e75; border-color:rgba(29,158,117,.45); background:rgba(29,158,117,.08); }
+.cn-iv-verify.err { color:#d94848; border-color:rgba(217,72,72,.45); background:rgba(217,72,72,.08); }
+.cn-iv-verify.off { color:var(--ui-muted); }
+.cn-iv-apply { margin:4px 10px 10px; padding:7px 10px; border-radius:7px; font-size:11px;
+    color:#1d9e75; background:rgba(29,158,117,.08); border:1px solid rgba(29,158,117,.35);
+    line-height:1.5; }
 .cn-iv-missing { margin:0; padding:4px 28px 10px; }
 .cn-iv-missing li { font-size:11px; line-height:1.55; color:#d94848; padding:3px 0; }
 

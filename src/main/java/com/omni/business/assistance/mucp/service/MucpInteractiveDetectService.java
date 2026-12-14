@@ -227,7 +227,7 @@ public class MucpInteractiveDetectService {
         boolean hasUser = !blank(c.loginUsername);
         boolean hasPass = !blank(c.plainLoginPassword());
         if (hasUser && hasPass && !blank(login)) {
-            loginAttempt = tryLogin(c, login, page, steps, findings, missing, authValue, authSource, authConf);
+            loginAttempt = tryLogin(c, login, home, page, steps, findings, missing, authValue, authSource, authConf);
         } else {
             loginAttempt.put("attempted", false);
             String why = !hasUser || !hasPass ? "未提供用户名或密码" : "缺少登录接口";
@@ -309,7 +309,7 @@ public class MucpInteractiveDetectService {
     }
 
     /** 有账号密码时尝试登录，用真实结果校验/纠正授权方式。 */
-    private Map<String, Object> tryLogin(WebConnector c, String login, PageFacts page,
+    private Map<String, Object> tryLogin(WebConnector c, String login, String verifyHome, PageFacts page,
                                          List<Map<String, Object>> steps,
                                          Map<String, Object> findings, List<String> missing,
                                          String authValue, String authSource, int authConf) {
@@ -326,6 +326,16 @@ public class MucpInteractiveDetectService {
         spec.timeoutSeconds = READ_SEC;
         // 交互探测必须校验业务成功标志：HTTP 200 + success:false 不算登录成功
         spec.businessSuccessField = "success";
+        // 真实接口验证：登录后用拿到的会话请求一个「未登录会跳登录页、登录后能进」的受保护地址。
+        // 关键：不能用登录页本身做验证（它永远返回登录页，没有区分度）。优先用首页的 context 根
+        // （如 /omni/login/index.html → /omni/），其次退回站点根 /；这样未登录 302→login、登录后 2xx。
+        String verifyTarget = contextRoot(verifyHome);
+        if (blank(verifyTarget)) verifyTarget = contextRoot(baseUrl(c));
+        if (!blank(verifyTarget)) {
+            spec.verifyUrl = verifyTarget;
+            spec.verifyMethod = "GET";
+            spec.verifyExpectAuthenticated = false; // 只要求 HTTP 2xx 且未跳回登录页
+        }
         // 从 JS 探测出的真实接口通常是 JSON fetch；表单 action 且为 urlencoded 才用 form
         spec.type = (!page.loginFromJs && page.formFound && "form".equalsIgnoreCase(page.formMethod))
                 ? "form" : "json";
@@ -341,25 +351,39 @@ public class MucpInteractiveDetectService {
             out.put("authMode", nullToEmpty(st.authMode));
             out.put("cookies", st.cookies.size());
             out.put("hasToken", st.hasToken());
+            // 真实接口验证结果
+            out.put("verifyAttempted", st.verifyAttempted);
+            out.put("verifyUrl", nullToEmpty(st.verifyUrl));
+            out.put("verifyStatus", st.verifyStatus);
+            out.put("verifyPassed", st.verifyPassed);
+            out.put("verifyDetail", nullToEmpty(st.verifyDetail));
 
             if (st.loggedIn) {
                 // 登录成功：有 token 走 token-header，否则 form-cookie；用探测结果纠正授权方式
-                String verified = st.hasToken() ? "token-header" : "form-cookie";
-                String detail = "登录成功（HTTP 2xx，业务 success=true 已校验），" + (st.hasToken()
-                        ? "响应含 token → token-header" : "获得 Cookie " + st.cookies.size() + " 个 → form-cookie")
-                        + "；" + loginOrigin + " " + login;
-                step(steps, "登录尝试", "ok", SRC_PROBE, 95, detail, login);
-                findings.put("authStrategy", finding(verified, SRC_PROBE, 95,
-                        "登录验证：" + detail));
-                if (!verified.equalsIgnoreCase(authValue)) {
-                    missing.add("授权方式已由登录尝试从 " + (blank(authValue) ? "未识别" : authValue)
-                            + " 纠正为 " + verified + "（原来源 " + sourceLabel(authSource)
-                            + "，可信度 " + authConf + "%）。");
+                String verified = st.hasToken() ? "token-header" : (st.cookies.isEmpty() ? "" : "form-cookie");
+                String evidence = "登录接口业务成功（HTTP 2xx + success=true）";
+                if (st.hasToken()) evidence += "，响应含 token";
+                if (!st.cookies.isEmpty()) evidence += "，Cookie " + st.cookies.size() + " 个";
+                if (st.verifyAttempted) evidence += "；" + st.verifyDetail;
+                if (!blank(verified)) {
+                    String detail = "真实登录成功：" + evidence + "；" + loginOrigin + " " + login;
+                    step(steps, "登录+真实接口验证", "ok", SRC_PROBE, 96, detail, login);
+                    findings.put("authStrategy", finding(verified, SRC_PROBE, 96, "真实登录验证：" + detail));
+                    if (!verified.equalsIgnoreCase(authValue)) {
+                        missing.add("授权方式已由真实登录从 " + (blank(authValue) ? "未识别" : authValue)
+                                + " 纠正为 " + verified + "（原来源 " + sourceLabel(authSource)
+                                + "，可信度 " + authConf + "%）。");
+                    }
+                } else {
+                    // 登录接口返回成功且真实接口也通过了，但没识别出凭证种类（匿名可访问的站点）
+                    String detail = "登录接口业务成功且真实接口可访问，但未获得 Cookie/Token：" + evidence;
+                    step(steps, "登录+真实接口验证", "warn", SRC_PROBE, 70, detail, login);
+                    missing.add("登录接口返回成功、真实接口也可访问，但未获得 Cookie 或 Token（可能是无需登录的匿名接口或凭据在别处传递），无法确认授权方式。");
                 }
             } else {
-                step(steps, "登录尝试", "fail", SRC_PROBE, 0, st.message, login);
-                missing.add("登录尝试失败：" + abbrev(st.message, 100)
-                        + "。可能原因：授权方式不符、账号密码错误、或登录接口需要浏览器渲染/验证码。");
+                step(steps, "登录+真实接口验证", "fail", SRC_PROBE, 0, st.message, login);
+                missing.add("真实登录验证失败：" + abbrev(st.message, 120)
+                        + "。可能原因：账号密码错误、授权方式不符、登录接口探测不准、或登录接口需要浏览器渲染/验证码。");
             }
         } catch (Exception e) {
             String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -367,7 +391,7 @@ public class MucpInteractiveDetectService {
             out.put("attempted", true);
             out.put("result", "fail");
             out.put("detail", msg);
-            step(steps, "登录尝试", "fail", SRC_PROBE, 0, "登录异常：" + abbrev(msg, 100), login);
+            step(steps, "登录+真实接口验证", "fail", SRC_PROBE, 0, "登录异常：" + abbrev(msg, 100), login);
             missing.add("登录尝试异常：" + abbrev(msg, 100) + "。");
         }
         return out;
@@ -669,6 +693,31 @@ public class MucpInteractiveDetectService {
             String p = s.split("[?#]")[0];
             while (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
             return p;
+        }
+    }
+
+    /** 取 URL 的 context 根：scheme://host:port/首段路径/。用于构造「未登录跳登录页」的验证地址。 */
+    private static String contextRoot(String url) {
+        if (blank(url)) return "";
+        String s = url.trim();
+        if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://" + s;
+        try {
+            URI u = URI.create(s);
+            String scheme = u.getScheme();
+            String host = u.getHost();
+            if (blank(host)) return "";
+            int port = u.getPort() > 0 ? u.getPort() : ("https".equalsIgnoreCase(scheme) ? 443 : 80);
+            String path = u.getPath() == null ? "" : u.getPath();
+            String[] segs = path.split("/");
+            String ctx = "";
+            for (String seg : segs) {
+                if (!seg.trim().isEmpty()) { ctx = seg; break; }
+            }
+            // 首段若是明显的文件/登录页，则退到站点根
+            if (!blank(ctx) && (ctx.toLowerCase().contains(".") || looksLikeLogin(ctx))) ctx = "";
+            return scheme + "://" + host + ":" + port + "/" + (blank(ctx) ? "" : ctx + "/");
+        } catch (Exception e) {
+            return "";
         }
     }
 

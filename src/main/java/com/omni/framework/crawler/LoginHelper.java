@@ -81,6 +81,12 @@ public final class LoginHelper {
             TokenHit hit = extractWithPath(resp.body(), spec.tokenField);
             String token = hit.value;
             if (token == null || token.isEmpty()) token = spec.presetToken;
+            // 登录响应若自带 tokenName / mode（如 demo 返回 tokenName=omniToken, mode=token），
+            // 以响应为准修正头名与放置方式，保证后续真实接口验证能正确携带凭证。
+            String respTokenName = extractStringField(resp.body(), "tokenName");
+            String respMode = extractStringField(resp.body(), "mode");
+            if (!blank(respTokenName)) state.tokenName = respTokenName;
+            if ("cookie".equalsIgnoreCase(respMode)) state.tokenPlacement = "cookie";
 
             // 业务成功校验：仅设置 businessSuccessField 时启用，避免 HTTP 200 + success:false 误判成功。
             String bizFailReason = "";
@@ -88,17 +94,27 @@ public final class LoginHelper {
                     && !spec.businessSuccessField.trim().isEmpty()) {
                 bizFailReason = checkBusinessFailure(resp.body(), spec.businessSuccessField.trim());
             }
+            boolean tokenNameFromResp = !blank(respTokenName);
             if (resp.statusCode() / 100 == 2 && bizFailReason.isEmpty()) {
                 state.loggedIn = true;
                 state.token = token == null ? "" : token;
                 state.tokenField = hit.path == null ? "" : hit.path;
-                state.tokenName = spec.tokenName;
-                state.tokenPlacement = spec.tokenPlacement;
-                state.tokenPrefix = spec.tokenPrefix;
-                StringBuilder msg = new StringBuilder("登录成功 HTTP " + resp.statusCode());
+                if (!tokenNameFromResp) state.tokenName = spec.tokenName;
+                if (!"cookie".equalsIgnoreCase(respMode)) state.tokenPlacement = spec.tokenPlacement;
+                // 响应自带 tokenName 说明是站点自定义头（如 omniToken），token 通常裸传；
+                // 只有沿用默认 Authorization 头时才用 Bearer 前缀。避免 "Bearer <token>" 被拒。
+                state.tokenPrefix = tokenNameFromResp ? "" : spec.tokenPrefix;
+                inferAuthMode(state);
+                StringBuilder msg = new StringBuilder("登录接口 HTTP " + resp.statusCode() + " 业务成功");
                 if (!state.cookies.isEmpty()) msg.append("，Cookie ").append(state.cookies.size()).append(" 个");
                 if (state.hasToken()) msg.append("，已获取 token");
+                else if (state.cookies.isEmpty()) msg.append("，但未获得 Cookie 或 Token（需真实接口验证确认）");
                 state.message = msg.toString();
+                // 真实接口验证：用登录后的会话请求一个只读接口，确认登录态真的可用。
+                // 只有验证通过才算「登录有效」，避免「HTTP 200 却什么都没拿到」的假成功。
+                if (spec.verifyUrl != null && !spec.verifyUrl.trim().isEmpty()) {
+                    verifyAuthenticated(client, spec, state);
+                }
             } else {
                 state.loggedIn = false;
                 state.token = spec.presetToken == null ? "" : spec.presetToken;
@@ -120,6 +136,143 @@ public final class LoginHelper {
             state.message = "登录失败（" + brief(e) + "），改用匿名会话继续抓取";
         }
         return state;
+    }
+
+    /** 根据实际拿到的凭证推断认证方式：token / cookie / both / none。 */
+    private static void inferAuthMode(SessionState state) {
+        boolean hasToken = state.hasToken();
+        boolean hasCookie = !state.cookies.isEmpty();
+        if (hasToken && hasCookie) state.authMode = "both";
+        else if (hasToken) state.authMode = "token";
+        else if (hasCookie) state.authMode = "cookie";
+        else state.authMode = "none";
+    }
+
+    /**
+     * 用登录后的真实会话（同一个带 CookieManager 的 client + token 头）请求验证接口，
+     * 确认登录态真的可用。验证结果写回 state.verify* 字段。
+     *
+     * <p>判定：HTTP 2xx 且（若要求登录态）响应未跳回登录页、且出现登录态特征
+     * （用户名/登出/用户相关字段）才算通过。未设置 Token 且无 Cookie 时仍会尝试匿名请求，
+     * 若匿名也能拿到登录态特征，说明接口本身不设防——此时不否定登录，但标注「未识别出凭证」。</p>
+     */
+    private static void verifyAuthenticated(HttpClient client, LoginSpec spec, SessionState state) {
+        state.verifyAttempted = true;
+        state.verifyUrl = spec.verifyUrl;
+        try {
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(spec.verifyUrl))
+                    .timeout(Duration.ofSeconds(Math.max(5, spec.timeoutSeconds)))
+                    .setHeader("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                    .setHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                            + "(KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36");
+            // 带上登录拿到的 token（按指定放置方式与前缀）
+            if (state.hasToken()) {
+                String name = state.tokenName == null || state.tokenName.trim().isEmpty()
+                        ? "Authorization" : state.tokenName;
+                String val = state.tokenPrefix == null ? state.token : state.tokenPrefix + state.token;
+                if ("cookie".equalsIgnoreCase(state.tokenPlacement)) {
+                    b.setHeader("Cookie", name + "=" + state.token);
+                } else {
+                    b.setHeader(name, val);
+                }
+            }
+            String method = spec.verifyMethod == null ? "GET" : spec.verifyMethod.trim().toUpperCase(Locale.ROOT);
+            if ("POST".equals(method)) {
+                b.POST(HttpRequest.BodyPublishers.noBody());
+            } else {
+                b.GET();
+            }
+            HttpResponse<String> resp = client.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            state.verifyStatus = resp.statusCode();
+            String body = resp.body() == null ? "" : resp.body();
+            String finalUrl = resp.uri() == null ? spec.verifyUrl : resp.uri().toString();
+            boolean httpOk = resp.statusCode() / 100 == 2;
+            boolean jumpedToLogin = looksLikeLogin(finalUrl) || looksLikeLoginPage(body);
+            boolean authenticated = false;
+            if (spec.verifyExpectAuthenticated) {
+                // 登录态证据：响应体出现用户名/登出等标志，或 JSON 里 authenticated=true，且未跳回登录页
+                authenticated = !jumpedToLogin
+                        && (containsAuthEvidence(body) || jsonAuthenticated(body));
+            }
+            state.verifyPassed = http2xx(httpOk, spec) && !jumpedToLogin
+                    && (!spec.verifyExpectAuthenticated || authenticated);
+            state.verifyDetail = "真实接口 " + spec.verifyUrl + " → HTTP " + resp.statusCode()
+                    + (jumpedToLogin ? "（跳转登录页）" : "")
+                    + (spec.verifyExpectAuthenticated
+                        ? (authenticated ? "，响应含登录态证据" : "，响应未见登录态证据") : "")
+                    + "，" + (state.verifyPassed ? "验证通过" : "验证未通过");
+            // 用真实接口验证结果反向修正「登录成功」判定：没有凭证或验证没过，都算不可信
+            if (state.verifyPassed) {
+                state.message = state.message + "；" + state.verifyDetail;
+            } else {
+                state.loggedIn = false;
+                state.message = "登录接口返回成功，但真实接口验证未通过（" + state.verifyDetail
+                        + "），判定为不可信登录；请核对凭证与授权方式";
+            }
+        } catch (Exception e) {
+            state.verifyAttempted = true;
+            state.verifyDetail = "真实接口验证异常：" + brief(e);
+            state.loggedIn = false;
+            state.message = "登录接口返回成功，但真实接口验证异常（" + brief(e) + "），判定为不可信登录";
+        }
+    }
+
+    private static boolean http2xx(boolean ok, LoginSpec spec) {
+        return ok; // 保留扩展点：后续可加业务字段校验
+    }
+
+    private static boolean looksLikeLogin(String s) {
+        if (s == null) return false;
+        String v = s.toLowerCase(Locale.ROOT);
+        return v.contains("/login") || v.contains("signin") || v.contains("sign-in");
+    }
+
+    private static boolean looksLikeLoginPage(String body) {
+        if (body == null || body.length() > 400000) return false;
+        String v = body.toLowerCase(Locale.ROOT);
+        return v.contains("type=\"password\"") || v.contains("type='password'")
+                || v.contains("name=\"password\"") || v.contains("name='password'");
+    }
+
+    private static boolean containsAuthEvidence(String body) {
+        if (body == null) return false;
+        String v = body.toLowerCase(Locale.ROOT);
+        return v.contains("logout") || v.contains("log out") || v.contains("signout")
+                || v.contains("退出登录") || v.contains("注销") || v.contains("welcome")
+                || v.contains("\"authenticated\":true") || v.contains("\"loggedin\":true");
+    }
+
+    private static boolean jsonAuthenticated(String body) {
+        if (body == null) return false;
+        String t = body.trim();
+        if (t.isEmpty() || t.charAt(0) != '{') return false;
+        try {
+            JsonNode n = MAPPER.readTree(t);
+            JsonNode a = n.get("authenticated");
+            if (a != null && a.isBoolean()) return a.asBoolean();
+            JsonNode s = n.get("success");
+            return s != null && s.isBoolean() && s.asBoolean();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** 从 JSON 响应读取一个顶层字符串字段（如 tokenName / mode）。 */
+    private static String extractStringField(String body, String field) {
+        if (body == null || body.trim().isEmpty()) return "";
+        try {
+            JsonNode n = MAPPER.readTree(body.trim());
+            if (n != null && n.isObject()) {
+                JsonNode v = n.get(field);
+                if (v != null && v.isValueNode()) return v.asText();
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.trim().isEmpty();
     }
 
     // ==================== 表单登录 ====================

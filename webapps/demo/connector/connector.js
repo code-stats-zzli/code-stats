@@ -959,6 +959,46 @@
         scrollResultIntoView(box);
     }
 
+    // 连接测试结果：优先结构化展示「真实登录 + 真实接口验证」，再附 MUCP 会话/能力验证。
+    function showTestResult(data) {
+        $('modalDetectView').hidden = true;
+        var box = $('modalResult');
+        box.hidden = false;
+        var verified = data && data.verified === true;
+        var av = data && data.authVerify;
+        var lines = [];
+        if (av) {
+            var ok = av.result === 'success' && av.verifyPassed !== false;
+            lines.push('【真实登录验证】' + (ok ? '通过' : '未通过'));
+            lines.push('  登录接口：' + (av.loginUrl || '-'));
+            lines.push('  授权方式：' + (av.authMode || '-'));
+            lines.push('  登录结果：' + (av.result || '-') + (av.businessChecked ? '（已校验业务 success）' : ''));
+            lines.push('  凭证：Cookie ' + (av.cookies == null ? '-' : av.cookies) + ' 个 / Token ' + (av.hasToken ? '有' : '无'));
+            lines.push('  真实接口：' + (av.verifyUrl || '未执行') +
+                (av.verifyStatus ? ' · HTTP ' + av.verifyStatus : ''));
+            lines.push('  接口验证：' + (av.verifyDetail || (av.verifyAttempted ? '未通过' : '未执行')));
+            if (av.detail) lines.push('  说明：' + av.detail);
+            if (av.missing && av.missing.length) {
+                lines.push('  待补充：');
+                av.missing.forEach(function (m) { lines.push('    - ' + m); });
+            }
+            lines.push('');
+        }
+        if (data && data.error) lines.push('错误：' + data.error);
+        if (data && data.verify) {
+            lines.push('【MUCP 能力验证】' + (data.verify.success ? '成功' : '失败') +
+                ' · ' + (data.verify.capability || '-'));
+            if (data.verify.error) lines.push('  ' + data.verify.error);
+        }
+        if (data && data.sessionId) lines.push('会话：' + data.sessionId);
+        if (data && data.endpoint) lines.push('端点：' + data.endpoint);
+        var finalOk = verified || (av && av.result === 'success' && av.verifyPassed !== false);
+        box.className = 'cn-result ' + (finalOk ? 'ok' : 'err');
+        $('modalResultTitle').textContent = finalOk ? '连接测试 · 通过' : '连接测试 · 未通过';
+        $('modalResultText').textContent = lines.length ? lines.join('\n') : JSON.stringify(data, null, 2);
+        scrollResultIntoView(box);
+    }
+
     // 智能探测结果：与 MUCP 探测信息保持一致并完整展示
     // 大类 → 小类 → 系统 三层分类 + 协议/授权类型/登录接口/探测器/端口/字段来源
     function showDetectView(d, ok) {
@@ -1079,16 +1119,24 @@
             html += '</div>';
         }
 
-        // 登录尝试结果
+        // 登录尝试 + 真实接口验证结果
         var la = it.loginAttempt || {};
         if (la.attempted) {
-            html += '<div class="cn-iv-sub">登录尝试</div>' +
+            var verifyOk = la.verifyPassed === true;
+            var verifyTag = la.verifyAttempted
+                ? '<span class="cn-iv-verify ' + (verifyOk ? 'ok' : 'err') + '">真实接口验证 ' +
+                    (verifyOk ? '通过' : '未通过') + (la.verifyStatus ? ' · HTTP ' + esc(la.verifyStatus) : '') + '</span>'
+                : '<span class="cn-iv-verify off">真实接口验证 未执行</span>';
+            html += '<div class="cn-iv-sub">登录 + 真实接口验证</div>' +
                 '<div class="cn-iv-login ' + (la.result === 'success' ? 'ok' : 'err') + '">' +
-                '<b>' + (la.result === 'success' ? '登录成功' : '登录失败') + '</b>' +
+                '<b>' + (la.result === 'success' ? '登录成功' : '登录失败/不可信') + '</b>' +
+                verifyTag +
                 '<span>接口 ' + esc(la.url || '-') + '</span>' +
                 '<span>方式 ' + esc(la.authMode || '-') + '</span>' +
                 '<span>Cookie ' + esc(la.cookies == null ? '-' : la.cookies) + ' 个</span>' +
                 '<span>Token ' + (la.hasToken ? '有' : '无') + '</span>' +
+                (la.verifyUrl ? '<span class="cn-iv-ldetail">验证接口 ' + esc(la.verifyUrl) + '</span>' : '') +
+                (la.verifyDetail ? '<span class="cn-iv-ldetail">' + esc(la.verifyDetail) + '</span>' : '') +
                 '<span class="cn-iv-ldetail">' + esc(la.detail || '') + '</span></div>';
         }
 
@@ -1145,8 +1193,17 @@
                     var merged = Object.assign({}, found.system.values || {}, current);
                     selectModalSystem(found.cat, found.scene, found.system, merged);
                     $('modalDetectView').hidden = false; // selectModalSystem 会渲染表单，重新显示结果
-                    showDetectView(d, true);
                 }
+            }
+            showDetectView(d, true); // 先渲染结果区
+            // 探测信息回填表单：探测/互证出的首页/登录接口/授权方式/字段名覆盖默认值，
+            // 用户已填的用户名/密码等凭证保持不变，做到「一次到位」直接可连接/保存。
+            var applied = applyDetectToForm(d);
+            if (applied && applied.length && $('modalDetectView')) {
+                var tip = document.createElement('div');
+                tip.className = 'cn-iv-apply';
+                tip.textContent = '✓ 已回填表单（' + applied.join('、') + '）：凭证保持你填写的值，可直接连接测试或保存新增。';
+                $('modalDetectView').appendChild(tip);
             }
         } catch (e) { showDetectView(e.message, false); }
         finally { busy(false); }
@@ -1161,6 +1218,82 @@
             }
         }
         return null;
+    }
+
+    // 把探测结果回填到表单：探测/互证出的值覆盖默认，让用户「一次到位」直接可用。
+    // 原则：只覆盖「来自探测/互证」的字段；用户已填的用户名/密码等凭证绝不覆盖；
+    // 探测来源为「配置/填写」的字段本来就是用户填的，无需回写。
+    function applyDetectToForm(d) {
+        if (!d || modalCtx.cat !== 'WEB') return [];
+        var it = d.interactive || {};
+        var f = it.findings || {};
+        var cur = collectFields();
+        var applied = [];
+        function preferred(node) {
+            if (!node || node.value === undefined || node.value === null || node.value === '') return null;
+            return node;
+        }
+        // 先把所有要回填的值算好，统一写入 cur，最后一次性渲染，避免「回填后被重渲染清空」。
+        // 只覆盖「来自探测/互证」的字段；用户已填的用户名/密码等凭证绝不覆盖。
+        function probeValue(key) {
+            var n = preferred(f[key]);
+            return (n && (n.source === 'probe' || n.source === 'cross' || n.source === 'derived')) ? n.value : null;
+        }
+        // 首页：优先最终地址（跟随重定向后），否则探测到的首页
+        var home = probeValue('homeUrlFinal') || probeValue('homeUrl');
+        if (home && home !== cur.homeUrl) { cur.homeUrl = home; applied.push('首页地址'); }
+        // 登录接口：取探测/互证来源的值
+        var login = probeValue('loginUrl');
+        if (login && login !== cur.loginUrl) { cur.loginUrl = login; applied.push('登录接口'); }
+        // 字段名：探测来源
+        ['usernameField', 'passwordField'].forEach(function (k) {
+            var v = preferred(f[k]);
+            if (v && v.source === 'probe' && v.value && v.value !== cur[k]) {
+                cur[k] = v.value;
+                applied.push(k === 'usernameField' ? '用户名字段名' : '密码字段名');
+            }
+        });
+        // 授权方式：真实登录验证过的才回填（probe/cross 来源）
+        var authNode = preferred(f.authStrategy);
+        var sid = authNode && (authNode.source === 'probe' || authNode.source === 'cross')
+            ? strategyIdOf(authNode.value) : '';
+        var strategyChanged = sid && sid !== cur.authStrategy;
+        if (strategyChanged) { cur.authStrategy = sid; applied.push('授权策略'); }
+
+        // 通用字段（首页在 modalFormGrid 顶层）
+        function setTopField(k, v) {
+            var el = $('modalFormGrid').querySelector('[data-field="' + k + '"]');
+            if (el) el.value = v;
+        }
+        if (home) setTopField('homeUrl', home);
+        // 策略区：若策略变化则重渲染（带上全部回填值与凭证），否则只更新策略区内的回填字段
+        if (strategyChanged) {
+            renderWebAuth(sid, cur);
+        } else {
+            function setAuthField(k, v) {
+                var el = $('cnWebAuthArea') && $('cnWebAuthArea').querySelector('[data-field="' + k + '"]');
+                if (el) el.value = v;
+            }
+            if (login) setAuthField('loginUrl', login);
+            ['usernameField', 'passwordField'].forEach(function (k) {
+                if (cur[k]) setAuthField(k, cur[k]);
+            });
+        }
+        modalCtx.detected = { findings: f, loginAttempt: it.loginAttempt || {}, applied: applied };
+        return applied;
+    }
+
+    // 把探测出的授权方式值（如 form-cookie / token-header / basic）归一到策略 id
+    function strategyIdOf(v) {
+        if (!v) return '';
+        var s = String(v).toLowerCase().replace(/[\s_]/g, '-');
+        var map = {
+            'form-cookie': 'form-cookie', 'cookie': 'form-cookie', 'form': 'form-cookie',
+            'token-header': 'token-header', 'token': 'token-header', 'bearer': 'token-header',
+            'basic': 'basic', 'api-key': 'api-key', 'apikey': 'api-key',
+            'password': 'form-cookie', 'imap-password': 'form-cookie', 'none': 'none'
+        };
+        return map[s] || (strategyById(s) ? s : '');
     }
 
     // 连接测试凭证前置判断：需要凭证却没填时不发请求（避免接口报错），只友好提示"未使用凭证"。
@@ -1199,9 +1332,13 @@
                 return;
             }
             await closeSession(true);
-            var data = await request('/test', { type: modalCtx.cat, target: target(modalCtx) });
-            showModalResult(data, true, 'MUCP 连接测试');
-            renderSession(data, 'modal:' + modalCtx.cat + ':' + (target(modalCtx).name || ''));
+            var data = await request('/test', {
+                type: modalCtx.cat, target: target(modalCtx), interactive: true
+            });
+            showTestResult(data);
+            if (data && data.verified !== false && data.sessionId) {
+                renderSession(data, 'modal:' + modalCtx.cat + ':' + (target(modalCtx).name || ''));
+            }
         } catch (e) { showModalResult(e.message, false, '连接测试失败'); }
         finally { busy(false); }
     }

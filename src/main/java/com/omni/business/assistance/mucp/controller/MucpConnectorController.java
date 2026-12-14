@@ -190,10 +190,91 @@ public class MucpConnectorController {
 
     @RequestMapping("/test")
     @ResponseBody
+    @SuppressWarnings("unchecked")
     public String test(@RequestBody Map<String, Object> req) {
         try {
-            EndpointSpec spec = spec(req);
-            return ok(connectorService.test(spec, type(req)));
+            String type = type(req);
+            Object raw = req == null ? null : req.get("target");
+            Map<String, Object> t = raw instanceof Map ? (Map<String, Object>) raw : new LinkedHashMap<String, Object>();
+
+            // WEB 连接测试：先做真实交互探测（真实登录接口 + 真实登录 + 真实接口验证），
+            // 杜绝「MUCP 握手成功但没验证登录态」的假成功。
+            Map<String, Object> authVerify = null;
+            Map<String, Object> webResolved = null;
+            com.omni.business.assistance.transfer.model.WebConnector webC = null;
+            String webHost = "";
+            int webPort = 0;
+            boolean hasCredentials = !blank(str(t.get("username")))
+                    && (!blank(str(t.get("password"))) || !blank(str(t.get("key"))));
+            boolean interactive = !Boolean.FALSE.equals(req == null ? null : req.get("interactive"));
+            boolean webRealLoginOk = false;
+            if (MucpConnectorService.WEB.equalsIgnoreCase(type) && interactive && hasCredentials) {
+                webResolved = localConnectorStore.resolveTarget(type, t);
+                webHost = str(t.get("ip"));
+                if (blank(webHost)) webHost = str(t.get("host"));
+                if (blank(webHost)) webHost = str(webResolved.get("ip"));
+                webPort = portObj(t.get("port"), num(webResolved.get("port")));
+                webC = toWebConnector(webResolved, webHost, webPort);
+                Map<String, Object> probe = connectorService.detect(webHost, webPort, type);
+                Map<String, Object> inter = interactiveDetectService.detect(webC, str(probe.get("authType")), true);
+                Map<String, Object> la = inter.get("loginAttempt") instanceof Map
+                        ? (Map<String, Object>) inter.get("loginAttempt") : new LinkedHashMap<String, Object>();
+                authVerify = new LinkedHashMap<String, Object>();
+                authVerify.put("loginUrl", str(la.get("url")));
+                authVerify.put("authMode", str(la.get("authMode")));
+                authVerify.put("result", str(la.get("result")));
+                authVerify.put("detail", str(la.get("detail")));
+                authVerify.put("businessChecked", Boolean.TRUE.equals(la.get("businessChecked")));
+                authVerify.put("cookies", la.get("cookies"));
+                authVerify.put("hasToken", Boolean.TRUE.equals(la.get("hasToken")));
+                authVerify.put("verifyAttempted", Boolean.TRUE.equals(la.get("verifyAttempted")));
+                authVerify.put("verifyUrl", str(la.get("verifyUrl")));
+                authVerify.put("verifyStatus", la.get("verifyStatus"));
+                authVerify.put("verifyPassed", Boolean.TRUE.equals(la.get("verifyPassed")));
+                authVerify.put("verifyDetail", str(la.get("verifyDetail")));
+                authVerify.put("summary", str(inter.get("summary")));
+                authVerify.put("findings", inter.get("findings"));
+                authVerify.put("missing", inter.get("missing"));
+                webRealLoginOk = "success".equals(str(la.get("result")))
+                        && (!Boolean.TRUE.equals(la.get("verifyAttempted"))
+                            || Boolean.TRUE.equals(la.get("verifyPassed")));
+                // 真实登录明确失败/不可信 → 直接判定失败，不给「连接成功」的假象
+                if (!webRealLoginOk) {
+                    Map<String, Object> view = new LinkedHashMap<String, Object>();
+                    view.put("type", type);
+                    view.put("verified", false);
+                    view.put("endpoint", blank(webC.homeUrl) ? (webHost + ":" + webPort) : webC.homeUrl);
+                    view.put("authVerify", authVerify);
+                    view.put("error", "真实登录验证未通过：" + str(la.get("detail")));
+                    return ok(view);
+                }
+                // 用真实登录推断的授权方式修正 WebConnector，让 MUCP 握手用匹配的策略，
+                // 避免「探测用 JSON 登录成功、握手却用 form 策略发表单导致 500」的错配。
+                String realMode = str(la.get("authMode"));
+                String mapped = "cookie".equals(realMode) ? "form-cookie"
+                        : ("token".equals(realMode) ? "token-header"
+                        : ("both".equals(realMode) ? "token-header" : ""));
+                if (!blank(mapped)) webC.authStrategy = mapped;
+            }
+
+            // MUCP 建连 + 能力验证。WEB 且已真实登录成功时，握手作为 best-effort：
+            // 握手失败不否定「真实登录 + 真实接口验证」的结论，只作为附加信息返回。
+            Map<String, Object> view;
+            try {
+                EndpointSpec spec = webC != null ? connectorService.webEndpoint(webC) : spec(req);
+                view = connectorService.test(spec, type);
+            } catch (Exception handshakeEx) {
+                if (!webRealLoginOk) throw handshakeEx;
+                view = new LinkedHashMap<String, Object>();
+                view.put("type", type);
+                view.put("endpoint", blank(webC.homeUrl) ? (webHost + ":" + webPort) : webC.homeUrl);
+                view.put("mucpHandshake", "失败：" + brief(handshakeEx));
+            }
+            if (authVerify != null) {
+                view.put("authVerify", authVerify);
+                view.put("verified", webRealLoginOk && view.get("verified") != Boolean.FALSE);
+            }
+            return ok(view);
         } catch (Exception e) {
             return fail(e);
         }

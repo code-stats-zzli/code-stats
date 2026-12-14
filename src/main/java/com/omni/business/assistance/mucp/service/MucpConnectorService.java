@@ -377,7 +377,7 @@ public class MucpConnectorService {
             hint = "未能识别该端点的系统类型：" + (err == null ? "指纹无匹配" : err) + "。建议选择「自定义」手动填写参数。";
         } else if (WEB.equals(type) && webDefault) {
             hint = "识别为 WEB 大类 · " + nullToEmpty(scene) + " · " + nullToEmpty(SYSTEM_NAME.get(system)) +
-                    "，命中 MUCP 默认 5 种型号之一，已按内置配置展示（只读）。";
+                    "，命中 MUCP 默认 5 种型号之一，已按内置配置预填，全部字段均可编辑。";
         } else if (WEB.equals(type)) {
             hint = "识别为 WEB 大类，但型号「" + (system == null ? "-" : system) +
                     "」不在 MUCP 默认 5 种之内，请选择「自定义 WEB」手动填写参数。";

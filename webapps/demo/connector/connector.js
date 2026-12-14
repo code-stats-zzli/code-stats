@@ -18,23 +18,23 @@
     var CATALOG = [
         { cat: 'WEB', label: 'WEB', sub: '网页 / 接口', connector: 'web-connector', scenes: [
             { name: '网站访问', desc: '表单 / Cookie 会话', systems: [
-                { key: 'generic-http', name: '通用 HTTP 站点', hint: '内置 · 只读', builtin: true, values: {
+                { key: 'generic-http', name: '通用 HTTP 站点', hint: '内置 · 可选', builtin: true, values: {
                     ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
                     username: '', password: '', authMode: 'none' } },
-                { key: 'github', name: 'GitHub', hint: '内置 · 只读', builtin: true, values: {
+                { key: 'github', name: 'GitHub', hint: '内置 · 可选', builtin: true, values: {
                     ip: 'github.com', port: 443, homeUrl: 'https://github.com', loginUrl: '/login',
                     username: '', password: '', authMode: 'form' } },
-                { key: 'http-service', name: 'HTTP 服务', hint: '内置 · 只读', builtin: true, values: {
+                { key: 'http-service', name: 'HTTP 服务', hint: '内置 · 可选', builtin: true, values: {
                     ip: '127.0.0.1', port: 8080, homeUrl: 'http://127.0.0.1:8080', loginUrl: '',
                     authMode: 'none' } },
                 { key: 'custom-web', name: '自定义 WEB', hint: '可编辑', custom: true, values: {
                     ip: '', port: 80, homeUrl: '', loginUrl: '', username: '', password: '', authMode: 'none' } }
             ] },
             { name: '接口调用', desc: 'Token / API Key', systems: [
-                { key: 'token-header', name: 'Bearer Token API', hint: '内置 · 只读', builtin: true, values: {
+                { key: 'token-header', name: 'Bearer Token API', hint: '内置 · 可选', builtin: true, values: {
                     ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
                     authMode: 'token', keyName: 'Authorization', keyPrefix: 'Bearer ', tokenField: 'token' } },
-                { key: 'api-key', name: 'API Key 服务', hint: '内置 · 只读', builtin: true, values: {
+                { key: 'api-key', name: 'API Key 服务', hint: '内置 · 可选', builtin: true, values: {
                     ip: 'api.example.com', port: 443, homeUrl: 'https://api.example.com',
                     authMode: 'token', keyName: 'X-API-Key', keyPrefix: '', tokenField: 'apiKey' } },
                 { key: 'custom-api', name: '自定义接口', hint: '可编辑', custom: true, values: {
@@ -575,18 +575,30 @@
         return '';
     }
 
+    // WEB 全部系统型号（内置 5 种 + 自定义），用于「授权策略」下拉切换
+    function webSystems() {
+        var c = catDef('WEB');
+        var out = [];
+        for (var i = 0; i < c.scenes.length; i++) {
+            for (var j = 0; j < c.scenes[i].systems.length; j++) {
+                out.push({ key: c.scenes[i].systems[j].key, name: c.scenes[i].systems[j].name,
+                    scene: c.scenes[i], system: c.scenes[i].systems[j] });
+            }
+        }
+        return out;
+    }
+
     function renderForm(ctx, values) {
         var fields = FIELDS[ctx.cat] || [];
         var sys = ctx.system || {};
-        // WEB 内置型号（MUCP 默认 5 种）配置只读展示；「自定义」才允许修改。其余大类保持可编辑。
-        var locked = ctx.cat === 'WEB' && !!sys.builtin;
+        // 所有型号（含 MUCP 默认 5 种）均可通过下拉切换，且全部字段可自由编辑。
         $('modalFormTitle').textContent = (values && values.name) ? values.name : (sys.name || '连接配置');
         $('modalSystemTag').textContent = 'system=' + (sys.key || '-');
         $('modalConnectorTag').textContent = catDef(ctx.cat).connector;
-        if (locked) {
-            $('modalFormDesc').textContent = 'MUCP 内置型号「' + sys.key +
-                '」（默认 5 种之一）：配置已预填且只读，不可修改。如需自定义参数，请在左侧目录选择「自定义 WEB / 自定义接口」。';
-            $('modalFormDesc').className = 'cn-card-desc locked-hint';
+        if (ctx.cat === 'WEB') {
+            $('modalFormDesc').textContent = 'MUCP 默认 5 种 WEB 授权策略可在下方「授权策略」下拉切换；所有字段均可自由编辑。' +
+                '主机/端口支持逗号多段与 1-60000 范围（多段仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
+            $('modalFormDesc').className = 'cn-card-desc';
         } else if (sys.custom) {
             $('modalFormDesc').textContent = '自定义型号「' + sys.key +
                 '」：可按实际环境修改全部参数；主机/端口支持逗号多段与 1-60000 范围（多段仅只读探测展开，连接与保存取第一段）。';
@@ -597,24 +609,47 @@
                 '；主机/端口支持逗号多段与 1-60000 范围（仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
             $('modalFormDesc').className = 'cn-card-desc';
         }
-        modalCtx.locked = locked;
-        $('modalFormGrid').innerHTML = fields.map(function (f) {
+        modalCtx.locked = false;
+
+        // WEB：授权策略下拉（MUCP 默认 5 种 + 自定义），切换即用该策略预填，字段保持可编辑
+        var strategyHtml = '';
+        if (ctx.cat === 'WEB') {
+            strategyHtml = '<div class="cn-field wide"><label>授权策略（默认 5 种 / 自定义，可切换编辑）</label>' +
+                '<select data-field="authStrategy">' + webSystems().map(function (w) {
+                    return '<option value="' + esc(w.key) + '"' + (w.key === sys.key ? ' selected' : '') + '>' +
+                        esc(w.name) + (w.system.builtin ? ' · 内置' : ' · 自定义') + '</option>';
+                }).join('') + '</select></div>';
+        }
+
+        $('modalFormGrid').innerHTML = strategyHtml + fields.map(function (f) {
             var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
-            var cls = 'cn-field' + (f.wide ? ' wide' : '') + (locked ? ' is-locked' : '');
-            var ro = locked ? ' disabled' : '';
-            var html = '<div class="' + cls + '"><label>' + esc(f.label) +
-                (locked ? ' <span class="cn-lock">只读</span>' : '') + '</label>';
+            var cls = 'cn-field' + (f.wide ? ' wide' : '');
+            var html = '<div class="' + cls + '"><label>' + esc(f.label) + '</label>';
             if (f.type === 'select') {
-                html += '<select data-field="' + f.k + '"' + ro + '>' + f.options.map(function (o) {
+                html += '<select data-field="' + f.k + '">' + f.options.map(function (o) {
                     return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' +
                         esc(o[1]) + '</option>';
                 }).join('') + '</select>';
             } else {
                 html += '<input data-field="' + f.k + '" type="' + (f.type || 'text') +
-                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off"' + ro + '>';
+                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
             }
             return html + '</div>';
         }).join('');
+
+        var stratEl = $('modalFormGrid').querySelector('[data-field="authStrategy"]');
+        if (stratEl) {
+            stratEl.addEventListener('change', function () {
+                var key = this.value;
+                var ws = webSystems();
+                for (var i = 0; i < ws.length; i++) {
+                    if (ws[i].key === key) {
+                        selectModalSystem('WEB', ws[i].scene, ws[i].system, ws[i].system.values);
+                        break;
+                    }
+                }
+            });
+        }
         $('modalResult').hidden = true;
         if ($('modalDetectView')) $('modalDetectView').hidden = true;
     }
@@ -810,7 +845,7 @@
                 target: { host: host, port: port }
             });
             showDetectView(d, true);
-            // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（只读展示）
+            // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（预填后仍可自由编辑）
             if (d && d.isWebDefault && d.suggestSystem) {
                 var found = findSystemByKey('WEB', d.suggestSystem);
                 if (found) {

@@ -261,6 +261,67 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
 .cn-detect-v { flex:1; min-width:0; font-size:11px; color:var(--ui-ink); line-height:1.5;
     word-break:break-all; }
 
+/* 交互探测勾选框 */
+.cn-interactive-toggle { display:flex; align-items:flex-start; gap:9px; margin-top:10px; padding:9px 11px;
+    border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-bg); cursor:pointer; }
+.cn-interactive-toggle input { position:absolute; opacity:0; width:0; height:0; }
+.cn-interactive-box { flex:0 0 16px; width:16px; height:16px; margin-top:1px; border:1px solid var(--ui-border);
+    border-radius:4px; background:var(--ui-surface); position:relative; }
+.cn-interactive-toggle input:checked + .cn-interactive-box { background:var(--ui-brand, #2563eb);
+    border-color:var(--ui-brand, #2563eb); }
+.cn-interactive-toggle input:checked + .cn-interactive-box::after { content:'✓'; position:absolute; left:3px; top:-3px;
+    color:#fff; font-size:13px; font-weight:700; }
+.cn-interactive-text { display:flex; flex-direction:column; gap:2px; }
+.cn-interactive-text b { font-size:12px; color:var(--ui-ink); }
+.cn-interactive-text small { font-size:11px; line-height:1.5; color:var(--ui-muted); }
+
+/* 交互式探测结果：过程 / 可信度 / 来源 / 缺项 */
+.cn-iv { margin:2px 11px 11px; border:1px solid var(--ui-border); border-radius:8px; overflow:hidden;
+    background:var(--ui-bg); }
+.cn-iv-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px;
+    background:var(--ui-surface); border-bottom:1px solid var(--ui-border); }
+.cn-iv-head b { font-size:12px; color:var(--ui-ink); }
+.cn-iv-conf { font-size:11px; color:#1d9e75; font-weight:600; }
+.cn-iv-off { font-size:11px; color:var(--ui-muted); }
+.cn-iv-sum { padding:8px 10px; font-size:11px; line-height:1.55; color:var(--ui-ink); }
+.cn-iv-sub { padding:6px 10px; font-size:10px; font-weight:600; letter-spacing:.3px; color:var(--ui-muted);
+    text-transform:uppercase; border-top:1px solid var(--ui-border); background:var(--ui-surface); }
+.cn-iv-findings { padding:2px 10px 8px; }
+.cn-iv-finding { display:grid; grid-template-columns:70px minmax(0,1fr) 66px 40px; gap:6px; align-items:center;
+    padding:5px 0; border-bottom:1px dashed var(--ui-border); font-size:11px; }
+.cn-iv-finding:last-child { border-bottom:none; }
+.cn-iv-fk { color:var(--ui-muted); }
+.cn-iv-fv { color:var(--ui-ink); font-weight:600; word-break:break-all; }
+.cn-iv-fsrc, .cn-iv-fconf { text-align:center; font-size:10px; padding:1px 4px; border-radius:8px;
+    border:1px solid var(--ui-border); color:var(--ui-muted); }
+.cn-iv-fsrc.src-probe { color:#1d9e75; border-color:rgba(29,158,117,.4); }
+.cn-iv-fsrc.src-config { color:#2563eb; border-color:rgba(37,99,235,.4); }
+.cn-iv-fsrc.src-catalog { color:#8b5cf6; border-color:rgba(139,92,246,.4); }
+.cn-iv-fsrc.src-derived { color:var(--ui-warn, #b8860b); border-color:rgba(184,134,11,.4); }
+.cn-iv-fe { grid-column:2 / span 3; color:var(--ui-muted); font-size:10px; }
+.cn-iv-steps { padding:2px 10px 8px; }
+.cn-iv-step { display:grid; grid-template-columns:16px 84px 34px 60px 36px minmax(0,1fr); gap:6px;
+    align-items:flex-start; padding:6px 0; border-bottom:1px dashed var(--ui-border); font-size:11px; }
+.cn-iv-step:last-child { border-bottom:none; }
+.cn-iv-idx { color:var(--ui-muted); }
+.cn-iv-sname { color:var(--ui-ink); font-weight:600; }
+.cn-iv-sst { font-size:10px; text-align:center; padding:1px 3px; border-radius:8px; border:1px solid var(--ui-border); }
+.cn-iv-step.st-ok .cn-iv-sst { color:#1d9e75; border-color:rgba(29,158,117,.4); }
+.cn-iv-step.st-fail .cn-iv-sst { color:#d94848; border-color:rgba(217,72,72,.4); }
+.cn-iv-step.st-warn .cn-iv-sst { color:var(--ui-warn, #b8860b); border-color:rgba(184,134,11,.4); }
+.cn-iv-ssrc, .cn-iv-sconf { color:var(--ui-muted); font-size:10px; text-align:center; }
+.cn-iv-sdetail { color:var(--ui-ink); line-height:1.5; word-break:break-all; }
+.cn-iv-svalue { grid-column:6; color:#2563eb; font-size:10px; word-break:break-all; }
+.cn-iv-login { margin:0 10px 8px; padding:8px 10px; border:1px solid var(--ui-border); border-radius:7px;
+    display:flex; flex-wrap:wrap; gap:6px 12px; font-size:11px; align-items:center; }
+.cn-iv-login.ok { border-color:rgba(29,158,117,.4); }
+.cn-iv-login.err { border-color:rgba(217,72,72,.4); }
+.cn-iv-login b { color:var(--ui-ink); }
+.cn-iv-login span { color:var(--ui-muted); }
+.cn-iv-ldetail { flex:1 1 100%; word-break:break-all; }
+.cn-iv-missing { margin:0; padding:4px 28px 10px; }
+.cn-iv-missing li { font-size:11px; line-height:1.55; color:#d94848; padding:3px 0; }
+
 /* 弹窗内目录树 */
 .cn-tree { flex:1; min-height:0; overflow:auto; padding:7px; }
 .cn-cat-row, .cn-scene-row { display:flex; align-items:center; gap:7px; width:100%; text-align:left;

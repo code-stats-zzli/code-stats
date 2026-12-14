@@ -1,6 +1,7 @@
 package com.omni.business.assistance.mucp.controller;
 
 import com.omni.business.assistance.mucp.service.LocalConnectorStore;
+import com.omni.business.assistance.mucp.service.MucpInteractiveDetectService;
 import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.framework.mucp.error.MucpException;
@@ -12,6 +13,7 @@ import com.omni.framework.spring.annotation.RequestMapping;
 import com.omni.framework.spring.annotation.RequestParam;
 import com.omni.framework.spring.annotation.ResponseBody;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -48,6 +50,9 @@ public class MucpConnectorController {
     @Autowired
     private MucpBatchProbeService batchProbeService;
 
+    @Autowired
+    private MucpInteractiveDetectService interactiveDetectService;
+
     @RequestMapping("/types")
     @ResponseBody
     public String types() {
@@ -66,11 +71,15 @@ public class MucpConnectorController {
     }
 
     /**
-     * 智能探测：{"host":"127.0.0.1","port":8080,"hintType":"WEB"}
-     * 不预设型号，返回「大类 → 小类 → 系统」三层分类 + WEB 默认 5 种命中提示。
+     * 智能探测：{"type":"WEB","interactive":true,"target":{host,port,homeUrl,loginUrl,username,password,...}}
+     * <p>先做只读指纹探测（大类 → 小类 → 系统三层分类 + 默认型号提示）；
+     * 当 interactive=true（前端「是否交互」默认勾选）且为 WEB 时，把弹窗已填字段交给
+     * 交互探测服务：真实访问首页、做页面分析提取登录接口、有账号密码则登录尝试验证授权方式，
+     * 并把探测过程、可信度、来源（config/probe/catalog）、失败缺项一并返回。</p>
      */
     @RequestMapping("/detect")
     @ResponseBody
+    @SuppressWarnings("unchecked")
     public String detect(@RequestBody Map<String, Object> req) {
         try {
             if (req == null) throw new IllegalArgumentException("请求体为空");
@@ -82,10 +91,71 @@ public class MucpConnectorController {
             int port = portObj == null ? 0 : num(portObj);
             String hintType = str(req.get("type"));
             if (blank(hintType)) hintType = str(t.get("type"));
-            return ok(connectorService.detect(host, port, hintType));
+            final String finalHint = hintType;
+
+            Map<String, Object> result = connectorService.detect(host, port, finalHint);
+
+            // 交互探测默认开启；仅 WEB 走真实访问（其它大类保持纯指纹探测）
+            boolean interactive = !Boolean.FALSE.equals(req.get("interactive"));
+            if (interactive && MucpConnectorService.WEB.equalsIgnoreCase(finalHint)) {
+                try {
+                    // 用已保存连接器补全明文凭证（列表脱敏不含密码）
+                    Map<String, Object> resolved = localConnectorStore.resolveTarget(finalHint, t);
+                    com.omni.business.assistance.transfer.model.WebConnector c =
+                            toWebConnector(resolved, host, port);
+                    String catalogAuth = str(result.get("authType"));
+                    result.put("interactive", interactiveDetectService.detect(c, catalogAuth, true));
+                } catch (Exception ie) {
+                    Map<String, Object> failed = new LinkedHashMap<String, Object>();
+                    failed.put("enabled", true);
+                    failed.put("summary", "交互探测执行失败：" + brief(ie));
+                    failed.put("steps", new ArrayList<Map<String, Object>>());
+                    failed.put("findings", new LinkedHashMap<String, Object>());
+                    failed.put("loginAttempt", new LinkedHashMap<String, Object>());
+                    failed.put("confidence", 0);
+                    failed.put("missing", java.util.Arrays.asList("交互探测异常：" + brief(ie)));
+                    result.put("interactive", failed);
+                }
+            } else {
+                result.put("interactive", interactiveDetectService.detect(null, null, false));
+            }
+            return ok(result);
         } catch (Exception e) {
             return fail(e);
         }
+    }
+
+    /** 交互探测用的 WebConnector：只映射探测+登录所需字段，不建 MUCP 端点。 */
+    private com.omni.business.assistance.transfer.model.WebConnector toWebConnector(
+            Map<String, Object> t, String host, int port) {
+        com.omni.business.assistance.transfer.model.WebConnector c =
+                new com.omni.business.assistance.transfer.model.WebConnector();
+        c.ip = blank(str(t.get("ip"))) ? host : str(t.get("ip"));
+        c.port = portObj(t.get("port"), port);
+        c.address = str(t.get("address"));
+        c.homeUrl = str(t.get("homeUrl"));
+        c.loginUrl = str(t.get("loginUrl"));
+        c.loginUsername = str(t.get("username"));
+        c.loginPassword = str(t.get("password"));
+        c.key = str(t.get("key"));
+        c.keyName = str(t.get("keyName"));
+        c.keyPrefix = str(t.get("keyPrefix"));
+        c.tokenField = blank(str(t.get("tokenField"))) ? "token" : str(t.get("tokenField"));
+        c.authStrategy = str(t.get("authStrategy"));
+        c.usernameField = str(t.get("usernameField"));
+        c.passwordField = str(t.get("passwordField"));
+        return c;
+    }
+
+    private static int portObj(Object v, int def) {
+        if (v == null) return def;
+        int n = num(v);
+        return n > 0 ? n : def;
+    }
+
+    private static String brief(Exception e) {
+        String m = e.getMessage();
+        return m == null || m.trim().isEmpty() ? e.getClass().getSimpleName() : m;
     }
 
     /** 弹窗多段探测：{"type":"WEB","target":{"ip":"...","port":"22,80"},"props":{...}} */

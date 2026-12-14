@@ -1011,6 +1011,7 @@
 
         var evidence = d.evidence ? '<div class="cn-detect-evidence"><b>探测依据</b><pre>' +
             esc(d.evidence) + '</pre></div>' : '';
+        var interactiveHtml = interactiveView(d.interactive);
         box.className = 'cn-detect-view ' + (d.recognized ? 'ok' : 'warn');
         box.innerHTML =
             '<div class="cn-detect-head"><span>智能探测结果 · MUCP</span><span class="cn-detect-endpoint">' +
@@ -1018,8 +1019,91 @@
             '<div class="cn-detect-chain">' + chain + '</div>' +
             '<div class="cn-detect-tags">' + tags + '</div>' +
             details +
-            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence;
+            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence + interactiveHtml;
         scrollResultIntoView(box);
+    }
+
+    // 交互式探测：过程步骤 + 可信度 + 结果来源（配置/探测/目录）+ 失败缺项
+    function interactiveView(it) {
+        if (!it) return '';
+        var srcName = { config: '配置/填写', probe: '探测', catalog: '目录默认', derived: '推断' };
+        var stName = { ok: '成功', fail: '失败', skip: '跳过', warn: '存疑' };
+        var html = '<div class="cn-iv">';
+        html += '<div class="cn-iv-head"><b>交互式探测</b>' +
+            (it.enabled
+                ? '<span class="cn-iv-conf">综合可信度 ' + esc(it.confidence == null ? '-' : it.confidence) + '%</span>'
+                : '<span class="cn-iv-off">未开启</span>') + '</div>';
+        if (!it.enabled) {
+            html += '<div class="cn-iv-sum">' + esc(it.summary || '') + '</div></div>';
+            return html;
+        }
+        if (it.summary) html += '<div class="cn-iv-sum">' + esc(it.summary) + '</div>';
+
+        // 关键发现：值 + 来源 + 单项可信度
+        var findings = it.findings || {};
+        var fKeys = Object.keys(findings);
+        if (fKeys.length) {
+            html += '<div class="cn-iv-sub">关键发现（来源 / 可信度）</div><div class="cn-iv-findings">';
+            fKeys.forEach(function (k) {
+                var f = findings[k] || {};
+                var src = srcName[f.source] || f.source || '-';
+                html += '<div class="cn-iv-finding"><span class="cn-iv-fk">' + esc(labelOf(k)) + '</span>' +
+                    '<span class="cn-iv-fv">' + esc(f.value === undefined || f.value === null || f.value === '' ? '-' : f.value) + '</span>' +
+                    '<span class="cn-iv-fsrc src-' + esc(f.source || '') + '">' + esc(src) + '</span>' +
+                    '<span class="cn-iv-fconf">' + esc(f.confidence == null ? '-' : f.confidence) + '%</span>' +
+                    (f.evidence ? '<span class="cn-iv-fe">' + esc(f.evidence) + '</span>' : '') + '</div>';
+            });
+            html += '</div>';
+        }
+
+        // 探测过程步骤
+        var steps = it.steps || [];
+        if (steps.length) {
+            html += '<div class="cn-iv-sub">探测过程</div><div class="cn-iv-steps">';
+            steps.forEach(function (s, i) {
+                var st = stName[s.status] || s.status || '-';
+                html += '<div class="cn-iv-step st-' + esc(s.status || '') + '">' +
+                    '<span class="cn-iv-idx">' + (i + 1) + '</span>' +
+                    '<span class="cn-iv-sname">' + esc(s.name) + '</span>' +
+                    '<span class="cn-iv-sst">' + esc(st) + '</span>' +
+                    '<span class="cn-iv-ssrc">' + esc(srcName[s.source] || s.source || '-') + '</span>' +
+                    (s.confidence ? '<span class="cn-iv-sconf">' + esc(s.confidence) + '%</span>' : '') +
+                    '<span class="cn-iv-sdetail">' + esc(s.detail || '') + '</span>' +
+                    (s.value ? '<span class="cn-iv-svalue">' + esc(s.value) + '</span>' : '') + '</div>';
+            });
+            html += '</div>';
+        }
+
+        // 登录尝试结果
+        var la = it.loginAttempt || {};
+        if (la.attempted) {
+            html += '<div class="cn-iv-sub">登录尝试</div>' +
+                '<div class="cn-iv-login ' + (la.result === 'success' ? 'ok' : 'err') + '">' +
+                '<b>' + (la.result === 'success' ? '登录成功' : '登录失败') + '</b>' +
+                '<span>接口 ' + esc(la.url || '-') + '</span>' +
+                '<span>方式 ' + esc(la.authMode || '-') + '</span>' +
+                '<span>Cookie ' + esc(la.cookies == null ? '-' : la.cookies) + ' 个</span>' +
+                '<span>Token ' + (la.hasToken ? '有' : '无') + '</span>' +
+                '<span class="cn-iv-ldetail">' + esc(la.detail || '') + '</span></div>';
+        }
+
+        // 失败/缺项说明
+        var missing = it.missing || [];
+        if (missing.length) {
+            html += '<div class="cn-iv-sub">缺失 / 待补充（' + missing.length + '）</div><ul class="cn-iv-missing">';
+            missing.forEach(function (m) { html += '<li>' + esc(m) + '</li>'; });
+            html += '</ul>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    function labelOf(k) {
+        var map = {
+            homeUrl: '首页地址', homeUrlFinal: '最终首页', loginUrl: '登录接口',
+            authStrategy: '授权方式', usernameField: '用户名字段', passwordField: '密码字段'
+        };
+        return map[k] || k;
     }
 
     function sourcesText(sources) {
@@ -1029,15 +1113,20 @@
         return keys.map(function (k) { return k + '=' + sources[k]; }).join('; ');
     }
 
-    // 智能探测：按表单里填写的主机/端口（取第一段）调用 /detect，展示分类与默认型号提示
+    // 智能探测：带上完整填写字段与「是否交互」，后端据此真实探测首页/登录接口并尝试登录
     async function detectModal() {
         busy(true);
         try {
-            var host = firstHost(hostExpr(modalCtx)) || '127.0.0.1';
-            var port = num('port') || defaults(modalCtx.cat, 'port');
+            var interactiveEl = $('modalInteractive');
+            var interactive = interactiveEl ? !!interactiveEl.checked : true;
+            var t = target(modalCtx); // 含 homeUrl/loginUrl/username/password/authStrategy 等已填字段
             var d = await request('/detect', {
                 type: modalCtx.cat,
-                target: { host: host, port: port }
+                interactive: interactive,
+                target: Object.assign({}, t, {
+                    host: firstHost(hostExpr(modalCtx)) || t.ip || '127.0.0.1',
+                    port: num('port') || defaults(modalCtx.cat, 'port')
+                })
             });
             showDetectView(d, true);
             // 命中 WEB 默认 5 种时，左侧树自动定位到对应内置型号（仅定位，不清空用户已填字段）

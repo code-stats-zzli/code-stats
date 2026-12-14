@@ -13,7 +13,7 @@
     }
 
     function request(path, options) {
-        var init = options || {};
+        var init = Object.assign({}, options || {});
         if (!init.headers) init.headers = {};
         if (init.body && typeof init.body !== 'string') {
             init.headers['Content-Type'] = 'application/json';
@@ -34,7 +34,9 @@
 
     window.MucpApi = {
         get: function (path) { return request(path, { method: 'GET' }); },
-        post: function (path, body) { return request(path, { method: 'POST', body: body || {} }); },
+        post: function (path, body, options) {
+            return request(path, Object.assign({ method: 'POST', body: body || {} }, options || {}));
+        },
         errorText: errorText
     };
 })(window);

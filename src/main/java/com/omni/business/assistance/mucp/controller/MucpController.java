@@ -1,5 +1,6 @@
 package com.omni.business.assistance.mucp.controller;
 
+import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpService;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
@@ -35,6 +36,9 @@ public class MucpController {
 
     @Autowired
     private MucpService mucpService;
+
+    @Autowired
+    private MucpBatchProbeService batchProbeService;
 
     /** 目录视图：前端据此渲染连接器与型号，不写死在页面里。 */
     @RequestMapping("/catalog")
@@ -73,6 +77,24 @@ public class MucpController {
             }
             Map<String, Object> result = mucpService.probe(str(req.get("url")), props(req));
             return ok(result);
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
+    /**
+     * 批量只读探测：请求体支持两种写法：
+     * <pre>
+     *   {"targets":[{"host":"127.0.0.1","port":22}, ...], "props":{"system":"..."}}
+     *   {"hosts":"127.0.0.1,192.168.1.1-192.168.1.20", "ports":"22,80,8000-8100"}
+     * </pre>
+     * 先用短超时 TCP connect 找出开放端点，再逐个走 MUCP 指纹探测。
+     */
+    @RequestMapping("/probe/batch")
+    @ResponseBody
+    public String probeBatch(@RequestBody Map<String, Object> req) {
+        try {
+            return ok(batchProbeService.probe(req));
         } catch (Exception e) {
             return fail(e);
         }

@@ -1,6 +1,7 @@
 package com.omni.business.assistance.mucp.controller;
 
 import com.omni.business.assistance.mucp.service.LocalConnectorStore;
+import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpConnectorService;
 import com.omni.framework.mucp.error.MucpException;
 import com.omni.framework.mucp.spec.EndpointSpec;
@@ -44,6 +45,9 @@ public class MucpConnectorController {
     @Autowired
     private LocalConnectorStore localConnectorStore;
 
+    @Autowired
+    private MucpBatchProbeService batchProbeService;
+
     @RequestMapping("/types")
     @ResponseBody
     public String types() {
@@ -56,6 +60,36 @@ public class MucpConnectorController {
         try {
             EndpointSpec spec = spec(req);
             return ok(connectorService.probe(spec));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
+    /** 弹窗多段探测：{"type":"WEB","target":{"ip":"...","port":"22,80"},"props":{...}} */
+    @RequestMapping("/probe/batch")
+    @ResponseBody
+    public String probeBatch(@RequestBody Map<String, Object> req) {
+        try {
+            if (req == null) throw new IllegalArgumentException("请求体为空");
+            Object raw = req.get("target");
+            Map<String, Object> target = raw instanceof Map ? (Map<String, Object>) raw : req;
+            String host = str(target.get("host"));
+            if (blank(host)) host = str(target.get("ip"));
+            Object port = target.get("port");
+            if (port == null) port = req.get("ports");
+            Map<String, Object> body = new LinkedHashMap<String, Object>();
+            body.put("hosts", host);
+            body.put("ports", port == null ? "" : port);
+            if (req.get("props") == null && target.get("system") != null) {
+                Map<String, Object> props = new LinkedHashMap<String, Object>();
+                props.put("system", target.get("system"));
+                body.put("props", props);
+            } else {
+                body.put("props", req.get("props"));
+            }
+            body.put("concurrency", req.get("concurrency"));
+            body.put("timeoutMs", req.get("timeoutMs"));
+            return ok(batchProbeService.probe(body));
         } catch (Exception e) {
             return fail(e);
         }

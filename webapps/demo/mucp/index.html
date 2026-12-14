@@ -44,12 +44,12 @@
                 <section class="dv-card">
                     <div class="dv-card-head">
                         <span>1 · 选择目标</span>
-                        <span class="dv-muted">本机 / 单个 IP·域名 / 网段；探测复用 MUCP 只读指纹探测，不对目标做写操作</span>
+                        <span class="dv-muted">本机 / 自定义 IP·域名（逗号多段、IP 区间、CIDR）/ 端口范围；探测复用 MUCP 只读指纹探测</span>
                     </div>
 
                     <div class="dv-modes" id="psModes">
                         <button class="dv-mode active" data-mode="local" type="button">本机扫描</button>
-                        <button class="dv-mode" data-mode="ip" type="button">单个 IP / 域名</button>
+                        <button class="dv-mode" data-mode="ip" type="button">自定义目标</button>
                         <button class="dv-mode" data-mode="range" type="button">网段</button>
                     </div>
 
@@ -66,9 +66,10 @@
                         <div class="dv-local-info" id="psLocalInfo">正在读取本机信息…</div>
                     </div>
 
-                    <!-- 单个 IP / 域名 -->
+                    <!-- 自定义目标：多段 / IPRANGE / CIDR -->
                     <div id="psIpPanel" hidden>
-                        <input class="dv-input wide" id="psIp" spellcheck="false" placeholder="例如 192.168.1.10 或 example.com">
+                        <input class="dv-input wide" id="psIp" spellcheck="false" placeholder="如 192.168.1.10, example.com, 10.0.0.1-10.0.0.20, 192.168.2.0/24">
+                        <div class="dv-muted">支持逗号分隔多段、IP 起止区间与 CIDR；域名按原样解析，单次最多 256 个主机</div>
                     </div>
 
                     <!-- 网段 -->
@@ -89,9 +90,10 @@
                         <select class="dv-input" id="psPolicy">
                             <option value="common">精简常用（默认，约 25 个）</option>
                             <option value="top100">常用 Top100</option>
-                            <option value="custom">自定义端口</option>
+                            <option value="custom">自定义范围 / 多段</option>
+                            <option value="full">全端口 1-65535（批量）</option>
                         </select>
-                        <input class="dv-input" id="psCustom" spellcheck="false" placeholder="如 22,80,443,3306,8080" hidden>
+                        <input class="dv-input" id="psCustom" spellcheck="false" placeholder="如 22,80,443,8000-8100,1-60000" hidden>
                         <span class="dv-muted" id="psPortHint"></span>
                     </div>
 
@@ -255,6 +257,7 @@
 </div>
 
 <script src="js/api.js"></script>
+<script src="js/range.js"></script>
 <script src="js/page-tabs.js"></script>
 <script src="js/fingerprint.js"></script>
 <script src="js/scenario.js"></script>

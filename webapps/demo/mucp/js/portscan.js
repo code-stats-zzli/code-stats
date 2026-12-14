@@ -18,8 +18,9 @@
         9000, 9001, 9042, 9090, 9092, 9200, 9300, 9418, 10000, 11211, 15672, 16379, 27017,
         27018, 50000];
 
-    var MAX_HOSTS = 256;    // 与 IpRangeParser / DiscoverSessionService 一致
-    var MAX_TASKS = 10000;  // 每个任务是一次 MUCP 探测请求；/24 × 精简端口 ≈ 6350 可覆盖
+    var MAX_HOSTS = 256;      // 与 MucpTargetRange / IpRangeParser 一致
+    var MAX_TASKS = 65535;    // 批量探测最大任务量（单主机全端口）
+    var BATCH_THRESHOLD = 600; // 超过该规模改走后端批量探测，避免浏览器发上千个请求
     var CONCURRENCY = 4;
     var LOG_PLACEHOLDER = '探测日志会实时显示在这里。';
 
@@ -33,6 +34,7 @@
     var active = 0;
     var done = 0;
     var total = 0;
+    var batchAbort = null;
 
     function esc(value) {
         return String(value == null ? '' : value)
@@ -108,13 +110,14 @@
             return [normalizeHost(addr)];
         }
         if (mode === 'ip') {
-            var target = normalizeHost($('psIp').value);
-            if (!target) throw new Error('请填写 IP 或域名');
-            return [target];
+            return window.MucpRange.hosts($('psIp').value);
         }
         var cidr = ($('psCidr').value || '').trim();
-        if (cidr) return expandCidr(cidr);
-        return expandRange(($('psStartIp').value || '').trim(), ($('psEndIp').value || '').trim());
+        if (cidr) return window.MucpRange.hosts(cidr);
+        var start = ($('psStartIp').value || '').trim();
+        var end = ($('psEndIp').value || '').trim();
+        if (!start && !end) throw new Error('请填写 CIDR 或起止 IP');
+        return window.MucpRange.hosts(start + '-' + end);
     }
 
     function listeningPorts() {
@@ -131,12 +134,8 @@
     function portsFromPolicy() {
         if (useListening()) return listeningPorts();
         var policy = $('psPolicy').value;
-        if (policy === 'custom') {
-            return ($('psCustom').value || '').split(/[\s,，]+/)
-                .map(function (v) { return parseInt(v, 10); })
-                .filter(function (v) { return v >= 1 && v <= 65535; })
-                .filter(function (v, i, arr) { return arr.indexOf(v) === i; });
-        }
+        if (policy === 'custom') return window.MucpRange.ports($('psCustom').value);
+        if (policy === 'full') return window.MucpRange.ports('1-65535');
         return (policy === 'top100' ? TOP100 : COMMON).slice();
     }
 
@@ -153,7 +152,8 @@
         var p = 0;
         try { p = portsFromPolicy().length; } catch (e) { p = 0; }
         $('psTaskHint').textContent = h && p
-            ? '任务量：' + h + ' 主机 × ' + p + ' 端口 = ' + (h * p) + ' 次 MUCP 探测'
+            ? '任务量：' + h + ' 主机 × ' + p + ' 端口 = ' + (h * p) + ' 个端点' +
+                (h * p >= BATCH_THRESHOLD ? '（自动批量探测）' : '')
             : '多主机 × 多端口会放大任务量，网段请优先用精简端口策略';
     }
 
@@ -321,6 +321,7 @@
     function finish() {
         running = false;
         cancelled = false;
+        batchAbort = null;
         $('psStartBtn').disabled = false;
         $('psStartBtn').textContent = '开始探测';
         $('psStopBtn').hidden = true;
@@ -343,6 +344,65 @@
                 });
             })(queue.shift());
         }
+    }
+
+    function batchTargets(tasks) {
+        var byHost = {};
+        var order = [];
+        tasks.forEach(function (t) {
+            if (!byHost[t.host]) { byHost[t.host] = []; order.push(t.host); }
+            byHost[t.host].push(t.port);
+        });
+        return order.map(function (h) { return { host: h, ports: byHost[h] }; });
+    }
+
+    function startBatch(tasks) {
+        batchAbort = (typeof AbortController === 'function') ? new AbortController() : null;
+        var payload = {
+            targets: batchTargets(tasks).map(function (t) {
+                return { host: t.host, ports: t.ports };
+            }),
+            props: { system: 'generic-http' }
+        };
+        hosts = [];
+        tasks.forEach(function (t) { if (hosts.indexOf(t.host) < 0) hosts.push(t.host); });
+        results = [];
+        queue = [];
+        done = 0;
+        active = 0;
+        total = tasks.length;
+        cancelled = false;
+        running = true;
+        $('psStartBtn').disabled = true;
+        $('psStartBtn').textContent = '批量探测中';
+        $('psStopBtn').hidden = false;
+        $('psReprobeBtn').hidden = true;
+        $('psProgressCard').hidden = false;
+        $('psPortsCard').hidden = false;
+        $('psLogs').textContent = '';
+        log('开始批量探测：' + hosts.length + ' 个主机，共 ' + total + ' 个端点（后端并发 TCP 筛选 + MUCP 指纹识别）。');
+        render();
+        MucpApi.post('/mucp/api/probe/batch', payload, batchAbort ? { signal: batchAbort.signal } : {}).then(function (res) {
+            if (!res.success) throw new Error((res.error && res.error.message) || '批量探测失败');
+            var data = res.data || {};
+            (data.results || []).forEach(function (item) {
+                update({
+                    host: item.host, port: item.port, state: item.state || 'open',
+                    system: item.system || '-', protocol: item.protocol || '-',
+                    confidence: item.confidence == null ? 0 : item.confidence,
+                    evidence: item.evidence || '-', probeId: item.probeId || '-'
+                });
+            });
+            done = total;
+            active = 0;
+            render();
+            log('批量筛选完成：开放端点 ' + (data.open || 0) + ' 个，耗时 ' + (data.elapsedMs || 0) + ' ms。');
+            finish();
+        }).catch(function (e) {
+            if (cancelled || (e && e.name === 'AbortError')) log('批量探测已停止。');
+            else log('批量探测失败：' + (e && e.message ? e.message : '请求异常'));
+            finish();
+        });
     }
 
     function start(tasks) {
@@ -385,15 +445,26 @@
             log(e.message);
             return;
         }
+        var count = hs.length * ps.length;
+        if (count > MAX_TASKS) {
+            log('任务量 ' + count + ' 超过单次上限 ' + MAX_TASKS + '，请缩小主机或端口范围。');
+            return;
+        }
         var tasks = [];
         hs.forEach(function (h) { ps.forEach(function (p) { tasks.push({ host: h, port: p }); }); });
+        if (tasks.length >= BATCH_THRESHOLD) { startBatch(tasks); return; }
         start(tasks);
     }
 
     $('psStartBtn').addEventListener('click', startFromSelection);
     $('psStopBtn').addEventListener('click', function () {
         cancelled = true;
-        log('已请求停止：不再发起新的探测，已发出的请求仍会返回。');
+        if (batchAbort) {
+            batchAbort.abort();
+            log('已请求停止：批量探测请求已取消。');
+        } else {
+            log('已请求停止：不再发起新的探测，已发出的请求仍会返回。');
+        }
     });
     $('psReprobeBtn').addEventListener('click', function () {
         start(successList().map(function (r) { return { host: r.host, port: r.port }; }));
@@ -438,6 +509,8 @@
     $('psLocalRefresh').addEventListener('click', loadLocal);
     $('psLocalListen').addEventListener('change', updateHints);
     $('psPolicy').addEventListener('change', updateHints);
+    $('psIp').addEventListener('input', updateHints);
+    $('psCustom').addEventListener('input', updateHints);
     $('psCidr').addEventListener('input', updateHints);
     $('psStartIp').addEventListener('input', updateHints);
     $('psEndIp').addEventListener('input', updateHints);

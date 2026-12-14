@@ -74,8 +74,8 @@
     var FIELDS = {
         WEB: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
-            { k: 'ip', label: '主机 / 域名', ph: '127.0.0.1' },
-            { k: 'port', label: '端口', ph: '80 / 443 / 8080', type: 'number' },
+            { k: 'ip', label: '主机 / 域名（支持多段）', ph: '127.0.0.1, 192.168.1.1-192.168.1.20', wide: true },
+            { k: 'port', label: '端口（支持范围）', ph: '80 或 22,80,8000-8100,1-60000', wide: true },
             { k: 'homeUrl', label: '首页 URL', ph: 'https://example.com', wide: true },
             { k: 'loginUrl', label: '登录地址', ph: '/login（可留空）' },
             { k: 'authMode', label: '认证方式', type: 'select',
@@ -92,8 +92,8 @@
             { k: 'dbType', label: '数据库类型', type: 'select',
                 options: [['mysql', 'MySQL'], ['mariadb', 'MariaDB'], ['postgresql', 'PostgreSQL'],
                     ['oracle', 'Oracle'], ['sqlserver', 'SQL Server'], ['mongodb', 'MongoDB']] },
-            { k: 'host', label: '主机', ph: '127.0.0.1' },
-            { k: 'port', label: '端口', ph: '3306', type: 'number' },
+            { k: 'host', label: '主机（支持多段）', ph: '127.0.0.1, 10.0.0.1-10.0.0.20', wide: true },
+            { k: 'port', label: '端口（支持范围）', ph: '3306 或 3306,5432,8000-8100', wide: true },
             { k: 'database', label: '库名', ph: 'test' },
             { k: 'version', label: '驱动版本', ph: '8.x（可留空）' },
             { k: 'username', label: '用户名', ph: 'root' },
@@ -101,15 +101,15 @@
         ],
         SSH: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
-            { k: 'host', label: '主机', ph: '127.0.0.1' },
-            { k: 'port', label: '端口', ph: '22', type: 'number' },
+            { k: 'host', label: '主机（支持多段）', ph: '127.0.0.1, 192.168.1.1-192.168.1.20', wide: true },
+            { k: 'port', label: '端口（支持范围）', ph: '22 或 22,2222,8000-8100', wide: true },
             { k: 'username', label: '用户名', ph: 'root' },
             { k: 'password', label: '密码', ph: '留空表示不修改', type: 'password' }
         ],
         MAIL: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
-            { k: 'host', label: 'IMAP 主机', ph: 'imap.163.com' },
-            { k: 'port', label: '端口', ph: '993', type: 'number' },
+            { k: 'host', label: 'IMAP 主机（支持多段）', ph: 'imap.163.com, 127.0.0.1', wide: true },
+            { k: 'port', label: '端口（支持范围）', ph: '993 或 993,995,8000-8100', wide: true },
             { k: 'username', label: '邮箱账号', ph: 'user@163.com' },
             { k: 'password', label: '密码 / 授权码', ph: '留空表示不修改', type: 'password' },
             { k: 'note', label: '备注', ph: '' }
@@ -572,7 +572,8 @@
         $('modalSystemTag').textContent = 'system=' + (ctx.system ? ctx.system.key : '-');
         $('modalConnectorTag').textContent = catDef(ctx.cat).connector;
         $('modalFormDesc').textContent = '系统型号「' + (ctx.system ? ctx.system.key : '-') +
-            '」，探测与建连走 MUCP ' + catDef(ctx.cat).connector + '；明文凭证只在进程内使用。';
+            '」，探测与建连走 MUCP ' + catDef(ctx.cat).connector +
+            '；主机/端口支持逗号多段与 1-60000 范围（仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
         $('modalFormGrid').innerHTML = fields.map(function (f) {
             var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
             var cls = 'cn-field' + (f.wide ? ' wide' : '');
@@ -643,30 +644,54 @@
         return el ? el.value.trim() : '';
     }
     function num(k) {
-        var n = parseInt(val(k, modalCtx), 10);
+        var raw = val(k, modalCtx);
+        if (!raw) return 0;
+        if (window.MucpRange) {
+            try {
+                var ps = window.MucpRange.ports(raw);
+                if (ps.length) return ps[0];
+            } catch (e) { /* 回退到首个数字 */ }
+        }
+        var n = parseInt(raw, 10);
         return isNaN(n) ? 0 : n;
     }
 
+    function firstHost(raw) {
+        var value = String(raw || '').trim();
+        if (!value) return '';
+        if (window.MucpRange) {
+            try {
+                var hs = window.MucpRange.hosts(value);
+                if (hs.length) return hs[0];
+            } catch (e) { /* 回退到首个分段 */ }
+        }
+        return value.split(/[\s,，;；]+/)[0];
+    }
+
+    function hostExpr(ctx) { return val('ip', ctx) || val('host', ctx); }
+    function portExpr(ctx) { return val('port', ctx) || defaults(ctx.cat, 'port'); }
+
     // ============ 请求体 ============
     function target(ctx) {
-        var name = val('name', ctx) || (ctx.cat + '_' + (val('host', ctx) || val('ip', ctx) || 'local'));
+        var host = firstHost(hostExpr(ctx));
+        var name = val('name', ctx) || (ctx.cat + '_' + (host || 'local'));
         var common = { name: name, id: ctx.savedId, system: ctx.system ? ctx.system.key : 'generic-http' };
         if (ctx.cat === 'WEB') {
-            return Object.assign(common, { ip: val('ip', ctx), port: num('port'), homeUrl: val('homeUrl', ctx),
+            return Object.assign(common, { ip: host, port: num('port'), homeUrl: val('homeUrl', ctx),
                 loginUrl: val('loginUrl', ctx), username: val('username', ctx), password: val('password', ctx),
                 key: val('key', ctx), keyName: val('keyName', ctx), keyPrefix: val('keyPrefix', ctx),
                 tokenField: val('tokenField', ctx) });
         }
         if (ctx.cat === 'DATABASE') {
-            return Object.assign(common, { host: val('host', ctx), port: num('port'), dbType: val('dbType', ctx),
+            return Object.assign(common, { host: host, port: num('port'), dbType: val('dbType', ctx),
                 database: val('database', ctx), username: val('username', ctx), password: val('password', ctx),
                 version: val('version', ctx) });
         }
         if (ctx.cat === 'SSH') {
-            return Object.assign(common, { host: val('host', ctx), port: num('port'),
+            return Object.assign(common, { host: host, port: num('port'),
                 username: val('username', ctx), password: val('password', ctx) });
         }
-        return Object.assign(common, { host: val('host', ctx), port: num('port'),
+        return Object.assign(common, { host: host, port: num('port'),
             username: val('username', ctx), password: val('password', ctx), note: val('note', ctx) });
     }
 
@@ -706,8 +731,28 @@
     async function probeModal() {
         busy(true);
         try {
-            var data = await request('/probe', { type: modalCtx.cat, target: target(modalCtx) });
-            showModalResult(data, true, 'MUCP 只读探测');
+            var hostsText = hostExpr(modalCtx);
+            var portsText = portExpr(modalCtx);
+            var tasks = window.MucpRange.tasks(hostsText, portsText);
+            if (tasks.length === 1) {
+                var t = target(modalCtx);
+                var data = await request('/probe', { type: modalCtx.cat, target: t });
+                showModalResult(data, true, 'MUCP 只读探测');
+                return;
+            }
+            var batch = await request('/probe/batch', {
+                type: modalCtx.cat,
+                target: Object.assign({}, target(modalCtx), {
+                    host: hostsText, ip: hostsText, port: portsText,
+                    system: modalCtx.system ? modalCtx.system.key : target(modalCtx).system
+                }),
+                props: { system: modalCtx.system ? modalCtx.system.key : target(modalCtx).system || 'generic-http' }
+            });
+            var summary = {
+                total: batch.total, hosts: batch.hosts, open: batch.open,
+                elapsedMs: batch.elapsedMs, results: batch.results
+            };
+            showModalResult(summary, true, 'MUCP 多段只读探测（' + tasks.length + ' 个端点）');
         } catch (e) { showModalResult(e.message, false, '探测失败'); }
         finally { busy(false); }
     }

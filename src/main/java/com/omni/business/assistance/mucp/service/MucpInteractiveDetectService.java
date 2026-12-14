@@ -45,6 +45,7 @@ public class MucpInteractiveDetectService {
     private static final String SRC_PROBE = "probe";
     private static final String SRC_CATALOG = "catalog";
     private static final String SRC_DERIVED = "derived";
+    private static final String SRC_CROSS = "cross"; // 填写 × 探测交叉验证一致
 
     /** HTTP 探测统一超时，避免弹窗卡死。 */
     private static final int CONNECT_SEC = 4;
@@ -115,42 +116,81 @@ public class MucpInteractiveDetectService {
             }
         }
 
-        // ---------- 步骤 2：登录接口探测（页面分析：表单 / 登录链接提取） ----------
+        // ---------- 步骤 2：登录接口探测（填写值 × 页面探测 交叉验证） ----------
+        // 关键：即使弹窗填了登录地址，也不能直接 100% 采信；只要首页可访问就做页面分析，
+        // 再用探测结果去印证/推翻填写值。填写与探测一致才给高可信度，冲突则下调并列出分歧。
         PageFacts page = new PageFacts();
+        String filledLogin = firstNonBlank(c.loginUrl, "");
+        login = filledLogin;
         String loginSource = SRC_CONFIG;
-        int loginConfidence = 100;
-        if (!blank(c.loginUrl)) {
-            login = c.loginUrl;
-            page.usernameField = c.usernameField;
-            page.passwordField = c.passwordField;
-            step(steps, "登录接口探测", "ok", SRC_CONFIG, 100,
-                    "使用弹窗填写的登录地址 " + login, login);
-        } else if (homeResp != null && homeResp.ok && !blank(homeResp.body)) {
+        int loginConfidence = 0;
+        String loginEvidence = "";
+
+        if (homeResp != null && homeResp.ok && !blank(homeResp.body)) {
             page = analyzePage(homeResp.body, finalHome);
-            if (!blank(page.loginUrl)) {
-                login = page.loginUrl;
-                loginSource = SRC_PROBE;
-                loginConfidence = page.noAction ? 72 : (page.formFound ? 88 : 70);
-                step(steps, "登录接口探测", "ok", SRC_PROBE, loginConfidence,
-                        "页面分析发现" + (page.formFound ? "登录表单" : "疑似登录链接") + "：" + login
-                                + (page.noAction ? "（表单无 action，JS 提交，回退用当前页地址，可信度下调）" : "")
-                                + (blank(page.usernameField) ? "" : "（用户名字段 " + page.usernameField
-                                + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField) + "）"),
+        }
+
+        String probedLogin = blank(page.loginUrl) ? "" : page.loginUrl;
+        if (!blank(filledLogin) && !blank(probedLogin)) {
+            // 两边都有：交叉验证
+            if (sameLogin(filledLogin, probedLogin)) {
+                login = filledLogin;
+                loginSource = SRC_CROSS;
+                loginConfidence = 96;
+                loginEvidence = "填写地址与页面探测一致（" + login + "），互相印证";
+                step(steps, "登录接口探测", "ok", SRC_CROSS, loginConfidence,
+                        loginEvidence + (page.noAction ? "（页面表单无 action，JS 提交）" : "")
+                                + (blank(page.usernameField) ? "" : "；用户名字段 " + page.usernameField
+                                + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField)),
                         login);
+            } else {
+                login = filledLogin;
+                loginSource = SRC_CONFIG;
+                loginConfidence = 55;
+                loginEvidence = "填写地址 " + filledLogin + " 与页面探测 " + probedLogin + " 不一致，待核对";
+                step(steps, "登录接口探测", "warn", SRC_CONFIG, loginConfidence,
+                        loginEvidence, login);
+                findings.put("loginUrlProbed", finding(probedLogin, SRC_PROBE,
+                        page.noAction ? 66 : (page.formFound ? 82 : 64), "页面分析提取（与填写值不一致，供参考）"));
+                missing.add("登录接口填写值与页面探测不一致：填写 " + filledLogin + "，页面探测 " + probedLogin
+                        + "。请核对哪个才是真正的登录接口。");
+            }
+        } else if (!blank(filledLogin)) {
+            // 只有填写值：不能 100% 采信，下调并说明未经探测验证
+            login = filledLogin;
+            loginSource = SRC_CONFIG;
+            loginConfidence = 60;
+            loginEvidence = "仅来自弹窗填写，页面分析未发现登录表单/链接，未能交叉验证";
+            step(steps, "登录接口探测", "warn", SRC_CONFIG, loginConfidence,
+                    loginEvidence + "：" + login, login);
+            missing.add("登录接口仅来自填写（" + filledLogin
+                    + "），页面未能验证；请确认首页可访问且含登录表单，或核对填写地址。");
+        } else if (!blank(probedLogin)) {
+            // 只有探测值：沿用页面分析可信度
+            login = probedLogin;
+            loginSource = SRC_PROBE;
+            loginConfidence = page.noAction ? 72 : (page.formFound ? 88 : 70);
+            loginEvidence = "页面分析发现" + (page.formFound ? "登录表单" : "疑似登录链接") + "：" + login
+                    + (page.noAction ? "（表单无 action，JS 提交，回退用当前页地址，可信度下调）" : "");
+            step(steps, "登录接口探测", "ok", SRC_PROBE, loginConfidence,
+                    loginEvidence + (blank(page.usernameField) ? "" : "；用户名字段 " + page.usernameField
+                    + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField)),
+                    login);
+        } else {
+            // 两边都没有
+            if (homeResp == null || !homeResp.ok) {
+                step(steps, "登录接口探测", "skip", SRC_PROBE, 0,
+                        "首页不可访问，无法做页面分析提取登录接口", "");
+                missing.add("缺少登录接口：首页不可访问，无法分析页面，请手动填写登录地址。");
             } else {
                 step(steps, "登录接口探测", "fail", SRC_PROBE, 0,
                         "已分析首页 HTML，未发现登录表单或登录链接（form=0，登录链接=0）", "");
                 missing.add("未发现登录接口：请在弹窗填写登录地址，或确认首页包含 <form> 登录表单。");
             }
-        } else {
-            step(steps, "登录接口探测", "skip", SRC_PROBE, 0,
-                    "首页不可访问，无法做页面分析提取登录接口", "");
-            missing.add("缺少登录接口：首页不可访问，无法分析页面，请手动填写登录地址。");
         }
 
         if (!blank(login)) {
-            findings.put("loginUrl", finding(login, loginSource, loginConfidence,
-                    SRC_CONFIG.equals(loginSource) ? "来自弹窗填写" : "页面分析提取"));
+            findings.put("loginUrl", finding(login, loginSource, loginConfidence, loginEvidence));
         }
         if (!blank(page.usernameField)) {
             findings.put("usernameField", finding(page.usernameField,
@@ -199,6 +239,8 @@ public class MucpInteractiveDetectService {
         sb.append("交互探测完成：首页 ")
                 .append(homeResp != null && homeResp.ok ? "可访问" : (homeResp == null ? "未提供" : "不可访问"))
                 .append("；登录接口 ").append(blank(login) ? "未发现" : login)
+                .append("（").append(sourceLabel(loginSource)).append(" ")
+                .append(loginConfidence).append("%）")
                 .append("；授权方式 ").append(blank(authValue) ? "未识别" : authValue)
                 .append("（").append(sourceLabel(authSource)).append("）")
                 .append("。综合可信度 ").append(conf).append("%");
@@ -488,7 +530,39 @@ public class MucpInteractiveDetectService {
         if (SRC_PROBE.equals(source)) return "探测";
         if (SRC_CATALOG.equals(source)) return "目录默认";
         if (SRC_DERIVED.equals(source)) return "推断";
+        if (SRC_CROSS.equals(source)) return "填写×探测互证";
         return "未知";
+    }
+
+    /**
+     * 判断弹窗填写的登录地址与页面探测的登录地址是否指向同一接口。
+     * 比较归一化后的 path（去 query/hash、去末尾斜杠、忽略大小写），
+     * 相对路径（/login）与绝对 URL（http://host/login）视为一致。
+     */
+    private static boolean sameLogin(String a, String b) {
+        String pa = loginPath(a);
+        String pb = loginPath(b);
+        if (pa.isEmpty() || pb.isEmpty()) return false;
+        if (pa.equalsIgnoreCase(pb)) return true;
+        // 相对路径匹配绝对 URL 的结尾（/login 对 http://host/app/login）
+        return pb.toLowerCase(Locale.ROOT).endsWith("/" + pa.toLowerCase(Locale.ROOT).replaceFirst("^/", ""));
+    }
+
+    private static String loginPath(String raw) {
+        if (blank(raw)) return "";
+        String s = raw.trim();
+        try {
+            if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://placeholder/" + s.replaceFirst("^/", "");
+            URI u = URI.create(s);
+            String path = u.getPath();
+            if (blank(path)) return "";
+            while (path.length() > 1 && path.endsWith("/")) path = path.substring(0, path.length() - 1);
+            return path;
+        } catch (Exception e) {
+            String p = s.split("[?#]")[0];
+            while (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
+            return p;
+        }
     }
 
     private static String baseUrl(WebConnector c) {

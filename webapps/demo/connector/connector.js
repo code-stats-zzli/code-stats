@@ -650,6 +650,8 @@
         if (k === 'usernameField') return 'username';
         if (k === 'passwordField') return 'password';
         if (k === 'authMode') return 'none';
+        // 新增时不留空用户名：给一个常见的默认账号，用户可随手改
+        if (k === 'username') return 'admin';
         return '';
     }
 
@@ -711,6 +713,8 @@
         }).join('');
         var authFields = s.fields.map(function (f) {
             var v = values && values[f.k] !== undefined ? values[f.k] : defaults('WEB', f.k);
+            // 用户名不留空：catalog 预置的空串也用默认值补上（密码/key 等敏感字段不做默认填充）
+            if (f.k === 'username' && (v === undefined || v === '')) v = defaults('WEB', 'username');
             return fieldHtml(f, v);
         }).join('');
         box.innerHTML =
@@ -1026,7 +1030,8 @@
     // 交互式探测：过程步骤 + 可信度 + 结果来源（配置/探测/目录）+ 失败缺项
     function interactiveView(it) {
         if (!it) return '';
-        var srcName = { config: '配置/填写', probe: '探测', catalog: '目录默认', derived: '推断' };
+        var srcName = { config: '配置/填写', probe: '探测', catalog: '目录默认', derived: '推断',
+            cross: '填写×探测互证' };
         var stName = { ok: '成功', fail: '失败', skip: '跳过', warn: '存疑' };
         var html = '<div class="cn-iv">';
         html += '<div class="cn-iv-head"><b>交互式探测</b>' +
@@ -1101,7 +1106,8 @@
     function labelOf(k) {
         var map = {
             homeUrl: '首页地址', homeUrlFinal: '最终首页', loginUrl: '登录接口',
-            authStrategy: '授权方式', usernameField: '用户名字段', passwordField: '密码字段'
+            loginUrlProbed: '登录接口(探测值)', authStrategy: '授权方式',
+            usernameField: '用户名字段', passwordField: '密码字段'
         };
         return map[k] || k;
     }
@@ -1157,9 +1163,41 @@
         return null;
     }
 
+    // 连接测试凭证前置判断：需要凭证却没填时不发请求（避免接口报错），只友好提示"未使用凭证"。
+    // 返回 null 表示凭证可用；返回对象说明缺什么。
+    function missingCredentialForTest() {
+        var cat = modalCtx.cat;
+        if (cat === 'WEB') {
+            var f = collectFields();
+            var sid = f.authStrategy || defaults('WEB', 'authStrategy');
+            var s = strategyById(sid);
+            if (s.id === 'none') return null; // 匿名策略无需凭证，允许直接测试
+            var miss = [];
+            if (s.id === 'api-key') {
+                if (!f.key) miss.push('API Key');
+            } else if (!f.password) {
+                miss.push('密码');
+            }
+            return miss.length ? { strategy: s.name, missing: miss } : null;
+        }
+        var miss2 = [];
+        if (!val('username', modalCtx)) miss2.push('用户名');
+        if (!val('password', modalCtx)) miss2.push('密码');
+        return miss2.length ? { strategy: catDef(cat).label, missing: miss2 } : null;
+    }
+
     async function testModal() {
         busy(true);
         try {
+            var gate = missingCredentialForTest();
+            if (gate) {
+                showModalResult(
+                    '本次连接测试未使用凭证：当前策略 ' + gate.strategy + ' 需要「' +
+                    gate.missing.join('、') + '」但未填写，因此未发起连接。' +
+                    (modalCtx.cat === 'WEB' ? '若目标站点无需登录，请将授权策略切换为 NONE（无认证）后重试。' : ''),
+                    true, '未使用凭证');
+                return;
+            }
             await closeSession(true);
             var data = await request('/test', { type: modalCtx.cat, target: target(modalCtx) });
             showModalResult(data, true, 'MUCP 连接测试');

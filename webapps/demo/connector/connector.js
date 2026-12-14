@@ -970,7 +970,9 @@
         if (av) {
             var ok = av.result === 'success' && av.verifyPassed !== false;
             lines.push('【真实登录验证】' + (ok ? '通过' : '未通过'));
-            lines.push('  登录接口：' + (av.loginUrl || '-'));
+            lines.push('  登录接口：' + (av.loginUrl || '-') +
+                (av.loginUrlSource ? '（' + av.loginUrlSource + '）' : ''));
+            if (av.loginUrlNote) lines.push('  地址说明：' + av.loginUrlNote);
             lines.push('  授权方式：' + (av.authMode || '-'));
             lines.push('  登录结果：' + (av.result || '-') + (av.businessChecked ? '（已校验业务 success）' : ''));
             lines.push('  凭证：Cookie ' + (av.cookies == null ? '-' : av.cookies) + ' 个 / Token ' + (av.hasToken ? '有' : '无'));
@@ -1131,7 +1133,9 @@
                 '<div class="cn-iv-login ' + (la.result === 'success' ? 'ok' : 'err') + '">' +
                 '<b>' + (la.result === 'success' ? '登录成功' : '登录失败/不可信') + '</b>' +
                 verifyTag +
-                '<span>接口 ' + esc(la.url || '-') + '</span>' +
+                '<span>接口 ' + esc(la.url || '-') +
+                    (la.urlSource ? '（' + esc(la.urlSource) + '）' : '') + '</span>' +
+                (la.urlNote ? '<span class="cn-iv-ldetail">' + esc(la.urlNote) + '</span>' : '') +
                 '<span>方式 ' + esc(la.authMode || '-') + '</span>' +
                 '<span>Cookie ' + esc(la.cookies == null ? '-' : la.cookies) + ' 个</span>' +
                 '<span>Token ' + (la.hasToken ? '有' : '无') + '</span>' +
@@ -1154,7 +1158,8 @@
     function labelOf(k) {
         var map = {
             homeUrl: '首页地址', homeUrlFinal: '最终首页', loginUrl: '登录接口',
-            loginUrlProbed: '登录接口(探测值)', authStrategy: '授权方式',
+            loginUrlProbed: '登录接口(探测值)', loginUrlFilled: '登录接口(填写值·未采用)',
+            authStrategy: '授权方式',
             usernameField: '用户名字段', passwordField: '密码字段'
         };
         return map[k] || k;

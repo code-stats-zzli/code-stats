@@ -221,6 +221,9 @@ public class MucpConnectorController {
                         ? (Map<String, Object>) inter.get("loginAttempt") : new LinkedHashMap<String, Object>();
                 authVerify = new LinkedHashMap<String, Object>();
                 authVerify.put("loginUrl", str(la.get("url")));
+                authVerify.put("loginUrlSource", str(la.get("urlSource")));
+                authVerify.put("loginUrlNote", str(la.get("urlNote")));
+                authVerify.put("loginUrlExtractFrom", str(la.get("extractFrom")));
                 authVerify.put("authMode", str(la.get("authMode")));
                 authVerify.put("result", str(la.get("result")));
                 authVerify.put("detail", str(la.get("detail")));
@@ -255,6 +258,9 @@ public class MucpConnectorController {
                         : ("token".equals(realMode) ? "token-header"
                         : ("both".equals(realMode) ? "token-header" : ""));
                 if (!blank(mapped)) webC.authStrategy = mapped;
+                // 登录接口以探测为准：把真实探测出的登录地址回填给握手，避免沿用填写的错误地址
+                String probedLoginUrl = str(la.get("url"));
+                if (!blank(probedLoginUrl)) webC.loginUrl = probedLoginUrl;
             }
 
             // MUCP 建连 + 能力验证。WEB 且已真实登录成功时，握手作为 best-effort：

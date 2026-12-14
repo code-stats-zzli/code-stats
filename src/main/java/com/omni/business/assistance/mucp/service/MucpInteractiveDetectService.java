@@ -125,6 +125,8 @@ public class MucpInteractiveDetectService {
         String loginSource = SRC_CONFIG;
         int loginConfidence = 0;
         String loginEvidence = "";
+        // 本次登录测试实际采用哪个地址、与填写值的关系，随结果返回给前端「说明情况」
+        String loginFilledNote = "";
 
         if (homeResp != null && homeResp.ok && !blank(homeResp.body)) {
             page = analyzePage(homeResp.body, finalHome);
@@ -143,16 +145,37 @@ public class MucpInteractiveDetectService {
                                 + "，密码字段 " + (blank(page.passwordField) ? "?" : page.passwordField)),
                         login);
             } else {
-                login = filledLogin;
-                loginSource = SRC_CONFIG;
-                loginConfidence = 55;
-                loginEvidence = "填写地址 " + filledLogin + " 与页面探测 " + probedLogin + " 不一致，待核对";
-                step(steps, "登录接口探测", "warn", SRC_CONFIG, loginConfidence,
-                        loginEvidence, login);
-                findings.put("loginUrlProbed", finding(probedLogin, SRC_PROBE,
-                        page.noAction ? 66 : (page.formFound ? 82 : 64), "页面分析提取（与填写值不一致，供参考）"));
-                missing.add("登录接口填写值与页面探测不一致：填写 " + filledLogin + "，页面探测 " + probedLogin
-                        + "。请核对哪个才是真正的登录接口。");
+                // 填写与探测冲突：以探测为准。填写的地址不一定对，探测到的 JS 真实交互接口
+                // （fetch/apiUrl 调用）才是浏览器实际提交的接口，登录测试一律用它。
+                // 仅当探测来源可靠（JS 调用或明确的 <form action>）时才覆盖填写值；
+                // 若只是「表单无 action 回退当前页」，探测本身不可靠，才退回填写值。
+                if (page.loginFromJs || !page.noAction) {
+                    int probeConf = page.loginFromJs ? 90 : (page.formFound ? 88 : 70);
+                    login = probedLogin;
+                    loginSource = SRC_PROBE;
+                    loginConfidence = probeConf;
+                    loginEvidence = "填写地址 " + filledLogin + " 与探测 " + probedLogin
+                            + " 不一致，登录测试以探测地址为准（" + page.loginEvidence + "）";
+                    step(steps, "登录接口探测", "warn", SRC_PROBE, loginConfidence, loginEvidence, login);
+                    findings.put("loginUrlFilled", finding(filledLogin, SRC_CONFIG, 100,
+                            "弹窗填写，与探测不一致，未被采用"));
+                    loginFilledNote = "登录接口填写值 " + filledLogin + " 与探测值 " + probedLogin
+                            + " 不一致；按「以探测为准」采用探测地址进行登录测试。";
+                    missing.add(loginFilledNote);
+                } else {
+                    login = filledLogin;
+                    loginSource = SRC_CONFIG;
+                    loginConfidence = 55;
+                    loginEvidence = "填写地址 " + filledLogin + " 与页面探测 " + probedLogin
+                            + " 不一致，且探测来源为表单无 action 回退（不可靠），暂用填写值";
+                    step(steps, "登录接口探测", "warn", SRC_CONFIG, loginConfidence, loginEvidence, login);
+                    findings.put("loginUrlProbed", finding(probedLogin, SRC_PROBE, 60,
+                            "表单无 action 回退当前页，来源不可靠，未采用"));
+                    loginFilledNote = "探测到 " + probedLogin + " 但来源不可靠（表单无 action 回退），"
+                            + "暂用填写地址 " + filledLogin + "；请核对填写地址。";
+                    missing.add("登录接口填写值与页面探测不一致：" + filledLogin + " vs " + probedLogin
+                            + "，探测来源不可靠，已用填写值，请核对。");
+                }
             }
         } else if (!blank(filledLogin)) {
             // 只有填写值：不能 100% 采信，下调并说明未经探测验证
@@ -162,6 +185,8 @@ public class MucpInteractiveDetectService {
             loginEvidence = "仅来自弹窗填写，页面分析未发现登录表单/链接，未能交叉验证";
             step(steps, "登录接口探测", "warn", SRC_CONFIG, loginConfidence,
                     loginEvidence + "：" + login, login);
+            loginFilledNote = "页面未探测到可信登录接口，本次登录测试使用填写地址 " + filledLogin
+                    + "（未经交叉验证）；若登录失败请核对首页地址与登录接口。";
             missing.add("登录接口仅来自填写（" + filledLogin
                     + "），页面未能验证；请确认首页可访问且含登录表单，或核对填写地址。");
         } else if (!blank(probedLogin)) {
@@ -227,7 +252,8 @@ public class MucpInteractiveDetectService {
         boolean hasUser = !blank(c.loginUsername);
         boolean hasPass = !blank(c.plainLoginPassword());
         if (hasUser && hasPass && !blank(login)) {
-            loginAttempt = tryLogin(c, login, home, page, steps, findings, missing, authValue, authSource, authConf);
+            loginAttempt = tryLogin(c, login, loginSource, loginFilledNote, home, page,
+                    steps, findings, missing, authValue, authSource, authConf);
         } else {
             loginAttempt.put("attempted", false);
             String why = !hasUser || !hasPass ? "未提供用户名或密码" : "缺少登录接口";
@@ -309,13 +335,18 @@ public class MucpInteractiveDetectService {
     }
 
     /** 有账号密码时尝试登录，用真实结果校验/纠正授权方式。 */
-    private Map<String, Object> tryLogin(WebConnector c, String login, String verifyHome, PageFacts page,
+    private Map<String, Object> tryLogin(WebConnector c, String login, String loginSource, String loginFilledNote,
+                                         String verifyHome, PageFacts page,
                                          List<Map<String, Object>> steps,
                                          Map<String, Object> findings, List<String> missing,
                                          String authValue, String authSource, int authConf) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("attempted", true);
         out.put("url", login);
+        // 说明本次登录测试用的地址来源：探测/填写/互证，以及填写值与探测值的关系
+        out.put("urlSource", sourceLabel(loginSource).equals("未知") ? loginSource : sourceLabel(loginSource));
+        out.put("urlNote", blank(loginFilledNote) ? ("本次登录测试使用" + sourceLabel(loginSource)
+                + "的登录接口 " + login + "。") : loginFilledNote);
 
         LoginSpec spec = new LoginSpec();
         spec.url = login;
@@ -346,7 +377,7 @@ public class MucpInteractiveDetectService {
             SessionState st = LoginHelper.login(spec);
             out.put("result", st.loggedIn ? "success" : "fail");
             out.put("detail", st.message);
-            out.put("urlSource", page.loginFromJs ? "js" : (page.noAction ? "fallback" : "form"));
+            out.put("extractFrom", page.loginFromJs ? "js" : (page.noAction ? "fallback" : "form"));
             out.put("businessChecked", true);
             out.put("authMode", nullToEmpty(st.authMode));
             out.put("cookies", st.cookies.size());

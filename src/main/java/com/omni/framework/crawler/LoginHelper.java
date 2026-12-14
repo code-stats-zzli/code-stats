@@ -371,7 +371,12 @@ public final class LoginHelper {
                 flag = flag.get(seg);
             }
             String fail = judgeFlag(successField, flag);
-            if (!fail.isEmpty()) return fail;
+            if (!fail.isEmpty()) {
+                // 带上服务端返回的具体原因（如「登录失败：账号不可用或凭证错误」），
+                // 否则只剩 success=false，无法判断是账号错、密码错还是被禁用。
+                String why = firstErrorText(node);
+                return fail + (why.isEmpty() ? "" : "（" + why + "）");
+            }
             // 2) 兼容常见业务失败字段
             String[] aliases = {"success", "ok"};
             for (String a : aliases) {
@@ -386,6 +391,22 @@ public final class LoginHelper {
             }
         } catch (Exception e) {
             return ""; // 解析失败不阻断（无业务校验能力）
+        }
+        return "";
+    }
+
+    /** 从响应 JSON 里取服务端的错误说明，供失败提示展示具体原因。 */
+    private static String firstErrorText(JsonNode node) {
+        if (node == null || !node.isObject()) return "";
+        String[] keys = {"error", "msg", "message", "errorMsg", "error_message", "reason"};
+        for (String k : keys) {
+            JsonNode v = node.get(k);
+            if (v != null && !v.isNull() && v.isValueNode()) {
+                String s = v.asText().trim();
+                if (!s.isEmpty() && !"false".equalsIgnoreCase(s) && !"true".equalsIgnoreCase(s)) {
+                    return abbreviate(s, 120);
+                }
+            }
         }
         return "";
     }

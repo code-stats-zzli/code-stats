@@ -44,6 +44,11 @@ public class WebConnector {
     public String loginType = "auto";
     /** 自动识别出的认证方式：cookie / token / both / basic / none */
     public String authMode = "";
+    /** MUCP 内置授权策略 id：form-cookie / token-header / basic / api-key / password / imap-password / none */
+    public String authStrategy = "";
+    /** 表单登录的用户名/密码字段名（form-cookie / token-header 策略用，空则用策略默认） */
+    public String usernameField = "";
+    public String passwordField = "";
     /** 登录成功后捕获的 Cookie（SM4 加密落盘），形如 a=1; b=2 */
     public String cookieHeader = "";
     /** 智能探测到的登录页结构摘要（JSON 字符串，仅用于界面提示） */

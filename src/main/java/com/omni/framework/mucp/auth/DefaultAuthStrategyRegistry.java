@@ -32,6 +32,12 @@ public class DefaultAuthStrategyRegistry implements AuthStrategyRegistry {
     private static final String TEMPLATE_PASSWORD = "password";
     private static final String TEMPLATE_API_KEY = "api-key";
 
+    /** 内置策略 id 作为 template 的别名：目录里直接用策略 id 声明 template。 */
+    private static final String TPL_FORM_COOKIE = "form-cookie";
+    private static final String TPL_TOKEN_HEADER = "token-header";
+    private static final String TPL_IMAP_PASSWORD = "imap-password";
+    private static final String TPL_NONE = "none";
+
     private final MucpConfig config;
 
     /** 基础层：内置 + SPI + 连接器域声明，可被配置覆盖。 */
@@ -185,7 +191,12 @@ public class DefaultAuthStrategyRegistry implements AuthStrategyRegistry {
     private AuthStrategy fromTemplate(String template, MucpConfig.AuthStrategyConfig spec) {
         Map<String, String> options = spec.getOptions() == null
                 ? new LinkedHashMap<String, String>() : spec.getOptions();
-        if (TEMPLATE_PASSWORD.equals(template)) {
+        // 无认证：目录里 id=none / template=none，直接返回单例。
+        if (TPL_NONE.equals(template)) {
+            return NoAuth.INSTANCE;
+        }
+        // 建连即认证：password / imap-password 都是 PasswordStrategy，仅 id 不同。
+        if (TEMPLATE_PASSWORD.equals(template) || TPL_IMAP_PASSWORD.equals(template)) {
             return new PasswordStrategy(spec.getId());
         }
         if (TEMPLATE_BASIC.equals(template)) {
@@ -211,10 +222,10 @@ public class DefaultAuthStrategyRegistry implements AuthStrategyRegistry {
                 form.header(entry.getKey(), entry.getValue());
             }
         }
-        if (TEMPLATE_TOKEN_EXCHANGE.equals(template)) {
+        if (TEMPLATE_TOKEN_EXCHANGE.equals(template) || TPL_TOKEN_HEADER.equals(template)) {
             return new TokenExchangeStrategy(spec.getId(), form);
         }
-        if (TEMPLATE_FORM_LOGIN.equals(template)) {
+        if (TEMPLATE_FORM_LOGIN.equals(template) || TPL_FORM_COOKIE.equals(template)) {
             return new FormLoginStrategy(spec.getId(), form);
         }
         throw new MucpException(MucpErrorCode.MUCP_AUTH_FAILED,

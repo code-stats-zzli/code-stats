@@ -248,6 +248,11 @@ public class ConnectorFactory {
         c.loginPassword = password;
         c.tokenField = str(m, "tokenField", c.tokenField);
         c.key = str(m, "key", "");
+        // MUCP 授权策略 id（form-cookie / token-header / basic / api-key / password / none）
+        c.authStrategy = str(m, "authStrategy", "");
+        c.usernameField = str(m, "usernameField", "");
+        c.passwordField = str(m, "passwordField", "");
+        c.authMode = str(m, "authMode", c.authMode);
         // MUCP 系统型号存于 probeInfo（纯字符串 system key，非前端关键展示字段）
         String system = str(m, "system", "");
         if (!system.isEmpty()) c.probeInfo = system;

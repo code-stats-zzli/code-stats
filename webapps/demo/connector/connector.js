@@ -76,53 +76,96 @@
         ] }
     ];
 
-    // 每种 WEB 授权策略的凭证获取方式与填写位置说明（切换策略时随表单顶部展示）
-    var WEB_CRED_GUIDE = {
-        'generic-http': {
-            obtain: '多数公开站点无需凭证；需登录的站点向站点管理员申请账号/密码。',
-            place: '「认证方式」选「表单登录」：账号填「用户名」、密码填「密码」、登录页填「登录地址」；匿名站点选「匿名」即可。'
-        },
-        'github': {
-            obtain: '登录 GitHub → Settings → Developer settings → Personal access tokens → Generate new token，生成后立即复制 token（仅显示一次）；也可用 GitHub 账号密码。',
-            place: '用 Token：「认证方式」选「Token / API Key」，token 填「Token / API Key」，「Token Header 名」填 Authorization，「Token 前缀」填 Bearer （含空格）。用账号密码：选「表单登录」，填「用户名」「密码」「登录地址」。'
-        },
-        'http-service': {
-            obtain: '向内部 HTTP 服务提供方索取账号/密码或访问 Token。',
-            place: '按提供方要求：「表单登录」填「用户名」「密码」；Token 则选「Token / API Key」并把令牌填入「Token / API Key」。'
-        },
-        'token-header': {
-            obtain: '在服务端控制台申请 access_token，或先调用登录/鉴权接口，从响应中取得 token。',
-            place: '「认证方式」选「Token / API Key」；token 填「Token / API Key」，「Token Header 名」填 Authorization，「Token 前缀」填 Bearer （含空格）；若 token 由登录接口返回，在「Token 响应字段」填其 JSON 键名。'
-        },
-        'api-key': {
-            obtain: '在服务商控制台创建 API Key 并复制（通常仅显示一次）。',
-            place: '「认证方式」选「Token / API Key」；Key 填「Token / API Key」，「Token Header 名」填 X-API-Key（或服务方指定名称），「Token 前缀」一般留空。'
-        },
-        'custom-web': {
-            obtain: '按目标站点的登录/鉴权方式自行准备账号、密码或令牌。',
-            place: '所有字段均可编辑：按站点实际要求填写「认证方式」及对应凭证字段。'
-        },
-        'custom-api': {
-            obtain: '按目标接口的鉴权文档获取 Token / API Key。',
-            place: '所有字段均可编辑：按接口文档填写「Token Header 名」「Token 前缀」「Token 响应字段」及「Token / API Key」。'
+    // ==================== MUCP 内置 7 种认证策略 ====================
+    // 与 DefaultAuthStrategies 注册保持一致：FORM_COOKIE / TOKEN_HEADER / BASIC /
+    // API_KEY / PASSWORD / IMAP_PASSWORD / NONE。这里不是"网站型号"，而是 MUCP
+    // 真正执行的认证策略。每种策略列清「凭证怎么拿 / 放哪个字段」以及该策略
+    // 实际需要的配置项；切换策略时只渲染对应字段，字段与后端策略参数一一对应。
+    var AUTH_STRATEGIES = [
+        { id: 'form-cookie', name: 'FORM_COOKIE', label: '表单登录 → Cookie 会话',
+          scheme: 'Cookie',
+          desc: 'POST 登录表单，从响应 Set-Cookie 取会话凭证（常规网站）。',
+          obtain: '向站点管理员申请账号/密码；登录页地址从站点登录入口获取。',
+          place: '账号填「用户名」、密码填「密码」、「登录地址」填登录页 URL；站点表单字段名特殊时改「用户名字段名 / 密码字段名」。',
+          fields: [
+            { k: 'loginUrl', label: '登录地址', ph: '/login 或完整 URL', wide: true },
+            { k: 'username', label: '用户名', ph: '登录账号' },
+            { k: 'password', label: '密码', ph: '登录密码', type: 'password' },
+            { k: 'usernameField', label: '用户名字段名', ph: 'username' },
+            { k: 'passwordField', label: '密码字段名', ph: 'password' },
+            { k: 'headerName', label: 'Cookie 头名', ph: '留空用默认 Cookie' }
+          ] },
+        { id: 'token-header', name: 'TOKEN_HEADER', label: '表单登录 → 响应体 Token',
+          scheme: 'Bearer',
+          desc: 'POST 登录表单，只从响应体取 token，用 Bearer 头携带（API 站点）。',
+          obtain: '向 API 提供方申请账号/密码；token 由登录接口在响应 JSON 中返回。',
+          place: '账号密码填「用户名 / 密码」、「登录地址」填鉴权接口；返回的 token 键名填「Token 响应字段」，携带头名填「Token 头名」（默认 Authorization）。',
+          fields: [
+            { k: 'loginUrl', label: '登录/鉴权地址', ph: '/api/login', wide: true },
+            { k: 'username', label: '用户名', ph: '登录账号' },
+            { k: 'password', label: '密码', ph: '登录密码', type: 'password' },
+            { k: 'tokenField', label: 'Token 响应字段', ph: 'token' },
+            { k: 'headerName', label: 'Token 头名', ph: 'Authorization' }
+          ] },
+        { id: 'basic', name: 'BASIC', label: 'HTTP Basic 认证',
+          scheme: 'Basic',
+          desc: '每次请求带 Authorization: Basic <base64(用户:密码)>，一次握手无独立登录。',
+          obtain: '向服务端申请 Basic 账号/密码（常见于网关、设备后台）。',
+          place: '账号填「用户名」、密码填「密码」；头名默认 Authorization，一般不用改。',
+          fields: [
+            { k: 'username', label: '用户名', ph: 'Basic 账号' },
+            { k: 'password', label: '密码', ph: 'Basic 密码', type: 'password' },
+            { k: 'headerName', label: 'Authorization 头名', ph: 'Authorization' }
+          ] },
+        { id: 'api-key', name: 'API_KEY', label: 'API Key 头',
+          scheme: 'ApiKey',
+          desc: '凭证本身就是 Key，无需登录请求、无过期，直接放进指定 Header。',
+          obtain: '在服务商控制台创建 API Key 并复制（通常仅显示一次）。',
+          place: 'Key 填「API Key」，头名填「Key 头名」（如 X-API-Key / Authorization）。',
+          fields: [
+            { k: 'key', label: 'API Key', ph: '粘贴 API Key', type: 'password', wide: true },
+            { k: 'headerName', label: 'Key 头名', ph: 'X-API-Key' }
+          ] },
+        { id: 'password', name: 'PASSWORD', label: '密码直连（数据库 / SSH）',
+          scheme: 'Password',
+          desc: '建连即认证，没有独立登录请求；凭证由驱动在协议握手时交给原生客户端。',
+          obtain: '向 DBA / 系统管理员申请数据库或 SSH 账号密码。',
+          place: '账号填「用户名」、密码填「密码」；WEB 场景少用，此策略主要为统一目录而列。',
+          fields: [
+            { k: 'username', label: '用户名', ph: '账号' },
+            { k: 'password', label: '密码', ph: '密码', type: 'password' }
+          ] },
+        { id: 'imap-password', name: 'IMAP_PASSWORD', label: '邮箱密码（IMAP）',
+          scheme: 'Password',
+          desc: '邮件协议握手时认证，与 PASSWORD 同一实现，仅策略 id 不同。',
+          obtain: '在邮箱设置里开启 IMAP 并生成「授权码」（163/QQ 等用授权码代替登录密码）。',
+          place: '邮箱账号填「用户名」、授权码填「密码」。',
+          fields: [
+            { k: 'username', label: '邮箱账号', ph: 'user@163.com' },
+            { k: 'password', label: '密码 / 授权码', ph: 'IMAP 授权码', type: 'password' }
+          ] },
+        { id: 'none', name: 'NONE', label: '无认证（匿名）',
+          scheme: 'None',
+          desc: '不附带任何凭证，直接访问（公开站点/匿名接口）。',
+          obtain: '无需凭证。',
+          place: '无需填写凭证，保持默认即可。',
+          fields: [] }
+    ];
+
+    function strategyById(id) {
+        for (var i = 0; i < AUTH_STRATEGIES.length; i++) {
+            if (AUTH_STRATEGIES[i].id === id) return AUTH_STRATEGIES[i];
         }
-    };
+        return AUTH_STRATEGIES[0];
+    }
 
     var FIELDS = {
+        // WEB 通用字段（所有策略都要）；认证相关字段由所选策略的 fields 动态提供
         WEB: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
             { k: 'ip', label: '主机 / 域名（支持多段）', ph: '127.0.0.1, 192.168.1.1-192.168.1.20', wide: true },
             { k: 'port', label: '端口（支持范围）', ph: '80 或 22,80,8000-8100,1-60000', wide: true },
-            { k: 'homeUrl', label: '首页 URL', ph: 'https://example.com', wide: true },
-            { k: 'loginUrl', label: '登录地址', ph: '/login（可留空）' },
-            { k: 'authMode', label: '认证方式', type: 'select',
-                options: [['none', '匿名'], ['form', '表单登录'], ['token', 'Token / API Key']] },
-            { k: 'username', label: '用户名', ph: '' },
-            { k: 'password', label: '密码', ph: '留空表示不修改', type: 'password' },
-            { k: 'key', label: 'Token / API Key', ph: 'Token 模式下填写', type: 'password' },
-            { k: 'keyName', label: 'Token Header 名', ph: 'Authorization' },
-            { k: 'keyPrefix', label: 'Token 前缀', ph: 'Bearer ' },
-            { k: 'tokenField', label: 'Token 响应字段', ph: 'token' }
+            { k: 'homeUrl', label: '首页 URL', ph: 'https://example.com', wide: true }
         ],
         DATABASE: [
             { k: 'name', label: '连接器名称', ph: '留空自动生成' },
@@ -600,9 +643,12 @@
             if (cat === 'SSH') return '22';
             if (cat === 'MAIL') return '993';
         }
-        if (k === 'keyName') return 'Authorization';
+        if (k === 'authStrategy') return 'form-cookie';
+        if (k === 'keyName' || k === 'headerName') return 'Authorization';
         if (k === 'keyPrefix') return 'Bearer ';
         if (k === 'tokenField') return 'token';
+        if (k === 'usernameField') return 'username';
+        if (k === 'passwordField') return 'password';
         if (k === 'authMode') return 'none';
         return '';
     }
@@ -620,15 +666,90 @@
         return out;
     }
 
+    // 生成单个字段的 HTML（select / input 通用）
+    function fieldHtml(f, v) {
+        var cls = 'cn-field' + (f.wide ? ' wide' : '');
+        var html = '<div class="' + cls + '"><label>' + esc(f.label) + '</label>';
+        if (f.type === 'select') {
+            html += '<select data-field="' + f.k + '">' + f.options.map(function (o) {
+                return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' +
+                    esc(o[1]) + '</option>';
+            }).join('') + '</select>';
+        } else {
+            html += '<input data-field="' + f.k + '" type="' + (f.type || 'text') +
+                '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
+        }
+        return html + '</div>';
+    }
+
+    // 7 种 MUCP 认证策略总览：一次列全每种策略的凭证方案与配置项
+    function strategyMatrixHtml() {
+        var rows = AUTH_STRATEGIES.map(function (s) {
+            var cfg = s.fields.length
+                ? s.fields.map(function (f) { return f.label; }).join('、')
+                : '无（匿名直连）';
+            return '<tr>' +
+                '<td class="cn-mx-id">' + esc(s.id) + '</td>' +
+                '<td>' + esc(s.label) + '</td>' +
+                '<td class="cn-mx-scheme">' + esc(s.scheme) + '</td>' +
+                '<td>' + esc(cfg) + '</td></tr>';
+        }).join('');
+        return '<details class="cn-strategy-matrix" open>' +
+            '<summary>MUCP 内置 7 种认证策略 · 配置项总览（点击折叠）</summary>' +
+            '<table><thead><tr><th>策略 id</th><th>含义</th><th>凭证方案</th><th>需配置项</th></tr></thead>' +
+            '<tbody>' + rows + '</tbody></table></details>';
+    }
+
+    // WEB 认证区：下拉 + 凭证指引 + 当前策略的配置项（切换策略时局部刷新此区）
+    function renderWebAuth(strategyId, values) {
+        var s = strategyById(strategyId);
+        var box = $('cnWebAuthArea');
+        if (!box) return;
+        var picked = AUTH_STRATEGIES.map(function (x) {
+            return '<option value="' + esc(x.id) + '"' + (x.id === s.id ? ' selected' : '') + '>' +
+                esc(x.name) + ' · ' + esc(x.label) + '</option>';
+        }).join('');
+        var authFields = s.fields.map(function (f) {
+            var v = values && values[f.k] !== undefined ? values[f.k] : defaults('WEB', f.k);
+            return fieldHtml(f, v);
+        }).join('');
+        box.innerHTML =
+            '<div class="cn-field wide"><label>授权策略（MUCP 内置 7 种 · 可切换）</label>' +
+                '<select data-field="authStrategy">' + picked + '</select></div>' +
+            '<div class="cn-cred-guide">' +
+                '<div class="cn-cred-title">凭证指引 · ' + esc(s.name) + '（' + esc(s.label) + '）</div>' +
+                '<div class="cn-cred-desc">' + esc(s.desc) + '</div>' +
+                '<div class="cn-cred-row"><span class="cn-cred-k">如何获取</span>' +
+                    '<span class="cn-cred-v">' + esc(s.obtain) + '</span></div>' +
+                '<div class="cn-cred-row"><span class="cn-cred-k">放到哪里</span>' +
+                    '<span class="cn-cred-v">' + esc(s.place) + '</span></div>' +
+            '</div>' +
+            (s.fields.length
+                ? '<div class="cn-strategy-fields"><div class="cn-sub-title">Current 策略配置项 · ' +
+                    esc(s.name) + '</div>' + authFields + '</div>'
+                : '<div class="cn-cred-none">该策略无需凭证与配置项，保持默认即可。</div>');
+
+        var sel = box.querySelector('[data-field="authStrategy"]');
+        if (sel) {
+            sel.addEventListener('change', function () {
+                // 收集当前所有字段值，切换策略时保留通用字段与已填凭证
+                var cur = {};
+                Array.prototype.forEach.call($('modalFormGrid').querySelectorAll('[data-field]'), function (el) {
+                    cur[el.getAttribute('data-field')] = el.value;
+                });
+                renderWebAuth(this.value, cur);
+            });
+        }
+    }
+
     function renderForm(ctx, values) {
         var fields = FIELDS[ctx.cat] || [];
         var sys = ctx.system || {};
-        // 所有型号（含 MUCP 默认 5 种）均可通过下拉切换，且全部字段可自由编辑。
         $('modalFormTitle').textContent = (values && values.name) ? values.name : (sys.name || '连接配置');
         $('modalSystemTag').textContent = 'system=' + (sys.key || '-');
         $('modalConnectorTag').textContent = catDef(ctx.cat).connector;
         if (ctx.cat === 'WEB') {
-            $('modalFormDesc').textContent = 'MUCP 默认 5 种 WEB 授权策略可在下方「授权策略」下拉切换；所有字段均可自由编辑。' +
+            $('modalFormDesc').textContent = '认证走 MUCP 内置 7 种策略之一；下方先列全各策略配置项，再选策略并填写对应字段。' +
                 '主机/端口支持逗号多段与 1-60000 范围（多段仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
             $('modalFormDesc').className = 'cn-card-desc';
         } else if (sys.custom) {
@@ -643,54 +764,25 @@
         }
         modalCtx.locked = false;
 
-        // WEB：授权策略下拉（MUCP 默认 5 种 + 自定义），切换即用该策略预填，字段保持可编辑
-        var strategyHtml = '';
+        var html = '';
         if (ctx.cat === 'WEB') {
-            strategyHtml = '<div class="cn-field wide"><label>授权策略（默认 5 种 / 自定义，可切换编辑）</label>' +
-                '<select data-field="authStrategy">' + webSystems().map(function (w) {
-                    return '<option value="' + esc(w.key) + '"' + (w.key === sys.key ? ' selected' : '') + '>' +
-                        esc(w.name) + (w.system.builtin ? ' · 内置' : ' · 自定义') + '</option>';
-                }).join('') + '</select></div>';
-
-            // 顶部凭证指引：当前策略「凭证怎么拿 / 放到哪个字段」，切换策略时随之更新
-            var g = WEB_CRED_GUIDE[sys.key] || WEB_CRED_GUIDE['generic-http'];
-            strategyHtml += '<div class="cn-cred-guide">' +
-                '<div class="cn-cred-title">凭证指引 · ' + esc(sys.name || sys.key || '') + '</div>' +
-                '<div class="cn-cred-row"><span class="cn-cred-k">如何获取</span>' +
-                    '<span class="cn-cred-v">' + esc(g.obtain) + '</span></div>' +
-                '<div class="cn-cred-row"><span class="cn-cred-k">放到哪里</span>' +
-                    '<span class="cn-cred-v">' + esc(g.place) + '</span></div>' +
-                '</div>';
+            html += strategyMatrixHtml();
+            html += fields.map(function (f) {
+                var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
+                return fieldHtml(f, v);
+            }).join('');
+            html += '<div id="cnWebAuthArea" class="cn-web-auth-area"></div>';
+        } else {
+            html = fields.map(function (f) {
+                var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
+                return fieldHtml(f, v);
+            }).join('');
         }
+        $('modalFormGrid').innerHTML = html;
 
-        $('modalFormGrid').innerHTML = strategyHtml + fields.map(function (f) {
-            var v = values && values[f.k] !== undefined ? values[f.k] : defaults(ctx.cat, f.k);
-            var cls = 'cn-field' + (f.wide ? ' wide' : '');
-            var html = '<div class="' + cls + '"><label>' + esc(f.label) + '</label>';
-            if (f.type === 'select') {
-                html += '<select data-field="' + f.k + '">' + f.options.map(function (o) {
-                    return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' +
-                        esc(o[1]) + '</option>';
-                }).join('') + '</select>';
-            } else {
-                html += '<input data-field="' + f.k + '" type="' + (f.type || 'text') +
-                    '" value="' + esc(v) + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">';
-            }
-            return html + '</div>';
-        }).join('');
-
-        var stratEl = $('modalFormGrid').querySelector('[data-field="authStrategy"]');
-        if (stratEl) {
-            stratEl.addEventListener('change', function () {
-                var key = this.value;
-                var ws = webSystems();
-                for (var i = 0; i < ws.length; i++) {
-                    if (ws[i].key === key) {
-                        selectModalSystem('WEB', ws[i].scene, ws[i].system, ws[i].system.values);
-                        break;
-                    }
-                }
-            });
+        if (ctx.cat === 'WEB') {
+            var sid = (values && values.authStrategy) || defaults('WEB', 'authStrategy');
+            renderWebAuth(sid, values);
         }
         $('modalResult').hidden = true;
         if ($('modalDetectView')) $('modalDetectView').hidden = true;
@@ -776,15 +868,33 @@
     function portExpr(ctx) { return val('port', ctx) || defaults(ctx.cat, 'port'); }
 
     // ============ 请求体 ============
+    // 收集弹窗表单里当前实际存在的所有字段（含动态策略字段）
+    function collectFields() {
+        var out = {};
+        Array.prototype.forEach.call($('modalFormGrid').querySelectorAll('[data-field]'), function (el) {
+            out[el.getAttribute('data-field')] = el.value.trim();
+        });
+        return out;
+    }
+
     function target(ctx) {
         var host = firstHost(hostExpr(ctx));
         var name = val('name', ctx) || (ctx.cat + '_' + (host || 'local'));
         var common = { name: name, id: ctx.savedId, system: ctx.system ? ctx.system.key : 'generic-http' };
         if (ctx.cat === 'WEB') {
-            return Object.assign(common, { ip: host, port: num('port'), homeUrl: val('homeUrl', ctx),
-                loginUrl: val('loginUrl', ctx), username: val('username', ctx), password: val('password', ctx),
-                key: val('key', ctx), keyName: val('keyName', ctx), keyPrefix: val('keyPrefix', ctx),
-                tokenField: val('tokenField', ctx) });
+            var f = collectFields();
+            var t = Object.assign(common, {
+                ip: host, port: num('port'), homeUrl: f.homeUrl || '',
+                authStrategy: f.authStrategy || 'form-cookie'
+            });
+            // 把当前策略涉及的字段全部带到后端（后端按 authStrategy 决定使用哪些）
+            ['loginUrl', 'username', 'password', 'key', 'keyName', 'keyPrefix',
+                'tokenField', 'usernameField', 'passwordField', 'headerName'].forEach(function (k) {
+                if (f[k] !== undefined && f[k] !== '') t[k] = f[k];
+            });
+            // 后端 webEndpoint 兼容旧字段名：headerName 同时作为 keyName
+            if (f.headerName) t.keyName = f.headerName;
+            return t;
         }
         if (ctx.cat === 'DATABASE') {
             return Object.assign(common, { host: host, port: num('port'), dbType: val('dbType', ctx),
@@ -809,6 +919,9 @@
             form.homeUrl = t.homeUrl; form.loginUrl = t.loginUrl;
             form.key = t.key; form.keyName = t.keyName; form.keyPrefix = t.keyPrefix;
             form.tokenField = t.tokenField; form.serviceName = 'HTTP';
+            form.authStrategy = t.authStrategy;
+            form.usernameField = t.usernameField; form.passwordField = t.passwordField;
+            form.headerName = t.headerName;
         } else if (ctx.cat === 'DATABASE') {
             form.dbType = t.dbType; form.database = t.database; form.version = t.version;
         } else if (ctx.cat === 'SSH') {

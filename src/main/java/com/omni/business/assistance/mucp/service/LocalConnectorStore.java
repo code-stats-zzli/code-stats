@@ -98,6 +98,9 @@ public class LocalConnectorStore {
             putIfBlank(t, "keyName", c.keyName);
             putIfBlank(t, "keyPrefix", c.keyPrefix);
             putIfBlank(t, "tokenField", c.tokenField);
+            putIfBlank(t, "authStrategy", c.authStrategy);
+            putIfBlank(t, "usernameField", c.usernameField);
+            putIfBlank(t, "passwordField", c.passwordField);
             putIfBlank(t, "system", c.probeInfo);      // system 型号存于 probeInfo（见 saveWeb）
             putIfBlank(t, "ip", c.ip);
             putIfBlank(t, "host", c.ip);
@@ -161,6 +164,9 @@ public class LocalConnectorStore {
             v.put("keyName", c.keyName);
             v.put("keyPrefix", c.keyPrefix);
             v.put("tokenField", c.tokenField);
+            v.put("authStrategy", c.authStrategy);
+            v.put("usernameField", c.usernameField);
+            v.put("passwordField", c.passwordField);
             v.put("system", c.probeInfo);
             v.put("hasPassword", !blank(c.loginPassword) || !blank(c.key));
             out.add(v);

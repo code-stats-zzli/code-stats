@@ -177,24 +177,89 @@ public class MucpConnectorService {
                 .homeUrl(first(c.homeUrl, c.baseUrl()));
         String loginUrl = first(c.loginUrl, "");
         if (!loginUrl.isEmpty()) builder.param("loginUrl", c.fullUrl(loginUrl));
-        if (!isBlank(c.keyName)) builder.param("authHeader", c.keyName);
-        if (!isBlank(c.keyPrefix)) builder.param("authPrefix", c.keyPrefix);
-        if (!isBlank(c.tokenField)) builder.param("tokenField", c.tokenField);
-        for (TransferConfig.Param h : c.headers == null ? Collections.<TransferConfig.Param>emptyList() : c.headers) {
-            if (h != null && h.enabled && !isBlank(h.name)) builder.param("header." + h.name.trim(), nullToEmpty(h.value));
-        }
+
+        // ===== 认证策略：由界面选择的 authStrategy 决定，不再按凭证硬编码 =====
+        String strategy = normalizeAuthStrategy(c.authStrategy);
         String user = nullToEmpty(c.loginUsername);
         String secret = c.plainLoginPassword();
-        if (!user.isEmpty() && !secret.isEmpty()) {
-            builder.credential(registerCredential("WEB", hp.host, hp.port, c.id, user, secret))
-                    .auth("form-cookie");
-        } else if (!isBlank(c.key)) {
-            builder.credential(registerCredential("WEB", hp.host, hp.port, c.id,
-                    nullToEmpty(c.keyName), c.key)).auth("api-key");
+        String header = nullToEmpty(c.keyName);
+
+        // 每个认证策略都在保险库注册凭证引用（明文不进 URL）。api-key 用 key 本身，
+        // 其余需要账号密码的策略用 user/secret；none 不注册。
+        String credRef = null;
+        if ("api-key".equals(strategy)) {
+            credRef = registerCredential("WEB", hp.host, hp.port, c.id,
+                    nullToEmpty(header), isBlank(c.key) ? "" : c.key);
+        } else if ("none".equals(strategy)) {
+            // WEB 会话构建链路要求凭证引用有效（hasSecret）；NoAuth 策略实际不会使用它发请求，
+            // 注册一个占位 secret 仅为满足链路校验，不涉及任何真实认证。
+            credRef = registerCredential("WEB", hp.host, hp.port, c.id, "anonymous", "anonymous");
         } else {
+            credRef = registerCredential("WEB", hp.host, hp.port, c.id, user, secret);
+        }
+        if (credRef != null) builder.credential(credRef);
+
+        // 策略 id 用「连接器短 id + 策略」保证多连接器互不覆盖；按界面参数构建策略实例并注册。
+        // none 用内置单例（id 固定为 none，不接受自定义 id），直接引用即可。
+        if ("none".equals(strategy)) {
             builder.auth("none");
+        } else {
+            String runtimeId = "web-" + shortId(c.id) + "-" + strategy;
+            try {
+                mucpService.registerAuthStrategy(runtimeId, buildAuthStrategy(runtimeId, strategy,
+                        c, header, loginUrl, hp, credRef != null));
+                builder.auth(runtimeId);
+            } catch (RuntimeException e) {
+                // 策略实例构建失败：回退到内置策略 id，保证连接不中断
+                LOG.warn("构建 WEB 授权策略实例失败，回退内置策略 id={} err={}", strategy, e.getMessage());
+                builder.auth(strategy);
+            }
         }
         return EndpointSpec.of("web-" + shortId(c.id), builder.create(), null);
+    }
+
+    /** 把界面选择归一到 7 种内置策略 id；空值按凭证推断（兼容历史数据）。 */
+    private static String normalizeAuthStrategy(String raw) {
+        String s = raw == null ? "" : raw.trim().toLowerCase();
+        if (s.isEmpty()) return "form-cookie"; // 历史默认：有账号密码即表单登录
+        if ("form-cookie".equals(s) || "form-login".equals(s)) return "form-cookie";
+        if ("token-header".equals(s) || "token-exchange".equals(s)) return "token-header";
+        if ("basic".equals(s) || "api-key".equals(s) || "password".equals(s)
+                || "imap-password".equals(s) || "none".equals(s)) return s;
+        return "form-cookie";
+    }
+
+    /**
+     * 按界面填写的参数构建 MUCP 策略实例（构建期参数来自 FormLoginOptions/头名配置）。
+     * 策略参数注入到运行时注册表（最高优先级），由此端点独占，不影响其他连接器。
+     */
+    private com.omni.framework.mucp.auth.AuthStrategy buildAuthStrategy(
+            String id, String strategy, WebConnector c, String header,
+            String loginUrl, HostPort hp, boolean hasCredential) {
+        if ("none".equals(strategy)) return com.omni.framework.mucp.auth.NoAuth.INSTANCE;
+        if ("basic".equals(strategy)) {
+            return new com.omni.framework.mucp.auth.support.BasicStrategy(id,
+                    isBlank(header) ? null : header);
+        }
+        if ("api-key".equals(strategy)) {
+            return new com.omni.framework.mucp.auth.support.ApiKeyStrategy(id,
+                    isBlank(header) ? null : header);
+        }
+        if ("password".equals(strategy) || "imap-password".equals(strategy)) {
+            return new com.omni.framework.mucp.auth.support.PasswordStrategy(id);
+        }
+        // form-cookie / token-header：表单登录参数由 FormLoginOptions 提供
+        com.omni.framework.mucp.auth.support.FormLoginOptions opts =
+                com.omni.framework.mucp.auth.support.FormLoginOptions.defaults()
+                        .loginPath(isBlank(loginUrl) ? null : loginUrl)
+                        .usernameField(isBlank(c.usernameField) ? "username" : c.usernameField)
+                        .passwordField(isBlank(c.passwordField) ? "password" : c.passwordField)
+                        .headerName(isBlank(header) ? null : header);
+        if (!isBlank(c.tokenField)) opts.field("tokenField", c.tokenField.trim());
+        if ("token-header".equals(strategy)) {
+            return new com.omni.framework.mucp.auth.support.TokenExchangeStrategy(id, opts);
+        }
+        return new com.omni.framework.mucp.auth.support.FormLoginStrategy(id, opts);
     }
 
     /** 数据源配置 → MUCP 端点：库名进 path，账号密码换成凭证引用。 */

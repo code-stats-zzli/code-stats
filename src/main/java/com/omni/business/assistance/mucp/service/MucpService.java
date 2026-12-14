@@ -275,6 +275,15 @@ public class MucpService {
         return "vault://biz/" + safe;
     }
 
+    /**
+     * 运行时注册一个带参数的认证策略实例（最高优先级，覆盖同名配置/内置）。
+     * 用于 WEB 连接器把界面填写的策略参数（字段名 / 头名 / token 字段等）注入策略。
+     */
+    public void registerAuthStrategy(String id, com.omni.framework.mucp.auth.AuthStrategy strategy) {
+        if (id == null || id.trim().isEmpty() || strategy == null) return;
+        config().authStrategyRegistry().register(strategy);
+    }
+
     /** 连接器下可用的型号列表（前端渲染用）。 */
     public List<String> systems(String connectorId) {
         return com.omni.framework.mucp.resolver.EndpointResolver.systemsOf(

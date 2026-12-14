@@ -243,6 +243,9 @@ public class MucpConnectorController {
         c.keyName = str(t.get("keyName"));
         c.keyPrefix = str(t.get("keyPrefix"));
         c.tokenField = str(t.get("tokenField"));
+        c.authStrategy = str(t.get("authStrategy"));
+        c.usernameField = str(t.get("usernameField"));
+        c.passwordField = str(t.get("passwordField"));
         return connectorService.webEndpoint(c, str(t.get("system")));
     }
 

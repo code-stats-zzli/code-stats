@@ -249,6 +249,14 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
 .cn-detect-evidence pre { margin:5px 0 0; padding:8px 10px; max-height:130px; overflow:auto;
     font-size:11px; white-space:pre-wrap; word-break:break-all; border:1px solid var(--ui-border);
     border-radius:6px; background:var(--ui-surface); color:var(--ui-ink); }
+.cn-detect-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0;
+    margin:2px 11px 10px; border:1px solid var(--ui-border); border-radius:7px; overflow:hidden; }
+.cn-detect-kv { display:flex; align-items:flex-start; gap:8px; padding:7px 10px;
+    border-bottom:1px solid var(--ui-border); background:var(--ui-bg); min-width:0; }
+.cn-detect-kv:nth-last-child(-n+2) { border-bottom:none; }
+.cn-detect-k { flex:0 0 62px; font-size:11px; color:var(--ui-muted); }
+.cn-detect-v { flex:1; min-width:0; font-size:11px; color:var(--ui-ink); line-height:1.5;
+    word-break:break-all; }
 
 /* 弹窗内目录树 */
 .cn-tree { flex:1; min-height:0; overflow:auto; padding:7px; }

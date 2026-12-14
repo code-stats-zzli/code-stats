@@ -410,6 +410,36 @@ public class MucpConnectorService {
             }
         }
 
+        // 目录画像：从 MUCP 目录取该型号的授权类型 / 协议 / 登录接口 / 默认端口，
+        // 与指纹探测结果合并后一起返回，保证界面展示的字段与 MUCP 目录一致。
+        Map<String, Object> profile = null;
+        if (!isBlank(connector) && !isBlank(system)) {
+            try {
+                profile = mucpService.systemProfile(connector, system);
+            } catch (RuntimeException ignore) {
+                profile = null;
+            }
+        }
+        if (profile == null) profile = Collections.emptyMap();
+        String authType = str(profile.get("auth"));
+        String profileProtocol = str(profile.get("protocol"));
+        String profileHost = str(profile.get("host"));
+        Object portsObj = profile.get("ports");
+        String portList = joinPorts(portsObj);
+        // 探测协议优先；指纹没给时用目录协议补足，确保"协议"字段不为空
+        String protocol = probe == null ? "" : str(probe.get("protocol"));
+        if (isBlank(protocol)) protocol = profileProtocol;
+        // 登录接口：WEB 用 homeUrl / 探测端点拼出可访问地址；其它大类给目录默认主机:端口
+        String loginUrl = "";
+        if (WEB.equals(type)) {
+            String base = probe == null ? null : str(probe.get("endpoint"));
+            if (isBlank(base)) base = h + ":" + p;
+            loginUrl = "http://" + base + "/";
+        } else if (!isBlank(profileHost)) {
+            loginUrl = profileHost + (portList.isEmpty() ? "" : ":" + portList.split(",")[0]);
+        }
+        String probeId = probe == null ? "" : str(probe.get("probeId"));
+
         boolean webDefault = WEB.equals(type) && WEB_DEFAULT_SYSTEMS.contains(system);
         String scene = SYSTEM_SCENE.get(system);
         if (isBlank(scene)) scene = type == null ? "未知类型" : ("其它" + (TYPE_NAME.get(type) == null ? type : TYPE_NAME.get(type)));
@@ -429,10 +459,16 @@ public class MucpConnectorService {
         result.put("category", category);
         result.put("scene", scene);
         result.put("system", systemView);
-        result.put("protocol", probe == null ? "" : str(probe.get("protocol")));
+        result.put("protocol", protocol);
         result.put("confidence", probe == null ? 0 : probe.get("confidence"));
         result.put("evidence", evidence == null ? "" : evidence);
         result.put("sources", probe == null ? Collections.emptyMap() : probe.get("sources"));
+        // 与 MUCP 探测信息保持一致并完整展示：探测器 / 授权类型 / 登录接口 / 默认端口 / 目录主机
+        result.put("probeId", probeId);
+        result.put("authType", authType);
+        result.put("loginUrl", loginUrl);
+        result.put("ports", portList);
+        result.put("catalogHost", profileHost);
         result.put("isWebDefault", webDefault);
         result.put("webDefaultSystems", new ArrayList<String>(WEB_DEFAULT_SYSTEMS));
 
@@ -599,6 +635,24 @@ public class MucpConnectorService {
     private static String first(String a, String b) { return isBlank(a) ? b : a; }
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
     private static String str(Object v) { return v == null ? "" : String.valueOf(v); }
+
+    /** 目录默认端口列表（List/数组）→ 逗号分隔字符串，供前端展示。 */
+    private static String joinPorts(Object ports) {
+        if (ports == null) return "";
+        StringBuilder sb = new StringBuilder();
+        if (ports instanceof Iterable) {
+            for (Object o : (Iterable<?>) ports) {
+                if (o == null) continue;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(o);
+            }
+        } else {
+            String s = str(ports);
+            if (s.startsWith("[") && s.endsWith("]")) s = s.substring(1, s.length() - 1);
+            return s.trim();
+        }
+        return sb.toString();
+    }
 
     /** WEB 端口 → MUCP 内置默认型号（与 mucp-default.yml web-connector 端口一致）。 */
     private static String webSystemByPort(int port) {

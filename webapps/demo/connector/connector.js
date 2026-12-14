@@ -933,8 +933,9 @@
     }
 
     function busy(on) {
-        ['modalDetectBtn', 'modalProbeBtn', 'modalConnectBtn', 'modalTestBtn', 'modalSaveBtn'].forEach(function (id) {
-            $(id).disabled = on;
+        ['modalDetectBtn', 'modalTestBtn', 'modalSaveBtn'].forEach(function (id) {
+            var el = $(id);
+            if (el) el.disabled = on;
         });
     }
     function showModalResult(text, ok, title) {
@@ -946,7 +947,8 @@
         $('modalResultText').textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
     }
 
-    // 智能探测结果：大类 → 小类 → 系统 三层分类 + WEB 默认 5 种命中提示
+    // 智能探测结果：与 MUCP 探测信息保持一致并完整展示
+    // 大类 → 小类 → 系统 三层分类 + 协议/授权类型/登录接口/探测器/端口/字段来源
     function showDetectView(d, ok) {
         $('modalResult').hidden = true;
         var box = $('modalDetectView');
@@ -960,33 +962,61 @@
         var sys = d.system || {};
         var type = cat.type || '';
         var builtin = !!d.isWebDefault;
+
+        // 三层分类链路
         var chain = [
             { label: '大类', value: (cat.name || type || '未识别'), sub: type },
             { label: '小类', value: d.scene || '-' },
-            { label: '系统', value: (sys.name || sys.key || '-'), sub: sys.key }
+            { label: '系统类型', value: (sys.name || sys.key || '-'), sub: sys.key }
         ].map(function (c, i) {
             return '<div class="cn-detect-step' + (i ? ' with-arrow' : '') + '">' +
                 '<span class="cn-detect-label">' + esc(c.label) + '</span>' +
                 '<span class="cn-detect-value">' + esc(c.value) + '</span>' +
                 (c.sub ? '<span class="cn-detect-sub">' + esc(c.sub) + '</span>' : '') + '</div>';
         }).join('');
+
         var tags = '<span class="cn-detect-badge ' + (d.recognized ? 'ok' : 'warn') + '">' +
             (d.recognized ? '已识别' : '未识别') + '</span>' +
-            '<span class="cn-detect-badge">协议 ' + esc(d.protocol || '-') + '</span>' +
+            '<span class="cn-detect-badge">探测器 ' + esc(d.probeId || '-') + '</span>' +
             '<span class="cn-detect-badge">置信度 ' + esc(d.confidence == null ? '-' : d.confidence) + '</span>';
         if (type === 'WEB') {
             tags += '<span class="cn-detect-badge ' + (builtin ? 'ok' : 'warn') + '">' +
                 (builtin ? '命中默认 5 种' : '非内置型号') + '</span>';
         }
+
+        // MUCP 探测明细：登录接口 / 授权类型 / 协议 / 端口 等，全部来自后端探测结果
+        function kv(k, v) {
+            return '<div class="cn-detect-kv"><span class="cn-detect-k">' + esc(k) +
+                '</span><span class="cn-detect-v">' + esc(v === undefined || v === null || v === '' ? '-' : v) + '</span></div>';
+        }
+        var details = '<div class="cn-detect-details">' +
+            kv('端点', d.endpoint) +
+            kv('系统类型', (sys.key || '-') + (sys.name && sys.name !== sys.key ? '（' + sys.name + '）' : '')) +
+            kv('协议', d.protocol) +
+            kv('授权类型', d.authType) +
+            kv('登录接口', d.loginUrl) +
+            kv('默认端口', d.ports) +
+            kv('探测器', d.probeId) +
+            kv('字段来源', sourcesText(d.sources)) +
+            '</div>';
+
         var evidence = d.evidence ? '<div class="cn-detect-evidence"><b>探测依据</b><pre>' +
             esc(d.evidence) + '</pre></div>' : '';
         box.className = 'cn-detect-view ' + (d.recognized ? 'ok' : 'warn');
         box.innerHTML =
-            '<div class="cn-detect-head"><span>智能探测结果</span><span class="cn-detect-endpoint">' +
+            '<div class="cn-detect-head"><span>智能探测结果 · MUCP</span><span class="cn-detect-endpoint">' +
                 esc(d.endpoint || '') + '</span></div>' +
             '<div class="cn-detect-chain">' + chain + '</div>' +
             '<div class="cn-detect-tags">' + tags + '</div>' +
+            details +
             '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence;
+    }
+
+    function sourcesText(sources) {
+        if (!sources || typeof sources !== 'object') return '';
+        var keys = Object.keys(sources);
+        if (!keys.length) return '';
+        return keys.map(function (k) { return k + '=' + sources[k]; }).join('; ');
     }
 
     // 智能探测：按表单里填写的主机/端口（取第一段）调用 /detect，展示分类与默认型号提示
@@ -1022,47 +1052,6 @@
             }
         }
         return null;
-    }
-
-    async function probeModal() {
-        busy(true);
-        try {
-            var hostsText = hostExpr(modalCtx);
-            var portsText = portExpr(modalCtx);
-            var tasks = window.MucpRange.tasks(hostsText, portsText);
-            if (tasks.length === 1) {
-                var t = target(modalCtx);
-                var data = await request('/probe', { type: modalCtx.cat, target: t });
-                showModalResult(data, true, 'MUCP 只读探测');
-                return;
-            }
-            var batch = await request('/probe/batch', {
-                type: modalCtx.cat,
-                target: Object.assign({}, target(modalCtx), {
-                    host: hostsText, ip: hostsText, port: portsText,
-                    system: modalCtx.system ? modalCtx.system.key : target(modalCtx).system
-                }),
-                props: { system: modalCtx.system ? modalCtx.system.key : target(modalCtx).system || 'generic-http' }
-            });
-            var summary = {
-                total: batch.total, hosts: batch.hosts, open: batch.open,
-                elapsedMs: batch.elapsedMs, results: batch.results
-            };
-            showModalResult(summary, true, 'MUCP 多段只读探测（' + tasks.length + ' 个端点）');
-        } catch (e) { showModalResult(e.message, false, '探测失败'); }
-        finally { busy(false); }
-    }
-
-    async function connectModal() {
-        busy(true);
-        try {
-            await closeSession(true);
-            var data = await request('/connect', { type: modalCtx.cat, target: target(modalCtx) });
-            showModalResult(data, true, 'MUCP 连接（已建会话）');
-            // 弹窗会话按弹窗目标归属，中间栏执行时会按选中连接器自动重建，避免误用
-            renderSession(data, 'modal:' + modalCtx.cat + ':' + (target(modalCtx).name || ''));
-        } catch (e) { showModalResult(e.message, false, '连接失败'); }
-        finally { busy(false); }
     }
 
     async function testModal() {
@@ -1135,8 +1124,6 @@
     $('modalClose').addEventListener('click', closeModal);
     $('modalCancelBtn').addEventListener('click', closeModal);
     $('modalDetectBtn').addEventListener('click', detectModal);
-    $('modalProbeBtn').addEventListener('click', probeModal);
-    $('modalConnectBtn').addEventListener('click', connectModal);
     $('modalTestBtn').addEventListener('click', testModal);
     $('modalSaveBtn').addEventListener('click', saveModal);
 

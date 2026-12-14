@@ -2,6 +2,7 @@ package com.omni.business.assistance.mucp.service;
 
 import com.omni.framework.mucp.MucpConfig;
 import com.omni.framework.mucp.builder.MucpSessionBuilder;
+import com.omni.framework.mucp.catalog.MucpCatalog;
 import com.omni.framework.mucp.connector.Connector;
 import com.omni.framework.mucp.connector.MucpConnection;
 import com.omni.framework.mucp.error.MucpErrorCode;
@@ -115,6 +116,29 @@ public class MucpService {
         result.put("sources", facts.getSources());
         return result;
     }
+
+    /**
+     * 系统型号在 MUCP 目录里的静态画像：协议 / 授权类型 / 默认主机 / 默认端口。
+     *
+     * <p>智能探测把「指纹看到的（probe）」与「目录登记的（profile）」合并展示，
+     * 让界面能列出登录接口 / 授权类型 / 系统类型，且全部取自 MUCP 目录而非前端臆造。
+     * 只读，不改动配置。</p>
+     */
+    public Map<String, Object> systemProfile(String connectorId, String systemKey) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (connectorId == null || systemKey == null) return out;
+        MucpCatalog.System sys = config().getCatalog().system(connectorId, systemKey);
+        if (sys == null) return out;
+        out.put("system", sys.getKey());
+        out.put("connector", sys.getConnectorId());
+        out.put("protocol", sys.getProtocol() == null ? "" : sys.getProtocol());
+        out.put("auth", sys.getAuth() == null ? "" : sys.getAuth());
+        out.put("host", sys.getHost() == null ? "" : sys.getHost());
+        out.put("ports", sys.getPorts() == null ? Collections.<Integer>emptyList() : sys.getPorts());
+        return out;
+    }
+
+    private static String nullToEmpty(String s) { return s == null ? "" : s; }
 
     /**
      * 建立会话：框架六阶段 PARSE→RESOLVE→PROBE→VERIFY→LOAD→CONNECT 一条线走完，

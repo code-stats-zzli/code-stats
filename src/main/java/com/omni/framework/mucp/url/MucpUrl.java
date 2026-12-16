@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * <p>只允许出现在三个位置：用户输入的字符串、L3 建连入参、日志与 MCP 移交输出。
  * 层间传递用 {@code EndpointSpec} / {@code EndpointFacts}，不许反解 URL。</p>
  *
- * <p>三种输入形态收敛到同一结构：{@code com.omni.framework.mucp:mysql://host:3306/db}、
+ * <p>三种输入形态收敛到同一结构：{@code mucp:mysql://host:3306/db}、
  * {@code jdbc:postgresql://host:5432/app}、{@code https://host/path}，以及裸 {@code host:port}。
  * 解析只做字符串 → 字段，不推断、不查目录。</p>
  *
@@ -81,14 +81,14 @@ public final class MucpUrl {
 
     // ===== 解析（T1 的字符串形态） =====
 
-    /** 解析 URL：裸端点、com.omni.framework.mucp: 协议、jdbc: 子协议、http(s) 均可；格式错误立即失败，不做猜测。 */
+    /** 解析 URL：裸端点、mucp: 协议、jdbc: 子协议、http(s) 均可；格式错误立即失败，不做猜测。 */
     public static MucpUrl parse(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             throw new MucpException(MucpErrorCode.MUCP_URL_INVALID, "url 不能为空");
         }
         String value = raw.trim();
         String lower = value.toLowerCase();
-        if (lower.startsWith("com.omni.framework.mucp:")) {
+        if (lower.startsWith("mucp:")) {
             return parseMucp(value);
         }
         if (lower.startsWith("jdbc:")) {
@@ -119,7 +119,7 @@ public final class MucpUrl {
             return build(value, true, null, bare.group(1), null, bare.group(2), bare.group(3));
         }
         throw new MucpException(MucpErrorCode.MUCP_URL_INVALID,
-                "com.omni.framework.mucp URL 格式非法（应为 com.omni.framework.mucp:协议//host:port/db?参数）: " + value);
+                "mucp URL 格式非法（应为 mucp:协议//host:port/db?参数）: " + value);
     }
 
     private static MucpUrl parseBare(String value) {
@@ -130,7 +130,7 @@ public final class MucpUrl {
             return build(value, false, null, value, null, null, null);
         }
         throw new MucpException(MucpErrorCode.MUCP_URL_INVALID,
-                "端点 URL 格式非法（应为 host:port、com.omni.framework.mucp:协议//...、jdbc:子协议//... 或 http(s)://...）: "
+                "端点 URL 格式非法（应为 host:port、mucp:协议//...、jdbc:子协议//... 或 http(s)://...）: "
                         + value);
     }
 
@@ -243,7 +243,7 @@ public final class MucpUrl {
 
     private static String compose(String hint, String host, Integer port, String path,
                                   Map<String, String> params) {
-        StringBuilder url = new StringBuilder("com.omni.framework.mucp:");
+        StringBuilder url = new StringBuilder("mucp:");
         if (hint != null && !hint.trim().isEmpty()) {
             url.append(hint);
         }

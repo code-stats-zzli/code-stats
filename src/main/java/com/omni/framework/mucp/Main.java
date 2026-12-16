@@ -14,7 +14,11 @@ import com.omni.framework.mucp.resolver.ServiceLoaderConnectorRegistry;
 import com.omni.framework.mucp.util.JsonUtil;
 import com.omni.framework.mucp.util.YamlConfigLoader;
 
-import java.io.*;
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.io.UnsupportedEncodingException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -29,14 +33,14 @@ import java.util.Map;
  * </pre>
  *
  * <pre>
- * java -jar target/com.omni.framework.mucp-*-exec.jar                 # 内置目录 + 内置演示端点（mock）
- * java -jar target/com.omni.framework.mucp-*-exec.jar --brief         # 只打印阶段摘要
- * java -jar target/com.omni.framework.mucp-*-exec.jar config/com.omni.framework.mucp-test.yml
+ * java -jar target/mucp-*-exec.jar                 # 内置目录 + 内置演示端点（mock）
+ * java -jar target/mucp-*-exec.jar --brief         # 只打印阶段摘要
+ * java -jar target/mucp-*-exec.jar config/mucp-test.yml
  * </pre>
  */
 public final class Main {
 
-    private static final String VERSION = "1.0.0";
+    private static final String VERSION = "2.0.0";
 
     private Main() {
     }
@@ -50,7 +54,7 @@ public final class Main {
             // JVM 必然支持 UTF-8
         }
 
-        String configPath = "config/com.omni.framework.mucp-test.yml";
+        String configPath = "config/mucp-test.yml";
         boolean brief = false;
         for (String arg : args) {
             if ("--brief".equals(arg)) {
@@ -237,7 +241,7 @@ public final class Main {
         } else if ("database-connector".equals(connectorId)) {
             params.put("sql", "SELECT 1 AS ok");
         } else if ("ssh-connector".equals(connectorId)) {
-            params.put("command", "echo com.omni.framework.mucp-ok");
+            params.put("command", "echo mucp-ok");
         } else if ("mail-connector".equals(connectorId)) {
             params.put("folder", "INBOX");
             params.put("limit", "3");

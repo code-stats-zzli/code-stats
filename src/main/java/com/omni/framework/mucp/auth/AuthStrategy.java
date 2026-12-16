@@ -13,13 +13,13 @@ import com.omni.framework.mucp.url.MucpUrl;
  * </ul>
  *
  * <p>实现负担就是一个方法。定制路径通常不用从零写：继承
- * {@code com.omni.framework.com.omni.framework.mucp.auth.support.FormLoginStrategy} 只覆写需要变的那一步；
+ * {@code com.omni.framework.mucp.auth.support.FormLoginStrategy} 只覆写需要变的那一步；
  * 连登录请求都不需要（如 API Key）就实现本接口一个方法即可。</p>
  *
  * <p>策略不接收也不产生连接，也不写请求头——头由 {@link AuthCarrier} 决定；
  * 需要签名、多个头、query 参数时覆写 {@link #carrier()}，常规站点不用管。</p>
  *
- * <p>通过 {@code META-INF/services/com.omni.framework.com.omni.framework.mucp.auth.AuthStrategy} 或配置发现。</p>
+ * <p>通过 {@code META-INF/services/com.omni.framework.mucp.auth.AuthStrategy} 或配置发现。</p>
  */
 public interface AuthStrategy {
 

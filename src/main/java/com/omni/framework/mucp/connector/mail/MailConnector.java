@@ -10,9 +10,10 @@ import com.omni.framework.mucp.message.CapabilityInvocation;
 import com.omni.framework.mucp.message.Endpoint;
 import com.omni.framework.mucp.probe.ProbeVerdict;
 import com.omni.framework.mucp.resolver.EndpointFacts;
+import com.omni.framework.mucp.url.MucpUrl;
 import jakarta.mail.Folder;
-import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
+import jakarta.mail.Message;
 import jakarta.mail.Store;
 
 import java.io.IOException;

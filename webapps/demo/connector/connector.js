@@ -76,11 +76,12 @@
         ] }
     ];
 
-    // ==================== MUCP 内置 7 种认证策略 ====================
-    // 与 DefaultAuthStrategies 注册保持一致：FORM_COOKIE / TOKEN_HEADER / BASIC /
-    // API_KEY / PASSWORD / IMAP_PASSWORD / NONE。这里不是"网站型号"，而是 MUCP
-    // 真正执行的认证策略。每种策略列清「凭证怎么拿 / 放哪个字段」以及该策略
-    // 实际需要的配置项；切换策略时只渲染对应字段，字段与后端策略参数一一对应。
+    // ==================== MUCP 内置 7 种认证策略 + CAS 扩展 ====================
+    // 7 种与 DefaultAuthStrategies 注册一致：FORM_COOKIE / TOKEN_HEADER / BASIC /
+    // API_KEY / PASSWORD / IMAP_PASSWORD / NONE。CAS 是 mucp v2 认证状态机新增的
+    // 第 8 种多步授权流（走 /cas/verify 六步握手，不走普通表单探测）。
+    // 每种策略列清「凭证怎么拿 / 放哪个字段」以及该策略实际需要的配置项；
+    // 切换策略时只渲染对应字段，字段与后端策略参数一一对应。
     var AUTH_STRATEGIES = [
         { id: 'form-cookie', name: 'FORM_COOKIE', label: '表单登录 → Cookie 会话',
           scheme: 'Cookie',
@@ -143,6 +144,21 @@
           fields: [
             { k: 'username', label: '邮箱账号', ph: 'user@163.com' },
             { k: 'password', label: '密码 / 授权码', ph: 'IMAP 授权码', type: 'password' }
+          ] },
+        { id: 'cas', name: 'CAS', label: 'CAS 单点登录（v2 六步状态机）',
+          scheme: 'ServiceTicket',
+          desc: 'CAS 2.0 纯 HTTP 六步握手（登录页→动态字段→凭证→ticket→serviceValidate 校验→业务会话），由 v2 认证状态机驱动。',
+          obtain: '向 CAS 管理员申请：CAS 登录地址、serviceValidate 校验地址、受保护业务地址；账号密码为 CAS 统一身份凭证。',
+          place: '「演示模式」填 demo 即可零依赖体验；真实模式填 CAS 登录地址 / 校验地址 / 业务地址，账号密码填 CAS 凭证。',
+          fields: [
+            { k: 'casLoginUrl', label: 'CAS 登录地址', ph: 'https://cas.example.com/cas/login（演示填 demo）', wide: true },
+            { k: 'casValidateUrl', label: 'serviceValidate 校验地址', ph: 'https://cas.example.com/cas/serviceValidate', wide: true },
+            { k: 'serviceUrl', label: '受保护业务地址', ph: 'https://app.example.com/profile', wide: true },
+            { k: 'username', label: '用户名', ph: 'CAS 账号' },
+            { k: 'password', label: '密码', ph: 'CAS 密码', type: 'password' },
+            { k: 'captchaField', label: '验证码字段名', ph: 'captcha（留空用默认）' },
+            { k: 'captcha', label: '本次模拟验证码挑战', type: 'select',
+                options: [['false', '否（自动完成六步）'], ['true', '是（挂起待补答）']] }
           ] },
         { id: 'none', name: 'NONE', label: '无认证（匿名）',
           scheme: 'None',
@@ -650,6 +666,9 @@
         if (k === 'usernameField') return 'username';
         if (k === 'passwordField') return 'password';
         if (k === 'authMode') return 'none';
+        // CAS 策略默认：无验证码挑战、标准字段名
+        if (k === 'captcha') return 'false';
+        if (k === 'captchaField') return 'captcha';
         // 新增时不留空用户名：给一个常见的默认账号，用户可随手改
         if (k === 'username') return 'admin';
         return '';
@@ -684,7 +703,7 @@
         return html + '</div>';
     }
 
-    // 7 种 MUCP 认证策略总览：一次列全每种策略的凭证方案与配置项
+    // 8 种 MUCP 认证策略总览（7 内置 + CAS）：一次列全每种策略的凭证方案与配置项
     function strategyMatrixHtml() {
         var rows = AUTH_STRATEGIES.map(function (s) {
             var cfg = s.fields.length
@@ -697,7 +716,7 @@
                 '<td>' + esc(cfg) + '</td></tr>';
         }).join('');
         return '<details class="cn-strategy-matrix" open>' +
-            '<summary>MUCP 内置 7 种认证策略 · 配置项总览（点击折叠）</summary>' +
+            '<summary>MUCP 内置 7 种 + CAS 单点登录 · 共 8 种认证策略总览（点击折叠）</summary>' +
             '<table><thead><tr><th>策略 id</th><th>含义</th><th>凭证方案</th><th>需配置项</th></tr></thead>' +
             '<tbody>' + rows + '</tbody></table></details>';
     }
@@ -718,7 +737,7 @@
             return fieldHtml(f, v);
         }).join('');
         box.innerHTML =
-            '<div class="cn-field wide"><label>授权策略（MUCP 内置 7 种 · 可切换）</label>' +
+            '<div class="cn-field wide"><label>授权策略（MUCP 内置 7 种 + CAS · 可切换）</label>' +
                 '<select data-field="authStrategy">' + picked + '</select></div>' +
             '<div class="cn-cred-guide">' +
                 '<div class="cn-cred-title">凭证指引 · ' + esc(s.name) + '（' + esc(s.label) + '）</div>' +
@@ -753,7 +772,7 @@
         $('modalSystemTag').textContent = 'system=' + (sys.key || '-');
         $('modalConnectorTag').textContent = catDef(ctx.cat).connector;
         if (ctx.cat === 'WEB') {
-            $('modalFormDesc').textContent = '认证走 MUCP 内置 7 种策略之一；下方先列全各策略配置项，再选策略并填写对应字段。' +
+            $('modalFormDesc').textContent = '认证走 MUCP 内置 7 种策略或 CAS 单点登录；下方先列全各策略配置项，再选策略并填写对应字段。' +
                 '主机/端口支持逗号多段与 1-60000 范围（多段仅只读探测展开，连接与保存取第一段）；明文凭证只在进程内使用。';
             $('modalFormDesc').className = 'cn-card-desc';
         } else if (sys.custom) {
@@ -893,7 +912,8 @@
             });
             // 把当前策略涉及的字段全部带到后端（后端按 authStrategy 决定使用哪些）
             ['loginUrl', 'username', 'password', 'key', 'keyName', 'keyPrefix',
-                'tokenField', 'usernameField', 'passwordField', 'headerName'].forEach(function (k) {
+                'tokenField', 'usernameField', 'passwordField', 'headerName',
+                'casLoginUrl', 'casValidateUrl', 'serviceUrl', 'captchaField'].forEach(function (k) {
                 if (f[k] !== undefined && f[k] !== '') t[k] = f[k];
             });
             // 后端 webEndpoint 兼容旧字段名：headerName 同时作为 keyName
@@ -998,6 +1018,43 @@
         box.className = 'cn-result ' + (finalOk ? 'ok' : 'err');
         $('modalResultTitle').textContent = finalOk ? '连接测试 · 通过' : '连接测试 · 未通过';
         $('modalResultText').textContent = lines.length ? lines.join('\n') : JSON.stringify(data, null, 2);
+        scrollResultIntoView(box);
+    }
+
+    // CAS 单点登录结果：六步状态机 trace + SecurityContext 摘要（v2 认证主架构）
+    function showCasResult(d) {
+        $('modalDetectView').hidden = true;
+        var box = $('modalResult');
+        box.hidden = false;
+        var ok = d.success === true;
+        var lines = [];
+        lines.push('【CAS 单点登录 · v2 认证状态机】' + (ok ? '通过' : '未通过'));
+        lines.push('  模式：' + (d.mode === 'demo' ? '演示（内置假 CAS）' : (d.mode || '-')) +
+            ' · 流程 ' + (d.flowId || 'cas') + ' · ' + (d.version || 'v2.0.0'));
+        if (ok) {
+            lines.push('  登录用户：' + (d.username || (d.data && d.data.user) || '-'));
+            lines.push('  受保护页面：' + ((d.data && d.data.page) || '-'));
+            lines.push('  业务会话：' + ((d.data && d.data.cookie) || '-'));
+            lines.push('  认证方案：' + (d.authScheme || '-') +
+                ' · contextRef ' + (d.contextRef || '-'));
+            lines.push('  Token 引用：' + (d.tokenRef || '-'));
+        } else if (d.challenge) {
+            lines.push('  验证码挑战：' + d.challenge + ' · attemptId ' + (d.attemptId || '-'));
+            lines.push('  说明：' + (d.hint || '需补答验证码后 resume'));
+        } else {
+            lines.push('  失败原因：' + (d.error || '-'));
+        }
+        if (d.trace && d.trace.length) {
+            lines.push('');
+            lines.push('  六步握手过程：');
+            d.trace.forEach(function (s, i) {
+                lines.push('    ' + (i + 1) + '. [' + (s.phase || '-') + '] ' + (s.detail || ''));
+            });
+        }
+        if (d.elapsedMs != null) lines.push('  耗时：' + d.elapsedMs + ' ms');
+        box.className = 'cn-result ' + (ok ? 'ok' : 'err');
+        $('modalResultTitle').textContent = 'CAS 单点登录 · ' + (ok ? '通过' : '未通过');
+        $('modalResultText').textContent = lines.join('\n');
         scrollResultIntoView(box);
     }
 
@@ -1301,6 +1358,13 @@
         return map[s] || (strategyById(s) ? s : '');
     }
 
+    // CAS 演示模式判定：登录地址填 demo，或三项 CAS 地址任一缺失 → 走内置假 CAS。
+    function casIsDemo(f) {
+        if (!f.casLoginUrl || f.casLoginUrl === 'demo') return true;
+        if (!f.casValidateUrl || !f.serviceUrl) return true;
+        return false;
+    }
+
     // 连接测试凭证前置判断：需要凭证却没填时不发请求（避免接口报错），只友好提示"未使用凭证"。
     // 返回 null 表示凭证可用；返回对象说明缺什么。
     function missingCredentialForTest() {
@@ -1310,6 +1374,14 @@
             var sid = f.authStrategy || defaults('WEB', 'authStrategy');
             var s = strategyById(sid);
             if (s.id === 'none') return null; // 匿名策略无需凭证，允许直接测试
+            if (s.id === 'cas') {
+                // 演示模式（casLoginUrl=demo 或地址不全）无需凭证即可走六步状态机
+                if (casIsDemo(f)) return null;
+                var missCas = [];
+                if (!f.username) missCas.push('CAS 用户名');
+                if (!f.password) missCas.push('CAS 密码');
+                return missCas.length ? { strategy: s.name + '（真实模式）', missing: missCas } : null;
+            }
             var miss = [];
             if (s.id === 'api-key') {
                 if (!f.key) miss.push('API Key');
@@ -1337,9 +1409,17 @@
                 return;
             }
             await closeSession(true);
-            var data = await request('/test', {
-                type: modalCtx.cat, target: target(modalCtx), interactive: true
-            });
+            var body = { type: modalCtx.cat, target: target(modalCtx), interactive: true };
+            // CAS 策略：把演示模式与验证码开关提到请求顶层（后端据此分流 demo / 真实六步握手）
+            if (modalCtx.cat === 'WEB') {
+                var cf = collectFields();
+                if (cf.authStrategy === 'cas') {
+                    body.demoMode = casIsDemo(cf);
+                    body.captcha = cf.captcha === 'true';
+                }
+            }
+            var data = await request('/test', body);
+            if (data && data.flowId === 'cas') { showCasResult(data); return; }
             showTestResult(data);
             if (data && data.verified !== false && data.sessionId) {
                 renderSession(data, 'modal:' + modalCtx.cat + ':' + (target(modalCtx).name || ''));

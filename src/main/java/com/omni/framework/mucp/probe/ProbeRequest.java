@@ -4,7 +4,11 @@ import com.omni.framework.mucp.RuntimeOptions;
 import com.omni.framework.mucp.message.Endpoint;
 import com.omni.framework.mucp.resolver.EndpointFacts;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 探测输入：一次探测需要的全部信息。

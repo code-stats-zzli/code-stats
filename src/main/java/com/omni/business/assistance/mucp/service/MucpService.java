@@ -305,7 +305,8 @@ public class MucpService {
      */
     public void registerAuthStrategy(String id, com.omni.framework.mucp.auth.AuthStrategy strategy) {
         if (id == null || id.trim().isEmpty() || strategy == null) return;
-        config().authStrategyRegistry().register(strategy);
+        // v2 认证状态机：AuthEngine 是唯一认证权威，单步策略包装成 AuthFlow 注册。
+        config().authEngine().register(strategy);
     }
 
     /** 连接器下可用的型号列表（前端渲染用）。 */

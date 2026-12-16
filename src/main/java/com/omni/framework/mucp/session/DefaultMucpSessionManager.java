@@ -46,7 +46,7 @@ public class DefaultMucpSessionManager implements MucpSessionManager {
         session.setCreatedAt(Ids.nowIso());
         session.setExpiresAt(Instant.now()
                 .plusSeconds(config.runtime().getSessionTtlMinutes() * 60L).toString());
-        session.setCapabilitiesEndpoint("com.omni.framework.mucp://session/" + id + "/capabilities");
+        session.setCapabilitiesEndpoint("mucp://session/" + id + "/capabilities");
         session.setConnectionRef(connection.id());
         AuthState auth = connection.auth().state();
         session.setAuthScheme(auth.scheme().code());

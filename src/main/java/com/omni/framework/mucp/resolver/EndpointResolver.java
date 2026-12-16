@@ -207,7 +207,7 @@ public final class EndpointResolver {
         return facts;
     }
 
-    /** 提示位：{@code com.omni.framework.mucp:<hint>//...} 里的大类 / 小类 / 驱动 id，只用于连接器定位。 */
+    /** 提示位：{@code mucp:<hint>//...} 里的大类 / 小类 / 驱动 id，只用于连接器定位。 */
     private static String fromHint(String hint, MucpCatalog catalog) {
         if (blank(hint)) {
             return null;

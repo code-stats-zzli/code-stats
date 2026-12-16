@@ -1,6 +1,7 @@
 package com.omni.business.assistance.mucp.controller;
 
 import com.omni.business.assistance.mucp.service.LocalConnectorStore;
+import com.omni.business.assistance.mucp.service.MucpCasService;
 import com.omni.business.assistance.mucp.service.MucpInteractiveDetectService;
 import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpConnectorService;
@@ -52,6 +53,9 @@ public class MucpConnectorController {
 
     @Autowired
     private MucpInteractiveDetectService interactiveDetectService;
+
+    @Autowired
+    private MucpCasService casService;
 
     @RequestMapping("/types")
     @ResponseBody
@@ -188,6 +192,45 @@ public class MucpConnectorController {
         }
     }
 
+    // ===== CAS 单点登录（v2 认证状态机）=====
+
+    /** CAS 场景元数据：协议、六步说明、扩展点、所需字段。 */
+    @RequestMapping("/cas/describe")
+    @ResponseBody
+    public String casDescribe() {
+        return ok(casService.describe());
+    }
+
+    /**
+     * 真实 CAS 登录：{"casLoginUrl":"...","casValidateUrl":"...","serviceUrl":"...",
+     * "username":"...","password":"...","captchaField":"captcha"}。
+     * 走 JdkCasHttp + Cas20TicketValidator 六步握手，返回逐步 trace。
+     */
+    @RequestMapping("/cas/verify")
+    @ResponseBody
+    public String casVerify(@RequestBody Map<String, Object> req) {
+        try {
+            return ok(casService.verify(req == null ? new LinkedHashMap<String, Object>() : req));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
+    /** 内置内存假 CAS 演示：无需外部 CAS Server 即可验证六步状态机。 */
+    @RequestMapping("/cas/demo")
+    @ResponseBody
+    public String casDemo(@RequestBody Map<String, Object> req) {
+        try {
+            Map<String, Object> r = req == null ? new LinkedHashMap<String, Object>() : req;
+            String user = str(r.get("username"));
+            String pass = str(r.get("password"));
+            boolean captcha = Boolean.TRUE.equals(r.get("captcha"));
+            return ok(casService.demo(user, pass, captcha));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
+
     @RequestMapping("/test")
     @ResponseBody
     @SuppressWarnings("unchecked")
@@ -196,6 +239,27 @@ public class MucpConnectorController {
             String type = type(req);
             Object raw = req == null ? null : req.get("target");
             Map<String, Object> t = raw instanceof Map ? (Map<String, Object>) raw : new LinkedHashMap<String, Object>();
+
+            // CAS 授权：WEB 连接器选 CAS 策略时，走 v2 认证状态机的六步握手，
+            // 不走普通表单交互探测（CAS 需要 serviceValidate 校验 ticket，非简单登录请求）。
+            String strat = str(t.get("authStrategy"));
+            if (MucpConnectorService.WEB.equalsIgnoreCase(type) && "cas".equalsIgnoreCase(strat)) {
+                Map<String, Object> casReq = new LinkedHashMap<String, Object>(t);
+                // demo 模式：casLoginUrl 填 demo 或留空且标记 demoMode
+                if (Boolean.TRUE.equals(req.get("demoMode"))
+                        || "demo".equalsIgnoreCase(str(casReq.get("casLoginUrl")))) {
+                    Map<String, Object> d = casService.demo(
+                            str(t.get("username")), str(t.get("password")),
+                            Boolean.TRUE.equals(req.get("captcha")));
+                    d.put("type", type);
+                    d.put("mode", "demo");
+                    return ok(d);
+                }
+                Map<String, Object> v = casService.verify(casReq);
+                v.put("type", type);
+                v.put("mode", "real");
+                return ok(v);
+            }
 
             // WEB 连接测试：先做真实交互探测（真实登录接口 + 真实登录 + 真实接口验证），
             // 杜绝「MUCP 握手成功但没验证登录态」的假成功。

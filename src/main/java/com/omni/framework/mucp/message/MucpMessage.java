@@ -4,8 +4,8 @@ import com.omni.framework.mucp.util.Ids;
 import com.omni.framework.mucp.util.JsonUtil;
 
 /**
- * MUCP 控制面消息信封（schemas/com.omni.framework.mucp-message.schema.json）。
- * 消息类型格式：com.omni.framework.mucp.&lt;domain&gt;.&lt;action&gt;。
+ * MUCP 控制面消息信封（schemas/mucp-message.schema.json）。
+ * 消息类型格式：mucp.&lt;domain&gt;.&lt;action&gt;。
  */
 public abstract class MucpMessage {
 

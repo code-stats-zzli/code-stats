@@ -12,6 +12,7 @@ import com.omni.framework.mucp.message.CapabilityInvocation;
 import com.omni.framework.mucp.message.Endpoint;
 import com.omni.framework.mucp.probe.ProbeVerdict;
 import com.omni.framework.mucp.resolver.EndpointFacts;
+import com.omni.framework.mucp.url.MucpUrl;
 
 import java.io.ByteArrayOutputStream;
 import java.util.LinkedHashMap;

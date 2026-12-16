@@ -1,9 +1,10 @@
 package com.omni.framework.mucp.message;
 
 import java.util.Collections;
+import java.util.Map;
 
 /**
- * com.omni.framework.mucp.capability.invocation：用已认证会话执行一次能力后的结果。
+ * mucp.capability.invocation：用已认证会话执行一次能力后的结果。
  *
  * <p>控制面（connect）只负责建立会话并移交能力入口；本消息属于数据面，
  * 携带能力名、执行结果和耗时。凭证与令牌原文一律不进入本消息。</p>
@@ -19,7 +20,7 @@ public class CapabilityInvocation extends MucpMessage {
     private long elapsedMs;
 
     public CapabilityInvocation() {
-        super("com.omni.framework.mucp.capability.invocation");
+        super("mucp.capability.invocation");
     }
 
     public CapabilityInvocation(String sessionId, String connectorId, String capability) {

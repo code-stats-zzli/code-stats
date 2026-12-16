@@ -3,7 +3,7 @@ package com.omni.framework.mucp.message;
 import java.util.ArrayList;
 import java.util.List;
 
-/** com.omni.framework.mucp.capability.handoff：把已认证会话的能力入口移交 MCP Adapter。 */
+/** mucp.capability.handoff：把已认证会话的能力入口移交 MCP Adapter。 */
 public class CapabilityHandoff extends MucpMessage {
 
     private String sessionId;
@@ -12,7 +12,7 @@ public class CapabilityHandoff extends MucpMessage {
     private List<String> capabilities = new ArrayList<String>();
 
     public CapabilityHandoff() {
-        super("com.omni.framework.mucp.capability.handoff");
+        super("mucp.capability.handoff");
     }
 
     public CapabilityHandoff(String sessionId, String capabilitiesEndpoint, String mcpServer, List<String> capabilities) {

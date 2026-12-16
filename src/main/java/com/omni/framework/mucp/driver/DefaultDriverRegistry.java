@@ -5,8 +5,8 @@ import com.omni.framework.mucp.catalog.MucpCatalog;
 import com.omni.framework.mucp.catalog.MucpDriverBinding;
 import com.omni.framework.mucp.error.MucpErrorCode;
 import com.omni.framework.mucp.error.MucpException;
-import com.omni.framework.mucp.module.ConnectorModule;
 import com.omni.framework.mucp.module.MucpAssembler;
+import com.omni.framework.mucp.module.ConnectorModule;
 import com.omni.framework.mucp.util.Hashes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +16,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 默认驱动注册表：代码侧自声明 + 配置侧覆盖，两层进同一张表。
@@ -92,7 +96,7 @@ public class DefaultDriverRegistry implements DriverRegistry {
             register(new DriverDescriptor(spec, driver));
             if (module.auth() != null) {
                 // 域默认进基础层：配置可用同 id 覆盖它，解析链缺省时才落到这里
-                config.authStrategyRegistry().registerDefault(module.auth());
+                config.authEngine().register(module.auth());
                 config.getCatalog().setDefaultAuth(module.connector(), module.auth().id());
             }
         }
@@ -190,7 +194,7 @@ public class DefaultDriverRegistry implements DriverRegistry {
             throw new MucpException(MucpErrorCode.MUCP_CONNECTOR_NOT_FOUND,
                     "download 驱动缺少 location: " + spec.getId());
         }
-        File temp = File.createTempFile("com.omni.framework.mucp-driver-" + spec.getId() + "-", ".jar");
+        File temp = File.createTempFile("mucp-driver-" + spec.getId() + "-", ".jar");
         temp.deleteOnExit();
         byte[] bytes = readBytes(new URL(location).openStream());
         if (!Hashes.secureEquals(Hashes.sha256(bytes), spec.getSha256())) {
@@ -259,7 +263,7 @@ public class DefaultDriverRegistry implements DriverRegistry {
         if (driver == null) {
             return;
         }
-        driver.bind(config.runtime(), config.authStrategyRegistry(),
+        driver.bind(config.runtime(), config.authEngine(),
                 config.connectorRegistry().get(driver.connectorType()));
         // 注册表负责"驱动从哪来、怎么配"，运行时取连接只看驱动管理器的静态表
         MucpDriverManager.registerDriver(driver);

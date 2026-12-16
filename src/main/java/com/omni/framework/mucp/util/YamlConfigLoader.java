@@ -107,7 +107,7 @@ public final class YamlConfigLoader {
         }
     }
 
-    /** 上层覆盖入口：一份 YAML 结构（文件或 Spring Environment 里的 com.omni.framework.mucp.* 树）。 */
+    /** 上层覆盖入口：一份 YAML 结构（文件或 Spring Environment 里的 mucp.* 树）。 */
     public static void applyRaw(MucpConfig config, Map<String, Object> root) {
         Map<String, Object> runtime = child(root, "runtime");
         Boolean mock = bool(runtime.get("mock"));
@@ -208,7 +208,7 @@ public final class YamlConfigLoader {
         endpoint.setUrl(str(values.get("url")));
         endpoint.setAuth(str(values.get("auth")));
         String driver = str(values.get("mucpDriver"));
-        endpoint.setMucpDriver(driver == null ? str(values.get("com.omni.framework.mucp-driver")) : driver);
+        endpoint.setMucpDriver(driver == null ? str(values.get("mucp-driver")) : driver);
         String credential = str(values.get("credentialRef"));
         endpoint.setCredentialRef(credential == null ? str(values.get("credential")) : credential);
         endpoint.setHomeUrl(str(values.get("homeUrl")));
@@ -216,17 +216,17 @@ public final class YamlConfigLoader {
     }
 
     private static void applyOverrides(MucpConfig config) {
-        String mock = firstNonBlank(System.getenv("MUCP_MOCK"), System.getProperty("com.omni.framework.mucp.mock"));
+        String mock = firstNonBlank(System.getenv("MUCP_MOCK"), System.getProperty("mucp.mock"));
         if (mock != null) {
             config.setMock(Boolean.parseBoolean(mock));
         }
         String secret = firstNonBlank(System.getenv("MUCP_SIGNING_SECRET"),
-                System.getProperty("com.omni.framework.mucp.signing.secret"));
+                System.getProperty("mucp.signing.secret"));
         if (secret != null) {
             config.setSigningSecret(secret);
         }
         String mcpServer = firstNonBlank(System.getenv("MUCP_MCP_SERVER"),
-                System.getProperty("com.omni.framework.mucp.mcp.server"));
+                System.getProperty("mucp.mcp.server"));
         if (mcpServer != null) {
             config.setMcpServer(mcpServer);
         }

@@ -13,7 +13,7 @@ import com.omni.framework.mucp.driver.MucpDriver;
  * 不写进类里——代码只声明"我是谁、我用哪个驱动、我默认怎么登录"。
  * 装配时会先把各模块声明的连接器并入目录，再校验驱动绑定，顺序上保证引用不会悬空。</p>
  *
- * <p>通过 {@code META-INF/services/com.omni.framework.com.omni.framework.mucp.module.ConnectorModule} 发现。</p>
+ * <p>通过 {@code META-INF/services/com.omni.framework.mucp.module.ConnectorModule} 发现。</p>
  */
 public interface ConnectorModule {
 

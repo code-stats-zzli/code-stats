@@ -21,8 +21,8 @@ public final class RuntimeOptions {
     private boolean mock = false;
     private int requestTimeoutMs = 5000;
     private int sessionTtlMinutes = 30;
-    private String mcpServer = "mcp://com.omni.framework.mucp/local";
-    private String signingSecret = "com.omni.framework.mucp-dev-signing-secret-change-me";
+    private String mcpServer = "mcp://mucp/local";
+    private String signingSecret = "mucp-dev-signing-secret-change-me";
 
     /** 启动校验：只校验运行时参数本身，目录校验留在 MucpConfig。 */
     public void validate() {

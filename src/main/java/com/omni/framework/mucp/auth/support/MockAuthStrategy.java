@@ -21,7 +21,7 @@ public final class MockAuthStrategy implements AuthStrategy {
     public static final String ID = "mock";
     public static final MockAuthStrategy INSTANCE = new MockAuthStrategy();
 
-    private static final String MOCK_COOKIE = "com.omni.framework.mucp-mock-session=1";
+    private static final String MOCK_COOKIE = "mucp-mock-session=1";
 
     private MockAuthStrategy() {
     }

@@ -53,10 +53,10 @@ public class MucpException extends RuntimeException {
         return detail;
     }
 
-    /** 输出规范化的 com.omni.framework.mucp.error 消息体，不泄露堆栈与内部细节。 */
+    /** 输出规范化的 mucp.error 消息体，不泄露堆栈与内部细节。 */
     public Map<String, Object> toErrorEnvelope() {
         Map<String, Object> envelope = new LinkedHashMap<String, Object>();
-        envelope.put("type", "com.omni.framework.mucp.error");
+        envelope.put("type", "mucp.error");
         envelope.put("requestId", requestId);
         envelope.put("code", code.name());
         envelope.put("message", getMessage());

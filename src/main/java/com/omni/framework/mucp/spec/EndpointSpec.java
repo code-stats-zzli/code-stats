@@ -40,7 +40,7 @@ public final class EndpointSpec {
 
     // ===== 三个工厂，全部收敛到同一形态 =====
 
-    /** 用户写 {@code com.omni.framework.mucp:...} / {@code host:port} / {@code jdbc:...} / {@code http(s)://...}。 */
+    /** 用户写 {@code mucp:...} / {@code host:port} / {@code jdbc:...} / {@code http(s)://...}。 */
     public static EndpointSpec of(String key, String url) {
         return of(key, MucpUrl.parse(url), null);
     }

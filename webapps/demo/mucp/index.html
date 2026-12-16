@@ -172,6 +172,8 @@
                     <p class="mp-hint" id="fpHint">支持 host:port、http(s)://、jdbc: 与 mucp: 形式；探测只读取服务横幅，不修改目标。</p>
                 </div>
                 <div class="mp-card">
+                    <div class="mp-sub">统一底层探测 · 完整流程与结论（zprobe）</div>
+                    <div id="fpZprobe"></div>
                     <div class="mp-sub">判定依据 / 证据</div>
                     <pre class="mp-basis" id="fpBasis">探测后逐条列出端口规则、原始横幅、服务规则、字段来源与置信度。</pre>
                     <div class="mp-sub">探测结果（原始 JSON）</div>
@@ -212,7 +214,9 @@
                         </div>
                     </div>
                     <div>
-                        <div class="mp-sub">① 探测结果</div>
+                        <div class="mp-sub">① 统一底层探测流程与结论（zprobe）</div>
+                        <div id="scZprobe"></div>
+                        <div class="mp-sub">只读探测结果（原始 JSON）</div>
                         <pre class="mp-out-half" id="scProbeResp">点「只读探测」查看系统、认证与依据。</pre>
                         <div class="mp-sub">② 连接 / 能力调用结果</div>
                         <pre class="mp-out-half" id="scTestResp">点「连接测试」查看会话授权摘要与验证结果。</pre>

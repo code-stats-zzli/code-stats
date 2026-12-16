@@ -129,6 +129,35 @@ textarea { resize: vertical; line-height: 1.6; }
 .mp-basis { height: 110px; margin-bottom: 16px; }
 .mp-log { height: 140px; color: var(--mp-dim); }
 
+/* 统一底层探测 · zprobe 完整流程与结论 */
+.mp-zp { margin: 12px 0; border: 1px solid var(--mp-line-strong); border-radius: var(--ui-radius-sm); overflow: hidden; }
+.mp-zp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-bottom: 1px solid var(--mp-line); background: var(--ui-surface); }
+.mp-zp-head b { font-size: 12.5px; color: var(--mp-text); }
+.mp-zp-state { font: 11px var(--mp-mono); padding: 2px 9px; border-radius: 999px;
+    border: 1px solid var(--mp-line-strong); color: var(--mp-dim); }
+.mp-zp-state.ok { color: var(--mp-ok); border-color: var(--mp-ok); }
+.mp-zp-state.err { color: var(--mp-err); border-color: var(--mp-err); }
+.mp-zp-sum { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 9px 12px; font-size: 12px; color: var(--mp-dim); }
+.mp-zp-sum b { color: var(--mp-text); }
+.mp-zp-conclusion { padding: 9px 12px; font-size: 12px; line-height: 1.6; color: var(--mp-text);
+    background: var(--mp-ok-soft); border-top: 1px solid var(--mp-line); }
+.mp-zp-conclusion b { color: var(--mp-ok); margin-right: 4px; }
+.mp-zp-steps { padding: 4px 12px 10px; }
+.mp-zp-step { display: grid; grid-template-columns: 20px 52px 84px minmax(0,1fr); gap: 7px;
+    align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--mp-line); font-size: 12px; }
+.mp-zp-step:last-child { border-bottom: none; }
+.mp-zp-idx { color: var(--mp-dim); font: 11px var(--mp-mono); }
+.mp-zp-layer { font-weight: 600; color: var(--mp-warn); }
+.mp-zp-src { color: var(--mp-dim); font-size: 11px; word-break: break-all; }
+.mp-zp-summary { color: var(--mp-text); line-height: 1.5; }
+.mp-zp-step.ok .mp-zp-summary { color: var(--mp-ok); }
+.mp-zp-step.fail .mp-zp-summary { color: var(--mp-err); }
+.mp-zp-step.warn .mp-zp-summary { color: var(--mp-warn); }
+.mp-zp-raw { grid-column: 4; color: var(--mp-dim); font-size: 11px; word-break: break-all; }
+.mp-zp-foot { padding: 6px 12px; font-size: 11px; color: var(--mp-dim); border-top: 1px solid var(--mp-line); }
+@media (max-width: 680px) { .mp-zp-step { grid-template-columns: 18px 44px minmax(0,1fr); } .mp-zp-src { grid-column: 2 / -1; } .mp-zp-summary, .mp-zp-raw { grid-column: 1 / -1; } }
+
 /* 场景表单 */
 .mp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 680px) { .mp-form { grid-template-columns: 1fr; } }

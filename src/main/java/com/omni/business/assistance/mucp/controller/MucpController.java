@@ -2,6 +2,7 @@ package com.omni.business.assistance.mucp.controller;
 
 import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpService;
+import com.omni.business.assistance.mucp.service.ZprobeUnifiedService;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;
@@ -40,6 +41,9 @@ public class MucpController {
     @Autowired
     private MucpBatchProbeService batchProbeService;
 
+    @Autowired
+    private ZprobeUnifiedService zprobeService;
+
     /** 目录视图：前端据此渲染连接器与型号，不写死在页面里。 */
     @RequestMapping("/catalog")
     @ResponseBody
@@ -76,6 +80,16 @@ public class MucpController {
                 return error("缺少 url");
             }
             Map<String, Object> result = mucpService.probe(str(req.get("url")), props(req));
+            // 统一底层探测：叠加最新 zprobe 五层流程与结论（best-effort，不影响原字段）
+            String endpoint = result.get("endpoint") == null ? str(req.get("url")) : String.valueOf(result.get("endpoint"));
+            java.util.Properties p = props(req);
+            String connector = p.getProperty("connector");
+            String system = p.getProperty("system");
+            // 优先用目录/指纹已判定的结果反推 preferred，避免对数据库/SSH 端口跑 WEB 交互式探针产生噪声
+            if (blank(connector)) connector = str(result.get("connector"));
+            if (blank(system)) system = str(result.get("verdictSystem"));
+            if (blank(system)) system = str(result.get("system"));
+            zprobeService.mergeInto(result, endpoint, ZprobeUnifiedService.preferredOf(connector, system));
             return ok(result);
         } catch (Exception e) {
             return fail(e);

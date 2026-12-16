@@ -159,9 +159,19 @@ public final class ReplayCatalog {
                         + "WWW-Authenticate: NTLM\r\n\r\n"))));
 
         list.add(sample("web-cas", "Web · 自建 CAS", "Web", "10.0.1.13", 8080,
-                "302 → /cas/login，回跳 ticket=ST-",
+                "302 → /cas/login?service，抽取六步握手关键字段（loginUrl/service/validate/hidden）",
                 ReplayExchange.on("GET", a("HTTP/1.1 302 Found\r\nServer: nginx\r\n"
-                        + "Location: https://sso.example.com/cas/login?service=http%3A%2F%2Fapp&ticket=ST-12345\r\n\r\n"))));
+                        + "Location: https://sso.example.com/cas/login?service=http%3A%2F%2F10.0.1.13%3A8080%2Fapp\r\n\r\n")),
+                // 跟随 CAS 登录页：动态 hidden 字段 execution / lt / _eventId + 凭据字段
+                ReplayExchange.on("GET", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n"
+                        + "Set-Cookie: CASTGC=TGT-8f3a; Path=/cas\r\n\r\n"
+                        + "<html><head><title>CAS Central Login</title></head><body>"
+                        + "<form action=\"/cas/login\" method=\"post\">"
+                        + "<input type=\"text\" name=\"username\">"
+                        + "<input type=\"password\" name=\"password\">"
+                        + "<input type=\"hidden\" name=\"execution\" value=\"e2s1\">"
+                        + "<input type=\"hidden\" name=\"_eventId\" value=\"submit\">"
+                        + "<input type=\"hidden\" name=\"lt\" value=\"LT-9c2b1\"></form></body></html>"))));
 
         list.add(sample("web-oauth", "Web · Google OAuth2", "Web", "10.0.1.14", 443,
                 "302 → accounts.google.com/o/oauth2/auth",
@@ -193,6 +203,56 @@ public final class ReplayCatalog {
                 "静态无命中，返回 WEB_UNKNOWN",
                 ReplayExchange.on("GET", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n"
                         + "<html><body>Welcome</body></html>"))));
+
+        // ---------- Web 交互式探测：登录接口 / 授权方式 / 来源可信度 ----------
+        // JS 真实交互接口：form 无 action，靠同源 JS 的 fetch(apiUrl(...)) 提取
+        list.add(sample("web-js-login", "Web · JS 真实登录接口", "Web", "10.0.1.19", 8080,
+                "同源 JS fetch(apiUrl('/api/v2/auth/login')) → JS 来源",
+                ReplayExchange.on("GET / HTTP", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n"
+                        + "Set-Cookie: JSESSIONID=JS1; Path=/\r\n\r\n"
+                        + "<html><head><title>Ops Console</title>"
+                        + "<script src=\"/static/app.js\"></script></head><body>"
+                        + "<form method=\"post\"><input name=\"account\" type=\"text\">"
+                        + "<input name=\"passwd\" type=\"password\"></form></body></html>")),
+                ReplayExchange.on("GET /static/app.js", a("HTTP/1.1 200 OK\r\n"
+                        + "Content-Type: application/javascript\r\n\r\n"
+                        + "function login(){return fetch(apiUrl('/api/v2/auth/login'),"
+                        + "{method:'POST',body:JSON.stringify(d)})}"))));
+
+        // 交叉验证：填写值与表单 action 一致 → CROSS 96%
+        list.add(sample("web-cross", "Web · 交叉验证登录接口", "Web", "10.0.1.20", 8080,
+                "填写 /login × 探测 /login 一致 → CROSS 96%",
+                ReplayExchange.on("GET", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n"
+                        + "<html><head><title>Admin Portal</title></head><body>"
+                        + "<!-- zprobe:supplied-login=/login -->"
+                        + "<form action=\"/login\" method=\"post\">"
+                        + "<input name=\"username\" type=\"text\">"
+                        + "<input name=\"password\" type=\"password\"></form></body></html>"))));
+
+        // 登录链接：无密码表单，靠 <a href> 疑似登录链接提取 → LINK 70%
+        list.add(sample("web-link", "Web · 登录链接发现", "Web", "10.0.1.21", 8080,
+                "页面 <a href=/signin>登录</a> → LINK 来源",
+                ReplayExchange.on("GET", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n"
+                        + "<html><head><title>Portal Home</title></head><body>"
+                        + "<a href=\"/signin\">登录 / Sign In</a></body></html>"))));
+
+        // 匿名可访问：200 且无登录表单 → none 80%
+        list.add(sample("web-anon", "Web · 匿名可访问", "Web", "10.0.1.22", 8080,
+                "HTTP 200 且无登录表单 → none（匿名）",
+                ReplayExchange.on("GET", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n"
+                        + "<html><head><title>Public Docs</title></head><body>"
+                        + "<h1>Documentation</h1><p>Public access</p></body></html>"))));
+
+        // 填写值与探测值冲突：以 JS 探测为准，标注分歧
+        list.add(sample("web-conflict", "Web · 填写与探测冲突", "Web", "10.0.1.23", 8080,
+                "填写 /old/login × JS /api/auth/login 冲突 → 以探测为准",
+                ReplayExchange.on("GET / HTTP", a("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n"
+                        + "<html><head><title>Admin v2</title>"
+                        + "<script src=\"/app.js\"></script></head><body>"
+                        + "<!-- zprobe:supplied-login=/old/login -->"
+                        + "</body></html>")),
+                ReplayExchange.on("GET /app.js", a("HTTP/1.1 200 OK\r\n\r\n"
+                        + "axios.post(apiUrl('/api/auth/login'), data)"))));
 
         return List.copyOf(list);
     }

@@ -1148,6 +1148,10 @@
         } else if (z.error) {
             html += '<div class="cn-zp-err">' + esc(z.error) + '</div>';
         }
+        // 完整结论：一句话总结服务类型 + 认证 + 可信度 + 缺失
+        if (z.conclusion) {
+            html += '<div class="cn-zp-conclusion"><b>结论</b> ' + esc(z.conclusion) + '</div>';
+        }
         var trace = z.trace || [];
         if (trace.length) {
             // 折叠纯「未命中」探针记录，聚焦关键步骤（命中/重定向/认证/失败）

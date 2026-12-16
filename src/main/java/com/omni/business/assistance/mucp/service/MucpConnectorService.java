@@ -355,9 +355,15 @@ public class MucpConnectorService {
 
     // ==================== 控制面操作 ====================
 
-    /** 只读探测：不建连、不认证，回答"这个端点背后是什么系统"。 */
+    /** 只读探测：不建连、不认证，回答"这个端点背后是什么系统"。底层统一叠加最新 zprobe 探测流程。 */
     public Map<String, Object> probe(EndpointSpec spec) throws MucpException {
-        return mucpService.probe(spec);
+        Map<String, Object> result = mucpService.probe(spec);
+        String endpoint = result.get("endpoint") == null
+                ? (spec.host() + ":" + (spec.port() == null ? 80 : spec.port()))
+                : String.valueOf(result.get("endpoint"));
+        String preferred = ZprobeUnifiedService.preferredOf(spec.connectorId(), spec.systemKey());
+        zprobeService.mergeInto(result, endpoint, preferred);
+        return result;
     }
 
     /**

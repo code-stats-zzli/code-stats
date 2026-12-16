@@ -54,6 +54,10 @@
                 ? Object.keys(d.sources).map(function (k) { return k + '=' + d.sources[k]; }).join('\n')
                 : '';
             $('fpBasis').textContent = '证据：' + (d.evidence || '-') + '\n字段来源：\n' + (sources || '-');
+            // 统一底层探测：完整流程 + 结论
+            if (window.MucpZprobeView) {
+                $('fpZprobe').innerHTML = window.MucpZprobeView(d.zprobe || null);
+            }
             $('fpProbeResp').textContent = JSON.stringify(res, null, 2);
             $('fpHint').textContent = '探测完成。结果只描述"看到了什么"，建连需到「场景测试」或「在线试跑」。';
         }).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
@@ -61,6 +65,7 @@
 
     $('fpResetBtn').addEventListener('click', function () {
         $('fpSummary').innerHTML = '';
+        $('fpZprobe').innerHTML = '';
         $('fpBasis').textContent = '探测后逐条列出端口规则、原始横幅、服务规则、字段来源与置信度。';
         $('fpProbeResp').textContent = '点「探测」查看系统、认证与依据。';
         $('fpHint').textContent = '选择公共地址或输入任意 host:port 后点「探测」。';

@@ -108,6 +108,7 @@
             });
             closeSession(true);
             renderForm();
+            $('scZprobe').innerHTML = '';
             $('scProbeResp').textContent = '点「只读探测」查看系统、认证与依据。';
             $('scTestResp').textContent = '点「连接测试」查看会话授权摘要与验证结果。';
             $('scSummary').innerHTML = '';
@@ -125,7 +126,12 @@
             var d = res.data || {};
             $('scSummary').innerHTML = badge('端点 ' + (d.endpoint || '-'), 'ok') +
                 badge('系统 ' + (d.verdictSystem || d.system || '-')) +
-                badge('置信度 ' + (d.confidence == null ? '-' : d.confidence));
+                badge('置信度 ' + (d.confidence == null ? '-' : d.confidence)) +
+                (d.conclusion ? badge('zprobe 结论 ' + Math.round((d.zprobe && d.zprobe.overallConfidence || 0) * 100) + '%', 'ok') : '');
+            // 统一底层探测：完整流程 + 结论
+            if (window.MucpZprobeView) {
+                $('scZprobe').innerHTML = window.MucpZprobeView(d.zprobe || null);
+            }
             $('scProbeResp').textContent = JSON.stringify(res, null, 2);
         });
     });

@@ -110,8 +110,22 @@ public class ZprobeUnifiedService {
             out.put("authStrategy", auth == null ? "none" : authStrategy(auth.mode()));
             out.put("needsCredential", auth != null && auth.mode() != AuthMode.NO_AUTH);
             out.put("connectorId", connectorOf(fp == null ? "" : fp.serviceType()));
+
+            // ===== 最新 zprobe 交互式探测详情（首页 / 登录接口 / 授权方式 / 来源可信度 / 认证交接）=====
+            // L4 Executor 已把 InteractiveDetectResult.toMap() 放入 auth.details().interactive。
+            Map<String, Object> details = auth == null ? null : auth.details();
+            Object interactiveObj = details == null ? null : details.get("interactive");
+            Map<String, Object> interactive = interactiveObj instanceof Map
+                    ? (Map<String, Object>) interactiveObj : new LinkedHashMap<String, Object>();
+            out.put("interactive", interactive);
+            out.put("authSteps", details == null ? java.util.Collections.emptyList() : details.get("authSteps"));
+
             out.put("success", true);
             out.put("trace", traceOf(result.evidence()));
+            // 完整探测流程：L1~L5 五层 + 交互式探测步骤链，统一成可逐步展示的有序列表
+            out.put("flow", flowOf(result, interactive));
+            // 人类可读结论：一句话总结"看到了什么 + 是什么认证 + 可信度 + 缺什么"
+            out.put("conclusion", conclusionOf(out, interactive));
         } catch (Exception e) {
             LOG.warn("zprobe 统一探测失败 {}:{} -> {}", host, port, e.getMessage());
             out.put("success", false);
@@ -122,11 +136,161 @@ public class ZprobeUnifiedService {
         return out;
     }
 
+    /**
+     * 把最新 zprobe 探测结果合并进任意一份既有探测结果（MUCP 指纹探测 / 连接器只读探测）。
+     * best-effort：zprobe 失败不影响原有字段，只在 result 上补充 zprobe / flow / conclusion。
+     *
+     * @param result  既有的探测结果 Map（原地补充）
+     * @param endpoint host:port 形式的目标端点
+     * @param preferred 首选协议（WEB=http；数据库=mysql 等；可空跑全量）
+     */
+    public void mergeInto(Map<String, Object> result, String endpoint, String preferred) {
+        if (result == null || endpoint == null || endpoint.trim().isEmpty()) return;
+        try {
+            String host = endpoint;
+            int port = 80;
+            int colon = endpoint.lastIndexOf(':');
+            if (colon > 0) {
+                host = endpoint.substring(0, colon);
+                String ps = endpoint.substring(colon + 1).replaceAll("[^0-9].*$", "");
+                if (!ps.isEmpty()) port = Integer.parseInt(ps);
+            }
+            Map<String, Object> z = probe(host, port, preferred);
+            result.put("zprobe", z);
+            result.put("flow", z.get("flow"));
+            result.put("conclusion", z.get("conclusion"));
+        } catch (Exception e) {
+            Map<String, Object> zerr = new LinkedHashMap<String, Object>();
+            zerr.put("success", false);
+            zerr.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            zerr.put("flow", new ArrayList<Map<String, Object>>());
+            result.put("zprobe", zerr);
+        }
+    }
+
+    /** 按连接器大类/系统推断 zprobe 首选协议（收窄探针范围，加速）。 */
+    public static String preferredOf(String type, String system) {
+        if (type == null) return null;
+        String t = type.toLowerCase();
+        // 既接受大类（WEB/DATABASE/...），也接受连接器 id（web-connector/database-connector/...）
+        if (t.contains("web")) return "http";
+        if (t.contains("ssh")) return "ssh";
+        if (t.contains("mail")) {
+            if (system != null && system.toLowerCase().contains("pop")) return "pop3";
+            if (system != null && system.toLowerCase().contains("smtp")) return "smtp";
+            return "imap";
+        }
+        if (t.contains("database") && system != null) {
+            String s = system.toLowerCase();
+            if (s.contains("postgres")) return "postgresql";
+            if (s.contains("mongo")) return "mongodb";
+            if (s.contains("redis")) return "redis";
+            if (s.contains("oracle")) return "http";
+            return "mysql";
+        }
+        // 只有 system 线索时也能推断（如 mysql / postgresql / ssh）
+        if (system != null) {
+            String s = system.toLowerCase();
+            if (s.contains("mysql") || s.contains("mariadb")) return "mysql";
+            if (s.contains("postgres")) return "postgresql";
+            if (s.contains("mongo")) return "mongodb";
+            if (s.contains("redis")) return "redis";
+            if (s.contains("ssh") || s.contains("linux")) return "ssh";
+        }
+        return null;
+    }
+
     /** 只取探测过程（供智能探测步骤合并展示）。 */
     public List<Map<String, Object>> trace(String host, int port) {
         Map<String, Object> r = probe(host, port);
         Object t = r.get("trace");
         return t instanceof List ? (List<Map<String, Object>>) t : new ArrayList<Map<String, Object>>();
+    }
+
+    /**
+     * 完整探测流程：把五层证据链与交互式探测步骤链合并为一条有序、可逐步展示的 flow。
+     * 每一项含 layer / source / status / summary / raw，前端按序渲染即"完整探测流程"。
+     */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> flowOf(ZenithResult result, Map<String, Object> interactive) {
+        List<Map<String, Object>> flow = new ArrayList<Map<String, Object>>();
+        // L1~L5 主动探针证据链
+        for (Map<String, Object> s : traceOf(result.evidence())) {
+            Map<String, Object> step = new LinkedHashMap<String, Object>(s);
+            step.put("phase", "device");   // 设备/协议层
+            flow.add(step);
+        }
+        // L4 交互式探测步骤链（首页 → 登录接口 → 授权方式 → 认证交接 → 登录尝试）
+        if (interactive != null && interactive.get("steps") instanceof List) {
+            for (Object o : (List<Object>) interactive.get("steps")) {
+                if (!(o instanceof Map)) continue;
+                Map<String, Object> src = (Map<String, Object>) o;
+                Map<String, Object> step = new LinkedHashMap<String, Object>();
+                step.put("phase", "interactive");
+                step.put("layer", "L4");
+                step.put("source", str(src.get("sourceLabel"), str(src.get("source"), "")));
+                step.put("summary", str(src.get("detail"), ""));
+                step.put("raw", str(src.get("value"), ""));
+                step.put("status", str(src.get("status"), "info"));
+                step.put("confidence", src.get("confidence"));
+                flow.add(step);
+            }
+        }
+        return flow;
+    }
+
+    /** 人类可读结论：服务是什么 + 认证是什么 + 凭据要求 + 可信度 + 关键缺失。 */
+    @SuppressWarnings("unchecked")
+    private static String conclusionOf(Map<String, Object> out, Map<String, Object> interactive) {
+        StringBuilder sb = new StringBuilder();
+        String service = str(out.get("serviceType"), "");
+        String impl = str(out.get("implementation"), "");
+        if (!service.isEmpty()) {
+            sb.append("探测到服务类型 ").append(service)
+                    .append(impl.isEmpty() || impl.equals(service) ? "" : "（" + impl + "）");
+        } else {
+            sb.append("未能识别明确的服务类型");
+        }
+        String authMode = str(out.get("authMode"), "UNKNOWN");
+        String strategy = str(out.get("authStrategy"), "none");
+        sb.append("；认证方式 ").append(authMode)
+                .append("，映射授权策略 ").append(strategy);
+        if (Boolean.TRUE.equals(out.get("needsCredential"))) {
+            sb.append("（需要凭证）");
+        } else {
+            sb.append("（无需凭证）");
+        }
+        Object conf = out.get("overallConfidence");
+        if (conf instanceof Number) {
+            sb.append("；综合可信度 ").append(Math.round(((Number) conf).doubleValue() * 100)).append("%");
+        }
+        // 交互式探测补一句登录接口与首页结论：仅对 Web 类服务有意义，
+        // 数据库/SSH/邮箱等端口落入 L4 Web 探测产生的"首页不可访问"属噪声，不拼入结论。
+        if (interactive != null && isWebService(service)) {
+            String summary = str(interactive.get("summary"), "");
+            if (!summary.isEmpty()) sb.append("；").append(summary);
+            Object missing = interactive.get("missing");
+            if (missing instanceof List && !((List<?>) missing).isEmpty()) {
+                sb.append("；待补：").append(((List<?>) missing).size()).append(" 项（详见流程说明）");
+            }
+        }
+        if (Boolean.TRUE.equals(out.get("bestEffort"))) {
+            sb.append("。该结论为尽力推断，建议用连接测试进一步验证。");
+        } else {
+            sb.append("。");
+        }
+        return sb.toString();
+    }
+
+    private static String str(Object v, String def) {
+        return v == null ? def : String.valueOf(v);
+    }
+
+    /** 服务类型是否属于 Web 类（交互式探测只对 Web 有意义）。 */
+    private static boolean isWebService(String service) {
+        if (service == null || service.isEmpty()) return true; // 未识别时保留交互信息供参考
+        String s = service.toLowerCase();
+        return s.contains("http") || s.contains("web") || s.contains("elasticsearch");
     }
 
     /** 把 Evidence 证据链转成前端可逐步展示的过程列表。 */

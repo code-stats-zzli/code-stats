@@ -10,10 +10,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** L4 编排：静态 → 交互（可选浏览器）→ 深度，能停即停，全部 bestEffort=true。 */
+/**
+ * L4 编排：静态 → 交互（可选浏览器）→ 深度，能停即停，全部 bestEffort=true。
+ *
+ * <p>在认证结论之外，额外执行 {@link InteractiveDetectService} 产出交互式探测详情
+ * （首页 / 登录接口 / 授权方式 / 来源可信度 / 缺失项 / 步骤链），附加到 WebFingerprint.detail。</p>
+ */
 public final class WebAuthProbe {
 
     private final BrowserProbe browser;
+    private final InteractiveDetectService interactive = new InteractiveDetectService();
 
     public WebAuthProbe(BrowserProbe browser) {
         this.browser = browser;
@@ -21,6 +27,24 @@ public final class WebAuthProbe {
 
     public WebFingerprint probe(ServiceFingerprint fp, String host, int port,
                                 ProbeConnectionFactory factory, boolean deepEnabled) {
+        WebFingerprint core = coreProbe(fp, host, port, factory, deepEnabled);
+        // 交互式探测详情：与认证结论正交，任何分叉路径都采集（bestEffort）
+        try {
+            InteractiveDetectResult detail = interactive.detect(
+                    "http://" + host + ":" + port + "/", host, port, factory, null, null);
+            return core.withDetail(detail);
+        } catch (Exception e) {
+            InteractiveDetectResult fail = new InteractiveDetectResult(true,
+                    "交互探测失败：" + e.getMessage(), List.of(), Map.of(), null, null, null,
+                    Map.of("attempted", false, "result", "error"),
+                    List.of("交互探测异常：" + e.getMessage()), 0);
+            return core.withDetail(fail);
+        }
+    }
+
+    /** 原有的静态 → 浏览器 → 深度编排，产出认证结论。 */
+    private WebFingerprint coreProbe(ServiceFingerprint fp, String host, int port,
+                                     ProbeConnectionFactory factory, boolean deepEnabled) {
         List<Evidence> trace = new ArrayList<>(fp == null ? List.of() : fp.evidence());
         HttpResponse resp = httpOf(fp, host, port, factory, trace);
         WebFingerprint result = StaticFingerprinter.fingerprint(resp);
@@ -33,10 +57,10 @@ public final class WebAuthProbe {
 
         // L4.2 交互探测（可选，无头浏览器）
         if (browser != null && browser.available()) {
-            WebFingerprint interactive = browser.probe("http://" + host + ":" + port + "/");
-            if (interactive != null && interactive.confidence() > result.confidence()) {
-                trace.addAll(interactive.evidence());
-                return withTrace(interactive, trace);
+            WebFingerprint interactiveResult = browser.probe("http://" + host + ":" + port + "/");
+            if (interactiveResult != null && interactiveResult.confidence() > result.confidence()) {
+                trace.addAll(interactiveResult.evidence());
+                return withTrace(interactiveResult, trace);
             }
         }
 
@@ -75,6 +99,6 @@ public final class WebAuthProbe {
 
     private static WebFingerprint withTrace(WebFingerprint source, List<Evidence> trace) {
         return new WebFingerprint(source.mode(), source.credentialType(), source.ssoProvider(),
-                source.authSteps(), source.confidence(), true, trace);
+                source.authSteps(), source.confidence(), true, trace, source.detail());
     }
 }

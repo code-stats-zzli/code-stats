@@ -53,7 +53,27 @@ public final class ProtocolRegistry {
     /** 命中即停；全不中返回 null，由管线走端口先验/UNKNOWN 兜底。 */
     public ServiceFingerprint identify(String host, int port, ProbeConnectionFactory factory,
                                        int timeoutMs, List<Evidence> trace) throws IOException {
-        for (ProtocolProbe probe : probes) {
+        return identify(host, port, factory, timeoutMs, trace, null);
+    }
+
+    /**
+     * 带首选协议的识别：preferred 非空时只跑该协议对应的探针（用于 WEB 探测加速，
+     * 避免 18 个探针串行等待超时）。找不到对应探针时回退全量识别。
+     */
+    public ServiceFingerprint identify(String host, int port, ProbeConnectionFactory factory,
+                                       int timeoutMs, List<Evidence> trace, String preferred) throws IOException {
+        List<ProtocolProbe> selected = probes;
+        if (preferred != null && !preferred.trim().isEmpty()) {
+            String want = preferred.trim().toLowerCase();
+            List<ProtocolProbe> matched = new ArrayList<>();
+            for (ProtocolProbe probe : probes) {
+                if (want.equals(probe.protocol()) || ("https".equals(want) && "http".equals(probe.protocol()))) {
+                    matched.add(probe);
+                }
+            }
+            if (!matched.isEmpty()) selected = matched;
+        }
+        for (ProtocolProbe probe : selected) {
             ProbeMatch match;
             try (var conn = factory.open(host, port)) {
                 match = probe.match(conn);

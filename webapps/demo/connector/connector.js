@@ -1115,6 +1115,7 @@
         var evidence = d.evidence ? '<div class="cn-detect-evidence"><b>探测依据</b><pre>' +
             esc(d.evidence) + '</pre></div>' : '';
         var interactiveHtml = interactiveView(d.interactive);
+        var zprobeHtml = zprobeView(d.zprobe);
         box.className = 'cn-detect-view ' + (d.recognized ? 'ok' : 'warn');
         box.innerHTML =
             '<div class="cn-detect-head"><span>智能探测结果 · MUCP</span><span class="cn-detect-endpoint">' +
@@ -1122,8 +1123,58 @@
             '<div class="cn-detect-chain">' + chain + '</div>' +
             '<div class="cn-detect-tags">' + tags + '</div>' +
             details +
-            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence + interactiveHtml;
+            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence + zprobeHtml + interactiveHtml;
         scrollResultIntoView(box);
+    }
+
+    // 统一底层探测过程：zprobe 五层管线（照形→照形→补照→尽力照→归明）逐步证据链
+    function zprobeView(z) {
+        if (!z) return '';
+        var ok = z.success === true;
+        var layerName = { L0: '守卫', L1: '照形', L2: '照性', L3: '补照', L4: '尽力照', L5: '归明' };
+        var stName = { ok: '命中', fail: '未命中', warn: '存疑', info: '步骤' };
+        var html = '<div class="cn-zp">';
+        html += '<div class="cn-zp-head"><b>统一底层探测 · zprobe 五层管线</b>' +
+            '<span class="cn-zp-state ' + (ok ? 'ok' : 'err') + '">' + (ok ? '完成' : '失败') + '</span></div>';
+        if (ok) {
+            html += '<div class="cn-zp-sum">' +
+                '<span>服务 <b>' + esc(z.serviceType || '-') + '</b></span>' +
+                '<span>认证 <b>' + esc(z.authMode || '-') + '</b></span>' +
+                (z.authMechanism ? '<span>机制 ' + esc(z.authMechanism) + '</span>' : '') +
+                '<span>授权策略 <b>' + esc(z.authStrategy || '-') + '</b></span>' +
+                '<span>置信度 ' + esc(z.overallConfidence == null ? '-' : Math.round(z.overallConfidence * 100) + '%') + '</span>' +
+                (z.bestEffort ? '<span class="cn-zp-best">尽力探测</span>' : '') +
+                '</div>';
+        } else if (z.error) {
+            html += '<div class="cn-zp-err">' + esc(z.error) + '</div>';
+        }
+        var trace = z.trace || [];
+        if (trace.length) {
+            // 折叠纯「未命中」探针记录，聚焦关键步骤（命中/重定向/认证/失败）
+            var misses = trace.filter(function (s) { return /^未命中/.test(s.summary || ''); });
+            var keySteps = trace.filter(function (s) { return !/^未命中/.test(s.summary || ''); });
+            html += '<div class="cn-zp-steps">';
+            keySteps.forEach(function (s, i) {
+                var layer = s.layer || 'L?';
+                html += '<div class="cn-zp-step ' + esc(s.status || 'info') + '">' +
+                    '<span class="cn-zp-idx">' + (i + 1) + '</span>' +
+                    '<span class="cn-zp-layer">' + esc(layerName[layer] || layer) + '</span>' +
+                    '<span class="cn-zp-src">' + esc(s.source || '') + '</span>' +
+                    '<span class="cn-zp-summary">' + esc(s.summary || '') + '</span>' +
+                    (s.raw ? '<span class="cn-zp-raw">' + esc(s.raw) + '</span>' : '') +
+                    '</div>';
+            });
+            if (misses.length) {
+                html += '<div class="cn-zp-miss">另探测 ' + misses.length +
+                    ' 个协议探针未命中：' + esc(misses.map(function (s) {
+                        return (s.source || '').replace(/^probe:/, '');
+                    }).join('、')) + '</div>';
+            }
+            html += '</div>';
+        }
+        if (z.elapsedMs != null) html += '<div class="cn-zp-foot">耗时 ' + z.elapsedMs + ' ms</div>';
+        html += '</div>';
+        return html;
     }
 
     // 交互式探测：过程步骤 + 可信度 + 结果来源（配置/探测/目录）+ 失败缺项

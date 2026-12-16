@@ -124,6 +124,9 @@ public class MucpConnectorService {
     @Autowired
     private MucpService mucpService;
 
+    @Autowired
+    private ZprobeUnifiedService zprobeService;
+
     // ==================== 类型目录 ====================
 
     /** 四类连接器目录：前端据此渲染，不再各自写死能力清单。 */
@@ -493,6 +496,23 @@ public class MucpConnectorService {
         result.put("hint", hint);
         result.put("suggestType", type == null ? "" : type);
         result.put("suggestSystem", system == null ? "" : system);
+
+        // ===== 统一底层探测：zprobe 五层管线（照形→照性→补照→尽力照→归明）=====
+        // 主动协议探针 + 认证机制提取 + 可解释证据链，作为本次探测的底层内核与过程。
+        // 失败不影响原有 MUCP 探测结果（best-effort 增强）。
+        try {
+            if (zprobeService != null) {
+                // WEB 大类只跑 HTTP 探针（快路径），其它大类跑全量主动探针
+                String preferred = WEB.equals(type) ? "http" : null;
+                result.put("zprobe", zprobeService.probe(h, p, preferred));
+            }
+        } catch (Exception e) {
+            Map<String, Object> zerr = new LinkedHashMap<String, Object>();
+            zerr.put("success", false);
+            zerr.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            zerr.put("trace", new ArrayList<Map<String, Object>>());
+            result.put("zprobe", zerr);
+        }
         return result;
     }
 

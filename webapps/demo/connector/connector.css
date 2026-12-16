@@ -261,6 +261,37 @@ body { margin:0; font-size:14px; font-family:-apple-system,"Segoe UI","Microsoft
 .cn-detect-v { flex:1; min-width:0; font-size:11px; color:var(--ui-ink); line-height:1.5;
     word-break:break-all; }
 
+/* 统一底层探测过程：zprobe 五层管线 */
+.cn-zp { margin:2px 11px 11px; border:1px solid var(--ui-border); border-radius:8px; overflow:hidden;
+    background:var(--ui-bg); }
+.cn-zp-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px;
+    background:var(--ui-surface); border-bottom:1px solid var(--ui-border); }
+.cn-zp-head b { font-size:12px; color:var(--ui-ink); }
+.cn-zp-state { font-size:10px; padding:2px 8px; border-radius:9px; color:var(--ui-muted);
+    border:1px solid var(--ui-border); }
+.cn-zp-state.ok { color:#1d9e75; border-color:rgba(29,158,117,.4); }
+.cn-zp-state.err { color:#d94848; border-color:rgba(217,72,72,.4); }
+.cn-zp-sum { display:flex; flex-wrap:wrap; gap:6px 12px; padding:8px 10px; font-size:11px;
+    color:var(--ui-muted); border-bottom:1px solid var(--ui-border); }
+.cn-zp-sum b { color:var(--ui-ink); }
+.cn-zp-best { color:var(--ui-warn, #b8860b); }
+.cn-zp-err { padding:8px 10px; font-size:11px; color:#d94848; }
+.cn-zp-steps { padding:4px 10px 8px; }
+.cn-zp-step { display:grid; grid-template-columns:20px 46px 82px minmax(0,1fr); gap:7px; align-items:baseline;
+    padding:5px 0; border-bottom:1px dashed var(--ui-border); font-size:11px; }
+.cn-zp-step:last-child { border-bottom:none; }
+.cn-zp-idx { color:var(--ui-muted); font-size:10px; }
+.cn-zp-layer { font-weight:600; color:var(--ui-brand, #2563eb); }
+.cn-zp-src { color:var(--ui-muted); font-size:10px; word-break:break-all; }
+.cn-zp-summary { color:var(--ui-ink); line-height:1.5; }
+.cn-zp-step.ok .cn-zp-summary { color:#1d9e75; }
+.cn-zp-step.fail .cn-zp-summary { color:#d94848; }
+.cn-zp-step.warn .cn-zp-summary { color:var(--ui-warn, #b8860b); }
+.cn-zp-raw { grid-column:4; color:var(--ui-muted); font-size:10px; word-break:break-all; }
+.cn-zp-miss { margin-top:4px; padding:5px 7px; font-size:10px; line-height:1.5; color:var(--ui-muted);
+    background:var(--ui-surface); border-radius:5px; word-break:break-all; }
+.cn-zp-foot { padding:6px 10px; font-size:10px; color:var(--ui-muted); border-top:1px solid var(--ui-border); }
+
 /* 交互探测勾选框 */
 .cn-interactive-toggle { display:flex; align-items:flex-start; gap:9px; margin-top:10px; padding:9px 11px;
     border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-bg); cursor:pointer; }

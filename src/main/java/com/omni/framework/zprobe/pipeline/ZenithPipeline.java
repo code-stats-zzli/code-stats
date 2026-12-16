@@ -47,6 +47,11 @@ public final class ZenithPipeline {
     }
 
     public ZenithResult run(String target) {
+        return run(target, null);
+    }
+
+    /** 带首选协议的探测：preferred 会收窄 L1 探针范围（如 WEB 只跑 http），大幅加速。 */
+    public ZenithResult run(String target, String preferred) {
         Target t = parseTarget(target);
         guard.verify(t.host, t.port);
         List<Evidence> trace = new ArrayList<>();
@@ -57,7 +62,7 @@ public final class ZenithPipeline {
 
         ServiceFingerprint fp;
         try {
-            fp = registry.identify(t.host, t.port, factory, config.getTimeoutMs(), trace);
+            fp = registry.identify(t.host, t.port, factory, config.getTimeoutMs(), trace, preferred);
         } catch (IOException e) {
             fp = null;
             trace.add(Evidence.of("L1", "tcp", "连接或探针失败：" + e.getMessage(), ""));

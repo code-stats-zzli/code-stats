@@ -5,6 +5,7 @@ import com.omni.business.assistance.mucp.service.MucpCasService;
 import com.omni.business.assistance.mucp.service.MucpInteractiveDetectService;
 import com.omni.business.assistance.mucp.service.MucpBatchProbeService;
 import com.omni.business.assistance.mucp.service.MucpConnectorService;
+import com.omni.business.assistance.mucp.service.ZprobeUnifiedService;
 import com.omni.framework.mucp.error.MucpException;
 import com.omni.framework.mucp.spec.EndpointSpec;
 import com.omni.framework.spring.annotation.Autowired;
@@ -56,6 +57,33 @@ public class MucpConnectorController {
 
     @Autowired
     private MucpCasService casService;
+
+    @Autowired
+    private ZprobeUnifiedService zprobeService;
+
+    /** 统一底层探测引擎描述（五层管线 + 探针清单）。 */
+    @RequestMapping("/zprobe/descriptor")
+    @ResponseBody
+    public String zprobeDescriptor() {
+        return ok(zprobeService.descriptor());
+    }
+
+    /** 统一底层探测（独立入口）：{"ip":"127.0.0.1","port":3306}，返回探测过程 trace。 */
+    @RequestMapping("/zprobe/probe")
+    @ResponseBody
+    public String zprobeProbe(@RequestBody Map<String, Object> req) {
+        try {
+            Map<String, Object> r = req == null ? new LinkedHashMap<String, Object>() : req;
+            String host = str(r.get("ip"));
+            if (blank(host)) host = str(r.get("host"));
+            int port = num(r.get("port"));
+            if (port <= 0) port = 80;
+            String preferred = str(r.get("preferred"));
+            return ok(zprobeService.probe(host, port, preferred));
+        } catch (Exception e) {
+            return fail(e);
+        }
+    }
 
     @RequestMapping("/types")
     @ResponseBody

@@ -1,7 +1,6 @@
 package com.omni.business.assistance.mucp.service;
 
 import com.omni.business.assistance.transfer.model.WebConnector;
-import com.omni.business.assistance.transfer.model.TransferConfig;
 import com.omni.business.assistance.sys.model.SshConnection;
 import com.omni.common.datasource.model.DataSourceConfig;
 import com.omni.framework.mucp.error.MucpException;
@@ -17,11 +16,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 
 /**
  * 业务层统一连接器服务：把四类业务连接器收敛到 MUCP 一条链路上。

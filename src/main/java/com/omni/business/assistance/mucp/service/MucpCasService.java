@@ -1,6 +1,5 @@
 package com.omni.business.assistance.mucp.service;
 
-import com.omni.framework.mucp.auth.AuthAnswer;
 import com.omni.framework.mucp.auth.AuthChallenge;
 import com.omni.framework.mucp.auth.AuthEngine;
 import com.omni.framework.mucp.auth.AuthOutcome;

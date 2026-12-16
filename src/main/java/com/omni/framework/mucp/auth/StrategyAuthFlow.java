@@ -1,7 +1,5 @@
 package com.omni.framework.mucp.auth;
 
-import com.omni.framework.mucp.auth.AuthState;
-import com.omni.framework.mucp.auth.AuthStrategy;
 import com.omni.framework.mucp.error.MucpException;
 import com.omni.framework.mucp.url.MucpUrl;
 

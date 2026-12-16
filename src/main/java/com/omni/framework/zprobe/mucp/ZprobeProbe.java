@@ -5,12 +5,9 @@ import com.omni.framework.mucp.probe.Probe;
 import com.omni.framework.mucp.probe.ProbeRequest;
 import com.omni.framework.mucp.probe.ProbeVerdict;
 import com.omni.framework.mucp.resolver.EndpointFacts;
-import com.omni.framework.zprobe.model.AuthMode;
-import com.omni.framework.zprobe.model.Evidence;
 import com.omni.framework.zprobe.model.ZenithResult;
 import com.omni.framework.zprobe.pipeline.ZenithPipeline;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**

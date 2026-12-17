@@ -18,7 +18,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 
 /**
  * 业务层统一连接器服务：把四类业务连接器收敛到 MUCP 一条链路上。
@@ -379,19 +378,42 @@ public class MucpConnectorService {
      * @param hintType 调用方当前选择的大类（WEB/DATABASE/SSH/MAIL）作为软提示，可为空
      */
     public Map<String, Object> detect(String host, int port, String hintType) {
+        return detect(host, port, hintType, null);
+    }
+
+    /**
+     * 智能探测（单次 zprobe）：调用方可传入已跑好的 zprobe 结果，避免与其它探测重复发网络请求。
+     * 分类信息（大类/小类/系统/协议/授权）直接由这一份 zprobe 结果综合而来，
+     * 不再单独执行 MUCP 指纹探测。
+     *
+     * @param zprobeResult 已探测的 zprobe 结果（可空；为空时内部跑一次）
+     */
+    public Map<String, Object> detect(String host, int port, String hintType, Map<String, Object> zprobeResult) {
         Map<String, Object> result = new LinkedHashMap<String, Object>();
         String h = host == null ? "" : host.trim();
         int p = port <= 0 ? 80 : port;
         result.put("endpoint", h + ":" + p);
         result.put("hintType", hintType == null ? "" : hintType.toUpperCase());
 
-        Map<String, Object> probe = null;
-        String err = null;
-        try {
-            probe = mucpService.probe(h + ":" + p, new Properties());
-        } catch (Exception e) {
-            err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        // 唯一一次底层探测：优先复用调用方传入的 zprobe 结果，否则这里跑一次
+        Map<String, Object> zprobe = zprobeResult;
+        if (zprobe == null) {
+            try {
+                String preferred = hintType == null ? null : ZprobeUnifiedService.preferredOf(hintType, null);
+                zprobe = zprobeService.probe(h, p, preferred);
+            } catch (Exception e) {
+                Map<String, Object> zerr = new LinkedHashMap<String, Object>();
+                zerr.put("success", false);
+                zerr.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                zerr.put("trace", new ArrayList<Map<String, Object>>());
+                zprobe = zerr;
+            }
         }
+        result.put("zprobe", zprobe);
+
+        // 分类不再额外跑 MUCP 指纹探测：直接从这一份 zprobe 结果综合
+        Map<String, Object> probe = ZprobeUnifiedService.toProbeMap(zprobe);
+        String err = Boolean.TRUE.equals(probe.get("recognized")) ? null : "zprobe 未识别明确服务类型";
 
         String connector = probe == null ? null : str(probe.get("connector"));
         boolean recognized = probe != null && Boolean.TRUE.equals(probe.get("recognized"));
@@ -500,22 +522,7 @@ public class MucpConnectorService {
         result.put("suggestType", type == null ? "" : type);
         result.put("suggestSystem", system == null ? "" : system);
 
-        // ===== 统一底层探测：zprobe 五层管线（照形→照性→补照→尽力照→归明）=====
-        // 主动协议探针 + 认证机制提取 + 可解释证据链，作为本次探测的底层内核与过程。
-        // 失败不影响原有 MUCP 探测结果（best-effort 增强）。
-        try {
-            if (zprobeService != null) {
-                // WEB 大类只跑 HTTP 探针（快路径），其它大类跑全量主动探针
-                String preferred = WEB.equals(type) ? "http" : null;
-                result.put("zprobe", zprobeService.probe(h, p, preferred));
-            }
-        } catch (Exception e) {
-            Map<String, Object> zerr = new LinkedHashMap<String, Object>();
-            zerr.put("success", false);
-            zerr.put("error", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-            zerr.put("trace", new ArrayList<Map<String, Object>>());
-            result.put("zprobe", zerr);
-        }
+        // zprobe 结果已在方法开头探测并写入 result，这里不再重复探测（保证 /detect 只走一遍底层管线）。
         return result;
     }
 

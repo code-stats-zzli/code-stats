@@ -334,16 +334,82 @@ public class ZprobeUnifiedService {
         }
     }
 
-    /** zprobe serviceType → omni-dev 连接器大类。 */
-    private static String connectorOf(String serviceType) {
-        if (serviceType == null) return "";
-        if (serviceType.startsWith("http") || "elasticsearch".equals(serviceType)) return "WEB";
-        if ("ssh".equals(serviceType)) return "SSH";
-        if ("smtp".equals(serviceType) || "imap".equals(serviceType) || "pop3".equals(serviceType)) return "MAIL";
-        if ("mysql".equals(serviceType) || "mariadb".equals(serviceType) || "postgresql".equals(serviceType)
-                || "mongodb".equals(serviceType) || "redis".equals(serviceType)
-                || "memcached".equals(serviceType)) return "DATABASE";
-        return "";
+    /** zprobe serviceType → omni-dev 连接器大类（供 detect 从单次 zprobe 结果综合分类）。 */
+    public static String connectorOf(String serviceType) {
+        return connectorIdOf(serviceType) == null ? "" : connectorIdOf(serviceType)
+                .replace("-connector", "").toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** zprobe serviceType → MUCP connector id。 */
+    public static String connectorIdOf(String serviceType) {
+        if (serviceType == null) return null;
+        String s = serviceType.toLowerCase(java.util.Locale.ROOT);
+        if (s.startsWith("http") || "elasticsearch".equals(s)) return "web-connector";
+        if ("ssh".equals(s)) return "ssh-connector";
+        if ("smtp".equals(s) || "imap".equals(s) || "pop3".equals(s)) return "mail-connector";
+        if ("mysql".equals(s) || "mariadb".equals(s) || "postgresql".equals(s)
+                || "mongodb".equals(s) || "redis".equals(s) || "memcached".equals(s)
+                || "oracle".equals(s)) return "database-connector";
+        return null;
+    }
+
+    /**
+     * 把一次 zprobe 探测结果转成 detect 分类逻辑可消费的「轻量 probe map」：
+     * 提供 connector / system / protocol / probeId / confidence / recognized / evidence / sources，
+     * 让分类只依赖这一次探测，不再额外跑 MUCP 指纹探测。
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> toProbeMap(Map<String, Object> z) {
+        Map<String, Object> p = new LinkedHashMap<String, Object>();
+        if (z == null || !Boolean.TRUE.equals(z.get("success"))) {
+            p.put("recognized", false);
+            p.put("sources", new LinkedHashMap<String, Object>());
+            return p;
+        }
+        String serviceType = str(z.get("serviceType"), "");
+        String implementation = str(z.get("implementation"), "");
+        String connector = connectorIdOf(serviceType);
+        String system = systemKeyOf(serviceType, implementation);
+        double conf = z.get("overallConfidence") instanceof Number
+                ? ((Number) z.get("overallConfidence")).doubleValue() : 0;
+        p.put("connector", connector == null ? "" : connector);
+        p.put("system", system);
+        p.put("verdictSystem", system);
+        p.put("protocol", serviceType);
+        p.put("probeId", "zprobe");
+        p.put("confidence", conf);
+        p.put("recognized", !serviceType.isEmpty() && !"unknown".equalsIgnoreCase(serviceType));
+        p.put("evidence", "zprobe 五层管线：" + (implementation.isEmpty() ? serviceType : implementation));
+        Object trace = z.get("trace");
+        Map<String, Object> sources = new LinkedHashMap<String, Object>();
+        if (trace instanceof List) {
+            for (Object o : (List<Object>) trace) {
+                if (o instanceof Map) {
+                    Object src = ((Map<String, Object>) o).get("source");
+                    if (src != null) sources.put(String.valueOf(src), "probe");
+                }
+            }
+        }
+        p.put("sources", sources);
+        return p;
+    }
+
+    /** zprobe serviceType + implementation → MUCP system key。 */
+    public static String systemKeyOf(String serviceType, String implementation) {
+        String s = (serviceType == null ? "" : serviceType).toLowerCase(java.util.Locale.ROOT);
+        String impl = (implementation == null ? "" : implementation).toLowerCase(java.util.Locale.ROOT);
+        if (s.startsWith("http") || s.contains("web") || "elasticsearch".equals(s)) {
+            if (impl.contains("github")) return "github";
+            return "generic-http";
+        }
+        if (s.contains("ssh")) return "linux";
+        if (s.contains("smtp") || s.contains("imap") || s.contains("pop3")) return "mail";
+        if (s.contains("postgres")) return "postgresql";
+        if (s.contains("mongo")) return "mongodb";
+        if (s.contains("redis")) return "redis";
+        if (s.contains("mysql") || s.contains("mariadb")) return "mysql";
+        if (s.contains("oracle")) return "oracle";
+        return s.isEmpty() ? "" : s;
     }
 
     private static String nullToEmpty(String s) { return s == null ? "" : s; }

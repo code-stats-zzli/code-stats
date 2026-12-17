@@ -55,6 +55,245 @@ public class MucpInteractiveDetectService {
             + "(KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
 
     /**
+     * 从「唯一一次 zprobe 探测」综合出交互式诊断，供 /detect 使用。
+     *
+     * <p>zprobe 的五层管线在 L4 已经做过首页探测、页面分析、登录接口与授权方式提取，
+     * 结果在 zprobe.interactive。这里直接消费该结果，不再重新访问首页/分析页面（避免重复探测），
+     * 仅在用户填写了账号密码且探测到登录接口时，补做一次真实登录验证（一次 POST，非再次探测）。
+     * 同时把来源枚举归一成前端小写字面量，并产出与 {@link #detect} 一致的 diagnosis 结论。</p>
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> fromZprobe(Map<String, Object> zprobe, WebConnector c, String catalogAuth,
+                                          boolean enabled) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("enabled", enabled);
+        if (!enabled) {
+            out.put("summary", "未开启交互探测，结果仅来自 zprobe 只读指纹探测。");
+            out.put("steps", new ArrayList<Map<String, Object>>());
+            out.put("findings", new LinkedHashMap<String, Object>());
+            out.put("loginAttempt", new LinkedHashMap<String, Object>());
+            out.put("confidence", null);
+            out.put("missing", new ArrayList<String>());
+            return out;
+        }
+
+        // 取 zprobe 的 L4 交互式结果
+        Map<String, Object> zr = new LinkedHashMap<String, Object>();
+        if (zprobe != null && zprobe.get("interactive") instanceof Map) {
+            zr = (Map<String, Object>) zprobe.get("interactive");
+        }
+        Map<String, Object> findings = lowerFindings(zr.get("findings"));
+        List<Map<String, Object>> steps = lowerSteps(zr.get("steps"));
+        List<String> missing = strList(zr.get("missing"));
+
+        Map<String, Object> home = zr.get("home") instanceof Map
+                ? (Map<String, Object>) zr.get("home") : new LinkedHashMap<String, Object>();
+        Map<String, Object> le = zr.get("loginEndpoint") instanceof Map
+                ? (Map<String, Object>) zr.get("loginEndpoint") : new LinkedHashMap<String, Object>();
+        Map<String, Object> as = zr.get("authScheme") instanceof Map
+                ? (Map<String, Object>) zr.get("authScheme") : new LinkedHashMap<String, Object>();
+
+        String login = str(le.get("url"), "");
+        String authValue = str(as.get("value"), "");
+        String authSource = lower(str(as.get("source"), ""));
+        int conf = zr.get("confidence") instanceof Number ? ((Number) zr.get("confidence")).intValue() : 0;
+
+        // 首页源（zprobe 的 HomePageInfo 用 requestedUrl；兼容其它键）
+        String homeUrl = str(home.get("requestedUrl"), str(home.get("url"), ""));
+        if (blank(homeUrl)) homeUrl = firstNonBlank(c.homeUrl, baseUrl(c));
+        String finalHome = str(home.get("finalUrl"), homeUrl);
+        int homeStatus = home.get("status") instanceof Number ? ((Number) home.get("status")).intValue() : 0;
+        boolean homeAccessible = Boolean.TRUE.equals(home.get("accessible"))
+                || (homeStatus >= 200 && homeStatus < 400);
+        @SuppressWarnings("unchecked")
+        List<String> chain = home.get("redirectChain") instanceof List
+                ? new ArrayList<String>((List<String>) home.get("redirectChain")) : new ArrayList<String>();
+
+        // 用户填写的首页/登录地址：zprobe 没找到时用填写值兜底，并标注来源 config
+        if (blank(login) && !blank(c.loginUrl)) {
+            login = c.loginUrl;
+            findings.put("loginUrl", finding(login, SRC_CONFIG, 60, "来自弹窗填写，zprobe 未发现登录接口"));
+        }
+
+        // ---------- 一次真实登录验证（复用已发现的接口，不重新探测页面）----------
+        Map<String, Object> la = new LinkedHashMap<String, Object>();
+        boolean hasCred = !blank(c.loginUsername) && !blank(c.plainLoginPassword());
+        if (hasCred && !blank(login)) {
+            la = verifyLoginOnce(c, login, str(le.get("usernameField"), c.usernameField),
+                    str(le.get("passwordField"), c.passwordField),
+                    blank(finalHome) ? homeUrl : finalHome, steps, findings, missing);
+        } else {
+            la.put("attempted", false);
+            la.put("result", "skip");
+            la.put("detail", !hasCred ? "未提供用户名或密码" : "缺少登录接口");
+        }
+        out.put("loginAttempt", la);
+
+        // ---------- 综合诊断结论 ----------
+        String level, headline, action;
+        String loginResult = str(la.get("result"));
+        boolean loginSuccess = "success".equals(loginResult);
+        boolean loginTried = Boolean.TRUE.equals(la.get("attempted"));
+        if (homeStatus == 404 || (!homeAccessible && homeStatus > 0)) {
+            level = "error";
+            headline = "首页返回 HTTP " + homeStatus + "（" + homeUrl + "），根路径不是站点首页。";
+            action = "在配置里填写真实首页地址（如 http://" + firstNonBlank(c.ip, "host") + ":"
+                    + (c.port > 0 ? c.port : 80) + "/业务路径），再重新探测。";
+        } else if (!homeAccessible && homeStatus == 0) {
+            level = "error";
+            headline = "首页无法访问（" + homeUrl + "）：" + abbrev(str(home.get("error")), 80) + "。";
+            action = "检查主机、端口与协议(http/https)，确认服务已启动后再探测。";
+        } else if (loginTried && !loginSuccess) {
+            level = "warn";
+            headline = "服务可访问，但用提供的账号密码认证未通过（" + abbrev(str(la.get("detail")), 70) + "）。";
+            action = "核对账号密码；必要时手动指定登录接口、字段名与授权方式后重试。";
+        } else if (!blank(login)) {
+            level = loginSuccess ? "ok" : "warn";
+            StringBuilder h = new StringBuilder("服务可访问，登录认证服务为 ").append(login)
+                    .append("（授权 ").append(blank(authValue) ? "未识别" : authValue).append("）。");
+            if (loginSuccess) h.append("账号密码认证已通过");
+            else h.append("认证 ").append(blank(authSource) ? "推断" : authSource).append(" 未做登录验证");
+            headline = h.toString();
+            action = loginSuccess ? "" : "填写用户名与密码后重新探测，可实测认证是否成功；或直接用当前配置做「连接测试」。";
+        } else {
+            level = "warn";
+            headline = "服务可访问，但未发现登录接口，可能无需认证或首页不是登录入口。";
+            action = blank(c.homeUrl) ? "首页由 ip:port 自动推导，可能不是业务入口；请配置真实首页地址后再探测。"
+                    : "确认首页是否含登录表单，或手动填写登录地址。";
+        }
+
+        Map<String, Object> diagnosis = new LinkedHashMap<String, Object>();
+        diagnosis.put("level", level);
+        diagnosis.put("headline", headline);
+        diagnosis.put("action", action);
+        Map<String, Object> homeInfo = new LinkedHashMap<String, Object>();
+        homeInfo.put("url", homeUrl);
+        homeInfo.put("auto", blank(c.homeUrl));
+        homeInfo.put("status", homeStatus);
+        homeInfo.put("finalUrl", finalHome);
+        homeInfo.put("redirected", chain.size() > 0 && !homeUrl.equalsIgnoreCase(finalHome));
+        homeInfo.put("note", blank(homeUrl) ? "" : ("HTTP " + homeStatus + "，" + (homeAccessible ? "可访问" : "不可访问")));
+        diagnosis.put("home", homeInfo);
+        diagnosis.put("redirectChain", chain);
+        Map<String, Object> loginInfo = new LinkedHashMap<String, Object>();
+        loginInfo.put("url", login);
+        loginInfo.put("source", blank(login) ? "" : (blank(authSource) ? "zprobe 探测" : authSource));
+        loginInfo.put("confidence", conf);
+        loginInfo.put("strategy", authValue);
+        loginInfo.put("strategySource", authSource);
+        loginInfo.put("result", loginTried ? loginResult : "skip");
+        loginInfo.put("detail", loginTried ? abbrev(str(la.get("detail")), 100)
+                : (hasCred ? "未提交账号密码" : "未提供账号密码，跳过登录验证"));
+        diagnosis.put("login", loginInfo);
+        diagnosis.put("todos", missing);
+        out.put("diagnosis", diagnosis);
+
+        out.put("summary", headline);
+        out.put("steps", steps);
+        out.put("findings", findings);
+        out.put("missing", missing);
+        out.put("confidence", conf);
+        return out;
+    }
+
+    /** 把 zprobe findings 的枚举来源归一成前端小写字面量（config/probe/cross/catalog/derived）。 */
+    private static Map<String, Object> lowerFindings(Object raw) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (!(raw instanceof Map)) return out;
+        for (Map.Entry<?, ?> e : ((Map<?, ?>) raw).entrySet()) {
+            Object v = e.getValue();
+            if (!(v instanceof Map)) continue;
+            Map<String, Object> f = new LinkedHashMap<String, Object>((Map<String, Object>) v);
+            Object src = f.get("source");
+            if (src != null) f.put("source", lower(String.valueOf(src)));
+            out.put(String.valueOf(e.getKey()), f);
+        }
+        return out;
+    }
+
+    /** 把 zprobe steps 归一成前端结构（source 转小写）。 */
+    private static List<Map<String, Object>> lowerSteps(Object raw) {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        if (!(raw instanceof List)) return out;
+        for (Object o : (List<?>) raw) {
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> s = new LinkedHashMap<String, Object>((Map<String, Object>) o);
+            Object src = s.get("source");
+            if (src != null) s.put("source", lower(String.valueOf(src)));
+            out.add(s);
+        }
+        return out;
+    }
+
+    private static List<String> strList(Object raw) {
+        List<String> out = new ArrayList<String>();
+        if (!(raw instanceof List)) return out;
+        for (Object o : (List<?>) raw) if (o != null) out.add(String.valueOf(o));
+        return out;
+    }
+
+    private static String lower(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    /** 用 zprobe 已发现的登录接口做一次真实登录验证（不重新探测页面）。 */
+    private Map<String, Object> verifyLoginOnce(WebConnector c, String login, String userField,
+                                                String passField, String verifyHome,
+                                                List<Map<String, Object>> steps,
+                                                Map<String, Object> findings, List<String> missing) {
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("attempted", true);
+        out.put("url", login);
+        out.put("urlSource", "zprobe 探测");
+        out.put("extractFrom", "zprobe");
+        LoginSpec spec = new LoginSpec();
+        spec.url = login;
+        spec.username = c.loginUsername;
+        spec.password = c.plainLoginPassword();
+        spec.tokenField = firstNonBlank(c.tokenField, "token");
+        spec.tokenName = firstNonBlank(c.keyName, "Authorization");
+        spec.timeoutSeconds = READ_SEC;
+        spec.businessSuccessField = "success";
+        spec.type = "json"; // zprobe 提取的接口多为 JS fetch；失败时由诊断提示改表单
+        String verifyTarget = contextRoot(verifyHome);
+        if (!blank(verifyTarget)) {
+            spec.verifyUrl = verifyTarget;
+            spec.verifyMethod = "GET";
+            spec.verifyExpectAuthenticated = false;
+        }
+        try {
+            SessionState st = LoginHelper.login(spec);
+            out.put("result", st.loggedIn ? "success" : "fail");
+            out.put("detail", st.message);
+            out.put("authMode", nullToEmpty(st.authMode));
+            out.put("cookies", st.cookies.size());
+            out.put("hasToken", st.hasToken());
+            out.put("businessChecked", true);
+            out.put("verifyAttempted", st.verifyAttempted);
+            out.put("verifyStatus", st.verifyStatus);
+            out.put("verifyPassed", st.verifyPassed);
+            if (st.loggedIn) {
+                step(steps, "登录验证", "ok", SRC_PROBE, 96,
+                        "用 zprobe 发现的登录接口真实登录成功（Cookie " + st.cookies.size()
+                                + "，Token " + (st.hasToken() ? "有" : "无") + "）", login);
+                String verified = st.hasToken() ? "token-header" : (st.cookies.isEmpty() ? "" : "form-cookie");
+                if (!blank(verified)) findings.put("authStrategy", finding(verified, SRC_PROBE, 96, "真实登录验证"));
+            } else {
+                step(steps, "登录验证", "fail", SRC_PROBE, 0,
+                        "真实登录失败：" + abbrev(st.message, 100), login);
+                missing.add("真实登录失败：" + abbrev(st.message, 120)
+                        + "。核对账号密码、字段名与授权方式；必要时把登录类型改为表单提交。");
+            }
+        } catch (Exception e) {
+            out.put("result", "fail");
+            out.put("detail", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            step(steps, "登录验证", "fail", SRC_PROBE, 0,
+                    "登录异常：" + abbrev(str(out.get("detail")), 100), login);
+        }
+        return out;
+    }
+
+    /**
      * 交互探测主入口。
      *
      * @param c          弹窗当前填写的 WEB 连接器字段

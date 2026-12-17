@@ -125,31 +125,38 @@ public class MucpConnectorController {
             if (blank(hintType)) hintType = str(t.get("type"));
             final String finalHint = hintType;
 
-            Map<String, Object> result = connectorService.detect(host, port, finalHint);
-
-            // 交互探测默认开启；仅 WEB 走真实访问（其它大类保持纯指纹探测）
+            // ===== 只跑一次 zprobe 底层探测：分类与交互式诊断都从这一份结果综合而来 =====
+            // WEB 走 HTTP 快路径，其它大类按大类收窄探针；不再单独跑 MUCP 指纹探测和交互式探测。
             boolean interactive = !Boolean.FALSE.equals(req.get("interactive"));
-            if (interactive && MucpConnectorService.WEB.equalsIgnoreCase(finalHint)) {
+            boolean web = MucpConnectorService.WEB.equalsIgnoreCase(finalHint);
+            String preferred = ZprobeUnifiedService.preferredOf(finalHint, str(t.get("system")));
+            Map<String, Object> zprobe = zprobeService.probe(host, port, preferred);
+
+            // detect 复用这次 zprobe 结果做分类（大类→小类→系统），内部不再发第二轮探测
+            Map<String, Object> result = connectorService.detect(host, port, finalHint, zprobe);
+
+            if (interactive && web) {
                 try {
                     // 用已保存连接器补全明文凭证（列表脱敏不含密码）
                     Map<String, Object> resolved = localConnectorStore.resolveTarget(finalHint, t);
                     com.omni.business.assistance.transfer.model.WebConnector c =
                             toWebConnector(resolved, host, port);
                     String catalogAuth = str(result.get("authType"));
-                    result.put("interactive", interactiveDetectService.detect(c, catalogAuth, true));
+                    // 交互式诊断直接消费 zprobe 的 L4 结果，仅在填了凭证时补一次登录验证
+                    result.put("interactive", interactiveDetectService.fromZprobe(zprobe, c, catalogAuth, true));
                 } catch (Exception ie) {
                     Map<String, Object> failed = new LinkedHashMap<String, Object>();
                     failed.put("enabled", true);
-                    failed.put("summary", "交互探测执行失败：" + brief(ie));
+                    failed.put("summary", "交互式诊断综合失败：" + brief(ie));
                     failed.put("steps", new ArrayList<Map<String, Object>>());
                     failed.put("findings", new LinkedHashMap<String, Object>());
                     failed.put("loginAttempt", new LinkedHashMap<String, Object>());
                     failed.put("confidence", 0);
-                    failed.put("missing", java.util.Arrays.asList("交互探测异常：" + brief(ie)));
+                    failed.put("missing", java.util.Arrays.asList("诊断异常：" + brief(ie)));
                     result.put("interactive", failed);
                 }
             } else {
-                result.put("interactive", interactiveDetectService.detect(null, null, false));
+                result.put("interactive", interactiveDetectService.fromZprobe(zprobe, null, null, false));
             }
             return ok(result);
         } catch (Exception e) {

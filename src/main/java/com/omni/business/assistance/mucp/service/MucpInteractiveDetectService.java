@@ -78,10 +78,21 @@ public class MucpInteractiveDetectService {
         Map<String, Object> findings = new LinkedHashMap<String, Object>();
         List<String> missing = new ArrayList<String>();
 
-        String home = firstNonBlank(c.homeUrl, baseUrl(c));
+        String derivedHome = baseUrl(c);
+        String home = firstNonBlank(c.homeUrl, derivedHome);
+        boolean homeAuto = blank(c.homeUrl) && !blank(derivedHome); // 未配置首页，自动用 ip:port
         String login = firstNonBlank(c.loginUrl, "");
         String host = firstNonBlank(c.ip, c.address, "127.0.0.1");
         int port = c.port > 0 ? c.port : 80;
+
+        // 智能诊断上下文：首页来源/是否重定向/最终地址，供结论层直接引用
+        Map<String, Object> homeInfo = new LinkedHashMap<String, Object>();
+        homeInfo.put("url", home);
+        homeInfo.put("auto", homeAuto);
+        homeInfo.put("status", 0);
+        homeInfo.put("finalUrl", home);
+        homeInfo.put("redirected", false);
+        homeInfo.put("note", "");
 
         // ---------- 步骤 1：首页探测 ----------
         HttpResult homeResp = null;
@@ -89,30 +100,52 @@ public class MucpInteractiveDetectService {
         String httpAuth = null;
         if (blank(home)) {
             step(steps, "首页探测", "skip", SRC_CONFIG, 0,
-                    "未提供首页地址，且无法从主机/端口拼出可用地址", "");
+                    "未配置首页，且无法从主机/端口拼出可用地址", "");
             missing.add("缺少首页地址：请填写首页地址（homeUrl），或填写可解析的主机与端口。");
+            homeInfo.put("note", "未配置首页且无法从 ip:port 推导");
         } else {
             homeResp = httpGet(home, false);
+            homeInfo.put("status", homeResp.status);
             if (homeResp.ok) {
                 finalHome = blank(homeResp.finalUrl) ? home : homeResp.finalUrl;
+                boolean redirected = !home.equalsIgnoreCase(finalHome);
                 httpAuth = homeResp.wwwAuthenticate;
                 step(steps, "首页探测", "ok", SRC_PROBE, 92,
-                        "HTTP " + homeResp.status + "，最终地址 " + finalHome
+                        "HTTP " + homeResp.status
+                                + (homeAuto ? "；未配置首页，自动使用 ip:port " + home : "")
+                                + (redirected ? "；重定向到最终首页 " + finalHome : "")
                                 + (blank(homeResp.title) ? "" : "，标题“" + abbrev(homeResp.title, 40) + "”"),
                         finalHome);
                 // 首页地址来源：用户填了就是 config（未改），被重定向改写则标注 probe
-                findings.put("homeUrl", finding(
-                        blank(c.homeUrl) ? baseUrl(c) : c.homeUrl,
-                        blank(c.homeUrl) ? SRC_DERIVED : SRC_CONFIG,
-                        blank(c.homeUrl) ? 60 : 100,
-                        blank(c.homeUrl) ? "由主机:端口推导，未验证" : "来自弹窗填写"));
-                if (!home.equalsIgnoreCase(finalHome)) {
-                    findings.put("homeUrlFinal", finding(finalHome, SRC_PROBE, 92, "跟随重定向后的最终首页"));
+                findings.put("homeUrl", finding(home, homeAuto ? SRC_DERIVED : SRC_CONFIG,
+                        homeAuto ? 60 : 100,
+                        homeAuto ? "未配置首页，由主机:端口自动推导并验证" : "来自弹窗填写"));
+                if (redirected) {
+                    findings.put("homeUrlFinal", finding(finalHome, SRC_PROBE, 92,
+                            "跟随重定向后的真实首页" + (looksLikeLogin(finalHome) ? "（登录认证入口）" : "")));
+                    homeInfo.put("note", "请求被重定向，真实首页为 " + finalHome
+                            + (looksLikeLogin(finalHome) ? "，该地址即登录认证服务入口" : ""));
+                } else {
+                    homeInfo.put("note", homeAuto ? "未配置首页，已自动使用 ip:port 访问成功" : "首页可访问");
                 }
+                homeInfo.put("finalUrl", finalHome);
+                homeInfo.put("redirected", redirected);
+            } else if (homeResp.status == 404) {
+                // 404 是最常见的「首页没配」信号：根路径不是应用首页，给出可操作的填写示例
+                step(steps, "首页探测", "fail", SRC_PROBE, 0,
+                        "HTTP 404：根路径不是应用首页（" + home + "）", "");
+                findings.put("homeUrl", finding(home, homeAuto ? SRC_DERIVED : SRC_CONFIG,
+                        homeAuto ? 60 : 100, "HTTP 404，根路径不可用"));
+                missing.add("首页返回 HTTP 404：根路径没有页面，请在配置中填写首页地址（如 http://"
+                        + host + ":" + port + "/业务路径），再重新探测。");
+                homeInfo.put("note", "HTTP 404：根路径不是应用首页，请配置首页地址");
             } else {
                 step(steps, "首页探测", "fail", SRC_PROBE, 0, homeResp.error, "");
-                findings.put("homeUrl", finding(home, SRC_CONFIG, 100, "来自填写，但探测未能访问"));
-                missing.add("首页地址不可访问（" + abbrev(homeResp.error, 90) + "）：请检查地址、协议(http/https)、主机与端口。");
+                findings.put("homeUrl", finding(home, homeAuto ? SRC_DERIVED : SRC_CONFIG,
+                        homeAuto ? 60 : 100, "来自填写/推导，但探测未能访问"));
+                missing.add("首页地址不可访问（" + abbrev(homeResp.error, 90)
+                        + "）：请检查地址、协议(http/https)、主机与端口。");
+                homeInfo.put("note", abbrev(homeResp.error, 90));
             }
         }
 
@@ -130,6 +163,26 @@ public class MucpInteractiveDetectService {
 
         if (homeResp != null && homeResp.ok && !blank(homeResp.body)) {
             page = analyzePage(homeResp.body, finalHome);
+        }
+
+        // 步骤 2b：首页只给出登录链接（没有表单/JS 提交）时，"点击"这个链接，
+        // 访问登录落地页再分析一次，拿到真正的登录接口与字段名，而不是停在入口链接上。
+        if (page.fromLink && !blank(page.loginUrl)) {
+            HttpResult landing = httpGet(page.loginUrl, true);
+            if (landing.ok && !blank(landing.body)) {
+                PageFacts deeper = analyzePage(landing.body, blank(landing.finalUrl) ? page.loginUrl : landing.finalUrl);
+                if (!blank(deeper.loginUrl) && (deeper.formFound || deeper.loginFromJs)) {
+                    step(steps, "点击登录入口", "ok", SRC_PROBE, 88,
+                            "跟随登录链接 " + page.loginUrl + " 到达登录页，从落地页提取到真实提交接口 " + deeper.loginUrl,
+                            deeper.loginUrl);
+                    deeper.loginEvidence = "点击登录入口后分析落地页：" + deeper.loginEvidence;
+                    page = deeper;
+                } else {
+                    step(steps, "点击登录入口", "warn", SRC_PROBE, 55,
+                            "已访问登录链接 " + page.loginUrl + "，但落地页未提取到更精确的接口，暂用链接地址",
+                            page.loginUrl);
+                }
+            }
         }
 
         String probedLogin = blank(page.loginUrl) ? "" : page.loginUrl;
@@ -269,22 +322,95 @@ public class MucpInteractiveDetectService {
         int conf = confidence(findings);
         out.put("confidence", conf);
 
-        // ---------- 摘要 ----------
-        StringBuilder sb = new StringBuilder();
-        sb.append("交互探测完成：首页 ")
-                .append(homeResp != null && homeResp.ok ? "可访问" : (homeResp == null ? "未提供" : "不可访问"))
-                .append("；登录接口 ").append(blank(login) ? "未发现" : login)
-                .append("（").append(sourceLabel(loginSource)).append(" ")
-                .append(loginConfidence).append("%）")
-                .append("；授权方式 ").append(blank(authValue) ? "未识别" : authValue)
-                .append("（").append(sourceLabel(authSource)).append("）")
-                .append("。综合可信度 ").append(conf).append("%");
-        if (!missing.isEmpty()) sb.append("。仍有 ").append(missing.size()).append(" 项缺失，详见下方说明。");
-        out.put("summary", sb.toString());
+        // ---------- 智能诊断结论：只给「现在是什么状态 + 下一步做什么」 ----------
+        // 判定为阻塞状态时，action 是明确的单步操作；其余只给必要信息，不堆砌探测流水账。
+        String level;      // ok / warn / error
+        String headline;   // 一句话现状
+        String action;     // 下一步（可为空）
+        String loginResult = str(loginAttempt.get("result"));
+        boolean loginSuccess = "success".equals(loginResult);
+        boolean loginTried = Boolean.TRUE.equals(loginAttempt.get("attempted"));
+        boolean homeOk = homeResp != null && homeResp.ok;
+
+        if (homeResp != null && homeResp.status == 404) {
+            level = "error";
+            headline = "首页返回 404（" + home + "），根路径不是站点首页。";
+            action = "在配置里填写真实首页地址（如 http://" + host + ":" + port
+                    + "/业务路径），再重新探测；若站点会跳登录页，也可直接填登录地址。";
+        } else if (homeResp == null || !homeOk) {
+            level = "error";
+            headline = "首页无法访问（" + home + "）：" + abbrev(homeResp == null ? "" : homeResp.error, 80) + "。";
+            action = "检查主机、端口与协议（http/https）；确认服务已启动后再探测。";
+        } else if (loginTried && !loginSuccess) {
+            level = "warn";
+            headline = "服务可访问，但用提供的账号密码认证未通过（"
+                    + abbrev(str(loginAttempt.get("detail")), 70) + "）。";
+            action = loginMissingHint(loginAttempt, page);
+        } else if (!blank(login)) {
+            level = loginSuccess ? "ok" : "warn";
+            StringBuilder h = new StringBuilder("服务可访问，登录认证服务为 ").append(login)
+                    .append("（").append(sourceLabel(loginSource)).append("，授权 ")
+                    .append(blank(authValue) ? "未识别" : authValue).append("）。");
+            if (loginSuccess) h.append("账号密码认证已通过");
+            else h.append("认证 ").append(sourceLabel(authSource)).append(" 推断，未做登录验证");
+            headline = h.toString();
+            action = loginSuccess ? "" : "填写用户名与密码后重新探测，可实测认证是否成功；"
+                    + "或直接用当前配置做「连接测试」。";
+        } else {
+            level = "warn";
+            headline = "服务可访问，但未发现登录接口，可能无需认证或首页不是登录入口。";
+            action = blank(c.homeUrl) ? "首页由 ip:port 自动推导，可能不是业务入口；请配置真实首页地址后再探测。"
+                    : "确认首页是否含登录表单，或手动填写登录地址。";
+        }
+
+        Map<String, Object> diagnosis = new LinkedHashMap<String, Object>();
+        diagnosis.put("level", level);
+        diagnosis.put("headline", headline);
+        diagnosis.put("action", action);
+        diagnosis.put("home", homeInfo);
+        // 重定向链：让「首页被跳到哪个登录认证服务」可见
+        diagnosis.put("redirectChain", homeResp == null ? java.util.Collections.emptyList() : homeResp.redirects);
+        Map<String, Object> loginInfo = new LinkedHashMap<String, Object>();
+        loginInfo.put("url", blank(login) ? "" : login);
+        loginInfo.put("source", blank(login) ? "" : sourceLabel(loginSource));
+        loginInfo.put("confidence", blank(login) ? 0 : loginConfidence);
+        loginInfo.put("strategy", blank(authValue) ? "" : authValue);
+        loginInfo.put("strategySource", blank(authValue) ? "" : sourceLabel(authSource));
+        loginInfo.put("result", loginTried ? loginResult : "skip");
+        loginInfo.put("detail", loginTried ? abbrev(str(loginAttempt.get("detail")), 100) : "未提交账号密码，跳过登录验证");
+        diagnosis.put("login", loginInfo);
+        // 真正的待办只保留无法自动完成的项，去掉"通用检查"类噪声
+        List<String> todos = new ArrayList<String>();
+        for (String m : missing) {
+            if (!blank(m)) todos.add(m);
+        }
+        diagnosis.put("todos", todos);
+        out.put("diagnosis", diagnosis);
+
+        // 兼容旧字段：summary 用一句话结论，不再输出流水账
+        out.put("summary", headline);
         out.put("steps", steps);
         out.put("findings", findings);
         out.put("missing", missing);
         return out;
+    }
+
+    /** 认证失败时，按登录尝试的返回提炼「具体缺什么」，避免输出一大段原始报文。 */
+    private static String loginMissingHint(Map<String, Object> loginAttempt, PageFacts page) {
+        String detail = str(loginAttempt.get("detail")).toLowerCase(Locale.ROOT);
+        if (detail.contains("验证码") || detail.contains("captcha")) {
+            return "登录需要验证码：请在配置里补充验证码字段或改用 API Key / Token 授权方式。";
+        }
+        if (detail.contains("401") || detail.contains("403") || detail.contains("密码")
+                || detail.contains("password") || detail.contains("失败") || detail.contains("fail")) {
+            return "核对账号密码是否正确；若用户名/密码字段名探测不准，请在配置里手动指定字段名（当前 "
+                    + (blank(page.usernameField) ? "未识别" : page.usernameField) + " / "
+                    + (blank(page.passwordField) ? "未识别" : page.passwordField) + "）。";
+        }
+        if (detail.contains("重定向") || detail.contains("登录页") || detail.contains("跳")) {
+            return "登录接口可能不是真实提交地址：确认配置里的登录地址是接口（API）而非登录页面 URL。";
+        }
+        return "核对账号密码；必要时手动指定登录接口、字段名与授权方式后重试。";
     }
 
     /** 授权方式探测：HTTP 挑战头 > API Key/Bearer 头 > 登录成功反推 > 目录基线 > 匿名。 */
@@ -464,9 +590,20 @@ public class MucpInteractiveDetectService {
                     if (looksLikeLogin(href) || looksLikeLogin(a.text())) {
                         p.loginUrl = absolute(a.absUrl("href"), baseUrl);
                         p.formFound = false;
+                        p.fromLink = true; // 来自登录链接，需进一步"点击"跟进拿真实提交接口
                         p.loginEvidence = "页面登录链接 <a href>";
                         break;
                     }
+                }
+            }
+            // 2b) 登录按钮：从 <button> 的 onclick / data-url / 文本里找跳转或提交线索
+            if (blank(p.loginUrl)) {
+                String btn = loginFromButtons(doc, baseUrl);
+                if (!blank(btn)) {
+                    p.loginUrl = btn;
+                    p.formFound = false;
+                    p.fromLink = true;
+                    p.loginEvidence = "页面登录按钮（onclick/data 属性或文本）";
                 }
             }
         } catch (Exception e) {
@@ -480,6 +617,7 @@ public class MucpInteractiveDetectService {
             if (!blank(jsLogin)) {
                 p.loginUrl = jsLogin;
                 p.loginFromJs = true;
+                p.fromLink = false;
                 p.noAction = false;
                 p.formFound = true; // JS fetch 登录通常发 JSON，登录尝试仍按需要先探测
                 p.loginEvidence = "页面 JS fetch/apiUrl 调用（真实交互登录接口）";
@@ -488,6 +626,7 @@ public class MucpInteractiveDetectService {
         if (blank(p.loginUrl) && p.noAction) {
             // JS 也没找到真实接口，才回退当前页地址，并明确标注不可靠
             p.loginUrl = blank(baseUrl) ? "" : baseUrl;
+            p.fromLink = false;
         }
         if (blank(p.loginEvidence)) {
             p.loginEvidence = p.loginFromJs ? "页面 JS" : (p.formFound ? "HTML <form action>" : "链接/回退");
@@ -501,6 +640,12 @@ public class MucpInteractiveDetectService {
      * 以及 apiUrl 定义的 contextPath 拼接。返回可访问的绝对 URL，取不到返回空串。
      */
     private String discoverLoginFromScripts(Document doc, String baseUrl) {
+        // 先扫内联 <script>（很多站点把登录fetch写在页面里）
+        Elements inline = doc.select("script:not([src])");
+        for (Element s : inline) {
+            String found = extractLoginPathFromJs(s.data());
+            if (!blank(found)) return absolute(found, baseUrl);
+        }
         Elements scripts = doc.select("script[src]");
         if (scripts.isEmpty()) return "";
         java.net.URI base;
@@ -571,6 +716,29 @@ public class MucpInteractiveDetectService {
                 || v.contains("登錄");
     }
 
+    /** 从登录<button>的 onclick / data-* / 文本里提取可能的登录跳转地址或接口路径。 */
+    private static String loginFromButtons(Document doc, String baseUrl) {
+        Elements btns = doc.select("button,input[type=button],input[type=submit],[role=button]");
+        for (Element b : btns) {
+            String text = firstNonBlank(b.text(), b.attr("value"), b.attr("aria-label"));
+            boolean isLogin = looksLikeLogin(text) || looksLikeLogin(b.attr("id"))
+                    || looksLikeLogin(b.className());
+            if (!isLogin) continue;
+            // 优先 onclick / data-url / data-href / formaction 中的 URL
+            String[] attrs = {"onclick", "data-url", "data-href", "data-target", "formaction", "href"};
+            for (String a : attrs) {
+                String raw = b.attr(a);
+                if (blank(raw)) continue;
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("(['\"])(/[^'\"]+|https?://[^'\"]+)\\1")
+                        .matcher(raw);
+                if (m.find()) return absolute(m.group(2), baseUrl);
+                if (looksLikeLogin(raw)) return absolute(raw, baseUrl);
+            }
+        }
+        return "";
+    }
+
     private static String firstInputName(Element form, String prefer, String fallback) {
         try {
             Elements e = form.select(prefer);
@@ -604,22 +772,39 @@ public class MucpInteractiveDetectService {
         }
     }
 
-    /** 轻量 GET：跟随重定向，记录状态码/最终 URL/标题/挑战头/正文（截断）。 */
+    /** 轻量 GET：手动跟随重定向并记录跳转链，记录状态码/最终 URL/标题/挑战头/正文（截断）。 */
     private HttpResult httpGet(String url, boolean withBody) {
         HttpResult r = new HttpResult();
         try {
             HttpClient client = HttpClient.newBuilder()
                     .connectTimeout(Duration.ofSeconds(CONNECT_SEC))
-                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .followRedirects(HttpClient.Redirect.NEVER) // 手动跟随，记录重定向链
                     .build();
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(READ_SEC))
-                    .header("User-Agent", UA)
-                    .header("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
-                    .GET().build();
-            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String current = url;
+            HttpResponse<String> resp = null;
+            for (int hop = 0; hop < 6; hop++) {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(current))
+                        .timeout(Duration.ofSeconds(READ_SEC))
+                        .header("User-Agent", UA)
+                        .header("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                        .GET().build();
+                resp = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                int st = resp.statusCode();
+                if ((st == 301 || st == 302 || st == 303 || st == 307 || st == 308)) {
+                    String loc = firstHeader(resp, "Location");
+                    if (blank(loc)) break;
+                    String next = absolute(loc, current);
+                    if (blank(next) || next.equalsIgnoreCase(current)) break;
+                    r.redirects.add(next);
+                    r.redirected = true;
+                    current = next;
+                    continue; // 跟随到最终地址
+                }
+                break; // 非重定向：拿到真实响应
+            }
+            if (resp == null) { r.ok = false; r.error = "无响应"; return r; }
             r.status = resp.statusCode();
-            r.finalUrl = resp.uri() == null ? url : resp.uri().toString();
+            r.finalUrl = resp.uri() == null ? current : resp.uri().toString();
             r.wwwAuthenticate = firstHeader(resp, "WWW-Authenticate");
             String body = resp.body() == null ? "" : resp.body();
             r.ok = r.status / 100 == 2 || r.status / 100 == 3 || r.status == 401 || r.status == 403;
@@ -792,12 +977,18 @@ public class MucpInteractiveDetectService {
         String wwwAuthenticate = "";
         String body = "";
         String error = "";
+        /** 是否发生过重定向（最终 URL 与请求 URL 不同） */
+        boolean redirected = false;
+        /** 重定向链，如 ["/", "/login", "/login/index.html"] */
+        List<String> redirects = new ArrayList<String>();
     }
 
     /** 页面分析提取到的事实。 */
     private static final class PageFacts {
         boolean formFound;
         boolean noAction;
+        /** 登录地址来自登录链接（而非表单/JS），需进一步点击跟进 */
+        boolean fromLink;
         /** 登录接口是否来自页面 JS 里的 fetch/apiUrl 调用（真实交互登录地址） */
         boolean loginFromJs;
         /** 登录接口的提取证据，如 JS 片段或表单 action */

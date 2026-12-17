@@ -1116,15 +1116,54 @@
             esc(d.evidence) + '</pre></div>' : '';
         var interactiveHtml = interactiveView(d.interactive);
         var zprobeHtml = zprobeView(d.zprobe);
-        box.className = 'cn-detect-view ' + (d.recognized ? 'ok' : 'warn');
+        // 智能诊断优先：把散乱的分类/证据/流程折叠，只先给「结论 + 下一步」
+        var diag = d.interactive && d.interactive.diagnosis ? diagView(d.interactive.diagnosis) : '';
+        var verbose = '<div class="cn-detect-chain">' + chain + '</div>' +
+            '<div class="cn-detect-tags">' + tags + '</div>' + details +
+            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' +
+            evidence + zprobeHtml + interactiveHtml;
+        var lv = d.interactive && d.interactive.diagnosis ? d.interactive.diagnosis.level : '';
+        box.className = 'cn-detect-view ' + (lv === 'error' ? 'err' : (d.recognized ? 'ok' : 'warn'));
         box.innerHTML =
             '<div class="cn-detect-head"><span>智能探测结果 · MUCP</span><span class="cn-detect-endpoint">' +
                 esc(d.endpoint || '') + '</span></div>' +
-            '<div class="cn-detect-chain">' + chain + '</div>' +
-            '<div class="cn-detect-tags">' + tags + '</div>' +
-            details +
-            '<div class="cn-detect-hint">' + esc(d.hint || '') + '</div>' + evidence + zprobeHtml + interactiveHtml;
+            diag +
+            (diag ? '<details class="cn-detect-more"><summary>详细探测过程与证据（分类 / 字段来源 / zprobe / 交互步骤）</summary>' +
+                verbose + '</details>'
+                : verbose);
         scrollResultIntoView(box);
+    }
+
+    // 智能诊断卡：一句话现状 + 下一步操作 + 首页/登录接口两个关键事实
+    function diagView(dg) {
+        if (!dg) return '';
+        var level = dg.level || 'warn';
+        var names = { ok: '已就绪', warn: '需要补充配置', error: '无法连接' };
+        var html = '<div class="cn-diag lv-' + esc(level) + '">';
+        html += '<div class="cn-diag-status"><span class="cn-diag-dot"></span>' +
+            esc(names[level] || level) + '</div>';
+        html += '<div class="cn-diag-headline">' + esc(dg.headline || '') + '</div>';
+        if (dg.action) html += '<div class="cn-diag-action">' + esc(dg.action) + '</div>';
+        var home = dg.home || {}, login = dg.login || {};
+        function fact(k, v, cls) {
+            return '<div class="cn-diag-fact"><span class="cn-diag-fk">' + esc(k) + '</span>' +
+                '<span class="cn-diag-fv ' + (cls || '') + '">' + esc(v || '-') + '</span></div>';
+        }
+        var homeVal = home.finalUrl && home.redirected ? (home.url + ' → ' + home.finalUrl) : home.url;
+        var homeCls = home.status && home.status >= 400 ? 'bad' : (home.status >= 200 && home.status < 400 ? 'good' : '');
+        var loginVal = login.url ? (login.url + (login.strategy ? '（' + login.strategy + '）' : '')) : '';
+        var loginCls = login.result === 'success' ? 'good' : (login.result === 'fail' ? 'bad' : '');
+        html += '<div class="cn-diag-facts">' +
+            fact('首页' + (home.auto ? '（自动推导 ip:port）' : ''), homeVal, homeCls) +
+            fact('登录认证服务' + (login.source ? '（' + login.source + '）' : ''), loginVal, loginCls) +
+            '</div>';
+        var chain = dg.redirectChain || [];
+        if (chain.length) {
+            html += '<div class="cn-diag-headline" style="padding-top:0;color:var(--ui-muted)">' +
+                '重定向：' + esc(chain.join(' → ')) + '</div>';
+        }
+        html += '</div>';
+        return html;
     }
 
     // 统一底层探测过程：zprobe 五层管线（照形→照形→补照→尽力照→归明）逐步证据链

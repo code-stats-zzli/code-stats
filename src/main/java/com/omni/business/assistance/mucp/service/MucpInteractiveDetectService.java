@@ -232,7 +232,7 @@ public class MucpInteractiveDetectService {
             step(steps, "页面分析", "skip", SRC_CONFIG, 0, "未配置首页且无法从 ip:port 推导", "");
             missing.add("缺少首页地址：请填写首页地址（homeUrl），或填写可解析的主机与端口。");
             finishBrowserDiagnosis(out, steps, findings, missing, "", "", "", "", "", 0,
-                    home, homeAuto, "", new ArrayList<String>(), false);
+                    home, homeAuto, "", new ArrayList<String>(), false, false, false, false);
             return out;
         }
 
@@ -358,18 +358,6 @@ public class MucpInteractiveDetectService {
                                         String home, boolean homeAuto, String finalUrl, List<String> chain,
                                         boolean finalIsLogin, boolean loginTried, boolean loginSuccess,
                                         boolean hasCred) {
-        // 兼容重载：无详细参数的简版入口
-        finishBrowserDiagnosis(out, steps, findings, missing, login, authValue, authEvidence,
-                loginDetail, loginEvidence, loginConf, home, homeAuto, finalUrl, chain,
-                finalIsLogin, loginTried, loginSuccess);
-    }
-
-    private void finishBrowserDiagnosis(Map<String, Object> out, List<Map<String, Object>> steps,
-                                        Map<String, Object> findings, List<String> missing,
-                                        String login, String authValue, String authEvidence,
-                                        String loginDetail, String loginEvidence, int loginConf,
-                                        String home, boolean homeAuto, String finalUrl, List<String> chain,
-                                        boolean finalIsLogin, boolean loginTried, boolean loginSuccess) {
         String level, headline, action;
         if (loginTried && !loginSuccess) {
             level = "warn";

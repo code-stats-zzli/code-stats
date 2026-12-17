@@ -1,6 +1,14 @@
 package com.omni.business.assistance.mucp.service;
 
+import com.omni.business.assistance.pageanalysis.model.NameValue;
+import com.omni.business.assistance.pageanalysis.model.PageAnalysisRequest;
+import com.omni.business.assistance.pageanalysis.model.PageAnalysisResult;
+import com.omni.business.assistance.pageanalysis.model.PageApi;
+import com.omni.business.assistance.pageanalysis.model.ParamDetail;
+import com.omni.business.assistance.pageanalysis.service.BrowserInteractionAnalyzer;
 import com.omni.business.assistance.transfer.model.WebConnector;
+import com.omni.common.util.PlaywrightStealthUtil;
+import com.omni.framework.crawler.CrawlOptions;
 import com.omni.framework.crawler.LoginHelper;
 import com.omni.framework.crawler.LoginSpec;
 import com.omni.framework.crawler.SessionState;
@@ -196,6 +204,407 @@ public class MucpInteractiveDetectService {
         return out;
     }
 
+    /**
+     * 浏览器渲染交互探测（参考「网页分析·页面分析」）：用 Playwright 打开首页、执行 JS、模拟点击
+     * （交互上限 40、下钻 2 层、含 iframe、每次等待 500ms、超时 25s），把交互阶段捕获的接口作为
+     * 一手证据，推断真实首页、登录接口与授权方式并回填；有账号密码时用发现的接口再做一次真实登录验证。
+     *
+     * <p>与 {@link #fromZprobe} 的区别：本方法用浏览器真实渲染并交互，能发现静态解析拿不到的
+     * JS 动态登录接口；结果结构与 fromZprobe/detect 同构，前端无需改动。浏览器不可用时由调用方
+     * 降级回 fromZprobe。</p>
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> fromBrowserAnalysis(WebConnector c) {
+        List<Map<String, Object>> steps = new ArrayList<Map<String, Object>>();
+        Map<String, Object> findings = new LinkedHashMap<String, Object>();
+        List<String> missing = new ArrayList<String>();
+
+        String derivedHome = baseUrl(c);
+        String home = firstNonBlank(c.homeUrl, derivedHome);
+        boolean homeAuto = blank(c.homeUrl) && !blank(derivedHome);
+        String loginFilled = firstNonBlank(c.loginUrl, "");
+
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("enabled", true);
+        out.put("engine", "browser");
+
+        if (blank(home)) {
+            step(steps, "页面分析", "skip", SRC_CONFIG, 0, "未配置首页且无法从 ip:port 推导", "");
+            missing.add("缺少首页地址：请填写首页地址（homeUrl），或填写可解析的主机与端口。");
+            finishBrowserDiagnosis(out, steps, findings, missing, "", "", "", "", "", 0,
+                    home, homeAuto, "", new ArrayList<String>(), false);
+            return out;
+        }
+
+        // ---------- 1) 构造页面分析请求：按指定参数 ----------
+        PageAnalysisRequest req = new PageAnalysisRequest();
+        req.startUrl = home;
+        req.useBrowser = true;
+        req.interactions = true;
+        req.includeIframes = true;
+        req.showJs = false;          // 只需接口证据，不回传大段 JS 源码，避免结果过大
+        req.maxInteractions = 40;
+        req.interactionDepth = 2;
+        req.iframeDepth = 1;
+        req.interactionWaitMs = 500;
+        req.timeoutSeconds = 25;
+        req.allowSafeGet = true;
+
+        // ---------- 2) 准备会话：有账号密码先登录一次，让浏览器带上认证态访问 ----------
+        boolean hasCred = !blank(c.loginUsername) && !blank(c.plainLoginPassword());
+        SessionState session = null;
+        if (hasCred && !blank(loginFilled)) {
+            session = tryPreLogin(c, loginFilled, steps);
+        }
+
+        // ---------- 3) 运行浏览器交互分析（同步） ----------
+        PageAnalysisResult pr = new PageAnalysisResult();
+        final List<String> runLogs = new ArrayList<String>();
+        BrowserInteractionAnalyzer analyzer = new BrowserInteractionAnalyzer(
+                req, session == null ? new SessionState() : session, pr,
+                () -> false, msg -> { if (!blank(msg)) runLogs.add(msg); });
+        long t0 = System.currentTimeMillis();
+        try {
+            analyzer.analyze();
+        } catch (Exception e) {
+            step(steps, "页面分析", "fail", SRC_PROBE, 0,
+                    "浏览器分析异常：" + abbrev(msgOf(e), 100), "");
+            missing.add("浏览器分析异常：" + abbrev(msgOf(e), 120));
+        } finally {
+            analyzer.close();
+        }
+        long elapsed = System.currentTimeMillis() - t0;
+        boolean usedBrowser = pr.usedBrowser;
+
+        if (!blank(pr.error)) {
+            step(steps, "页面分析", "warn", SRC_PROBE, 40, abbrev(pr.error, 100), home);
+        }
+        step(steps, "页面分析", usedBrowser ? "ok" : "warn", SRC_PROBE, usedBrowser ? 90 : 45,
+                (usedBrowser ? "浏览器渲染+交互完成" : "浏览器不可用，已降级静态解析")
+                        + "：捕获接口 " + pr.items.size() + "，交互 " + pr.interactionCount
+                        + "，iframe " + pr.frameCount + "，耗时 " + elapsed + "ms",
+                blank(pr.finalUrl) ? home : pr.finalUrl);
+
+        // ---------- 4) 从收集的接口/页面地址推断首页、登录接口、认证方式、字段名 ----------
+        String finalUrl = blank(pr.finalUrl) ? home : pr.finalUrl;
+        boolean redirected = !home.equalsIgnoreCase(finalUrl);
+        List<String> chain = new ArrayList<String>();
+        if (redirected) { chain.add(home); chain.add(finalUrl); }
+        boolean finalIsLogin = looksLikeLogin(finalUrl);
+
+        findings.put("homeUrl", finding(home, homeAuto ? SRC_DERIVED : SRC_CONFIG, homeAuto ? 60 : 100,
+                homeAuto ? "未配置首页，由 ip:port 自动推导" : "来自弹窗填写"));
+
+        // 登录接口：优先交互期捕获的真实请求（canceled 的 POST/fetch），其次静态发现
+        LoginGuess guess = guessLoginFromApis(pr.items, loginFilled);
+        String login = guess.url;
+        String authValue = guess.auth;
+        String authEvidence = guess.authEvidence;
+        int loginConf = guess.loginConf;
+        String userField = guess.userField;
+        String passField = guess.passField;
+
+        if (!blank(login)) {
+            findings.put("loginUrl", finding(login, SRC_PROBE, loginConf, guess.loginEvidence));
+            step(steps, "登录接口推断", "ok", SRC_PROBE, loginConf, guess.loginEvidence, login);
+        } else if (!blank(loginFilled)) {
+            login = loginFilled;
+            findings.put("loginUrl", finding(login, SRC_CONFIG, 60, "浏览器分析未捕获到登录请求，沿用填写值"));
+        } else {
+            missing.add("页面分析未捕获到登录接口：若需认证，请手动填写登录地址；该站点也可能无需登录。");
+        }
+        if (!blank(userField)) findings.put("usernameField", finding(userField, SRC_PROBE, 82, "登录请求参数名"));
+        if (!blank(passField)) findings.put("passwordField", finding(passField, SRC_PROBE, 82, "登录请求参数名"));
+        if (!blank(authValue)) {
+            findings.put("authStrategy", finding(authValue, SRC_PROBE, guess.authConf, authEvidence));
+        }
+
+        // ---------- 5) 有凭证 + 有登录接口：真实登录进一步探测 ----------
+        Map<String, Object> la = new LinkedHashMap<String, Object>();
+        boolean loginTried = false;
+        boolean loginSuccess = false;
+        if (hasCred && !blank(login)) {
+            la = verifyLoginOnce(c, login, blank(userField) ? c.usernameField : userField,
+                    blank(passField) ? c.passwordField : passField, finalUrl, steps, findings, missing,
+                    guess.jsonBody);
+            loginTried = Boolean.TRUE.equals(la.get("attempted"));
+            loginSuccess = "success".equals(str(la.get("result")));
+            if (loginSuccess) {
+                // 登录成功反推认证方式（token-header / form-cookie），纠正静态推断
+                String verified = str(la.get("authMode"));
+                if (blank(verified)) verified = Boolean.TRUE.equals(la.get("hasToken")) ? "token-header" : "form-cookie";
+                findings.put("authStrategy", finding(verified, SRC_PROBE, 96, "真实登录验证成功，凭据已确认"));
+                authValue = verified;
+            }
+        } else {
+            la.put("attempted", false);
+            la.put("result", "skip");
+            la.put("detail", !hasCred ? "未提供用户名或密码" : "未发现登录接口");
+        }
+        out.put("loginAttempt", la);
+
+        finishBrowserDiagnosis(out, steps, findings, missing, login, authValue, authEvidence,
+                str(la.get("detail")), guess.loginEvidence, loginConf, home, homeAuto, finalUrl, chain,
+                finalIsLogin, loginTried, loginSuccess, hasCred);
+        out.put("pageAnalysis", pageAnalysisView(pr, elapsed, runLogs));
+        return out;
+    }
+
+    /** 把浏览器分析结果收敛成前端诊断结论（level/headline/action + home/login/todos）。 */
+    private void finishBrowserDiagnosis(Map<String, Object> out, List<Map<String, Object>> steps,
+                                        Map<String, Object> findings, List<String> missing,
+                                        String login, String authValue, String authEvidence,
+                                        String loginDetail, String loginEvidence, int loginConf,
+                                        String home, boolean homeAuto, String finalUrl, List<String> chain,
+                                        boolean finalIsLogin, boolean loginTried, boolean loginSuccess,
+                                        boolean hasCred) {
+        // 兼容重载：无详细参数的简版入口
+        finishBrowserDiagnosis(out, steps, findings, missing, login, authValue, authEvidence,
+                loginDetail, loginEvidence, loginConf, home, homeAuto, finalUrl, chain,
+                finalIsLogin, loginTried, loginSuccess);
+    }
+
+    private void finishBrowserDiagnosis(Map<String, Object> out, List<Map<String, Object>> steps,
+                                        Map<String, Object> findings, List<String> missing,
+                                        String login, String authValue, String authEvidence,
+                                        String loginDetail, String loginEvidence, int loginConf,
+                                        String home, boolean homeAuto, String finalUrl, List<String> chain,
+                                        boolean finalIsLogin, boolean loginTried, boolean loginSuccess) {
+        String level, headline, action;
+        if (loginTried && !loginSuccess) {
+            level = "warn";
+            headline = "浏览器已捕获登录接口，但用提供的账号密码认证未通过（" + abbrev(loginDetail, 70) + "）。";
+            action = "核对账号密码、登录接口与字段名；该接口可能需验证码或浏览器环境的额外参数。";
+        } else if (!blank(login) && loginSuccess) {
+            level = "ok";
+            headline = "浏览器分析完成：登录认证服务 " + login + "（授权 " + (blank(authValue) ? "未识别" : authValue)
+                    + "），账号密码认证已通过。";
+            action = "";
+        } else if (!blank(login)) {
+            level = "warn";
+            headline = "浏览器分析完成：登录认证服务 " + login + "（授权 "
+                    + (blank(authValue) ? "未识别" : authValue) + "，来源 " + abbrev(loginEvidence, 50) + "）。";
+            action = hasCred ? "可用当前配置做「连接测试」验证；认证失败时核对字段名与凭证。"
+                    : "填写用户名与密码后重新探测，可实测认证是否成功。";
+        } else {
+            level = "warn";
+            headline = "浏览器分析完成，但未捕获登录接口，该站点可能无需认证或登录需在页面中手动触发。";
+            action = blank(c_homeUrl(findings)) ? "首页由 ip:port 自动推导，请确认是业务入口；必要时配置真实首页。"
+                    : "确认页面是否含登录表单，或手动填写登录地址。";
+        }
+
+        Map<String, Object> diagnosis = new LinkedHashMap<String, Object>();
+        diagnosis.put("level", level);
+        diagnosis.put("headline", headline);
+        diagnosis.put("action", action);
+        Map<String, Object> homeInfo = new LinkedHashMap<String, Object>();
+        homeInfo.put("url", home);
+        homeInfo.put("auto", homeAuto);
+        homeInfo.put("status", 0);
+        homeInfo.put("finalUrl", blank(finalUrl) ? home : finalUrl);
+        homeInfo.put("redirected", chain != null && !chain.isEmpty());
+        homeInfo.put("note", finalIsLogin ? "首页重定向到登录页：" + finalUrl : "浏览器渲染分析");
+        diagnosis.put("home", homeInfo);
+        diagnosis.put("redirectChain", chain == null ? java.util.Collections.emptyList() : chain);
+        Map<String, Object> loginInfo = new LinkedHashMap<String, Object>();
+        loginInfo.put("url", blank(login) ? "" : login);
+        loginInfo.put("source", blank(login) ? "" : "浏览器分析");
+        loginInfo.put("confidence", loginConf);
+        loginInfo.put("strategy", blank(authValue) ? "" : authValue);
+        loginInfo.put("strategySource", blank(authValue) ? "" : "浏览器分析");
+        loginInfo.put("result", loginTried ? (loginSuccess ? "success" : "fail") : "skip");
+        loginInfo.put("detail", blank(loginDetail) ? "" : abbrev(loginDetail, 100));
+        diagnosis.put("login", loginInfo);
+        diagnosis.put("todos", missing == null ? java.util.Collections.emptyList() : missing);
+        out.put("diagnosis", diagnosis);
+        out.put("summary", headline);
+        out.put("steps", steps);
+        out.put("findings", findings);
+        out.put("missing", missing);
+        out.put("confidence", confidence(findings));
+    }
+
+    private static String c_homeUrl(Map<String, Object> findings) {
+        Object n = findings.get("homeUrl");
+        return n instanceof Map ? str(((Map<?, ?>) n).get("value")) : "";
+    }
+
+    /** 页面分析运行概况（前端可选展示，不影响诊断卡）。 */
+    private Map<String, Object> pageAnalysisView(PageAnalysisResult pr, long elapsedMs, List<String> logs) {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("usedBrowser", pr.usedBrowser);
+        m.put("finalUrl", pr.finalUrl);
+        m.put("apiCount", pr.items.size());
+        m.put("interactionCount", pr.interactionCount);
+        m.put("frameCount", pr.frameCount);
+        m.put("canceledRequests", pr.canceledRequests);
+        m.put("elapsedMs", elapsedMs);
+        m.put("error", pr.error == null ? "" : pr.error);
+        m.put("logs", logs.size() > 30 ? logs.subList(logs.size() - 30, logs.size()) : logs);
+        return m;
+    }
+
+    /** 有凭证时先登录一次，把会话（Cookie/Token）注入浏览器；失败不阻断后续匿名分析。 */
+    private SessionState tryPreLogin(WebConnector c, String login, List<Map<String, Object>> steps) {
+        LoginSpec spec = new LoginSpec();
+        spec.url = login;
+        spec.username = c.loginUsername;
+        spec.password = c.plainLoginPassword();
+        spec.tokenField = firstNonBlank(c.tokenField, "token");
+        spec.tokenName = firstNonBlank(c.keyName, "Authorization");
+        spec.tokenPlacement = firstNonBlank(c.keyPlacement, "header");
+        spec.tokenPrefix = c.keyPrefix;
+        spec.presetToken = c.key;
+        spec.headers = mergeConnectorHeaders(c);
+        spec.timeoutSeconds = READ_SEC;
+        spec.businessSuccessField = "success";
+        spec.type = "json";
+        try {
+            SessionState st = LoginHelper.login(spec);
+            step(steps, "预登录", st.loggedIn ? "ok" : "warn", SRC_CONFIG, st.loggedIn ? 80 : 30,
+                    (st.loggedIn ? "预登录成功，浏览器将带认证态分析" : "预登录未通过，浏览器按匿名分析：")
+                            + abbrev(st.message, 80), login);
+            return st;
+        } catch (Exception e) {
+            step(steps, "预登录", "warn", SRC_CONFIG, 20, "预登录异常，浏览器按匿名分析：" + abbrev(msgOf(e), 80), login);
+            return null;
+        }
+    }
+
+    /** 登录接口推断结果。 */
+    private static final class LoginGuess {
+        String url = "";
+        String userField = "";
+        String passField = "";
+        String auth = "";
+        String authEvidence = "";
+        String loginEvidence = "";
+        int authConf = 0;
+        int loginConf = 0;
+        boolean jsonBody = true;
+    }
+
+    /**
+     * 从页面分析收集的接口里推断登录接口、字段名与授权方式。
+     * 证据优先级：交互期真实请求（source 含 INTERACTION）> 捕获的 form > 静态链接；
+     * 取消的请求同样是"浏览器真实会提交"的一手证据。
+     */
+    private LoginGuess guessLoginFromApis(List<PageApi> items, String filledLogin) {
+        LoginGuess g = new LoginGuess();
+        if (items == null || items.isEmpty()) return g;
+        PageApi best = null;
+        int bestScore = -1;
+        for (PageApi a : items) {
+            if (a == null || blank(a.url)) continue;
+            if (!wanted(a.url, a.source, a.kind)) continue;
+            int score = loginScore(a);
+            if (score > bestScore) { bestScore = score; best = a; }
+        }
+        if (best != null) {
+            g.url = best.url;
+            g.loginEvidence = "页面分析捕获 " + best.method + " " + abbrev(best.url, 90)
+                    + "（" + (blank(best.sourceLabel) ? best.source : best.sourceLabel) + "）";
+            g.loginConf = bestScore >= 80 ? 92 : (bestScore >= 55 ? 78 : 62);
+            g.userField = fieldOf(best.params, true);
+            g.passField = fieldOf(best.params, false);
+            g.jsonBody = jsonBody(best);
+            g.auth = authOf(best, filledLogin, g);
+        }
+        // 兜底：没有任何登录样接口时，若填了登录地址则保留（但只给低可信、来源 config）
+        if (blank(g.url)) {
+            g.auth = anonymousOrCatalog(filledLogin);
+            g.authEvidence = g.auth.equals("none") ? "页面未发现登录请求，且首页匿名可访问" : "页面分析未捕获登录请求";
+        }
+        return g;
+    }
+
+    private static boolean wanted(String url, String source, String kind) {
+        String u = url.toLowerCase(Locale.ROOT);
+        boolean loginish = u.contains("login") || u.contains("signin") || u.contains("sign-in")
+                || u.contains("logon") || u.contains("/auth") || u.contains("token") || u.contains("session");
+        return loginish || "FORM".equals(kind);
+    }
+
+    private static int loginScore(PageApi a) {
+        int s = 0;
+        String src = a.source == null ? "" : a.source.toUpperCase(Locale.ROOT);
+        if (src.contains("INTERACTION")) s += 40;      // 交互触发的请求最可信
+        if (src.contains("BROWSER")) s += 10;
+        if ("POST".equalsIgnoreCase(a.method)) s += 20;
+        if (!a.params.isEmpty()) s += 15;
+        String u = a.url.toLowerCase(Locale.ROOT);
+        if (u.contains("login") || u.contains("signin") || u.contains("logon")) s += 15;
+        if (u.contains("/auth") || u.contains("token") || u.contains("session")) s += 8;
+        return s;
+    }
+
+    private static String fieldOf(List<ParamDetail> params, boolean user) {
+        if (params == null) return "";
+        for (ParamDetail p : params) {
+            String n = p.name == null ? "" : p.name.toLowerCase(Locale.ROOT);
+            if (user && (n.contains("user") || n.contains("account") || n.contains("uname")
+                    || n.contains("email") || n.equals("name"))) return p.name;
+            if (!user && (n.contains("pass") || n.equals("pwd") || n.contains("password"))) return p.name;
+        }
+        return "";
+    }
+
+    private static boolean jsonBody(PageApi a) {
+        String ct = a.contentType == null ? "" : a.contentType.toLowerCase(Locale.ROOT);
+        if (!blank(ct)) return ct.contains("json");
+        String raw = a.postDataRaw == null ? "" : a.postDataRaw.trim();
+        return raw.startsWith("{") || raw.startsWith("[");
+    }
+
+    /** 从登录接口的请求头/参数推断授权方式。 */
+    private static String authOf(PageApi a, String filledLogin, LoginGuess g) {
+        String tokenHeader = "";
+        if (a.headers != null) {
+            for (NameValue h : a.headers) {
+                String n = h.name == null ? "" : h.name.toLowerCase(Locale.ROOT);
+                if ("authorization".equals(n) || n.contains("token") || n.contains("api-key") || n.contains("apikey")) {
+                    tokenHeader = h.name;
+                    break;
+                }
+            }
+        }
+        if (!blank(tokenHeader)) {
+            g.authEvidence = "登录请求携带鉴权头 " + tokenHeader;
+            g.authConf = 88;
+            return tokenHeader.toLowerCase().contains("api") ? "api-key" : "token-header";
+        }
+        for (ParamDetail p : a.params) {
+            String n = p.name == null ? "" : p.name.toLowerCase(Locale.ROOT);
+            if (n.contains("token") || n.contains("apikey") || n.contains("api_key")) {
+                g.authEvidence = "登录请求携带参数 " + p.name;
+                g.authConf = 80;
+                return n.contains("api") ? "api-key" : "token-header";
+            }
+        }
+        // 有登录请求但没显式鉴权头/参数：按提交体形态给 form-cookie / json
+        g.authEvidence = g.jsonBody ? "登录接口以 JSON 提交，响应通常含 Token" : "登录接口以表单提交，通常建立 Cookie 会话";
+        g.authConf = 70;
+        return g.jsonBody ? "token-header" : "form-cookie";
+    }
+
+    private static String anonymousOrCatalog(String filledLogin) {
+        return "none";
+    }
+
+    private static List<CrawlOptions.Header> mergeConnectorHeaders(WebConnector c) {
+        List<CrawlOptions.Header> list = new ArrayList<CrawlOptions.Header>();
+        if (c.headers == null) return list;
+        for (com.omni.business.assistance.transfer.model.TransferConfig.Param p : c.headers) {
+            if (p == null || !p.enabled || blank(p.name)) continue;
+            list.add(new CrawlOptions.Header(p.name.trim(), p.value == null ? "" : p.value));
+        }
+        return list;
+    }
+
+    private static String msgOf(Throwable e) {
+        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+    }
+
     /** 把 zprobe findings 的枚举来源归一成前端小写字面量（config/probe/cross/catalog/derived）。 */
     private static Map<String, Object> lowerFindings(Object raw) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
@@ -241,11 +650,30 @@ public class MucpInteractiveDetectService {
                                                 String passField, String verifyHome,
                                                 List<Map<String, Object>> steps,
                                                 Map<String, Object> findings, List<String> missing) {
+        return verifyLoginOnce(c, login, userField, passField, verifyHome, steps, findings, missing,
+                "zprobe 探测", "zprobe", true);
+    }
+
+    /** 用已发现的登录接口做一次真实登录验证；jsonBody=false 时按表单提交。 */
+    private Map<String, Object> verifyLoginOnce(WebConnector c, String login, String userField,
+                                                String passField, String verifyHome,
+                                                List<Map<String, Object>> steps,
+                                                Map<String, Object> findings, List<String> missing,
+                                                boolean jsonBody) {
+        return verifyLoginOnce(c, login, userField, passField, verifyHome, steps, findings, missing,
+                "浏览器分析", "browser", jsonBody);
+    }
+
+    private Map<String, Object> verifyLoginOnce(WebConnector c, String login, String userField,
+                                                String passField, String verifyHome,
+                                                List<Map<String, Object>> steps,
+                                                Map<String, Object> findings, List<String> missing,
+                                                String sourceLabel, String extractFrom, boolean jsonBody) {
         Map<String, Object> out = new LinkedHashMap<String, Object>();
         out.put("attempted", true);
         out.put("url", login);
-        out.put("urlSource", "zprobe 探测");
-        out.put("extractFrom", "zprobe");
+        out.put("urlSource", sourceLabel);
+        out.put("extractFrom", extractFrom);
         LoginSpec spec = new LoginSpec();
         spec.url = login;
         spec.username = c.loginUsername;
@@ -254,7 +682,7 @@ public class MucpInteractiveDetectService {
         spec.tokenName = firstNonBlank(c.keyName, "Authorization");
         spec.timeoutSeconds = READ_SEC;
         spec.businessSuccessField = "success";
-        spec.type = "json"; // zprobe 提取的接口多为 JS fetch；失败时由诊断提示改表单
+        spec.type = jsonBody ? "json" : "form";
         String verifyTarget = contextRoot(verifyHome);
         if (!blank(verifyTarget)) {
             spec.verifyUrl = verifyTarget;
@@ -1206,6 +1634,11 @@ public class MucpInteractiveDetectService {
     private static boolean blank(String s) { return s == null || s.trim().isEmpty(); }
     private static String nullToEmpty(String s) { return s == null ? "" : s; }
     private static String str(Object v) { return v == null ? "" : String.valueOf(v); }
+    /** 取字符串，null 或空白时返回默认值。 */
+    private static String str(Object v, String def) {
+        String s = str(v);
+        return blank(s) ? (def == null ? "" : def) : s;
+    }
 
     /** 首页 GET 结果。 */
     private static final class HttpResult {

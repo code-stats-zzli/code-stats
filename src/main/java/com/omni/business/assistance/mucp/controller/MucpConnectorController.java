@@ -142,8 +142,23 @@ public class MucpConnectorController {
                     com.omni.business.assistance.transfer.model.WebConnector c =
                             toWebConnector(resolved, host, port);
                     String catalogAuth = str(result.get("authType"));
-                    // 交互式诊断直接消费 zprobe 的 L4 结果，仅在填了凭证时补一次登录验证
-                    result.put("interactive", interactiveDetectService.fromZprobe(zprobe, c, catalogAuth, true));
+                    // 首选浏览器渲染交互分析（页面分析能力）：真实渲染 + JS + iframe + 捕获接口，
+                    // 从接口证据推断首页/登录/认证并回填；浏览器不可用时降级回 zprobe 静态综合。
+                    Map<String, Object> inter = null;
+                    boolean browserWanted = !Boolean.FALSE.equals(req.get("browser"))
+                            && com.omni.common.util.PlaywrightStealthUtil.ensureAvailable();
+                    if (browserWanted) {
+                        try {
+                            inter = interactiveDetectService.fromBrowserAnalysis(c);
+                        } catch (Exception be) {
+                            // 浏览器交互分析失败：降级到 zprobe 静态综合，保证探测仍有结论
+                            inter = null;
+                        }
+                    }
+                    if (inter == null) {
+                        inter = interactiveDetectService.fromZprobe(zprobe, c, catalogAuth, true);
+                    }
+                    result.put("interactive", inter);
                 } catch (Exception ie) {
                     Map<String, Object> failed = new LinkedHashMap<String, Object>();
                     failed.put("enabled", true);

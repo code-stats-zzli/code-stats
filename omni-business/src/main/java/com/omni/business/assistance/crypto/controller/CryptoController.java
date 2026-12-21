@@ -2,8 +2,8 @@ package com.omni.business.assistance.crypto.controller;
 
 import com.omni.business.assistance.crypto.service.CryptoService;
 import com.omni.business.assistance.crypto.service.DbPasswordService;
-import com.omni.framework.crypto.CryptoKeyStore;
-import com.omni.framework.crypto.CryptoUtil;
+import com.omni.framework.ext.crypto.CryptoKeyStore;
+import com.omni.framework.ext.crypto.CryptoUtil;
 import com.omni.framework.spring.annotation.*;
 import com.omni.common.util.JsonUtil;
 

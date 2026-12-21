@@ -1,8 +1,8 @@
 package com.omni.business.assistance.officesuite.export;
 
 import com.omni.business.assistance.officesuite.model.*;
-import com.omni.framework.converter.ConvertResult;
-import com.omni.framework.converter.FormatType;
+import com.omni.framework.ext.converter.ConvertResult;
+import com.omni.framework.ext.converter.FormatType;
 import com.omni.framework.spring.annotation.Component;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;

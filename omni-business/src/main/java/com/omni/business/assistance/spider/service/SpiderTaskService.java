@@ -3,9 +3,9 @@ package com.omni.business.assistance.spider.service;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.spider.config.SpiderConfig;
-import com.omni.framework.spider.core.Crawler;
-import com.omni.framework.spider.model.Article;
+import com.omni.framework.ext.spider.config.SpiderConfig;
+import com.omni.framework.ext.spider.core.Crawler;
+import com.omni.framework.ext.spider.model.Article;
 import com.omni.framework.spring.annotation.Service;
 import com.omni.common.util.PlaywrightStealthUtil;
 import com.microsoft.playwright.Page;

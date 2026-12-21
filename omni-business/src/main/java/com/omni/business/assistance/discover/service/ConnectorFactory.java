@@ -11,7 +11,7 @@ import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
 import com.omni.business.datasource.service.DataSourceConfigService;
 import com.omni.common.datasource.model.DataSourceConfig;
-import com.omni.framework.crypto.CryptoKeyStore;
+import com.omni.framework.ext.crypto.CryptoKeyStore;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Autowired;

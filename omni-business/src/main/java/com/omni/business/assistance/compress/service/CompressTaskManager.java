@@ -1,7 +1,7 @@
 package com.omni.business.assistance.compress.service;
 
-import com.omni.framework.unzip.ArchiveType;
-import com.omni.framework.unzip.CompressResult;
+import com.omni.framework.ext.unzip.ArchiveType;
+import com.omni.framework.ext.unzip.CompressResult;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.pageanalysis.model.NameValue;
 import com.omni.business.assistance.pageanalysis.model.PageApi;
 import com.omni.business.assistance.pageanalysis.model.ParamDetail;
-import com.omni.framework.crawler.UrlParam;
+import com.omni.framework.ext.crawler.UrlParam;
 
 import java.net.URI;
 import java.net.URLDecoder;

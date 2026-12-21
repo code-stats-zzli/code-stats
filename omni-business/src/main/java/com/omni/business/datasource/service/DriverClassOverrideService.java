@@ -2,7 +2,7 @@ package com.omni.business.datasource.service;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
 import java.nio.charset.StandardCharsets;

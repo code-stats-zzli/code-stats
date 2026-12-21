@@ -12,8 +12,8 @@ import com.omni.framework.spring.mvc.RequestContextHolder;
 import com.omni.framework.spring.mvc.ResponseContextHolder;
 import com.omni.framework.tomcat.servlet.HttpServletRequest;
 import com.omni.framework.tomcat.servlet.HttpServletResponse;
-import com.omni.framework.unzip.ExtractRequest;
-import com.omni.framework.unzip.ExtractResult;
+import com.omni.framework.ext.unzip.ExtractRequest;
+import com.omni.framework.ext.unzip.ExtractResult;
 import com.omni.common.util.JsonUtil;
 import com.omni.framework.util.ParamUtils;
 

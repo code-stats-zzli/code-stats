@@ -7,11 +7,11 @@ import com.omni.business.assistance.pageanalysis.model.PageApi;
 import com.omni.business.assistance.pageanalysis.model.PageCatalog;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
-import com.omni.framework.crawler.DiscoveredUrl;
-import com.omni.framework.crawler.UrlParam;
+import com.omni.framework.ext.crawler.DiscoveredUrl;
+import com.omni.framework.ext.crawler.UrlParam;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Service;
 

@@ -3,10 +3,10 @@ package com.omni.business.assistance.auth.service;
 import com.omni.business.assistance.auth.model.AuthConfig;
 import com.omni.business.assistance.auth.model.AuthTicket;
 import com.omni.business.assistance.auth.model.AuthUser;
-import com.omni.framework.crypto.CryptoUtil;
+import com.omni.framework.ext.crypto.CryptoUtil;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 import com.omni.framework.spring.config.ConfigLoader;
 

@@ -85,12 +85,12 @@ public class WebConnectorService {
         c.updatedAt = System.currentTimeMillis();
         // 密码统一 SM4 加密落盘；历史明文补加密，已加密不重复处理
         if (c.loginPassword != null && !c.loginPassword.isEmpty()
-                && !com.omni.framework.crypto.CryptoKeyStore.isEncrypted(c.loginPassword)) {
-            c.loginPassword = com.omni.framework.crypto.CryptoKeyStore.sm4Encrypt(c.loginPassword);
+                && !com.omni.framework.ext.crypto.CryptoKeyStore.isEncrypted(c.loginPassword)) {
+            c.loginPassword = com.omni.framework.ext.crypto.CryptoKeyStore.sm4Encrypt(c.loginPassword);
         }
         if (c.cookieHeader != null && !c.cookieHeader.isEmpty()
-                && !com.omni.framework.crypto.CryptoKeyStore.isEncrypted(c.cookieHeader)) {
-            c.cookieHeader = com.omni.framework.crypto.CryptoKeyStore.sm4Encrypt(c.cookieHeader);
+                && !com.omni.framework.ext.crypto.CryptoKeyStore.isEncrypted(c.cookieHeader)) {
+            c.cookieHeader = com.omni.framework.ext.crypto.CryptoKeyStore.sm4Encrypt(c.cookieHeader);
         }
         synchronized (connectors) {
             boolean replaced = false;
@@ -136,8 +136,8 @@ public class WebConnectorService {
             if (isBlank(c.loginUrl)) {
                 String seed = !isBlank(c.homeUrl) ? c.homeUrl : c.baseUrl();
                 if (isBlank(seed)) throw new IOException("未配置 IP / 地址 / 首页 / 登录地址");
-                com.omni.framework.crawler.AuthProbe.Result pr =
-                        com.omni.framework.crawler.AuthProbe.probe(seed, toCrawlHeaders(c.headers), 12, true);
+                com.omni.framework.ext.crawler.AuthProbe.Result pr =
+                        com.omni.framework.ext.crawler.AuthProbe.probe(seed, toCrawlHeaders(c.headers), 12, true);
                 resp.put("probe", pr.toMap());
                 try { c.probeInfo = MAPPER.writeValueAsString(pr.toMap()); } catch (Exception ignored) {}
                 if (!isBlank(pr.loginUrl)) c.loginUrl = pr.loginUrl;
@@ -148,12 +148,12 @@ public class WebConnectorService {
             }
 
             // ---------- 2. 登录并收集 Cookie / token ----------
-            com.omni.framework.crawler.SessionState session = new com.omni.framework.crawler.SessionState();
+            com.omni.framework.ext.crawler.SessionState session = new com.omni.framework.ext.crawler.SessionState();
             boolean hasCredentials = !isBlank(c.loginUsername) && !isBlank(c.loginPassword);
             boolean loginAttempted = false;
             if (!isBlank(c.loginUrl) && hasCredentials) {
                 loginAttempted = true;
-                com.omni.framework.crawler.LoginSpec spec = new com.omni.framework.crawler.LoginSpec();
+                com.omni.framework.ext.crawler.LoginSpec spec = new com.omni.framework.ext.crawler.LoginSpec();
                 spec.url = c.fullUrl(c.loginUrl);
                 spec.username = c.loginUsername;
                 spec.password = c.loginPassword;
@@ -166,7 +166,7 @@ public class WebConnectorService {
                 spec.tokenPrefix = c.keyPrefix == null ? "Bearer " : c.keyPrefix;
                 spec.presetToken = c.key;
                 spec.headers = toCrawlHeaders(c.headers);
-                session = com.omni.framework.crawler.LoginHelper.login(spec);
+                session = com.omni.framework.ext.crawler.LoginHelper.login(spec);
                 c.lastVerifyMessage = session.message;
                 if (!session.cookies.isEmpty()) c.cookieHeader = joinCookies(session.cookies);
                 if (session.hasToken()) c.key = session.token;
@@ -200,7 +200,7 @@ public class WebConnectorService {
 
     /** 用一份临时凭据访问受保护页面，判断是 cookie 生效还是 token 生效 */
     private CredVerify verifyCredentials(String verifyUrl, WebConnector c,
-                                         com.omni.framework.crawler.SessionState session, long begin) {
+                                         com.omni.framework.ext.crawler.SessionState session, long begin) {
         CredVerify out = new CredVerify();
         if (isBlank(verifyUrl)) {
             out.mode = "none";
@@ -334,7 +334,7 @@ public class WebConnectorService {
     }
 
     private static Map<String, Object> detectedMap(WebConnector c,
-                                                   com.omni.framework.crawler.SessionState s, CredVerify v) {
+                                                   com.omni.framework.ext.crawler.SessionState s, CredVerify v) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("authMode", c.authMode);
         m.put("loginType", c.loginType);
@@ -369,7 +369,7 @@ public class WebConnectorService {
                                      int timeoutSeconds) {
         Map<String, Object> resp = new LinkedHashMap<>();
         try {
-            com.omni.framework.crawler.AuthProbe.Result r = com.omni.framework.crawler.AuthProbe.probe(
+            com.omni.framework.ext.crawler.AuthProbe.Result r = com.omni.framework.ext.crawler.AuthProbe.probe(
                     url, toCrawlHeaders(headers), timeoutSeconds, true);
             resp.put("success", true);
             resp.put("probe", r.toMap());
@@ -403,13 +403,13 @@ public class WebConnectorService {
         return c;
     }
 
-    private static List<com.omni.framework.crawler.CrawlOptions.Header> toCrawlHeaders(
+    private static List<com.omni.framework.ext.crawler.CrawlOptions.Header> toCrawlHeaders(
             List<com.omni.business.assistance.transfer.model.TransferConfig.Param> headers) {
-        List<com.omni.framework.crawler.CrawlOptions.Header> out = new ArrayList<>();
+        List<com.omni.framework.ext.crawler.CrawlOptions.Header> out = new ArrayList<>();
         if (headers == null) return out;
         for (com.omni.business.assistance.transfer.model.TransferConfig.Param p : headers) {
             if (p == null || !p.enabled || isBlank(p.name)) continue;
-            out.add(new com.omni.framework.crawler.CrawlOptions.Header(p.name.trim(), p.value));
+            out.add(new com.omni.framework.ext.crawler.CrawlOptions.Header(p.name.trim(), p.value));
         }
         return out;
     }

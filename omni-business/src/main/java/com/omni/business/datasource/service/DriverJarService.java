@@ -5,7 +5,7 @@ import com.omni.common.util.DriverFileNameParser;
 import com.omni.common.util.DriverResourceScanner;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
 import java.nio.file.Files;

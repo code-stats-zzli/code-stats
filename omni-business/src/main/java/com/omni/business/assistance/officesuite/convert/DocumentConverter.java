@@ -3,7 +3,7 @@ package com.omni.business.assistance.officesuite.convert;
 import com.omni.business.assistance.officesuite.export.ExporterRegistry;
 import com.omni.business.assistance.officesuite.model.*;
 import com.omni.business.assistance.officesuite.parse.ParserRegistry;
-import com.omni.framework.converter.ConvertResult;
+import com.omni.framework.ext.converter.ConvertResult;
 import com.omni.framework.spring.annotation.Component;
 
 /**

@@ -1,7 +1,7 @@
 package com.omni.business.assistance.jstats.service;
 
 import com.omni.business.assistance.jstats.model.JstatsMonitorData;
-import com.omni.framework.jstats.facade.JvmMonitor;
+import com.omni.framework.ext.jstats.facade.JvmMonitor;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Service;

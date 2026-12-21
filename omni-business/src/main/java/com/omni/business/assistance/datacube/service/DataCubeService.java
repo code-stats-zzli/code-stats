@@ -1,8 +1,8 @@
 package com.omni.business.assistance.datacube.service;
 
-import com.omni.framework.datacube.CubeEngine;
-import com.omni.framework.datacube.model.CubeQueryResult;
-import com.omni.framework.datacube.model.DataCube;
+import com.omni.framework.ext.datacube.CubeEngine;
+import com.omni.framework.ext.datacube.model.CubeQueryResult;
+import com.omni.framework.ext.datacube.model.DataCube;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Service;
 

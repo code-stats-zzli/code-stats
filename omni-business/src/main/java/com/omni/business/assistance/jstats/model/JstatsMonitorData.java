@@ -1,6 +1,6 @@
 package com.omni.business.assistance.jstats.model;
 
-import com.omni.framework.jstats.core.model.*;
+import com.omni.framework.ext.jstats.core.model.*;
 import java.util.List;
 
 public class JstatsMonitorData {

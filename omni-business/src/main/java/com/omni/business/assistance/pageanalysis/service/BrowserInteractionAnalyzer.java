@@ -17,10 +17,10 @@ import com.omni.business.assistance.pageanalysis.model.PageAsset;
 import com.omni.business.assistance.pageanalysis.model.PageAnalysisResult;
 import com.omni.business.assistance.pageanalysis.model.ParamDetail;
 import com.omni.common.util.PlaywrightStealthUtil;
-import com.omni.framework.crawler.DiscoveredUrl;
-import com.omni.framework.crawler.LinkExtractor;
-import com.omni.framework.crawler.SessionState;
-import com.omni.framework.crawler.UrlClassifier;
+import com.omni.framework.ext.crawler.DiscoveredUrl;
+import com.omni.framework.ext.crawler.LinkExtractor;
+import com.omni.framework.ext.crawler.SessionState;
+import com.omni.framework.ext.crawler.UrlClassifier;
 import org.jsoup.Jsoup;
 
 import java.io.IOException;

@@ -2,7 +2,7 @@ package com.omni.business.assistance.three3d.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
 import java.text.SimpleDateFormat;

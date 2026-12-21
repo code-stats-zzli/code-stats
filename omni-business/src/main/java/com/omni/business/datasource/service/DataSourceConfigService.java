@@ -2,10 +2,10 @@ package com.omni.business.datasource.service;
 
 import com.omni.common.datasource.DynamicDataSourceManager;
 import com.omni.common.datasource.model.DataSourceConfig;
-import com.omni.framework.crypto.CryptoKeyStore;
+import com.omni.framework.ext.crypto.CryptoKeyStore;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.resource.JsonTableStore;
+import com.omni.framework.ext.resource.JsonTableStore;
 import com.omni.framework.spring.annotation.Service;
 
 import java.util.ArrayList;

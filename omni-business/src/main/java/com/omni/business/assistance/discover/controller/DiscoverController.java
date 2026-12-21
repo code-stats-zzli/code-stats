@@ -7,7 +7,7 @@ import com.omni.business.assistance.discover.service.ConnectorFactory;
 import com.omni.business.assistance.discover.service.DiscoverSessionService;
 import com.omni.business.assistance.discover.service.PresetCatalog;
 import com.omni.business.assistance.webanalysis.service.WebAnalysisService;
-import com.omni.framework.crawler.CrawlOptions;
+import com.omni.framework.ext.crawler.CrawlOptions;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;

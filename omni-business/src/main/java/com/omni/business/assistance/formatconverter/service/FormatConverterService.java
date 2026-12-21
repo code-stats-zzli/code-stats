@@ -1,11 +1,11 @@
 package com.omni.business.assistance.formatconverter.service;
 
-import com.omni.framework.converter.ConvertException;
-import com.omni.framework.converter.ConvertRequest;
-import com.omni.framework.converter.ConvertResult;
-import com.omni.framework.converter.Converter;
-import com.omni.framework.converter.ConverterRegistry;
-import com.omni.framework.converter.FormatDetector;
+import com.omni.framework.ext.converter.ConvertException;
+import com.omni.framework.ext.converter.ConvertRequest;
+import com.omni.framework.ext.converter.ConvertResult;
+import com.omni.framework.ext.converter.Converter;
+import com.omni.framework.ext.converter.ConverterRegistry;
+import com.omni.framework.ext.converter.FormatDetector;
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
 import com.omni.framework.spring.annotation.Autowired;

@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.omni.business.assistance.transfer.model.WebConnector;
 import com.omni.business.assistance.transfer.service.WebConnectorService;
 import com.omni.business.assistance.webanalysis.service.WebAnalysisService;
-import com.omni.framework.crawler.CrawlOptions;
+import com.omni.framework.ext.crawler.CrawlOptions;
 import com.omni.framework.spring.annotation.Autowired;
 import com.omni.framework.spring.annotation.Controller;
 import com.omni.framework.spring.annotation.RequestBody;

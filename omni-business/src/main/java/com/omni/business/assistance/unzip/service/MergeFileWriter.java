@@ -2,7 +2,7 @@ package com.omni.business.assistance.unzip.service;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.unzip.util.LanguageGuesser;
+import com.omni.framework.ext.unzip.util.LanguageGuesser;
 
 import java.io.BufferedWriter;
 import java.io.IOException;

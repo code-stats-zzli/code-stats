@@ -61,7 +61,7 @@ public class WebConnector {
     public String plainLoginPassword() {
         if (loginPassword == null || loginPassword.isEmpty()) return "";
         try {
-            return com.omni.framework.crypto.CryptoKeyStore.sm4Decrypt(loginPassword);
+            return com.omni.framework.ext.crypto.CryptoKeyStore.sm4Decrypt(loginPassword);
         } catch (Exception e) {
             return loginPassword;
         }
@@ -71,7 +71,7 @@ public class WebConnector {
     public String plainCookieHeader() {
         if (cookieHeader == null || cookieHeader.isEmpty()) return "";
         try {
-            return com.omni.framework.crypto.CryptoKeyStore.sm4Decrypt(cookieHeader);
+            return com.omni.framework.ext.crypto.CryptoKeyStore.sm4Decrypt(cookieHeader);
         } catch (Exception e) {
             return cookieHeader;
         }

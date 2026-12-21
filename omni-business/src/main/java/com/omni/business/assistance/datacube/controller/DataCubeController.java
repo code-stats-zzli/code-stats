@@ -2,7 +2,7 @@ package com.omni.business.assistance.datacube.controller;
 
 import com.omni.business.assistance.datacube.service.DataCubeMetadataService;
 import com.omni.business.assistance.datacube.service.DataCubeService;
-import com.omni.framework.datacube.model.*;
+import com.omni.framework.ext.datacube.model.*;
 import com.omni.framework.spring.annotation.*;
 import com.omni.common.util.JsonUtil;
 import com.omni.framework.util.ParamUtils;

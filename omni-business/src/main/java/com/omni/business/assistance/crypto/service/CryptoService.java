@@ -1,7 +1,7 @@
 package com.omni.business.assistance.crypto.service;
 
-import com.omni.framework.crypto.CryptoKeyStore;
-import com.omni.framework.crypto.CryptoUtil;
+import com.omni.framework.ext.crypto.CryptoKeyStore;
+import com.omni.framework.ext.crypto.CryptoUtil;
 import com.omni.framework.spring.annotation.Service;
 
 import java.nio.charset.StandardCharsets;

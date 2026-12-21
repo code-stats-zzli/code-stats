@@ -2,8 +2,8 @@ package com.omni.business.assistance.unzip.service;
 
 import com.omni.framework.log.LoggerFactory;
 import com.omni.framework.log.core.Logger;
-import com.omni.framework.unzip.ArchiveType;
-import com.omni.framework.unzip.ExtractResult;
+import com.omni.framework.ext.unzip.ArchiveType;
+import com.omni.framework.ext.unzip.ExtractResult;
 
 import java.nio.file.Path;
 import java.util.*;

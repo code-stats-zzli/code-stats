@@ -1,86 +1,30 @@
 /**
- * 3D 可视化模块（SimpleVue 组件版）
- * 复用：ModulePage 外壳 + threeApi
- * 说明：3D 场景渲染依赖 three.js，此处提供数据与场景选择壳，
- *       后续接入 3d-force-graph 时只需替换 canvas 渲染层。
+ * 3D 工作室（SimpleVue 组件 · 原生交互承载版）
+ * 该模块是重交互原生应用（拖拽 / SVG 画布 / WebGL 3D），按规划以 iframe 嵌入
+ * demo 完整真实页面，保留 100% 原生交互能力，避免标准组件重写导致功能退化。
  */
-import { ModulePage } from '../_shared/index.js';
-import { threeApi } from '../_api/index.js';
-
 export const ThreeModule = {
-    name: 'face-three-module',
-    components: { 'module-page': ModulePage },
-    data() {
-        return {
-            loading: false,
-            error: '',
-            scenes: [],
-            currentScene: '',
-            graph: null,
-            modules: [],
-            classes: [],
-            activeTab: 'graph'
-        };
-    },
-    computed: {
-        actions() {
-            return [
-                { key: 'graph', label: '拓扑', icon: '🕸️', primary: this.activeTab === 'graph' },
-                { key: 'modules', label: '模块', icon: '📦', primary: this.activeTab === 'modules' },
-                { key: 'classes', label: '类', icon: '📊', primary: this.activeTab === 'classes' }
-            ];
-        }
-    },
-    mounted() { this.loadAll(); },
+    name: 'three-module',
+    data() { return { src: '../embedded/three/index.html', loading: true }; },
     methods: {
-        onAction(key) { if (key === 'graph' || key === 'modules' || key === 'classes') this.activeTab = key; },
-        async loadAll() {
-            this.loading = true; this.error = '';
-            try {
-                const [scenes, graph, mods, classes] = await Promise.all([
-                    threeApi.scenes(), threeApi.graph(), threeApi.modules(), threeApi.classes()
-                ]);
-                this.scenes = Array.isArray(scenes) ? scenes : (scenes.scenes || []);
-                this.graph = graph;
-                this.modules = Array.isArray(mods) ? mods : (mods.modules || []);
-                this.classes = Array.isArray(classes) ? classes : (classes.classes || []);
-            } catch (e) { this.error = e.message || String(e); }
-            finally { this.loading = false; }
-        },
-        stat(obj, key) {
-            if (!obj) return 0;
-            if (Array.isArray(obj)) return obj.length;
-            return obj[key] != null ? obj[key] : (obj.total || 0);
-        }
+        onLoad() { this.loading = false; },
+        reload() { this.loading = true; const f = this.$el && this.$el.querySelector('iframe'); if (f) f.src = f.src; }
     },
     template: `
-        <module-page title="3D 可视化" sub="调用链 / 模块拓扑 / 类依赖 / 场景"
-                     icon="🌐" :actions="actions" :loading="loading" :error="error"
-                     @action="onAction" @retry="loadAll">
-
-            <div class="th-stats">
-                <div class="th-stat"><span class="th-stat-num">{{ stat(modules) }}</span><span class="th-stat-label">模块</span></div>
-                <div class="th-stat"><span class="th-stat-num">{{ stat(classes) }}</span><span class="th-stat-label">类</span></div>
-                <div class="th-stat"><span class="th-stat-num">{{ stat(graph,'nodes') }}</span><span class="th-stat-label">节点</span></div>
-                <div class="th-stat"><span class="th-stat-num">{{ stat(graph,'edges') }}</span><span class="th-stat-label">关系</span></div>
+        <div class="embed-wrap">
+            <div class="embed-bar">
+                <h2>three.js 三维场景 · 模型 / 场景 / 调用链</h2>
+                <button class="face-btn" @click="reload">🔄 重载</button>
             </div>
-
-            <div v-if="activeTab === 'graph'" class="th-canvas">
-                <div class="th-canvas-hint">🕸️ 调用链拓扑视图（数据已加载，渲染层待接入）</div>
-            </div>
-            <div v-else-if="activeTab === 'modules'" class="th-list">
-                <div class="th-item" v-for="m in modules" :key="m.name || m">
-                    📦 {{ m.name || m }} <span v-if="m.count" class="th-item-num">{{ m.count }}</span>
-                </div>
-                <div class="face-empty" v-if="!modules.length">暂无模块数据</div>
-            </div>
-            <div v-else class="th-list">
-                <div class="th-item" v-for="c in classes" :key="c.name || c">
-                    📄 {{ c.name || c }}
-                </div>
-                <div class="face-empty" v-if="!classes.length">暂无类数据</div>
-            </div>
-        </module-page>
+            <div class="embed-loading" v-if="loading">加载中…</div>
+            <iframe class="embed-frame" :src="src" @load="onLoad"></iframe>
+        </div>
     `,
-    style: ''
+    style: `
+        .embed-wrap { display:flex; flex-direction:column; height:100%; box-sizing:border-box; padding:8px; }
+        .embed-bar { display:flex; align-items:center; justify-content:space-between; padding:6px 10px; margin-bottom:6px; }
+        .embed-bar h2 { margin:0; font-size:15px; font-weight:500; }
+        .embed-loading { position:absolute; z-index:1; padding:8px 14px; opacity:.7; }
+        .embed-frame { flex:1; width:100%; border:1px solid var(--ui-border,#333); border-radius:6px; background:#fff; }
+    `
 };

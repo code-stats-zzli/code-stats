@@ -1,5 +1,5 @@
 import { Watcher } from './Watcher.js';
-import { evalExpr, splitArgs, toArray } from './utils.js';
+import { evalExpr, splitArgs, toArray, createRootElement } from './utils.js';
 import { parseMethodCall, resolveArgValues } from '../shared/compile.js';
 
 const INTERP = /\{\{(.+?)\}\}/g;
@@ -839,11 +839,8 @@ export class Compiler {
             }
         }
 
-        const wrap = document.createElement('div');
-        wrap.innerHTML = instance.$template.trim();
-        const el = wrap.firstElementChild;
+        const el = createRootElement(instance.$template, instance.$id);
         if (!el) return;
-        el.setAttribute('data-v', instance.$id);
         instance.$el = el;
 
         if (instance.$options.beforeMount) instance.$options.beforeMount.call(instance);

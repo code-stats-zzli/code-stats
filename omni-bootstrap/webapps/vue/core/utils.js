@@ -37,3 +37,30 @@ export function splitArgs(str) {
     if (cur.trim()) args.push(cur.trim());
     return args;
 }
+/**
+ * 从模板字符串创建根元素。
+ * ★ 关键修复：原实现只取 firstElementChild，导致多根节点模板的第二个及之后
+ *   的节点（如弹窗、下拉层）被丢弃。改为：单根节点保持原样（兼容既有组件），
+ *   多根节点用一个 wrapper 容器包裹，保证所有根节点都被渲染。
+ * @param {string} template 模板 HTML
+ * @param {string} dataV   data-v 标识
+ * @returns {Element} 根元素
+ */
+export function createRootElement(template, dataV) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = String(template == null ? '' : template).trim();
+    const children = Array.from(wrap.children);
+    if (children.length === 1) {
+        const el = children[0];
+        if (dataV) el.setAttribute('data-v', dataV);
+        return el;
+    }
+    if (children.length === 0) {
+        const el = document.createElement('div');
+        if (dataV) el.setAttribute('data-v', dataV);
+        return el;
+    }
+    // 多根节点：用 wrapper 包裹全部根节点
+    if (dataV) wrap.setAttribute('data-v', dataV);
+    return wrap;
+}

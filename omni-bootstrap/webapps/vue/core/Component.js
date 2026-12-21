@@ -4,7 +4,7 @@ import { StyleManager } from './StyleManager.js';
 import { Dep } from './Dep.js';
 import { Watcher } from './Watcher.js';
 import { nextTick } from './Scheduler.js';
-import { nextUid, isFunction, isObject, noop } from './utils.js';
+import { nextUid, isFunction, isObject, noop, createRootElement } from './utils.js';
 
 export class Component {
     constructor(options) {
@@ -127,11 +127,7 @@ export class Component {
     }
 
     render() {
-        const wrap = document.createElement('div');
-        wrap.innerHTML = this.$template.trim();
-        const el = wrap.firstElementChild;
-        el.setAttribute('data-v', this.$id);
-        return el;
+        return createRootElement(this.$template, this.$id);
     }
 
     $emit(event, ...args) {

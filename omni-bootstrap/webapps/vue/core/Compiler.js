@@ -4,6 +4,20 @@ import { parseMethodCall, resolveArgValues } from '../shared/compile.js';
 
 const INTERP = /\{\{(.+?)\}\}/g;
 
+/**
+ * 取节点的内容子节点。
+ * ★ 关键修复：HTML <template> 元素的子节点存放在 .content（DocumentFragment）中，
+ *   而非 .childNodes。原实现统一读 childNodes，导致具名 slot（<template #xxx>）
+ *   永远拿到空节点列表 → 具名 slot 不渲染。
+ */
+function contentChildren(node) {
+    if (!node) return [];
+    if (node.tagName && node.tagName.toLowerCase() === 'template' && node.content) {
+        return Array.from(node.content.childNodes);
+    }
+    return Array.from(node.childNodes);
+}
+
 export class Compiler {
     constructor(vm, el, opts = {}) {
         this.vm = vm;
@@ -593,6 +607,42 @@ export class Compiler {
     }
 
     /* ============================================================
+     * 组件外壳指令：把写在组件标签上的 v-show / :style / :class
+     * 应用到组件根 DOM 元素上（用父 vm 做响应式依赖）。
+     * ============================================================ */
+    applyShellDirectives(el, dirs, parentVm) {
+        dirs.show.forEach(expr => {
+            const u = () => { el.style.display = evalExpr(expr, parentVm) ? '' : 'none'; };
+            u(); new Watcher(parentVm, expr, u);
+        });
+        dirs.style.forEach(expr => {
+            const u = () => {
+                const v = evalExpr(expr, parentVm);
+                if (!v) { el.style.cssText = ''; return; }
+                if (typeof v === 'string') { el.style.cssText = v; return; }
+                Object.keys(v).forEach(k => {
+                    const sk = k.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+                    try { el.style[sk] = v[k] == null ? '' : v[k]; } catch (e) {}
+                });
+            };
+            u(); new Watcher(parentVm, expr, u);
+        });
+        dirs.class.forEach(expr => {
+            const staticCls = el.getAttribute('class') || '';
+            const u = () => {
+                const v = evalExpr(expr, parentVm);
+                let dyn = '';
+                if (typeof v === 'string') dyn = v;
+                else if (v === true) dyn = 'active';
+                else if (v && typeof v === 'object' && !Array.isArray(v)) dyn = Object.keys(v).filter(k => v[k]).join(' ');
+                else if (Array.isArray(v)) dyn = v.filter(Boolean).join(' ');
+                el.className = (staticCls + ' ' + dyn).trim();
+            };
+            u(); new Watcher(parentVm, expr, u);
+        });
+    }
+
+    /* ============================================================
      * 子组件挂载
      * ============================================================ */
     mountChildComponent(node, def) {
@@ -603,6 +653,9 @@ export class Compiler {
         const listeners = {};
         const scopedSlotsDefs = {};
         const plainSlotNodes = [];
+        // ★ 组件标签上的"外壳指令"（v-show / :style / :class）：
+        //   它们应作用于组件根 DOM 元素，而非作为 prop 传给子组件。
+        const shellDirectives = { show: [], style: [], class: [] };
 
         toArray(node.childNodes).forEach(child => {
             if (child.nodeType === 1 && child.tagName && child.tagName.toLowerCase() === 'template') {
@@ -617,7 +670,7 @@ export class Compiler {
                     }
                 });
                 if (slotName) { scopedSlotsDefs[slotName] = child; return; }
-                toArray(child.childNodes).forEach(c => plainSlotNodes.push(c));
+                contentChildren(child).forEach(c => plainSlotNodes.push(c));
             } else if (child.nodeType === 1) {
                 plainSlotNodes.push(child);
             } else if (child.nodeType === 3 && child.textContent.trim()) {
@@ -637,9 +690,13 @@ export class Compiler {
             } else if (n.startsWith('@') || n.startsWith('v-on:')) {
                 const evt = n.startsWith('@') ? n.slice(1) : n.slice(5);
                 (listeners[evt] = listeners[evt] || []).push({ type: 'method', expr: v });
+            } else if (n === 'v-show') {
+                shellDirectives.show.push(v);
             } else if (n.startsWith(':') || n.startsWith('v-bind:')) {
                 const key = n.startsWith(':') ? n.slice(1) : n.slice(7);
-                dynamicProps.push({ key, expr: v });
+                if (key === 'style') shellDirectives.style.push(v);
+                else if (key === 'class') shellDirectives.class.push(v);
+                else dynamicProps.push({ key, expr: v });
             } else if (!n.startsWith('v-') && !n.startsWith('data-') && !n.startsWith('aria-')
                 && n !== 'key' && n !== 'slot' && n !== 'ref') {
                 let val = v;
@@ -679,7 +736,7 @@ export class Compiler {
                         });
                     });
                     const frag = document.createDocumentFragment();
-                    toArray(tmpl.childNodes).forEach(c => {
+                    contentChildren(tmpl).forEach(c => {
                         const cloned = c.cloneNode(true);
                         this._compileDetachedAll(cloned, scopedVm).forEach(x => frag.appendChild(x));
                     });
@@ -791,6 +848,8 @@ export class Compiler {
 
         if (instance.$options.beforeMount) instance.$options.beforeMount.call(instance);
         new Compiler(instance, el);
+        // ★ 应用组件标签上的外壳指令到组件根元素（v-show / :style / :class）
+        this.applyShellDirectives(el, shellDirectives, parentVm);
         if (instance.$options.mounted) instance.$options.mounted.call(instance);
 
         if (node.parentNode) {

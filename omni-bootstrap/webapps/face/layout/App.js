@@ -47,6 +47,10 @@ const PATHS = {
     opensource: '../views/opensource/Index.js',
     preview: '../views/preview/Index.js',
     user: '../views/user/Index.js',
+    mucp: '../views/mucp/Index.js',
+    zdb: '../views/zdb/Index.js',
+    zlang: '../views/zlang/Index.js',
+    connector: '../views/connector/Index.js',
 };
 const EXPORTS = {
     code: 'AnalysisWorkbench',
@@ -85,6 +89,10 @@ const EXPORTS = {
     opensource: 'OpenSourceModule',
     preview: 'PreviewModule',
     user: 'UserModule',
+    mucp: 'MucpModule',
+    zdb: 'ZdbModule',
+    zlang: 'ZlangModule',
+    connector: 'ConnectorModule',
 };
 
 export const App = {
@@ -129,6 +137,10 @@ export const App = {
                 { id: 'opensource',    label: '📦 开源组件', icon: '📦' },
                 { id: 'preview',       label: '👁️ 预览中心', icon: '👁️' },
                 { id: 'user',          label: '👤 用户管理', icon: '👤' },
+                { id: 'mucp',          label: '🔗 MUCP 接入', icon: '🔗' },
+                { id: 'zdb',           label: '🗃️ ZDB 引擎', icon: '🗃️' },
+                { id: 'zlang',         label: '🧬 ZLang', icon: '🧬' },
+                { id: 'connector',     label: '🔌 连接器', icon: '🔌' },
             ]
         };
     },

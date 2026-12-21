@@ -64,7 +64,9 @@ export const App = {
             activeTab: 'intro',
             statusText: '就绪',
             statusOk: true,
-            toasts: []
+            toasts: [],
+            // 懒加载：只有激活过的 tab 才创建 iframe，避免 26 个页面并发加载导致卡顿
+            loadedSet: ['intro']
         };
     },
     computed: {
@@ -72,8 +74,10 @@ export const App = {
     },
     methods: {
         isActive(id) { return this.activeTab === id; },
+        isLoaded(id) { return this.loadedSet.indexOf(id) >= 0; },
         switchTab(id) {
             if (id === this.activeTab) return;
+            if (this.loadedSet.indexOf(id) < 0) this.loadedSet.push(id); // 首次激活才创建 iframe
             this.activeTab = id;
             const t = ALL_TABS.find(x => x.id === id);
             this.statusText = t ? (t.label + ' 已加载') : '就绪';
@@ -100,7 +104,10 @@ export const App = {
     mounted() {
         // 对齐 demo：支持 #tab 直达
         const hash = (window.location.hash || '').replace('#', '');
-        if (hash && ALL_TABS.some(t => t.id === hash)) this.activeTab = hash;
+        if (hash && ALL_TABS.some(t => t.id === hash)) {
+            this.activeTab = hash;
+            if (this.loadedSet.indexOf(hash) < 0) this.loadedSet.push(hash);
+        }
         // 暴露给 iframe 调用的全局桥（demo 中 window.Platform 的等价物）
         const self = this;
         window.Platform = {
@@ -137,7 +144,7 @@ export const App = {
                 <div class="tab-panel" :class="{ active: isActive(t.id) }"
                      v-for="t in allTabs" :key="t.id" :id="'panel-' + t.id"
                      v-show="isActive(t.id)">
-                    <iframe :src="t.src" class="panel-iframe" :title="t.label"
+                    <iframe v-if="isLoaded(t.id)" :src="t.src" class="panel-iframe" :title="t.label"
                             @load="onFrameLoad(t.id)" @error="onFrameError(t.id)"></iframe>
                 </div>
             </main>

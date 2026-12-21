@@ -11,8 +11,28 @@
     }
     window.CONTEXT_PATH = getContextPath();
 
-    // 便捷方法：拼接 API 路径
+    // 静态资源根：当前页面所在 webapp 的 embedded 根目录。
+    // 本项目中 demo 页面统一放在 /<context>/face/embedded/ 下，而后端 API 在 /<context>/ 下。
+    // 通过当前脚本 src 推算出 embedded 根（global.js 位于 embedded/ 根目录）。
+    function detectStaticRoot() {
+        try {
+            var scripts = document.getElementsByTagName('script');
+            for (var i = 0; i < scripts.length; i++) {
+                var s = scripts[i].src || '';
+                var m = s.match(/^(.*\/embedded)\/global\.js/);
+                if (m) return m[1]; // 例如 /omni/face/embedded
+            }
+        } catch (e) {}
+        return window.CONTEXT_PATH + '/face/embedded';
+    }
+    window.STATIC_ROOT = detectStaticRoot();
+
+    // 便捷方法：拼接 API 路径（API 走 context path；静态页面走 embedded 静态根）
     window.apiUrl = function(path) {
+        // 登录页等静态 html 页面：指向 embedded 静态根，而非 API context
+        if (/^\/?login\/index\.html/.test(path)) {
+            return window.STATIC_ROOT + '/login/index.html';
+        }
         if (path.startsWith('/')) {
             return window.CONTEXT_PATH + path;
         }

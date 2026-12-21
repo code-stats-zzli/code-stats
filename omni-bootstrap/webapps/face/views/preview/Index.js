@@ -1,23 +1,38 @@
 /**
- * 预览中心（SimpleVue 组件版）
- * 复用：ModulePage 外壳 + createListModule 通用列表工厂
+ * 预览中心（SimpleVue 标准组件版）
+ * 按 demo/preview 真实功能：多视图切换（iframe 聚合）。
  */
-import { createListModule } from '../_shared/index.js';
-import { webPreviewApi } from '../_api/index.js';
+import demoCss from './demo.js';
 
-export const PreviewModule = createListModule({
-    id: 'preview',
-    title: "预览中心",
-    sub: "页面 / 文档在线预览",
-    icon: "👁️",
-    api: webPreviewApi,
-    columns: [
-        { key: "name", label: "配置名" },
-        { key: "url", label: "地址" },
-        { key: "fakeIp", label: "伪造IP" },
-        { key: "timeoutSeconds", label: "超时(秒)" },
-        { key: "rewrite", label: "改写" }
-    ],
-    search: { key: 'keyword', placeholder: '输入关键词搜索...' },
-    emptyText: '暂无数据'
-});
+const VIEWS = [
+    { id: 'webpreview', label: '网页预览', src: 'webpreview/index.html' },
+    { id: 'officesuite', label: '办公预览', src: 'officesuite/index.html' },
+    { id: 'three', label: '3D 预览', src: 'three/index.html' }
+];
+
+export const PreviewModule = {
+    name: 'preview-module',
+    data() { return { views: VIEWS, current: 'webpreview' }; },
+    mounted() {
+        const h = location.hash.replace('#','');
+        if (h && this.views.some(v => v.id === h)) this.current = h;
+    },
+    methods: {
+        switchView(id) { this.current = id; location.hash = id; },
+        currentSrc() { const v = this.views.find(x => x.id === this.current); return v ? v.src : ''; }
+    },
+    template: `
+        <div class="preview-hub">
+            <div class="ph-tabs">
+                <button v-for="v in views" :key="v.id" class="face-btn" :class="{ primary: current===v.id }"
+                        @click="switchView(v.id)">{{ v.label }}</button>
+            </div>
+            <iframe class="ph-frame" :src="currentSrc()"></iframe>
+        </div>
+    `,
+    style: demoCss + `
+        .preview-hub { padding:12px; height:100%; box-sizing:border-box; display:flex; flex-direction:column; }
+        .ph-tabs { display:flex; gap:8px; margin-bottom:10px; }
+        .ph-frame { flex:1; width:100%; border:1px solid var(--ui-border,#333); border-radius:8px; background:#fff; }
+    `
+};

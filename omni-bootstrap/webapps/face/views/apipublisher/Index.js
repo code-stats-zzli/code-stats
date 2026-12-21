@@ -1,12 +1,12 @@
 /**
- * "API 发布"（SimpleVue 组件版）
- * 复用：ModulePage 外壳 + createListModule 通用列表工厂 + 统一 _api 层
+ * API 发布（SimpleVue 标准组件 · CRUD 工厂版）
+ * 按 demo 真实功能：列表 + 搜索 + 新增/编辑弹窗 + 删除 + 行操作，全部走真实 _api。
  */
-import { createListModule } from '../_shared/index.js';
+import { createCrudModule } from '../_shared/CrudModule.js';
 import { apiPublisherApi } from '../_api/index.js';
 
-export const ApiPublisherModule = createListModule({
-    id: 'apipublisher',
+export const ApiPublisherModule = createCrudModule({
+    id: "apipublisher",
     title: "API 发布",
     sub: "接口发布 / 网关路由",
     icon: "📢",
@@ -15,8 +15,19 @@ export const ApiPublisherModule = createListModule({
         { key: "name", label: "接口名" },
         { key: "method", label: "方法" },
         { key: "path", label: "路径" },
-        { key: "status", label: "状态" }
+        { key: "status", label: "状态" },
     ],
-    search: { key: 'keyword', placeholder: '输入关键词搜索...' },
-    emptyText: '暂无数据，请先配置或刷新'
+    fields: [
+        { key: "name", label: "接口名", type: "text", required: true },
+        { key: "method", label: "方法", type: "text", required: false },
+        { key: "path", label: "路径", type: "text", required: true },
+        { key: "description", label: "描述", type: "textarea", required: false },
+    ],
+    idKey: "id",
+    searchKeys: ["name", "path"],
+    rowActions: [
+        { key: "publish", label: "发布", apiKey: "publish" },
+    ],
+    addLabel: "发布接口",
+    emptyText: '暂无数据'
 });

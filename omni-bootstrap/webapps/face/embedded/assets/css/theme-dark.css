@@ -1,0 +1,28 @@
+/* CodeStats Design System · 可视化模块补充层
+ * 不再重复定义整套令牌，颜色/字号一律继承 theme.css，
+ * 避免两套值互相覆盖导致主题不一致。
+ */
+body {
+    background: var(--ui-bg);
+    color: var(--ui-ink);
+}
+
+/* 3D / 可视化画布：浅色底，避免深色块造成视觉断层 */
+canvas { background: transparent; }
+
+/* 画布内标签：保证浅色背景下的可读性 */
+.scene-label,
+.graph-label,
+.canvas-label {
+    color: var(--ui-ink-2);
+    fill: var(--ui-ink-2);
+}
+
+/* 卡片与面板：与主主题保持一致 */
+.card, .panel, .card-panel, .side, .inspector {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+}
+
+/* 亮色页面上图标保持原始配色，不再反相 */
+img.ico, .ico > img { filter: none; }

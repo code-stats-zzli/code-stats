@@ -410,4 +410,44 @@ export async function unwrap(p) {
     return json; // 兼容直接返回裸数据的端点
 }
 
+/** 认证 / 用户管理（/auth/api） */
+export const authApi = {
+    current: () => get('/auth/api/current'),
+    login: (body) => post('/auth/api/login', body),
+    logout: () => post('/auth/api/logout', {}),
+    users: () => get('/auth/api/users'),
+    roles: () => get('/auth/api/roles'),
+    config: () => get('/auth/api/config'),
+    saveConfig: (body) => post('/auth/api/config/save', body),
+    saveUser: (body) => post('/auth/api/user/save', body),
+    deleteUser: (body) => post('/auth/api/user/delete', body),
+    resetPassword: (body) => post('/auth/api/user/reset-password', body)
+};
+
+/** 集群管理（/cluster/api） */
+export const clusterApiFull = {
+    nodes: () => get('/cluster/api/nodes'),
+    status: () => get('/cluster/api/status'),
+    list: () => get('/cluster/api/list')
+};
+
+/** 数据立方体（/cube/api） */
+export const cubeApiFull = {
+    datasources: () => get('/cube/api/datasources'),
+    query: (body) => post('/cube/api/query', body),
+    preview: (body) => post('/cube/api/preview', body)
+};
+
+/** 开源组件 DeepSeek 聊天（/deepseek/api） */
+export const deepseekApi = {
+    chat: (body) => post('/deepseek/api/chat', body),
+    close: (body) => post('/deepseek/api/close', body)
+};
+
+/** 项目文档导航（/api/project） */
+export const projectDocApi = {
+    nav: () => get('/api/project/nav'),
+    content: (params) => get('/api/project/content', params)
+};
+
 export { get, post, postForm, downloadFile, apiUrl, Poller };

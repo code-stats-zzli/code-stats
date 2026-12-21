@@ -1,22 +1,35 @@
 /**
- * "系统管理"（SimpleVue 组件版）
- * 复用：ModulePage 外壳 + createListModule 通用列表工厂 + 统一 _api 层
+ * 系统管理（SimpleVue 标准组件 · CRUD 工厂版）
+ * 按 demo 真实功能：列表 + 搜索 + 新增/编辑弹窗 + 删除 + 行操作，全部走真实 _api。
  */
-import { createListModule } from '../_shared/index.js';
+import { createCrudModule } from '../_shared/CrudModule.js';
 import { sysApi } from '../_api/index.js';
 
-export const SysModule = createListModule({
-    id: 'sys',
+export const SysModule = createCrudModule({
+    id: "sys",
     title: "系统管理",
-    sub: "SSH 连接 / 日志 / 系统参数",
+    sub: "SSH 连接 / 系统参数 / 日志",
     icon: "⚙️",
     api: sysApi,
     columns: [
         { key: "name", label: "名称" },
         { key: "host", label: "主机" },
         { key: "port", label: "端口" },
-        { key: "status", label: "状态" }
+        { key: "username", label: "用户" },
     ],
-    search: { key: 'keyword', placeholder: '输入关键词搜索...' },
-    emptyText: '暂无数据，请先配置或刷新'
+    fields: [
+        { key: "name", label: "名称", type: "text", required: true },
+        { key: "host", label: "主机", type: "text", required: true },
+        { key: "port", label: "端口", type: "number", required: false },
+        { key: "username", label: "用户名", type: "text", required: false },
+        { key: "password", label: "密码", type: "password", required: false },
+    ],
+    idKey: "id",
+    searchKeys: ["name", "host"],
+    rowActions: [
+        { key: "exec", label: "执行命令", apiKey: "exec" },
+        { key: "scan", label: "端口扫描", apiKey: "portScan" },
+    ],
+    addLabel: "新增 SSH 连接",
+    emptyText: '暂无数据'
 });

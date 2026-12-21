@@ -1,0 +1,156 @@
+package com.omni.framework.ext.z.engine;
+
+import com.omni.framework.ext.z.engine.api.LoadResult;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Z 运行引擎（源码直跑模式）。
+ *
+ * <p>职责：把一份或多份 .z 源码解析为单个程序，跑静态类型检查，
+ * 构建运行时，然后暴露 runMain/invoke/reload 给宿主。
+ * 典型使用场景是 zbox 浏览器侧的脚本宿主与动态渲染循环。</p>
+ *
+ * <p>语言前端与解释器统一由 Z2 内核提供；引擎层只负责多源合并与热重载装配。</p>
+ */
+public final class ZEngine {
+    private final Consumer<String> output;
+    private final EngineKernel kernel;
+    private int reloadCount;
+    private int lastClasses;
+    private int lastFunctions;
+    private int lastSources;
+    private List<String> loadedSourceNames = new ArrayList<>();
+
+    private ZEngine(Consumer<String> output) {
+        this(output, null);
+    }
+
+    private ZEngine(Consumer<String> output, ToIntFunction<String> instanceCount) {
+        this.output = output;
+        this.kernel = new EngineKernel(output, instanceCount);
+    }
+
+    public static ZEngine create() {
+        return new ZEngine(System.out::println);
+    }
+
+    /** 宿主可接管输出，例如写入 DOM 或测试缓冲区。 */
+    public static ZEngine withOutput(Consumer<String> sink) {
+        return new ZEngine(sink);
+    }
+
+    /**
+     * 同时接管输出与类实例计数源。内置 count(ClassName) 会调用计数源查询数据平面中
+     * 该类的存活实例数，让源码可以据此决定是否继续 new 对象。
+     */
+    public static ZEngine withOutputAndInstanceCount(Consumer<String> sink,
+                                                     ToIntFunction<String> instanceCount) {
+        return new ZEngine(sink, instanceCount);
+    }
+
+    public LoadResult loadSource(String source) {
+        return loadSource(source, "<source>.z");
+    }
+
+    public LoadResult loadSource(String source, String name) {
+        return install(single(source), Collections.singletonList(name));
+    }
+
+    public LoadResult loadFile(Path file) throws IOException {
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        return install(single(text), Collections.singletonList(file.getFileName().toString()));
+    }
+
+    /** 按目录加载：递归收集 *.z，按路径排序后合并为单个程序。 */
+    public LoadResult loadDirectory(Path dir) throws IOException {
+        List<Path> files;
+        try (Stream<Path> stream = Files.walk(dir)) {
+            files = stream.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().endsWith(".z"))
+                    .sorted(Comparator.comparing(Path::toString))
+                    .collect(Collectors.toList());
+        }
+        if (files.isEmpty()) throw new IOException("目录中没有 .z 源文件: " + dir);
+
+        List<String> sources = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (Path file : files) {
+            sources.add(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+            names.add(dir.relativize(file).toString().replace('\\', '/'));
+        }
+        return install(sources, names);
+    }
+
+    public Object runMain() {
+        return kernel.runMain();
+    }
+
+    /** main / invoke 之后仍存活的真实对象；宿主可据此同步到 SQL 对象库与关系图。 */
+    public List<com.omni.framework.ext.z.runtime.ZObject> liveObjects() {
+        return kernel.liveObjects();
+    }
+
+    /** 宿主调用顶层函数：与 JS 引擎的 invoke 类似，是动态渲染的主要入口。 */
+    public Object invoke(String functionName, Object... args) {
+        return kernel.invoke(functionName, args);
+    }
+
+    public int gcCount() { return kernel.gcCount(); }
+    public int liveCount() { return kernel.liveCount(); }
+    public int maxCallDepth() { return kernel.maxCallDepth(); }
+    public int reloadCount() { return reloadCount; }
+
+    /** 当前程序实际加载的源码文件名（目录加载时为相对路径）。 */
+    public List<String> loadedSourceNames() {
+        return new ArrayList<>(loadedSourceNames);
+    }
+
+    /** 当前程序里的类名，供宿主展示运行态。 */
+    public List<String> loadedClasses() {
+        com.omni.framework.ext.z.lang.ast.Ast.Program p = kernel.program();
+        if (p == null) return new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (com.omni.framework.ext.z.lang.ast.Ast.ClassDecl c : p.classes) names.add(c.name);
+        return names;
+    }
+
+    /** 当前程序里的顶层函数名，供宿主展示运行态。 */
+    public List<String> loadedFunctions() {
+        com.omni.framework.ext.z.lang.ast.Ast.Program p = kernel.program();
+        if (p == null) return new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (com.omni.framework.ext.z.lang.ast.Ast.MethodDecl f : p.functions) names.add(f.name);
+        return names;
+    }
+
+    private LoadResult install(List<String> sources, List<String> names) {
+        boolean hadProgram = lastSources > 0;
+        // 先让内核解析+校验+装配（失败则抛异常，旧版本保持不变）
+        kernel.install(sources);
+        com.omni.framework.ext.z.lang.ast.Ast.Program p = kernel.program();
+        if (hadProgram) reloadCount++;
+        lastSources = sources.size();
+        lastClasses = p.classes.size();
+        lastFunctions = p.functions.size();
+        loadedSourceNames = new ArrayList<>(names);
+        return new LoadResult("source", lastSources, lastClasses, lastFunctions, reloadCount);
+    }
+
+    private static List<String> single(String text) {
+        List<String> units = new ArrayList<>();
+        units.add(text);
+        return units;
+    }
+}

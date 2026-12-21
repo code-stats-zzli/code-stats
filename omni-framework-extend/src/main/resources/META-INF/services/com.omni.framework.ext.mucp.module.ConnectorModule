@@ -1,0 +1,4 @@
+com.omni.framework.ext.mucp.module.WebModule
+com.omni.framework.ext.mucp.module.DatabaseModule
+com.omni.framework.ext.mucp.module.SshModule
+com.omni.framework.ext.mucp.module.MailModule

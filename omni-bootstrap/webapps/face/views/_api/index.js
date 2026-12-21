@@ -410,7 +410,14 @@ export async function unwrap(p) {
     if (json == null) return null;
     if (typeof json === 'object' && 'success' in json) {
         if (!json.success) throw new Error(json.error || '请求失败');
-        return json.data;
+        // 标准 ok() 包装：{success:true, data:...} → 返回 data
+        if ('data' in json) return json.data;
+        // 非标准包装：{success:true, users:[...]} / {success:true, sessions:[...]} 等
+        // 去掉 success 标志后返回整个对象，让调用方 pickList / 解构能拿到字段。
+        const rest = Object.assign({}, json);
+        delete rest.success;
+        if ('error' in rest && rest.error == null) delete rest.error;
+        return rest;
     }
     return json; // 兼容直接返回裸数据的端点
 }

@@ -1,0 +1,23 @@
+{
+  "totalRequests" : 2,
+  "totalPromptChars" : 12,
+  "totalReplyChars" : 32,
+  "totalDurationMs" : 525,
+  "byModel" : {
+    "default" : 1,
+    "deepseek-r1:1.5b" : 1
+  },
+  "recent" : [ {
+    "model" : "deepseek-r1:1.5b",
+    "promptChars" : 6,
+    "replyChars" : 16,
+    "durationMs" : 11,
+    "time" : 1797846006284
+  }, {
+    "model" : "default",
+    "promptChars" : 6,
+    "replyChars" : 16,
+    "durationMs" : 514,
+    "time" : 1797845971456
+  } ]
+}

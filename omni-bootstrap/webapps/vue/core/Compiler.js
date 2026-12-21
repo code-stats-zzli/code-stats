@@ -713,10 +713,15 @@ export class Compiler {
             if (plainSlotNodes.length > 0) {
                 renders.default = () => {
                     const frag = document.createDocumentFragment();
-                    plainSlotNodes.forEach(n => {
-                        const cloned = n.cloneNode(true);
-                        this._compileDetachedAll(cloned).forEach(c => frag.appendChild(c));
-                    });
+                    // ★ 关键修复：default slot 的多个顶层节点必须放在同一个临时容器里
+                    //   整体编译，才能保持 v-if / v-else-if / v-else 的兄弟关系。
+                    //   原实现逐个 clone 编译，导致 v-else-if / v-else 节点失去前置兄弟，
+                    //   compileElement 遇到它们直接 return（第 57-59 行），分支永远不渲染，
+                    //   且 {{ }} 插值原样输出。
+                    const wrap = document.createElement('div');
+                    plainSlotNodes.forEach(n => wrap.appendChild(n.cloneNode(true)));
+                    this.compile(wrap);
+                    while (wrap.firstChild) frag.appendChild(wrap.firstChild);
                     return frag;
                 };
             }

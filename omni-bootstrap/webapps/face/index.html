@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="embedded/assets/css/theme.css">
     <link rel="stylesheet" href="embedded/assets/css/icons.css">
     <link rel="stylesheet" href="embedded/index.css">
+    <link rel="stylesheet" href="face.css">
     <style>
         .topbar-tabs { overflow-x:auto; overflow-y:hidden; white-space:nowrap;
             -ms-overflow-style:none; scrollbar-width:none; }
@@ -19,6 +20,9 @@
         .topbar-tabs { display:flex; flex-wrap:nowrap; gap:14px; scroll-behavior:smooth; }
         .topbar { overflow:visible; }
         .status-dot.bad { background:#bf3b3b !important; }
+        #face-host { padding:14px; overflow:auto; height:calc(100vh - 46px); box-sizing:border-box; }
+        .face-loading, .face-error { padding:32px; text-align:center; color:var(--ui-ink-2,#888); font-size:14px; }
+        .face-error { color:#c0392b; }
     </style>
 </head>
 <body>

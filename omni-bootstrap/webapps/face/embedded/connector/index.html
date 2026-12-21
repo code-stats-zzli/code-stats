@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连接器 - CodeStats</title>
+    <link rel="stylesheet" href="../global-tech.css">
+    <link rel="stylesheet" href="connector.css">
+    <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="cn-app">
+    <header class="cn-head">
+        <div>
+            <h1><img class="ico" src="../assets/icons/common/plug-brand.svg" alt="" aria-hidden="true"> 连接器</h1>
+            <p>左：四类已保存连接器　中：选中或执行时自动获取信息并建立会话，随后执行命令（SQL / SSH / 网页 / 邮件）　右：命令参考；新增 / 修改走弹窗详细配置</p>
+        </div>
+        <div class="cn-head-right">
+            <span class="cn-badge" id="mucpStatus">MUCP 目录加载中…</span>
+            <button class="cn-btn primary" id="cnAddBtn" title="弹窗内选择目录分类并填写详细信息">+ 新增连接器</button>
+            <button class="cn-btn" id="refreshBtn">刷新</button>
+        </div>
+    </header>
+
+    <div class="cn-workspace3">
+        <!-- 左：四类连接器列表 -->
+        <aside class="cn-col cn-col-left">
+            <div class="cn-side-head">
+                <strong>连接器</strong>
+                <span class="cn-hint" id="cnListCount"></span>
+            </div>
+            <div class="cn-left-search">
+                <input class="cn-list-search" id="cnListSearch" placeholder="搜索名称 / 主机 / 端口 / 类型">
+            </div>
+            <div class="cn-group-list" id="cnGroupList"></div>
+        </aside>
+
+        <!-- 中：命令执行区（OmniCode 风格） -->
+        <main class="cn-col cn-col-center" id="centerCol">
+            <div class="cn-exec-placeholder" id="execPlaceholder">
+                <div class="cn-exec-mark">⊞</div>
+                <h3>选择或新建连接</h3>
+                <p>从左侧选择一个已保存连接器，或点「+ 新增连接器」；连接成功后即可在此执行命令</p>
+            </div>
+
+            <div class="cn-exec" id="execWrap" hidden>
+                <div class="cn-exec-head">
+                    <div class="cn-exec-id">
+                        <h3 id="execName">连接</h3>
+                        <span class="cn-chip" id="execType">WEB</span>
+                        <span class="cn-hint" id="execMeta"></span>
+                    </div>
+                    <div class="cn-exec-actions">
+                        <button class="cn-btn" id="editBtn" title="弹窗内查看并修改详细配置">修改</button>
+                        <button class="cn-btn" id="execConnectBtn" title="可选：手动重建会话；执行时会自动建连">重连</button>
+                        <button class="cn-btn danger" id="execCloseBtn" hidden>关闭会话</button>
+                    </div>
+                </div>
+                <div class="cn-exec-status" id="execStatus">选中连接器后自动建立会话 · 点「执行」自动补连</div>
+
+                <div class="cn-op-toolbar">
+                    <select class="cn-select" id="execCap" title="执行命令"></select>
+                    <button class="cn-btn primary" id="execRunBtn">▶ 执行</button>
+                    <span class="cn-hint">Ctrl / ⌘ + Enter 执行</span>
+                </div>
+                <textarea class="cn-editor" id="execEditor" spellcheck="false"
+                          placeholder="输入 SQL / 命令 / URL，或点右侧命令参考填入…"></textarea>
+                <div class="cn-cap-params" id="execParams"></div>
+
+                <div class="cn-exec-result" id="execResult" hidden>
+                    <div class="cn-exec-result-head">
+                        <span id="execResultTitle">结果</span>
+                        <button class="cn-result-close" id="execResultClose" title="关闭">×</button>
+                    </div>
+                    <div class="cn-exec-result-body" id="execResultBody"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 右：命令参考 -->
+        <aside class="cn-col cn-col-right">
+            <div class="cn-side-head">
+                <strong>命令参考</strong>
+                <span class="cn-hint" id="refHint">点击填入中间执行区</span>
+            </div>
+            <div class="cn-ref">
+                <div class="cn-ref-group">
+                    <div class="cn-ref-title">常见数据库命令</div>
+                    <div class="cn-ref-list" id="dbCmdList"></div>
+                </div>
+                <div class="cn-ref-group">
+                    <div class="cn-ref-title">SSH 常用命令</div>
+                    <div class="cn-ref-list" id="sshCmdList"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- 新增 / 修改连接器弹窗：左侧目录树，右侧详细信息 -->
+<div class="cn-modal" id="cnAddModal" hidden>
+    <div class="cn-modal-box">
+        <div class="cn-modal-head">
+            <span id="modalHeadTitle">新增连接器 · 详细信息</span>
+            <button class="cn-modal-close" id="modalClose" title="关闭">×</button>
+        </div>
+        <div class="cn-modal-body">
+            <div class="cn-modal-left">
+                <div class="cn-side-head"><strong>目录分类</strong><span class="cn-hint">类 / 场景 / 系统型号</span></div>
+                <div class="cn-tree" id="modalTree"></div>
+            </div>
+            <div class="cn-modal-right">
+                <div class="cn-crumb" id="modalCrumb"></div>
+                <section class="cn-card" id="modalConfigCard">
+                    <div class="cn-card-title">
+                        <span id="modalFormTitle">连接配置</span>
+                        <span class="cn-tag" id="modalSystemTag">generic-http</span>
+                        <span class="cn-tag muted" id="modalConnectorTag">web-connector</span>
+                    </div>
+                    <div class="cn-card-desc" id="modalFormDesc"></div>
+                    <div class="cn-grid" id="modalFormGrid"></div>
+                    <label class="cn-interactive-toggle" title="开启后，智能探测会真实访问首页、分析页面提取登录接口，有账号密码时尝试登录验证授权方式（仅 WEB 有效）">
+                        <input type="checkbox" id="modalInteractive" checked>
+                        <span class="cn-interactive-box"></span>
+                        <span class="cn-interactive-text">
+                            <b>是否交互探测</b>
+                            <small>真实访问首页与页面分析提取登录接口；填了账号密码则尝试登录验证授权方式（仅 WEB）</small>
+                        </span>
+                    </label>
+                </section>
+                <div class="cn-modal-notice" id="modalNotice" hidden></div>
+                <div class="cn-detect-view" id="modalDetectView" hidden></div>
+                <div class="cn-result" id="modalResult" hidden>
+                    <div class="cn-result-head"><span id="modalResultTitle">结果</span></div>
+                    <pre id="modalResultText"></pre>
+                </div>
+            </div>
+        </div>
+        <div class="cn-modal-foot">
+            <button class="cn-btn primary" id="modalDetectBtn">智能探测</button>
+            <button class="cn-btn primary" id="modalTestBtn">连接测试</button>
+            <button class="cn-btn success" id="modalSaveBtn">保存</button>
+            <button class="cn-btn" id="modalCancelBtn">取消</button>
+        </div>
+    </div>
+</div>
+
+<script src="../mucp/js/range.js"></script>
+<script src="connector.js"></script>
+<script src="../assets/js/icon-map.js"></script>
+<script src="../assets/js/iconify.js"></script>
+</body>
+</html>

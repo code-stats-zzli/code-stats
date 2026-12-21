@@ -1,22 +1,30 @@
 /**
- * "工作台"（SimpleVue 组件版）
- * 复用：ModulePage 外壳 + createListModule 通用列表工厂 + 统一 _api 层
+ * 工作台（SimpleVue 组件 · 原生应用承载版）
+ * workbench 是完整单体应用（Chat / IDE / 会话 / 连接器 / 配置，41 个 API），
+ * 按规划以 iframe 嵌入 demo 完整真实页面，保留全部原生交互能力。
  */
-import { createListModule } from '../_shared/index.js';
-import { workbenchApi } from '../_api/index.js';
-
-export const WorkbenchModule = createListModule({
-    id: 'workbench',
-    title: "工作台",
-    sub: "项目 / 会话 / 配置 / 用量",
-    icon: "🛠️",
-    api: workbenchApi,
-    columns: [
-        { key: "name", label: "项目名" },
-        { key: "shortName", label: "简称" },
-        { key: "path", label: "路径" },
-        { key: "updatedAt", label: "更新时间" }
-    ],
-    search: { key: 'keyword', placeholder: '输入关键词搜索...' },
-    emptyText: '暂无数据，请先配置或刷新'
-});
+export const WorkbenchModule = {
+    name: 'workbench-module',
+    data() { return { src: '../embedded/workbench/workbench.html', loading: true }; },
+    methods: {
+        onLoad() { this.loading = false; },
+        reload() { this.loading = true; const f = this.$el && this.$el.querySelector('iframe'); if (f) f.src = f.src; }
+    },
+    template: `
+        <div class="embed-wrap">
+            <div class="embed-bar">
+                <h2>🛠️ 智能工作台 · Chat / IDE / 会话 / 连接器</h2>
+                <button class="face-btn" @click="reload">🔄 重载</button>
+            </div>
+            <div class="embed-loading" v-if="loading">加载中…</div>
+            <iframe class="embed-frame" :src="src" @load="onLoad"></iframe>
+        </div>
+    `,
+    style: `
+        .embed-wrap { display:flex; flex-direction:column; height:100%; box-sizing:border-box; padding:8px; }
+        .embed-bar { display:flex; align-items:center; justify-content:space-between; padding:6px 10px; margin-bottom:6px; }
+        .embed-bar h2 { margin:0; font-size:15px; font-weight:500; }
+        .embed-loading { position:absolute; z-index:1; padding:8px 14px; opacity:.7; }
+        .embed-frame { flex:1; width:100%; border:1px solid var(--ui-border,#333); border-radius:6px; background:#fff; }
+    `
+};

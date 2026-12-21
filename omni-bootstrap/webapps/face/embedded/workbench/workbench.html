@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniCode · 本地智能开发工作台</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+    <style>
+        .oc-conn-mucp { flex:1; min-height:0; display:flex; flex-direction:column; padding:12px 16px; gap:10px; }
+        .oc-conn-switch { display:flex; gap:6px; align-items:center; }
+        .oc-conn-switch button { padding:6px 13px; border-radius:8px; cursor:pointer; font-size:12.5px;
+            border:1px solid var(--line, rgba(120,160,255,.25)); background:transparent; color:var(--text-dim, #93a2c0); }
+        .oc-conn-switch button.active { color:#04121a; font-weight:700; border-color:transparent;
+            background:linear-gradient(135deg,#38e0d0,#5aa9ff); }
+        .oc-conn-frame { flex:1; min-height:0; width:100%; border:1px solid var(--line, rgba(120,160,255,.25));
+            border-radius:12px; background:#080d1a; }
+    </style>
+</head>
+<body>
+<div class="oc-app" id="ocApp">
+
+    <!-- ============ 顶栏：品牌 + 模式 Tab（带图标） + 会话标题 + 全局操作 ============ -->
+    <header class="oc-topbar">
+        <div class="oc-brand">
+            <span class="oc-brand-mark"><img src="../assets/icons/common/brand-logo-white.svg" alt="" aria-hidden="true"></span>
+            <span class="oc-brand-name">OmniCode</span>
+        </div>
+
+        <nav class="oc-mode-tabs" id="ocModeTabs" role="tablist" aria-label="工作模式">
+            <button class="oc-mode-tab is-active" data-mode="chat" role="tab" aria-selected="true" title="对话 · 编排需求与 Agent">
+                <svg class="oc-mode-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.5 11.6a7.9 7.9 0 0 1-8.5 7.9L7 21.4l.7-3.5a7.9 7.9 0 1 1 12.8-6.3z"/>
+                    <path d="M9 11.5h.01M12.5 11.5h.01M16 11.5h.01"/>
+                </svg>
+                <span>对话</span>
+            </button>
+            <button class="oc-mode-tab" data-mode="ide" role="tab" aria-selected="false" title="运行 · 编辑 / 构建 / 启动">
+                <svg class="oc-mode-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3"/>
+                    <path d="M7.5 9.5 10 12l-2.5 2.5M12.5 15h4"/>
+                </svg>
+                <span>运行</span>
+            </button>
+            <button class="oc-mode-tab" data-mode="connector" role="tab" aria-selected="false" title="连接 · 四类连接器统一管理 / MUCP 功能 / 数据库 / SSH">
+                <svg class="oc-mode-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9.5 14.5 14.5 9.5"/>
+                    <path d="M11.2 7.2 13 5.4a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/>
+                    <path d="M12.8 16.8 11 18.6a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/>
+                </svg>
+                <span>连接</span>
+            </button>
+        </nav>
+
+        <div class="oc-topbar-center">
+            <span class="oc-chat-title" id="ocChatTitle">新会话</span>
+            <span class="oc-chat-meta" id="ocChatMeta"></span>
+        </div>
+
+        <div class="oc-topbar-right">
+            <span class="oc-status" id="ocStatus"><i class="oc-status-dot"></i><span>就绪</span></span>
+            <button class="oc-icon-btn oc-inspector-toggle" id="ocToggleInspector" title="展开/折叠侧面板" aria-label="切换侧面板">▤</button>
+        </div>
+    </header>
+
+    <div class="oc-body">
+
+        <!-- ============ 左栏：随模式切换（功能面板 / 目录树 / 连接树） ============ -->
+        <aside class="oc-sidebar" id="ocSidebar">
+            <div class="oc-sidebar-head">
+                <button class="oc-icon-btn" id="ocNewSession" title="新建会话">＋</button>
+                <span class="oc-sidebar-label" id="ocSideLabel">工作区</span>
+                <button class="oc-icon-btn" id="ocCollapseSidebar" title="折叠侧栏">‹</button>
+            </div>
+
+            <!-- 视图切换：功能面板 / 目录树 -->
+            <div class="oc-side-tabs" id="ocSideTabs" role="tablist" hidden>
+                <button class="oc-side-tab is-active" data-side="panel" role="tab">功能面板</button>
+                <button class="oc-side-tab" data-side="tree" role="tab">目录树</button>
+            </div>
+
+            <!-- 视图 A：功能面板 —— 项目列表 + 当前项目目录树 -->
+            <div class="oc-side-scroll" id="ocSidePanel">
+                <section class="oc-group oc-project-group">
+                    <div class="oc-group-head">
+                        <span>项目</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocAddProject" title="新增项目">＋</button>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshProjects" title="刷新"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                    </div>
+                    <div class="oc-project-list" id="ocPanelProjects"></div>
+                </section>
+
+                <section class="oc-group">
+                    <div class="oc-group-head">
+                        <span>会话</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshSessions" title="刷新"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                    </div>
+                    <div class="oc-session-list" id="ocSessionList"></div>
+                </section>
+
+                <section class="oc-group">
+                    <div class="oc-group-head">
+                        <span>目录</span>
+                        <button class="oc-icon-btn oc-icon-btn-sm" id="ocRefreshTree" title="刷新"><img class="ico" src="../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"></button>
+                    </div>
+                    <div class="oc-file-tree" id="ocPanelTree" style="max-height:30vh;overflow:auto;"></div>
+                </section>
+
+                <section class="oc-group">
+                    <div class="oc-group-head"><span>上下文概览</span></div>
+                    <div class="oc-context-info oc-panel-context" id="ocPanelContextInfo">加载中…</div>
+                </section>
+            </div>
+
+            <!-- 视图 C：连接树（连接器模式）—— 默认展开 -->
+            <div class="oc-side-scroll" id="ocSideConnector" hidden>
+                <div class="oc-conn-tree" id="ocConnTree"></div>
+            </div>
+
+            <div class="oc-sidebar-foot"><span class="oc-foot-dot"></span> 本地工作流 · 数据存于本机</div>
+        </aside>
+        <div class="oc-sidebar-rail" id="ocSidebarRail" hidden>
+            <button class="oc-icon-btn" id="ocExpandSidebar" title="展开侧栏">›</button>
+        </div>
+
+        <!-- ============ 中栏：三个模式视图 ============ -->
+
+        <!-- 视图 A：对话（默认） -->
+        <main class="oc-view oc-view-chat" id="ocViewChat" data-view="chat">
+            <div class="oc-messages" id="ocMessages">
+                <div class="oc-welcome" data-welcome>
+                    <div class="oc-welcome-mark">◈</div>
+                    <h1>OmniCode</h1>
+                    <p class="oc-welcome-sub">本机部署的智能开发工作台 · 对话即编排 · 命令 / SSH / SQL 全打通</p>
+                    <div class="oc-welcome-cards">
+                        <div class="oc-welcome-card" data-welcome-go="chat">
+                            <span class="oc-welcome-ico"><img class="ico" src="../assets/icons/common/star-brand.svg" alt="" aria-hidden="true"></span>
+                            <b>对话</b><span>描述需求，Agent 自动规划并执行</span>
+                        </div>
+                        <div class="oc-welcome-card" data-welcome-go="ide">
+                            <span class="oc-welcome-ico">▶</span>
+                            <b>运行</b><span>Maven 构建、启动项目、查看输出</span>
+                        </div>
+                        <div class="oc-welcome-card" data-welcome-go="connector">
+                            <span class="oc-welcome-ico">⊞</span>
+                            <b>连接</b><span>数据库 SQL 与 SSH 远程命令</span>
+                        </div>
+                    </div>
+                    <div class="oc-welcome-prompts" id="ocWelcomePrompts">
+                        <div class="oc-welcome-prompts-title">试试这些 · 点击直接问</div>
+                        <div class="oc-welcome-prompts-grid">
+                            <button class="oc-prompt-chip" data-prompt="梳理当前项目结构，列出主要模块和入口类"><span class="oc-prompt-ico">▤</span><span>梳理项目结构</span><small>目录树 + 关键文件</small></button>
+                            <button class="oc-prompt-chip" data-prompt="列出项目对外提供的所有 API 接口"><span class="oc-prompt-ico">◈</span><span>列出 API 接口</span><small>扫描 RequestMapping</small></button>
+                            <button class="oc-prompt-chip" data-prompt="查看服务器系统信息和磁盘占用情况"><span class="oc-prompt-ico">▣</span><span>查看系统状态</span><small>CPU / 内存 / 磁盘</small></button>
+                            <button class="oc-prompt-chip" data-prompt="列出已配置的数据库连接和 SSH 连接，并逐个测试连通性"><span class="oc-prompt-ico">⊞</span><span>检查连接</span><small>数据库 + SSH 测试</small></button>
+                        </div>
+                    </div>
+                    <div class="oc-welcome-hint">提示：在对话里用 ```bash / ```sql 代码块描述命令，可直接点击「运行」交给 Agent 执行</div>
+                </div>
+            </div>
+            <div class="oc-composer" id="ocComposer">
+                <div class="oc-chips" id="ocChips" hidden></div>
+                <div class="oc-composer-box">
+                    <textarea id="ocInput" class="oc-textarea" rows="2"
+                        placeholder="描述需求，OmniCode 会自动规划：执行服务器命令 / SSH 远程 / SQL 查询…  Enter 发送 · Shift+Enter 换行"></textarea>
+                    <div class="oc-composer-toolbar">
+                        <div class="oc-tools-left">
+                            <button class="oc-tool" id="ocToolFile" title="选择文件加入上下文"><span class="oc-tool-ico">⌘</span><span>选文件</span></button>
+                            <button class="oc-tool oc-tool-agent is-on" id="ocToolAgent" title="Agent 自动编排：识别命令 / SSH / SQL 并执行">
+                                <span class="oc-tool-ico"><img class="ico" src="../assets/icons/common/star-brand.svg" alt="" aria-hidden="true"></span><span id="ocAgentLabel">Agent · 开</span>
+                            </button>
+                            <button class="oc-tool" id="ocToolPermission" title="执行权限"><span class="oc-tool-ico">◇</span><span id="ocPermissionLabel">权限:默认</span></button>
+                            <button class="oc-tool" id="ocToolContext" title="上下文概览"><span class="oc-tool-ico">≡</span><span id="ocContextLabel">上下文 0</span></button>
+                        </div>
+                        <div class="oc-tools-right">
+                            <div class="oc-token-meter" id="ocTokenMeter" tabindex="0" title="Token 用量 · 悬浮查看概况，点击查看详情">
+                                <span class="oc-token-meter-ico">◈</span>
+                                <span class="oc-token-meter-val" id="ocTokenMeterVal">0</span>
+                                <span class="oc-token-meter-unit">tok</span>
+                            </div>
+                            <select id="ocModelSelect" class="oc-model-select oc-composer-model" title="模型选择"></select>
+                            <button class="oc-send" id="ocSend" title="发送"><span>发送</span><span class="oc-send-arrow"><img class="ico" src="../assets/icons/common/arrow-right-brand.svg" alt="" aria-hidden="true"></span></button>
+                            <button class="oc-stop" id="ocStop" title="停止生成" hidden><span class="oc-stop-ico">■</span><span>停止</span></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="oc-composer-hint">本地模型 · 无需联网 · 数据仅存于本机</div>
+            </div>
+        </main>
+
+        <!-- 视图 B：运行（IDE） -->
+        <main class="oc-view oc-view-ide" id="ocViewIde" data-view="ide" hidden>
+            <div class="oc-ide-toolbar">
+                <div class="oc-ide-fileinfo">
+                    <span class="oc-ide-file-ico">⌘</span>
+                    <span class="oc-ide-filepath" id="ocIdeFilePath">未打开文件 · 从左侧项目目录选择</span>
+                    <span class="oc-ide-dirty" id="ocIdeDirty" hidden>● 未保存</span>
+                </div>
+                <div class="oc-ide-actions">
+                    <button class="oc-ide-btn" id="ocIdeFormat">格式化</button>
+                    <button class="oc-ide-btn oc-ide-btn-primary" id="ocIdeSave">保存</button>
+                </div>
+            </div>
+            <!-- 顶层运行条：运行 / 打包 / 主类 / 环境 / 状态 / 配置，同一行不换行 -->
+            <div class="oc-ide-runbar">
+                <button class="oc-run-btn" id="ocIdeRunApp">▶ 运行项目</button>
+                <button class="oc-ide-btn oc-ide-btn-ghost" id="ocIdeBuild" title="mvn clean package -DskipTests"><img class="ico" src="../assets/icons/common/hexagon-ink.svg" alt="" aria-hidden="true"> 打包</button>
+                <span class="oc-run-main">主类：<b id="ocIdeMainClass" title="点击「配置」修改">com.omni.Bootstrap</b></span>
+                <span class="oc-env-chip" id="ocIdeEnvChip" title="当前构建环境">JDK — · Maven —</span>
+                <span class="oc-console-status" id="ocBuildStatus">空闲</span>
+                <button class="oc-ide-btn oc-ide-btn-gear oc-run-config" id="ocMavenCfgBtn" title="运行与构建配置"><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 配置</button>
+            </div>
+            <div class="oc-ide-editor-wrap">
+                <div class="oc-ide-gutter" id="ocIdeGutter"></div>
+                <textarea id="ocIdeEditor" class="oc-ide-editor" spellcheck="false" placeholder="// 从左侧项目目录选择一个文件开始编辑"></textarea>
+            </div>
+            <div class="oc-ide-console">
+                <div class="oc-ide-console-head">
+                    <span class="oc-console-title">构建 / 运行输出</span>
+                    <button class="oc-link" id="ocIdeOutputClear">清空</button>
+                </div>
+                <pre class="oc-ide-console-body" id="ocIdeOutput">等待执行 Maven 命令或运行项目…</pre>
+            </div>
+        </main>
+
+        <!-- 视图 C：连接器 —— 中间操作台（SQL / SSH） -->
+        <main class="oc-view oc-view-connector" id="ocViewConnector" data-view="connector" hidden>
+            <!-- 统一入口：连接器中心 / MUCP 功能 / 经典连接器（数据库 / SSH） -->
+            <div class="oc-conn-mucp" id="ocConnMucp">
+                <div class="oc-conn-switch">
+                    <button type="button" class="active" id="ocConnHubTab">连接器（四类统一管理）</button>
+                    <button type="button" id="ocConnMucpTab">MUCP 功能</button>
+                    <button type="button" id="ocConnClassicTab">经典连接器（数据库 / SSH）</button>
+                </div>
+                <iframe class="oc-conn-frame" id="ocConnMucpFrame" src="../connector/index.html" title="连接器（四类统一管理）"></iframe>
+            </div>
+            <div class="oc-conn-workspace" id="ocConnClassic" hidden>
+                <div class="oc-conn-main">
+                    <div class="oc-conn-detail" id="ocConnDetail">
+                        <div class="oc-conn-placeholder" id="ocConnPlaceholder">
+                            <div class="oc-conn-placeholder-mark">⊞</div>
+                            <h3>选择或新建一个连接</h3>
+                            <p>左侧连接树中选择；数据库可执行 SQL 查询，SSH 可执行远程命令</p>
+                        </div>
+                        <div id="ocConnWorkspace" hidden>
+                            <div class="oc-conn-detail-head">
+                                <div><h3 id="ocConnDetailName">连接</h3>
+                                    <span class="oc-conn-detail-meta" id="ocConnDetailMeta"></span></div>
+                                <div class="oc-conn-detail-actions">
+                                    <button class="oc-ide-btn oc-ide-btn-ghost" id="ocConnToAgent" title="把这个连接设为 Agent 执行目标">交给 Agent</button>
+                                    <button class="oc-icon-btn" id="ocConnEdit" title="编辑连接配置"><img class="ico" src="../assets/icons/common/edit-ink.svg" alt="" aria-hidden="true"></button>
+                                </div>
+                            </div>
+                            <div class="oc-op-pane" id="ocOpDatabase" hidden>
+                                <div class="oc-op-toolbar">
+                                    <select id="ocSqlDb" class="oc-select oc-select-sm" title="数据库"></select>
+                                    <button class="oc-ide-btn oc-ide-btn-primary" id="ocSqlRun">执行查询</button>
+                                    <span class="oc-op-hint">Ctrl / ⌘ + Enter 执行</span>
+                                </div>
+                                <textarea id="ocSqlEditor" class="oc-sql-editor" spellcheck="false" placeholder="SELECT * FROM table LIMIT 20;">SELECT DATABASE() AS current_db;</textarea>
+                                <div class="oc-result-wrap"><table class="oc-result-table" id="ocSqlResult"><thead></thead><tbody></tbody></table></div>
+                            </div>
+                            <div class="oc-op-pane" id="ocOpSsh" hidden>
+                                <div class="oc-ssh-terminal" id="ocSshTerminal"></div>
+                                <div class="oc-ssh-input-row">
+                                    <span class="oc-ssh-prompt">$</span>
+                                    <input id="ocSshCmd" class="oc-ssh-cmd" placeholder="输入远程命令，回车执行…" spellcheck="false">
+                                    <button class="oc-ide-btn oc-ide-btn-primary" id="ocSshRun">执行</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ============ 右栏：三模式上下文面板（对话默认折叠） ============ -->
+        <aside class="oc-inspector is-collapsed" id="ocInspector">
+            <div class="oc-inspector-scroll">
+                <!-- 对话上下文 -->
+                <section class="oc-ipane" id="ocPaneChat" data-pane="chat">
+                    <div class="oc-ipane-head"><span>对话上下文</span></div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">模型</span><span class="oc-panel-sub">本地优先</span></div>
+                        <div class="oc-panel-body">
+                            <div class="oc-model-current">
+                                <span class="oc-model-name" id="ocModelName">DeepSeek R1 1.5B</span>
+                                <span class="oc-model-tag" id="ocModelTag">本地 · 免费</span>
+                            </div>
+                            <div class="oc-model-desc" id="ocModelDesc">本机 Ollama 部署，无需联网</div>
+                            <label class="oc-field"><span>后端</span>
+                                <select id="ocBackendSelect" class="oc-select">
+                                    <option value="ollama">本地 Ollama</option>
+                                    <option value="deepseek">DeepSeek 云端</option>
+                                    <option value="custom">自定义 API</option>
+                                    <option value="project">项目助手</option>
+                                </select></label>
+                            <label class="oc-field"><span>温度 <em id="ocTempVal">0.7</em></span>
+                                <input type="range" id="ocTemperature" min="0" max="2" step="0.1" value="0.7"></label>
+                            <div class="oc-custom-cfg" id="ocCustomCfg" hidden>
+                                <input class="oc-input" id="ocCustomUrl" placeholder="API 地址">
+                                <input class="oc-input" id="ocCustomKey" type="password" placeholder="API Key">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">Agent 编排</span><span class="oc-panel-sub">可执行工具</span></div>
+                        <div class="oc-panel-body">
+                            <div class="oc-agent-tool-list">
+                                <div class="oc-agent-tool"><b>exec</b><span>服务器本地命令</span></div>
+                                <div class="oc-agent-tool"><b>ssh</b><span>远程服务器命令</span></div>
+                                <div class="oc-agent-tool"><b>sql</b><span>数据源 SQL 查询</span></div>
+                                <div class="oc-agent-tool"><b>maven</b><span>编译 / 打包</span></div>
+                                <div class="oc-agent-tool"><b>write</b><span>按目录结构落盘代码</span></div>
+                            </div>
+                            <div class="oc-agent-target-info" id="ocAgentTargetInfo">执行位置：自动识别 · 模型根据问题选择 SSH / 数据库 / 本地</div>
+                        </div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">上下文</span></div>
+                        <div class="oc-panel-body"><div class="oc-context-info" id="ocContextInfo">加载中…</div></div>
+                    </div>
+                </section>
+
+                <!-- 运行：pom 项目信息 + Maven 生命周期 -->
+                <section class="oc-ipane" id="ocPaneIde" data-pane="ide" hidden>
+                    <div class="oc-ipane-head"><span>项目与构建</span></div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">当前项目</span><span class="oc-panel-sub">pom.xml</span></div>
+                        <div class="oc-panel-body">
+                            <div class="oc-pom-project" id="ocPomProject" title="解析 pom.xml">读取中…</div>
+                            <div class="oc-pom-modules" id="ocPomModules" hidden></div>
+                        </div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">Maven 生命周期</span></div>
+                        <div class="oc-panel-body">
+                            <div class="oc-maven-grid" id="ocMavenList">
+                                <button class="oc-maven-item" data-cmd="clean compile"><b>compile</b><small>编译源码</small></button>
+                                <button class="oc-maven-item" data-cmd="clean package -DskipTests"><b>package</b><small>打包跳过测试</small></button>
+                                <button class="oc-maven-item" data-cmd="clean install -DskipTests"><b>install</b><small>安装到本地</small></button>
+                                <button class="oc-maven-item" data-cmd="test"><b>test</b><small>运行测试</small></button>
+                                <button class="oc-maven-item" data-cmd="clean"><b>clean</b><small>清理产物</small></button>
+                                <button class="oc-maven-item" data-cmd="verify -DskipTests"><b>verify</b><small>验证打包</small></button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 连接器：命令操作 -->
+                <section class="oc-ipane" id="ocPaneConnector" data-pane="connector" hidden>
+                    <div class="oc-ipane-head"><span>命令操作</span></div>
+                    <div class="oc-cmdlib-active oc-cmdlib-active-sm" id="ocCmdActive">未选择连接 · 使用通用命令</div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">常见数据库命令</span></div>
+                        <div class="oc-panel-body"><div class="oc-cmd-grid oc-cmd-grid-side" id="ocDbCmdList"></div></div>
+                    </div>
+                    <div class="oc-panel">
+                        <div class="oc-panel-head oc-panel-head-static"><span class="oc-panel-title">SSH 常用命令</span></div>
+                        <div class="oc-panel-body"><div class="oc-cmd-grid oc-cmd-grid-side" id="ocSshCmdList"></div></div>
+                    </div>
+                </section>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- ============ 弹层：选文件 ============ -->
+<div class="oc-overlay" id="ocFileOverlay" hidden>
+    <div class="oc-modal" role="dialog" aria-label="选择文件">
+        <div class="oc-modal-head"><span>选择文件加入上下文</span>
+            <button class="oc-icon-btn" data-close="ocFileOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button></div>
+        <div class="oc-modal-body">
+            <input class="oc-input" id="ocFileSearch" placeholder="搜索文件名或输入路径…">
+            <div class="oc-picker" id="ocFilePicker"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：服务器目录树选择器（工作区 / Maven / JDK 共用） ============ -->
+<div class="oc-overlay" id="ocDirOverlay" hidden>
+    <div class="oc-modal oc-dir-modal" role="dialog" aria-label="选择服务器目录">
+        <div class="oc-modal-head">
+            <span id="ocDirTitle">选择服务器目录</span>
+            <button class="oc-icon-btn" data-close="ocDirOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button>
+        </div>
+        <div class="oc-dir-body">
+            <div class="oc-dir-sources" id="ocDirSources"></div>
+            <div class="oc-dir-main">
+                <div class="oc-dir-pathbar">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirUp" title="上一级"><img class="ico" src="../assets/icons/common/arrow-up-ink.svg" alt="" aria-hidden="true"></button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirHome" title="回到根">⌂</button>
+                    <input class="oc-dir-path" id="ocDirPath" spellcheck="false" placeholder="输入路径后回车">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocDirGo" title="跳转"><img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"></button>
+                </div>
+                <div class="oc-dir-list" id="ocDirList"></div>
+            </div>
+        </div>
+        <div class="oc-dir-foot">
+            <span class="oc-dir-picked" id="ocDirPicked">未选择</span>
+            <div class="oc-dir-actions">
+                <button class="oc-btn" id="ocDirCancel">取消</button>
+                <button class="oc-btn oc-btn-primary" id="ocDirConfirm">选择此目录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：连接器配置 ============ -->
+<div class="oc-overlay" id="ocProjectDirOverlay" hidden>
+    <div class="oc-modal oc-dir-modal" role="dialog" aria-label="选择项目目录">
+        <div class="oc-modal-head">
+            <span>选择项目目录（从磁盘添加到项目）</span>
+            <button class="oc-icon-btn" data-close="ocProjectDirOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button>
+        </div>
+        <div class="oc-dir-body">
+            <div class="oc-dir-sources" id="ocProjectDrives"></div>
+            <div class="oc-dir-main">
+                <div class="oc-dir-pathbar">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirUp" title="上一级"><img class="ico" src="../assets/icons/common/arrow-up-ink.svg" alt="" aria-hidden="true"></button>
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirHome" title="磁盘根">⌂</button>
+                    <input class="oc-dir-path" id="ocProjectDirPath" spellcheck="false" placeholder="输入路径后回车">
+                    <button class="oc-icon-btn oc-icon-btn-sm" id="ocProjectDirGo" title="跳转"><img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"></button>
+                </div>
+                <div class="oc-dir-list" id="ocProjectDirList"></div>
+            </div>
+        </div>
+        <div class="oc-dir-foot">
+            <span class="oc-dir-picked" id="ocProjectDirPicked">未选择</span>
+            <div class="oc-dir-actions">
+                <button class="oc-btn" id="ocProjectDirCancel">取消</button>
+                <button class="oc-btn oc-btn-primary" id="ocProjectDirConfirm">添加为项目</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：连接器配置 ============ -->
+<div class="oc-overlay" id="ocConnectorOverlay" hidden>
+    <div class="oc-modal oc-modal-wide" role="dialog" aria-label="连接器配置">
+        <div class="oc-modal-head"><span>新建 / 编辑连接</span>
+            <button class="oc-icon-btn" data-close="ocConnectorOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button></div>
+        <div class="oc-modal-body">
+            <div class="oc-connector-tabs">
+                <button class="oc-ctab active" data-conn="database">数据库</button>
+                <button class="oc-ctab" data-conn="ssh">SSH 服务器</button>
+            </div>
+            <div class="oc-connector-pane" id="ocConnDatabase">
+                <form class="oc-conn-form" id="ocDbForm">
+                    <input class="oc-input" name="name" placeholder="连接名称">
+                    <div class="oc-form-row">
+                        <input class="oc-input" name="host" placeholder="主机地址">
+                        <input class="oc-input oc-input-sm" name="port" placeholder="端口" value="3306">
+                    </div>
+                    <div class="oc-form-row">
+                        <input class="oc-input" name="databaseName" placeholder="数据库名">
+                        <input class="oc-input" name="dbType" placeholder="类型(mysql)">
+                    </div>
+                    <div class="oc-form-row">
+                        <input class="oc-input" name="username" placeholder="用户名">
+                        <input class="oc-input" name="password" type="password" placeholder="密码">
+                    </div>
+                    <div class="oc-form-actions">
+                        <button type="button" class="oc-btn" id="ocDbTest">测试连接</button>
+                        <button type="submit" class="oc-btn oc-btn-primary">保存配置</button>
+                    </div>
+                </form>
+            </div>
+            <div class="oc-connector-pane" id="ocConnSsh" hidden>
+                <form class="oc-conn-form" id="ocSshForm">
+                    <input class="oc-input" name="name" placeholder="连接名称">
+                    <div class="oc-form-row">
+                        <input class="oc-input" name="host" placeholder="主机地址">
+                        <input class="oc-input oc-input-sm" name="port" placeholder="端口" value="22">
+                    </div>
+                    <div class="oc-form-row">
+                        <input class="oc-input" name="username" placeholder="用户名">
+                        <input class="oc-input" name="password" type="password" placeholder="密码">
+                    </div>
+                    <input class="oc-input" name="keyPath" placeholder="私钥路径（可选）">
+                    <div class="oc-form-actions">
+                        <button type="button" class="oc-btn" id="ocSshTest">测试连接</button>
+                        <button type="submit" class="oc-btn oc-btn-primary">保存配置</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：运行与构建配置（自动扫描 Maven / JDK + 目录树选择） ============ -->
+<div class="oc-overlay" id="ocMavenCfgOverlay" hidden>
+    <div class="oc-modal oc-modal-wide" role="dialog" aria-label="运行与构建配置">
+        <div class="oc-modal-head"><span><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 运行与构建配置</span>
+            <button class="oc-icon-btn" data-close="ocMavenCfgOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button></div>
+        <div class="oc-modal-body">
+            <div class="oc-env-banner" id="ocEnvBanner">
+                <span class="oc-env-banner-ico">◎</span>
+                <span class="oc-env-banner-text" id="ocEnvBannerText">正在扫描本机 JDK / Maven…</span>
+                <button class="oc-link" id="ocEnvRescan">重新扫描</button>
+            </div>
+
+            <label class="oc-field"><span>项目根目录</span>
+                <div class="oc-field-row">
+                    <input class="oc-input" id="ocMavenRootDir" placeholder="例如 D:/work/git/code-stats">
+                    <button class="oc-btn oc-btn-icon" data-pick="ocMavenRootDir" title="从服务器目录树选择">浏览</button>
+                </div>
+            </label>
+
+            <label class="oc-field"><span>Maven 目录 <em>MAVEN_HOME 或 bin 目录，留空用 PATH</em></span>
+                <div class="oc-field-row">
+                    <input class="oc-input" id="ocMavenDir" list="ocMavenOptions" placeholder="例如 D:/tools/apache-maven-3.6.0">
+                    <button class="oc-btn oc-btn-icon" data-pick="ocMavenDir" title="从服务器目录树选择">浏览</button>
+                </div>
+                <datalist id="ocMavenOptions"></datalist>
+            </label>
+
+            <label class="oc-field"><span>JDK 目录 <em>JAVA_HOME</em></span>
+                <div class="oc-field-row">
+                    <input class="oc-input" id="ocJdkDir" list="ocJdkOptions" placeholder="例如 C:/Program Files/Java/jdk-17">
+                    <button class="oc-btn oc-btn-icon" data-pick="ocJdkDir" title="从服务器目录树选择">浏览</button>
+                </div>
+                <datalist id="ocJdkOptions"></datalist>
+            </label>
+
+            <label class="oc-field"><span>运行主类</span>
+                <input class="oc-input" id="ocMainClass" value="com.omni.Bootstrap">
+            </label>
+
+            <div class="oc-env-detected" id="ocEnvDetected" hidden></div>
+
+            <div class="oc-form-actions">
+                <button type="button" class="oc-btn" id="ocEnvApply">使用检测结果</button>
+                <button type="button" class="oc-btn oc-btn-primary" id="ocMavenCfgSave">保存配置</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 弹层：Token 用量（只展示信息） ============ -->
+<div class="oc-overlay" id="ocTokenOverlay" hidden>
+    <div class="oc-modal oc-token-modal" role="dialog" aria-label="Token 用量">
+        <div class="oc-modal-head"><span>◈ Token 用量概览</span>
+            <button class="oc-icon-btn" data-close="ocTokenOverlay"><img class="ico" src="../assets/icons/common/close-danger.svg" alt="" aria-hidden="true"></button></div>
+        <div class="oc-modal-body">
+            <div class="oc-token-hero">
+                <div class="oc-token-hero-value" id="ocTokenHeroValue">0</div>
+                <div class="oc-token-hero-label">估算 Tokens · 本地推理</div>
+            </div>
+            <div class="oc-token-grid">
+                <div class="oc-token-card"><b id="ocTokenReq">0</b><span>请求数</span></div>
+                <div class="oc-token-card"><b id="ocTokenPrompt">0</b><span>提示字符</span></div>
+                <div class="oc-token-card"><b id="ocTokenReply">0</b><span>回复字符</span></div>
+                <div class="oc-token-card"><b id="ocTokenMs">0</b><span>总耗时(ms)</span></div>
+            </div>
+            <div class="oc-token-section-title">按模型</div>
+            <div class="oc-token-models" id="ocTokenModels">暂无数据</div>
+            <div class="oc-token-section-title">最近请求</div>
+            <div class="oc-token-recent" id="ocTokenRecent">暂无记录</div>
+            <div class="oc-token-foot">
+                <span>本地模型不产生云端费用 · 统计仅供参考</span>
+                <button class="oc-link" id="ocTokenReset">重置统计</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 悬浮：Token 用量概况 ============ -->
+<div class="oc-token-popover" id="ocTokenPopover" hidden></div>
+
+<div class="oc-toast" id="ocToast"></div>
+<div class="oc-permission-menu" id="ocPermissionMenu" hidden>
+    <button data-perm="default" class="active">默认 · 询问后执行</button>
+    <button data-perm="auto">自动 · 允许执行命令</button>
+    <button data-perm="readonly">只读 · 仅分析不改</button>
+</div>
+
+<!-- ============ 分层脚本：core → modules/<功能>/service+controller → app → bootstrap ============ -->
+<script src="js/core/namespace.js"></script>
+<script src="js/core/bus.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/http.js"></script>
+
+        <script src="js/modules/session/session-service.js"></script>
+        <script src="js/modules/project/project-service.js"></script>
+<script src="js/modules/chat/chat-service.js"></script>
+<script src="js/modules/model/model-service.js"></script>
+<script src="js/modules/usage/usage-service.js"></script>
+<script src="js/modules/config/config-service.js"></script>
+<script src="js/modules/file/file-service.js"></script>
+<script src="js/modules/workflow/workflow-service.js"></script>
+<script src="js/modules/connector/connector-service.js"></script>
+<script src="js/modules/ide/ide-service.js"></script>
+<script src="js/modules/workspace/workspace-service.js"></script>
+<script src="js/modules/env/env-service.js"></script>
+<script src="js/modules/agent/agent-service.js"></script>
+
+<script src="js/modules/mode/mode-controller.js"></script>
+<script src="js/modules/sidebar/sidebar-controller.js"></script>
+<script src="js/modules/workspace/workspace-controller.js"></script>
+<script src="js/modules/chat/chat-controller.js"></script>
+<script src="js/modules/composer/composer-controller.js"></script>
+<script src="js/modules/agent/agent-controller.js"></script>
+<script src="js/modules/inspector/inspector-controller.js"></script>
+<script src="js/modules/connector/connector-controller.js"></script>
+<script src="js/modules/usage/usage-controller.js"></script>
+<script src="js/modules/ide/ide-controller.js"></script>
+
+<script src="js/app-controller.js"></script>
+<script src="js/bootstrap.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
+    <script>
+        (function () {
+            var hub = document.getElementById('ocConnMucp');
+            var frame = document.getElementById('ocConnMucpFrame');
+            var classic = document.getElementById('ocConnClassic');
+            var hubTab = document.getElementById('ocConnHubTab');
+            var mucpTab = document.getElementById('ocConnMucpTab');
+            var classicTab = document.getElementById('ocConnClassicTab');
+            var tabs = [hubTab, mucpTab, classicTab];
+            var srcs = {
+                hub: '../connector/index.html',
+                mucp: '../mucp/index.html'
+            };
+            function activate(tab) {
+                tabs.forEach(function (t) { t.classList.toggle('active', t === tab); });
+                if (tab === classicTab) {
+                    hub.hidden = true;
+                    classic.hidden = false;
+                } else {
+                    var target = tab === mucpTab ? srcs.mucp : srcs.hub;
+                    if (frame.getAttribute('src') !== target) frame.setAttribute('src', target);
+                    frame.title = tab === mucpTab ? 'MUCP 功能' : '连接器（四类统一管理）';
+                    hub.hidden = false;
+                    classic.hidden = true;
+                }
+            }
+            hubTab.addEventListener('click', function () { activate(hubTab); });
+            mucpTab.addEventListener('click', function () { activate(mucpTab); });
+            classicTab.addEventListener('click', function () { activate(classicTab); });
+
+            // MUCP 端口探测 → 连接器中心：切换模式并把探测结果预填给连接器页
+            function forwardToConnector(payload) {
+                var prevSrc = frame.getAttribute('src');
+                activate(hubTab);
+                var deliver = function () {
+                    if (frame.contentWindow) {
+                        frame.contentWindow.postMessage(
+                            { source: 'mucp', action: 'add-connector', payload: payload }, '*');
+                    }
+                };
+                // src 刚从 mucp 切到 hub，新文档未加载完，须等 load 后再投递
+                if (prevSrc === srcs.hub) deliver();
+                else frame.addEventListener('load', deliver, { once: true });
+            }
+            window.addEventListener('message', function (e) {
+                var d = e.data;
+                if (!d || d.source !== 'mucp' || d.action !== 'add-connector') return;
+                forwardToConnector(d.payload);
+            });
+        })();
+    </script>
+</body>
+</html>

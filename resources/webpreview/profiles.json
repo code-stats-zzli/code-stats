@@ -1,0 +1,17 @@
+[ {
+  "id" : "default",
+  "name" : "默认预览",
+  "url" : "",
+  "fakeIp" : "",
+  "spoofEnabled" : false,
+  "spoofHeaders" : "X-Forwarded-For,X-Real-IP",
+  "forwardedFor" : "",
+  "replaceRules" : [ ],
+  "headers" : { },
+  "rewrite" : true,
+  "passCookie" : true,
+  "timeoutSeconds" : 20,
+  "maxBodyMb" : 20,
+  "createdAt" : 1797842084409,
+  "updatedAt" : 1797842084409
+} ]

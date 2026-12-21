@@ -5,7 +5,7 @@
  */
 export const DiagramModule = {
     name: 'diagram-module',
-    data() { return { src: '../embedded/diagram/index.html', loading: true }; },
+    data() { return { src: 'embedded/diagram/index.html', loading: true }; },
     methods: {
         onLoad() { this.loading = false; },
         reload() { this.loading = true; const f = this.$el && this.$el.querySelector('iframe'); if (f) f.src = f.src; }

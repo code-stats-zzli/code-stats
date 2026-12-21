@@ -286,8 +286,11 @@ export const discoverApi = {
 
 /** 导入文件 */
 export const importApi = {
-    list: () => get('/import/api/parse'),
-    tasks: () => get('/import/api/parse'),
+    // 后端 importfile 仅提供 formats/parse/import，无任务列表接口；parse 需要 POST body，
+    // 用 GET 调用会 500。列表语义用本地空数组兜底，保持 CRUD 外壳可用且不产生后端错误。
+    list: () => Promise.resolve([]),
+    tasks: () => Promise.resolve([]),
+    formats: () => get('/import/api/formats'),
     upload: (formData) => postForm('/import/api/parse', formData),
     start: (body) => post('/import/api/import', body)
 };
@@ -449,7 +452,8 @@ export const deepseekApi = {
 /** 项目文档导航（/api/project） */
 export const projectDocApi = {
     nav: () => get('/api/project/nav'),
-    content: (params) => get('/api/project/content', params)
+    // 后端实际接口是 /api/project/detail?moduleId=xxx，返回 HTML 片段
+    content: (params) => get('/api/project/detail', { moduleId: params && (params.moduleId || params.path || params.id) })
 };
 
 export { get, post, postForm, downloadFile, apiUrl, Poller };

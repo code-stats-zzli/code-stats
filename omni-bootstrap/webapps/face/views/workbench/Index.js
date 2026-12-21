@@ -5,7 +5,7 @@
  */
 export const WorkbenchModule = {
     name: 'workbench-module',
-    data() { return { src: '../embedded/workbench/workbench.html', loading: true }; },
+    data() { return { src: 'embedded/workbench/workbench.html', loading: true }; },
     methods: {
         onLoad() { this.loading = false; },
         reload() { this.loading = true; const f = this.$el && this.$el.querySelector('iframe'); if (f) f.src = f.src; }

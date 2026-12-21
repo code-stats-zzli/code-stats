@@ -5,14 +5,14 @@
 import demoCss from './demo.js';
 
 const VIEWS = [
-    { id: 'webpreview', label: '网页预览', src: 'webpreview/index.html' },
-    { id: 'officesuite', label: '办公预览', src: 'officesuite/index.html' },
-    { id: 'three', label: '3D 预览', src: 'three/index.html' }
+    { id: 'file', label: '文件预览', src: 'embedded/officesuite/preview.html' },
+    { id: 'web', label: '网页预览', src: 'embedded/webpreview/index.html' },
+    { id: 'three', label: '3D 预览', src: 'embedded/three/studio/index.html' }
 ];
 
 export const PreviewModule = {
     name: 'preview-module',
-    data() { return { views: VIEWS, current: 'webpreview' }; },
+    data() { return { views: VIEWS, current: 'file' }; },
     mounted() {
         const h = location.hash.replace('#','');
         if (h && this.views.some(v => v.id === h)) this.current = h;

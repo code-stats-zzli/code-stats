@@ -256,7 +256,9 @@ export const officeApi = {
     files: () => get('/officesuite/api/disk-tree'),
     convert: (body) => post('/officesuite/api/convert', body),
     preview: (params) => get('/officesuite/api/preview', params),
-    parse: (body) => post('/officesuite/api/parse', body)
+    parse: (body) => post('/officesuite/api/parse', body),
+    export: (body) => post('/officesuite/api/export', body),
+    capabilities: () => get('/officesuite/api/capabilities')
 };
 
 /** 网页预览 */

@@ -1,0 +1,182 @@
+/* UI 设计令牌桥接：从 demo/theme.css 提取的纯 :root 变量。
+ * 只含变量定义，不含 body/* 全局样式，避免污染 face 现有主题。
+ * 供按 demo 真实样式重写的页面组件使用（--ui-* 体系）。 */
+:root {
+    /* ---------- 色彩：背景只有一个来源，禁止派生 ----------
+     *   #f8fbfe → 全站唯一背景色（由「样式配置」可改；改 --ui-bg 即全站生效）
+     *             必须原值输出：不转 RGB、不 color-mix、不叠渐变
+     *   var(--ui-highlight) → 高亮按钮、图标、链接唯一色
+     *   正文保持近黑，负责可读性。
+     * ------------------------------------------------------------ */
+    /* 五层「结构色」——全部由「样式配置」面板直接写入，互不派生：
+     *   --ui-bg      页面底色
+     *   --ui-surface 主色 / 卡片 / 面板
+     *   --ui-topbar  顶栏
+     *   --ui-side    侧边栏 / 图标栏
+     *   --ui-border  描边
+     * 每个值都是用户设定色本身，calc/mix/filter 一律不用。
+     */
+    --ui-bg:#f8fbfe;              /* 页面底色（可在「样式」面板改） */
+    --ui-surface:#ffffff;         /* 卡片/面板（主色，可改） */
+    --ui-topbar:var(--ui-surface);/* 顶栏（可改） */
+    --ui-side:var(--ui-surface);  /* 侧边栏（可改） */
+    --ui-surface-2:var(--ui-surface); /* 次级面 */
+    --ui-surface-3:var(--ui-bg);  /* 悬停/条纹：仍取背景色，不引入第二种底 */
+    --ui-border:var(--ui-border);          /* 描边 */
+    --ui-border-strong:var(--ui-border);   /* 描边 */
+    --ui-heading:#14181d;         /* 标题：近黑 */
+    --ui-ink:#1f2328;             /* 正文：近黑 */
+    --ui-ink-2:#333d47;           /* 次级正文 */
+    --ui-muted:#4f5a67;           /* 辅助文字 */
+    --ui-brand:var(--ui-bg);      /* 主色位=背景色，避免出现第二种底色 */
+    --ui-brand-strong:var(--ui-bg); /* 按钮/激活块底色 */
+    --ui-brand-dark:var(--ui-bg); /* 悬停沿用背景色 */
+    --ui-brand-soft:var(--ui-bg); /* 浅底 */
+    --ui-brand-active:var(--ui-bg); /* 选中浅底 */
+    --ui-brand-ink:var(--ui-highlight);       /* 高亮文字/链接：天蓝 */
+    --ui-brand-line:var(--ui-highlight);      /* 高亮描边 */
+
+    /* 高亮色：唯一出处，改 --ui-highlight 全站生效（面板里可直接改）
+     * --ui-highlight-rgb 只用于描边/阴影的透明度叠加，由脚本同步写入，颜色本身不变 */
+    --ui-highlight:#87AAEB;
+    --ui-highlight-rgb:135,170,235;
+    --ui-icon-brand:var(--ui-highlight);
+    --ui-on-brand:#0B3040;        /* 天蓝底上的文字：深墨 */
+    --ui-success:#17815f;
+    --ui-success-soft:#eaf6f1;
+    --ui-warn:#a35f06;
+    --ui-warn-soft:#fbf4e7;
+    --ui-danger:#bf3b3b;
+    --ui-danger-soft:#fbeeee;
+    --ui-api:var(--ui-bg);
+    --ui-api-soft:var(--ui-bg);
+
+    /* ---------- 字号：6 档刻度（正文 14，辅助不低于 12） ---------- */
+    --fs-2xs:12px;
+    --fs-xs:13px;
+    --fs-sm:14px;
+    --fs-base:14px;
+    --fs-md:16px;
+    --fs-lg:20px;
+    --fs-xl:24px;
+    --fs-2xl:30px;
+
+    /* ---------- 行高 ---------- */
+    --lh-tight:1.25;   /* 标题 */
+    --lh-snug:1.4;     /* 紧凑数据 */
+    --lh-base:1.6;     /* 正文 */
+
+    /* ---------- 字重：只用三档 ---------- */
+    --fw-regular:400;
+    --fw-medium:500;
+    --fw-semibold:600;
+
+    /* ---------- 间距：8pt 网格 ---------- */
+    --sp-1:4px;
+    --sp-2:8px;
+    --sp-3:16px;
+    --sp-4:24px;
+    --sp-5:32px;
+    --sp-6:48px;
+
+    /* ---------- 圆角：3 档 ---------- */
+    --ui-radius-sm:6px;
+    --ui-radius:10px;
+    --ui-radius-lg:14px;
+
+    --ui-font:'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --ui-mono:'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    --ui-shadow-sm:0 1px 2px rgba(20, 30, 50, .04);
+    --ui-shadow:0 1px 3px rgba(20, 30, 50, .05), 0 8px 24px rgba(20, 30, 50, .05);
+    --ui-shadow-lg:0 16px 48px rgba(20, 30, 50, .12);
+
+    /* --- 旧全局主题变量映射 --- */
+    --bg-light:var(--ui-bg);
+    --bg-card:var(--ui-surface);
+    --bg-sidebar:var(--ui-surface);
+    --border-glow:rgba(var(--ui-highlight-rgb), .22);
+    --accent-primary:var(--ui-brand);   /* 仅作选中/激活底色，保持浅蓝 */
+    --accent-secondary:var(--ui-api);
+    --accent-glow:0 0 0 3px rgba(var(--ui-highlight-rgb), .18);
+    --text-dark:var(--ui-ink);
+    --text-muted:var(--ui-ink-2);
+    --font-mono:var(--ui-mono);
+
+    /* --- 模块前缀变量统一映射 --- */
+    --an-bg:var(--ui-bg); --an-panel:var(--ui-surface); --an-ink:var(--ui-ink);
+    --an-ink-2: var(--ui-ink-2); --an-ink-3: var(--ui-muted); --an-line:var(--ui-border);
+    --an-brand:var(--ui-brand); --an-brand-soft:var(--ui-brand-soft);
+    --an-ok:var(--ui-success); --an-warn:var(--ui-warn); --an-err:var(--ui-danger);
+    --an-radius:var(--ui-radius);
+    --cy-bg:var(--ui-bg); --cy-panel:var(--ui-surface); --cy-ink:var(--ui-ink);
+    --cy-ink-2: var(--ui-ink-2); --cy-ink-3: var(--ui-muted); --cy-line:var(--ui-border);
+    --cy-brand:var(--ui-brand); --cy-brand-soft:var(--ui-brand-soft);
+    --cy-ok:var(--ui-success); --cy-warn:var(--ui-warn); --cy-err:var(--ui-danger);
+    --cy-radius:var(--ui-radius);
+    --dm-bg:var(--ui-bg); --dm-panel:var(--ui-surface); --dm-ink:var(--ui-ink);
+    --dm-ink-2: var(--ui-ink-2); --dm-ink-3: var(--ui-muted); --dm-line:var(--ui-border);
+    --dm-brand:var(--ui-brand); --dm-brand-soft:var(--ui-brand-soft);
+    --dm-ok:var(--ui-success); --dm-warn:var(--ui-warn); --dm-err:var(--ui-danger);
+    --dm-err-soft:var(--ui-danger-soft); --dm-radius:var(--ui-radius);
+    --dv-bg:var(--ui-bg); --dv-panel:var(--ui-surface); --dv-ink:var(--ui-ink);
+    --dv-ink2: var(--ui-ink-2); --dv-ink3: var(--ui-muted); --dv-line:var(--ui-border);
+    --dv-brand:var(--ui-brand); --dv-brand-soft:var(--ui-brand-soft); --dv-warn:var(--ui-warn);
+    --os-bg:var(--ui-bg); --os-panel:var(--ui-surface); --os-ink:var(--ui-ink);
+    --os-ink-2: var(--ui-ink-2); --os-ink-3: var(--ui-muted); --os-line:var(--ui-border);
+    --os-brand:var(--ui-brand); --os-brand-soft:var(--ui-brand-soft);
+    --os-ok:var(--ui-success); --os-warn:var(--ui-warn); --os-err:var(--ui-danger);
+    --os-radius:var(--ui-radius);
+    --pa-bg:var(--ui-bg); --pa-panel:var(--ui-surface); --pa-ink:var(--ui-ink);
+    --pa-ink-2: var(--ui-ink-2); --pa-ink-3: var(--ui-muted); --pa-line:var(--ui-border);
+    --pa-brand:var(--ui-brand); --pa-brand-soft:var(--ui-brand-soft); --pa-api:var(--ui-api);
+    --pa-ok:var(--ui-success); --pa-warn:var(--ui-warn); --pa-err:var(--ui-danger);
+    --pa-radius:var(--ui-radius);
+    --ph-bg:var(--ui-bg); --ph-panel:var(--ui-surface); --ph-ink:var(--ui-ink);
+    --ph-ink-2: var(--ui-ink-2); --ph-ink-3: var(--ui-muted); --ph-line:var(--ui-border);
+    --ph-brand:var(--ui-brand); --ph-brand-soft:var(--ui-brand-soft); --ph-radius:var(--ui-radius);
+    --tr-bg:var(--ui-bg); --tr-panel:var(--ui-surface); --tr-ink:var(--ui-ink);
+    --tr-ink-2: var(--ui-ink-2); --tr-ink-3: var(--ui-muted); --tr-line:var(--ui-border);
+    --tr-brand:var(--ui-brand); --tr-brand-soft:var(--ui-brand-soft);
+    --tr-ok:var(--ui-success); --tr-warn:var(--ui-warn); --tr-err:var(--ui-danger);
+    --tr-radius:var(--ui-radius);
+    --wa-bg:var(--ui-bg); --wa-panel:var(--ui-surface); --wa-ink:var(--ui-ink);
+    --wa-ink-2: var(--ui-ink-2); --wa-ink-3: var(--ui-muted); --wa-line:var(--ui-border);
+    --wa-brand:var(--ui-brand); --wa-brand-soft:var(--ui-brand-soft); --wa-radius:var(--ui-radius);
+    --wc-bg:var(--ui-bg); --wc-panel:var(--ui-surface); --wc-ink:var(--ui-ink);
+    --wc-ink-2: var(--ui-ink-2); --wc-ink-3: var(--ui-muted); --wc-line:var(--ui-border);
+    --wc-brand:var(--ui-brand); --wc-brand-soft:var(--ui-brand-soft);
+    --wc-ok:var(--ui-success); --wc-warn:var(--ui-warn); --wc-err:var(--ui-danger);
+    --wp-bg:var(--ui-bg); --wp-panel:var(--ui-surface); --wp-ink:var(--ui-ink);
+    --wp-ink-2: var(--ui-ink-2); --wp-ink-3: var(--ui-muted); --wp-line:var(--ui-border);
+    --wp-brand:var(--ui-brand); --wp-brand-soft:var(--ui-brand-soft);
+    --wp-ok:var(--ui-success); --wp-warn:var(--ui-warn); --wp-err:var(--ui-danger);
+    --wp-radius:var(--ui-radius);
+    --ra-bg:var(--ui-bg); --ra-panel:var(--ui-surface); --ra-ink:var(--ui-ink);
+    --ra-ink2: var(--ui-ink-2); --ra-mute:var(--ui-muted); --ra-line:var(--ui-border);
+    --ra-line2: var(--ui-border); --ra-brand:var(--ui-brand); --ra-brand-d:var(--ui-brand-dark);
+    --ra-brand-s:var(--ui-brand-soft); --ra-soft:var(--ui-surface-2);
+    --ra-green:var(--ui-success); --ra-red:var(--ui-danger); --ra-red-s:var(--ui-danger-soft);
+    --ra-r:var(--ui-radius); --ra-rs:var(--ui-radius-sm); --ra-shadow:var(--ui-shadow);
+
+    /* --- Workbench 令牌 --- */
+    --bg-app:var(--ui-bg); --bg-panel:var(--ui-surface); --bg-soft:var(--ui-surface-2);
+    --bg-code:var(--ui-surface); --bg-code-soft:var(--ui-bg);
+    --bg-hover:var(--ui-surface-3); --ink-900: var(--ui-ink); --ink-700: var(--ui-ink-2);
+    --ink-500: var(--ui-muted); --ink-400: var(--ui-muted); --ink-300: var(--ui-muted);
+    --line:var(--ui-border); --line-strong:var(--ui-border-strong); --muted:var(--ui-muted);
+    --accent:var(--ui-brand); --accent-soft:var(--ui-brand-soft);
+    --success:var(--ui-success); --success-soft:var(--ui-success-soft);
+    --danger:var(--ui-danger); --danger-soft:var(--ui-danger-soft);
+    --warn:var(--ui-warn); --warn-soft:var(--ui-warn-soft);
+    --brand-50:var(--ui-surface); --brand-100:var(--ui-bg); --brand-200:var(--ui-bg);
+    --brand-300:var(--ui-bg); --brand-400:var(--ui-bg); --brand-500:var(--ui-bg);
+    --brand-600: var(--ui-ink); --brand-700: var(--ui-ink);
+    --sh-xs:0 1px 2px rgba(20,30,50,.04); --sh-sm:var(--ui-shadow-sm);
+    --sh-md:var(--ui-shadow); --sh-lg:var(--ui-shadow-lg); --sh-focus:0 0 0 3px rgba(var(--ui-highlight-rgb),.14);
+    --r-xs:4px; --r-sm:var(--ui-radius-sm); --r-md:var(--ui-radius);
+    --r-lg:var(--ui-radius-lg); --r-xl:20px; --r-pill:999px;
+    --sp-8:var(--sp-5); --sp-10:var(--sp-6);
+    --bg:var(--ui-bg); --panel:var(--ui-surface); --card:var(--ui-surface);
+    --text:var(--ui-ink); --border:var(--ui-border); --radius:var(--ui-radius);
+    --font:var(--ui-font); --ease:cubic-bezier(.2,.7,.3,1);
+}

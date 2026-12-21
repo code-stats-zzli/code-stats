@@ -394,4 +394,20 @@ export const connectorApi = {
     invoke: (body) => post('/mucp/connector/api/invoke', body)
 };
 
+/**
+ * 统一解包后端 {success, data} 响应。
+ * 后端 ok() 返回 {success:true, data:...}，error() 返回 {success:false, error:...}。
+ * @param {Promise} p API 调用返回的 Promise
+ * @returns {Promise<any>} 解包后的 data（失败则 throw Error）
+ */
+export async function unwrap(p) {
+    const json = await p;
+    if (json == null) return null;
+    if (typeof json === 'object' && 'success' in json) {
+        if (!json.success) throw new Error(json.error || '请求失败');
+        return json.data;
+    }
+    return json; // 兼容直接返回裸数据的端点
+}
+
 export { get, post, postForm, downloadFile, apiUrl, Poller };

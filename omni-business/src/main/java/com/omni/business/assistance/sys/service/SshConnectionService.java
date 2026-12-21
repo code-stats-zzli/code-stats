@@ -113,6 +113,13 @@ public class SshConnectionService {
         return c == null ? null : toView(c);
     }
 
+    /** 取已保存 SSH 连接的明文密码（进程内缓存），供 MUCP 按 id 建连时注册凭证引用。 */
+    public String passwordOf(String id) {
+        if (id == null) return "";
+        String pwd = credentialCache.get(id);
+        return pwd == null ? "" : pwd;
+    }
+
     public SshConnection save(SshConnection c) {
         if (c == null) throw new IllegalArgumentException("连接配置为空");
 

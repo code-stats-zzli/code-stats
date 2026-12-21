@@ -1,7 +1,7 @@
 package com.omni.business.assistance.workbench.env.service;
 
 import com.omni.framework.spring.annotation.Service;
-import com.omni.framework.util.JsonUtil;
+import com.omni.common.util.JsonUtil;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;

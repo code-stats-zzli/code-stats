@@ -28,6 +28,16 @@ public class SessionState {
     public Map<String, String> cookies = new LinkedHashMap<>();
     /** 登录后需要附加的其它请求头 */
     public Map<String, String> extraHeaders = new LinkedHashMap<>();
+    /** 真实接口验证：是否已用登录后的会话请求过验证接口 */
+    public boolean verifyAttempted = false;
+    /** 真实接口验证：验证接口地址 */
+    public String verifyUrl = "";
+    /** 真实接口验证：HTTP 状态（0=未发起/异常） */
+    public int verifyStatus = 0;
+    /** 真实接口验证：验证是否通过（HTTP 2xx 且体现登录态） */
+    public boolean verifyPassed = false;
+    /** 真实接口验证：说明 */
+    public String verifyDetail = "";
 
     public boolean hasToken() {
         return token != null && !token.trim().isEmpty();

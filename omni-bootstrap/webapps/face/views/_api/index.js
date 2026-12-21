@@ -333,4 +333,65 @@ export const workbenchApi = {
     usage: () => get('/workbench/api/usage')
 };
 
+/** MUCP 统一接入协议 */
+export const mucpApi = {
+    catalog: () => get('/mucp/api/catalog'),
+    connectors: () => get('/mucp/api/connectors'),
+    probe: (body) => post('/mucp/api/probe', body),
+    probeBatch: (body) => post('/mucp/api/probe/batch', body),
+    connect: (body) => post('/mucp/api/connect', body),
+    invoke: (body) => post('/mucp/api/invoke', body),
+    sessions: () => get('/mucp/api/sessions'),
+    close: (body) => post('/mucp/api/close', body),
+    types: () => get('/mucp/connector/api/types'),
+    detect: (body) => post('/mucp/connector/api/detect', body),
+    descriptor: (body) => post('/mucp/connector/api/zprobe/descriptor', body),
+    saved: () => get('/mucp/connector/api/saved'),
+    saveConnector: (body) => post('/mucp/connector/api/save', body),
+    testConnector: (body) => post('/mucp/connector/api/test', body)
+};
+
+/** ZDB 嵌入式数据引擎 */
+export const zdbApi = {
+    overview: () => get('/zdb/api/overview'),
+    tables: () => get('/zdb/api/tables'),
+    rows: (params) => get('/zdb/api/rows', params),
+    config: () => get('/zdb/api/config'),
+    sql: (body) => post('/zdb/api/sql', body),
+    save: (body) => post('/zdb/api/save', body),
+    delete: (body) => post('/zdb/api/delete', body),
+    persist: () => post('/zdb/api/persist', {})
+};
+
+/** ZLang 自研语言引擎 */
+export const zlangApi = {
+    health: () => get('/zlang/api/health'),
+    session: () => post('/zlang/api/session', {}),
+    sourceRun: (body) => post('/zlang/api/source/run', body),
+    directories: () => get('/zlang/api/directories'),
+    sourceTree: (params) => get('/zlang/api/source/tree', params),
+    workspaceTree: (params) => get('/zlang/api/workspace/tree', params),
+    runTargets: (params) => get('/zlang/api/workspace/run-targets', params),
+    workspaceRun: (body) => post('/zlang/api/workspace/run', body),
+    invoke: (body) => post('/zlang/api/invoke', body),
+    sql: (body) => post('/zlang/api/sql', body),
+    examples: (body) => post('/zlang/api/examples', body),
+    demo: (body) => post('/zlang/api/demo', body),
+    liveStart: (body) => post('/zlang/api/live/start', body),
+    liveStop: () => post('/zlang/api/live/stop', {}),
+    status: () => get('/zlang/api/status'),
+    graph: () => get('/zlang/api/graph')
+};
+
+/** 连接器管理 */
+export const connectorApi = {
+    types: () => get('/mucp/connector/api/types'),
+    saved: () => get('/mucp/connector/api/saved'),
+    save: (body) => post('/mucp/connector/api/save', body),
+    test: (body) => post('/mucp/connector/api/test', body),
+    connect: (body) => post('/mucp/connector/api/connect', body),
+    close: (body) => post('/mucp/connector/api/close', body),
+    invoke: (body) => post('/mucp/connector/api/invoke', body)
+};
+
 export { get, post, postForm, downloadFile, apiUrl, Poller };

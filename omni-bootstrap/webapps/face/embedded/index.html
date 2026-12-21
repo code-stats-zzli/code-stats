@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeStats Platform</title>
+    <link rel="stylesheet" href="global-tech.css">
+    <link rel="stylesheet" href="project-assistant.css">
+    <link rel="stylesheet" href="index.css">
+    <style>
+        .topbar-tabs { overflow-x:auto; overflow-y:hidden; white-space:nowrap;
+            -ms-overflow-style:none; scrollbar-width:none; }
+        .topbar-tabs::-webkit-scrollbar { display: none; }
+        .topbar-tabs .topbar-tab { flex-shrink:0; display:inline-flex; }
+        .topbar-tabs { display:flex; flex-wrap:nowrap; gap:14px; scroll-behavior:smooth; }
+        .topbar { overflow:visible; }
+    </style>
+    <script src="global.js"></script>
+    <script src="project-assistant.js" defer></script>
+    <link rel="stylesheet" href="assets/css/theme.css">
+    <link rel="stylesheet" href="assets/css/icons.css">
+    <script src="assets/js/theme-config.js"></script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">
+        <span class="brand-icon"><img src="assets/icons/common/brand-logo-white.svg" alt="" aria-hidden="true"></span>
+        <span class="brand-text">CodeStats</span>
+        <span class="brand-sub">开发者工具平台</span>
+    </div>
+    <nav class="topbar-tabs" id="topbarTabs" aria-label="模块导航">
+        <div class="nav-group">
+            <button class="topbar-tab active" data-tab="intro"><img class="ico" src="assets/icons/common/rocket-brand.svg" alt="">项目介绍</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">数据</span>
+            <button class="topbar-tab" data-tab="diskmanager"><img class="ico" src="assets/icons/common/disk-brand.svg" alt="">磁盘</button>
+            <button class="topbar-tab" data-tab="transfer"><img class="ico" src="assets/icons/common/arrow-down-brand.svg" alt="">下载</button>
+            <button class="topbar-tab" data-tab="database"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">数据库</button>
+            <button class="topbar-tab" data-tab="zlang" title="ZLang：z 语言源码引擎 / SQL 对象库 / zdb 内存数据库（已迁入）"><img class="ico" src="assets/icons/common/settings-brand.svg" alt="">ZLang</button>
+            <button class="topbar-tab" data-tab="zdb" title="ZDB 内存数据库：启动加载磁盘配置，操作走内存，定时持久化；支持 SQL 命令行与增删改"><img class="ico" src="assets/icons/common/database-brand.svg" alt="">ZDB</button>
+            <button class="topbar-tab" data-tab="connector" title="连接器：四类分层统一管理（WEB / DATABASE / SSH / MAIL），增删改查测试走统一 API"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">连接器</button>
+            <button class="topbar-tab" data-tab="mucp" title="MUCP 功能：端口探测 / 指纹识别 / 场景测试 / 在线试跑"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">MUCP</button>
+            <button class="topbar-tab" data-tab="files"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">资源</button>
+            <button class="topbar-tab" data-tab="preview"><img class="ico" src="assets/icons/common/play-brand.svg" alt="">预览</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">分析</span>
+            <button class="topbar-tab" data-tab="webanalysis"><img class="ico" src="assets/icons/common/web-brand.svg" alt="">网页</button>
+            <button class="topbar-tab" data-tab="codestats"><img class="ico" src="assets/icons/common/chart-brand.svg" alt="">代码</button>
+            <button class="topbar-tab" data-tab="repoarch"><img class="ico" src="assets/icons/common/building-brand.svg" alt="">架构</button>
+            <button class="topbar-tab" data-tab="autotest"><img class="ico" src="assets/icons/common/beaker-brand.svg" alt="">测试</button>
+            <button class="topbar-tab" data-tab="3d"><img class="ico" src="assets/icons/common/globe-brand.svg" alt="">3D</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">工具</span>
+            <button class="topbar-tab" data-tab="agent"><img class="ico" src="assets/icons/common/robot-brand.svg" alt="">OmniCode</button>
+            <button class="topbar-tab" data-tab="apiexplorer"><img class="ico" src="assets/icons/common/plug-brand.svg" alt="">API</button>
+            <button class="topbar-tab" data-tab="scriptengine"><img class="ico" src="assets/icons/common/settings-brand.svg" alt="">脚本</button>
+            <button class="topbar-tab" data-tab="expression"><img class="ico" src="assets/icons/common/calculator-brand.svg" alt="">表达式</button>
+            <button class="topbar-tab" data-tab="builder"><img class="ico" src="assets/icons/common/layers-brand.svg" alt="">搭建</button>
+            <button class="topbar-tab" data-tab="diagram"><img class="ico" src="assets/icons/common/palette-brand.svg" alt="">画图</button>
+            <button class="topbar-tab" data-tab="converter"><img class="ico" src="assets/icons/common/refresh-brand.svg" alt="">转换</button>
+            <button class="topbar-tab" data-tab="officesuite"><img class="ico" src="assets/icons/common/file-brand.svg" alt="">Office</button>
+            <button class="topbar-tab" data-tab="crypto"><img class="ico" src="assets/icons/common/lock-brand.svg" alt="">加解密</button>
+        </div>
+        <div class="nav-group">
+            <span class="nav-group-label">系统</span>
+            <button class="topbar-tab" data-tab="sys"><img class="ico" src="assets/icons/common/monitor-brand.svg" alt="">系统</button>
+            <button class="topbar-tab" data-tab="user"><img class="ico" src="assets/icons/common/users-ink.svg" alt="">用户</button>
+        </div>
+    </nav>
+    <div class="topbar-status" id="topbarStatus">
+        <span class="status-dot"></span>
+        <span class="status-text">就绪</span>
+    </div>
+</header>
+
+<main class="main-content" id="mainContent">
+    <div class="tab-panel active" id="panel-intro">
+        <iframe src="docs/project.html" class="panel-iframe" title="项目介绍"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-sys">
+        <iframe src="sys/sys.html" class="panel-iframe" title="系统管理"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-user">
+        <iframe src="user/index.html" class="panel-iframe" title="用户与认证"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-database">
+        <iframe id="iframeDatabase" src="db/dbclient.html" title="数据库浏览器" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-zlang">
+        <iframe id="iframeZlang" src="zlang/index.html" title="ZLang z 语言引擎" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-zdb">
+        <iframe id="iframeZdb" src="zdb/index.html" title="ZDB 内存数据库" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-connector">
+        <iframe id="iframeConnector" src="connector/index.html" title="连接器（四类分层统一管理）" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-mucp">
+        <iframe id="iframeMucp" src="mucp/index.html" title="MUCP 功能（端口探测 / 指纹 / 场景 / 试跑）" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-files">
+        <iframe id="iframeFiles" src="files/files.html" title="资源管理" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-codestats">
+        <iframe id="iframeCodeStats" src="code/codeStats.html" title="代码分析" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-repoarch">
+        <iframe id="iframeRepoArch" src="repoarch/index.html" title="架构分析" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-agent">
+        <iframe id="iframeAgent" src="workbench/workbench.html" title="OmniCode 本地智能开发工作台" class="panel-iframe"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-apiexplorer">
+        <iframe src="apiexplorer/index.html" class="panel-iframe" title="API调试"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-3d">
+        <iframe src="three/studio/index.html" class="panel-iframe" title="3D 统一工作台"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-scriptengine">
+        <iframe src="scriptengine/scriptengine.html" class="panel-iframe" title="脚本引擎"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-expression">
+        <iframe src="expression/expression.html" class="panel-iframe" title="表达式引擎"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-autotest">
+        <iframe src="autotest/index.html" class="panel-iframe" title="自动化测试平台"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-builder">
+        <iframe src="builder/index.html" class="panel-iframe" title="可视化搭建"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-diagram">
+        <iframe src="diagram/index.html" class="panel-iframe" title="SVG 画图"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-converter">
+        <iframe src="converter/index.html" class="panel-iframe" title="格式转换"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-officesuite">
+        <iframe src="officesuite/index.html" class="panel-iframe" title="Office / PDF 处理套件"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-preview">
+        <iframe src="preview/index.html" class="panel-iframe" title="预览中心（文件 / 网页预览）"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-diskmanager">
+        <iframe src="diskmanager/index.html" class="panel-iframe" title="磁盘管理"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-transfer">
+        <iframe src="transfer/index.html" class="panel-iframe" title="下载管理"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-webanalysis">
+        <iframe src="webanalysis/index.html" class="panel-iframe" title="网页分析（爬虫 / 网站分析）"></iframe>
+    </div>
+    <div class="tab-panel" id="panel-crypto">
+        <iframe src="crypto/index.html" class="panel-iframe" title="加解密工具"></iframe>
+    </div>
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+    (function() {
+        const tabContainer = document.getElementById('topbarTabs');
+        const tabButtons = tabContainer.querySelectorAll('.topbar-tab');
+        tabButtons.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                requestAnimationFrame(function() {
+                    btn.scrollIntoView({
+                        behavior:'smooth', inline: 'center', block: 'nearest'
+                    });
+                });
+            });
+        });
+        const observer = new MutationObserver(function() {
+            const activeBtn = tabContainer.querySelector('.topbar-tab.active');
+            if (activeBtn) activeBtn.scrollIntoView({
+                behavior:'smooth', inline: 'center', block: 'nearest'
+            });
+        });
+        tabButtons.forEach(function(btn) {
+            observer.observe(btn, { attributes:true, attributeFilter: ['class'] });
+        });
+        window.addEventListener('load', function() {
+            const activeBtn = tabContainer.querySelector('.topbar-tab.active');
+            if (activeBtn) setTimeout(function() {
+                activeBtn.scrollIntoView({
+                    behavior:'smooth', inline: 'center', block: 'nearest'
+                });
+            }, 100);
+        });
+    })();
+</script>
+
+<script src="index.js"></script>
+    <script src="assets/js/icon-map.js"></script>
+    <script src="assets/js/iconify.js"></script>
+</body>
+</html>

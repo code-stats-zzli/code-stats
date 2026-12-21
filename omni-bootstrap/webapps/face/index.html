@@ -3,12 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CodeStats</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔷</text></svg>">
-    <link rel="stylesheet" href="global-tech.css">
-    <link rel="stylesheet" href="assets/css/ui-tokens.css">
-    <link rel="stylesheet" href="face.css">
-    <script src="global.js"></script>
+    <title>CodeStats Platform</title>
+    <link rel="icon" href="embedded/assets/icons/common/brand-logo-white.svg">
+    <script src="embedded/global.js"></script>
+    <script src="embedded/assets/js/theme-config.js"></script>
+    <link rel="stylesheet" href="embedded/global-tech.css">
+    <link rel="stylesheet" href="embedded/assets/css/theme.css">
+    <link rel="stylesheet" href="embedded/assets/css/icons.css">
+    <link rel="stylesheet" href="embedded/index.css">
+    <style>
+        .topbar-tabs { overflow-x:auto; overflow-y:hidden; white-space:nowrap;
+            -ms-overflow-style:none; scrollbar-width:none; }
+        .topbar-tabs::-webkit-scrollbar { display: none; }
+        .topbar-tabs .topbar-tab { flex-shrink:0; display:inline-flex; }
+        .topbar-tabs { display:flex; flex-wrap:nowrap; gap:14px; scroll-behavior:smooth; }
+        .topbar { overflow:visible; }
+        .status-dot.bad { background:#bf3b3b !important; }
+    </style>
 </head>
 <body>
 <div id="app"></div>

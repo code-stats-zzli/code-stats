@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>驱动管理 - CodeStats</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background:var(--ui-bg);
+            font-family:'Inter', 'Segoe UI', sans-serif;
+            min-height:100vh;
+        }
+        .container { padding:24px; height:100vh; }
+        .toolbar { margin-bottom:20px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .btn-primary {
+            background:var(--ui-bg); color:#0B3040; border:none;
+            padding:8px 20px; border-radius:40px; cursor:pointer;
+            font-size:14px; transition:0.2s;
+        }
+        .btn-primary:hover { background: #434343; transform:translateY(-1px); }
+        .btn-secondary {
+            background:var(--ui-bg);
+            border:1px solid rgba(var(--ui-highlight-rgb),0.39);
+            padding:8px 20px; border-radius:40px;
+            cursor:pointer; transition:0.2s;
+        }
+        .btn-secondary:hover { background: var(--ui-bg); transform:translateY(-1px); }
+        .btn-secondary:disabled { opacity: 0.5; cursor:not-allowed; }
+        select {
+            padding:8px 14px; border-radius:20px; border:1px solid rgba(var(--ui-highlight-rgb),0.39);
+            background:var(--ui-surface); font-size:14px; min-width:180px;
+        }
+        table {
+            width:100%; background:var(--ui-surface);
+            backdrop-filter:blur(16px); border-radius:20px;
+            overflow:hidden; border-collapse:collapse;
+        }
+        th, td {
+            padding:12px 16px; text-align:left;
+            border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3);
+        }
+        th { background:var(--ui-bg); color:var(--ui-ink); font-weight:600; }
+        .badge {
+            display:inline-block; padding:2px 10px; border-radius:12px;
+            font-size:12px; font-weight:600;
+        }
+        .badge.mysql      { background:#fff3cd; color:#856404; }
+        .badge.oracle     { background:#f8d7da; color:#721c24; }
+        .badge.postgresql { background:var(--ui-bg); color:var(--ui-ink); }
+        .badge.sqlserver  { background:var(--ui-bg); color:var(--ui-ink); }
+        .badge.default    { background:var(--ui-bg); color:#4f4f4f; }
+        .src-badge { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; }
+        .src-badge.src-db   { background:var(--ui-bg); color:var(--ui-ink); }
+        .src-badge.src-dir  { background:#fef3c7; color:#b45309; }
+        .src-badge.src-both { background:#d4f4dd; color:#1a7f37; }
+        .action-btns button {
+            margin-right:8px; padding:4px 12px;
+            background:var(--ui-bg); border:none;
+            border-radius:16px; cursor:pointer; transition:0.2s;
+        }
+        .action-btns button:hover { background: var(--ui-brand-strong); color:var(--ui-ink); }
+        .modal {
+            display:none; position:fixed; top:0; left:0;
+            width:100%; height:100%; background:var(--ui-bg);
+            backdrop-filter:blur(4px);
+            justify-content:center; align-items:center; z-index:1000;
+        }
+        .modal-content {
+            background:var(--ui-surface); border-radius:24px;
+            width:560px; max-width:92%;
+            box-shadow:0 20px 35px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            padding:16px 24px; border-bottom:1px solid var(--ui-border);
+            display:flex; justify-content:space-between; align-items:center;
+        }
+        .close { font-size:28px; cursor:pointer; color:var(--ui-muted); }
+        .close:hover { color: #ef4444; }
+        .modal-body { padding:24px; }
+        .form-group { margin-bottom:16px; }
+        .form-group label {
+            display:block; margin-bottom:6px;
+            font-weight:600; color:var(--ui-ink); font-size:14px;
+        }
+        .form-group input, .form-group select {
+            width:100%; padding:10px;
+            border:1px solid #c9c9c9; border-radius:12px; font-size:14px;
+            background:var(--ui-surface);
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none; border-color:var(--ui-ink);
+            box-shadow:0 0 0 3px rgba(76, 76, 76, 0.15);
+        }
+        .form-group input[readonly] {
+            background:#eaf4f9; color:var(--ui-ink-2); cursor:not-allowed;
+        }
+        .modal-footer {
+            padding:16px 24px; border-top:1px solid var(--ui-border);
+            text-align:right; gap:12px; display:flex; justify-content:flex-end;
+        }
+        .empty-row td { text-align:center; padding:40px; color:var(--ui-ink-2); }
+        .hint { font-size:13px; color:var(--ui-ink-2); margin-top:4px; }
+        .error-text { color:#dc2626; font-size:13px; margin-top:4px; min-height:16px; }
+        .detect-banner {
+            margin-bottom:16px; padding:10px 14px; border-radius:12px;
+            font-size:14px; line-height:1.5;
+        }
+        .detect-banner.success { background:#d4f4dd; color:#1a7f37; border:1px solid #86efac; }
+        .detect-banner.warn    { background:#fef3c7; color:#b45309; border:1px solid #fcd34d; }
+        .detect-banner.info    { background:var(--ui-bg); color:#4f4f4f; border:1px solid #c9c9c9; }
+        .file-picker {
+            border:2px dashed rgba(var(--ui-highlight-rgb),0.48);
+            border-radius:14px; padding:18px; text-align:center;
+            cursor:pointer; transition:0.2s; background:var(--ui-bg);
+        }
+        .file-picker:hover { border-color: var(--ui-ink); background:#eef6ff; }
+        .file-picker.has-file { border-style:solid; border-color:#22c55e; background:#f0fdf4; }
+        .file-picker-name { font-size:14px; color:var(--ui-ink); font-weight:600; }
+        .file-picker-hint { font-size:12px; color:var(--ui-ink-2); margin-top:4px; }
+    </style>
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="../../assets/css/icons.css">
+    <script src="../../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="toolbar">
+        <button id="addDriverBtn" class="btn-primary"><img class="ico" src="../../assets/icons/common/plus-ink.svg" alt="" aria-hidden="true"> 新增驱动</button>
+        <button id="importFromDirBtn" class="btn-secondary"><img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> 从资源目录导入</button>
+        <label style="margin-left:20px; color:var(--ui-ink); font-weight:600;">按类型筛选：</label>
+        <select id="filterDbType">
+            <option value="">全部</option>
+            <option value="mysql">MySQL</option>
+            <option value="oracle">Oracle</option>
+            <option value="sqlserver">SQL Server</option>
+            <option value="postgresql">PostgreSQL</option>
+        </select>
+    </div>
+
+    <table id="driverTable">
+        <thead>
+        <tr>
+            <th>数据库类型</th>
+            <th>版本</th>
+            <th>原始文件名</th>
+            <th>存储名</th>
+            <th>来源</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody id="driverTableBody">
+        <tr class="empty-row"><td colspan="6">暂无驱动，请点击「新增驱动」上传 jar 文件</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- 上传/编辑弹窗（保持原样，略） -->
+<div id="driverModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">新增驱动</h3>
+            <span class="close" id="closeModalBtn">&times;</span>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="editId">
+            <div class="form-group">
+                <label>Jar 文件 <span id="fileOptionalHint" style="color:#dc2626;">*</span></label>
+                <input type="file" id="jarFile" accept=".jar,application/java-archive" style="display:none;">
+                <div class="file-picker" id="filePicker">
+                    <div class="file-picker-name" id="filePickerName">点击选择 .jar 文件</div>
+                    <div class="file-picker-hint">仅允许 .jar 格式</div>
+                </div>
+            </div>
+            <div id="detectBanner" class="detect-banner info">
+                选择文件后自动识别数据库类型与版本
+            </div>
+            <div class="form-group">
+                <label>数据库类型 <span style="color:#dc2626;">*</span></label>
+                <select id="dbType">
+                    <option value="mysql">MySQL</option>
+                    <option value="oracle">Oracle</option>
+                    <option value="sqlserver">SQL Server</option>
+                    <option value="postgresql">PostgreSQL</option>
+                </select>
+                <div class="hint">仅支持这 4 种类型；name 字段自动等于类型</div>
+            </div>
+            <div class="form-group">
+                <label>驱动版本 <span style="color:#dc2626;">*</span></label>
+                <input type="text" id="driverVersion" placeholder="如 8.0.33；识别不到请手动填写">
+                <div class="hint">唯一性：类型 + 版本 组合不可重复；不能包含下划线 _</div>
+            </div>
+            <div id="formError" class="error-text"></div>
+        </div>
+        <div class="modal-footer">
+            <button id="saveDriverBtn" class="btn-primary">保存</button>
+            <button id="cancelDriverBtn" class="btn-secondary">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 资源目录导入弹窗（保持原样，略） -->
+<div id="resourceDirModal" class="modal">
+    <div class="modal-content" style="width:800px; max-width:92%;">
+        <div class="modal-header">
+            <h3><img class="ico" src="../../assets/icons/common/folder-open-ink.svg" alt="" aria-hidden="true"> resources/drivers 目录扫描结果</h3>
+            <span class="close" id="closeResourceDirBtn">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div id="resourceDirInfo" class="hint" style="margin-bottom:12px;"></div>
+            <div id="resourceDirList" style="max-height:420px; overflow-y:auto;">
+                <div class="loading">加载中...</div>
+            </div>
+            <div id="resourceDirError" class="error-text"></div>
+        </div>
+        <div class="modal-footer">
+            <button id="syncResourceDirBtn" class="btn-primary"><img class="ico" src="../../assets/icons/common/refresh-ink.svg" alt="" aria-hidden="true"> 全部导入到数据库</button>
+            <button id="closeResourceDirFooterBtn" class="btn-secondary">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script src="driver-manager.js"></script>
+    <script src="../../assets/js/icon-map.js"></script>
+    <script src="../../assets/js/iconify.js"></script>
+</body>
+</html>

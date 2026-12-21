@@ -1,0 +1,66 @@
+/* ZDB 页 · omni-dev 系统主题适配层
+ * 加载顺序：theme.css → zdb.css → zdb-theme.css
+ * 主题变量由 assets/js/theme-config.js 写入，BroadcastChannel 自动跨 iframe 同步。 */
+:root {
+    --bg-page: var(--ui-bg);
+    --bg-card: var(--ui-surface);
+    --border-color: var(--ui-border);
+    --text-primary: var(--ui-ink);
+    --text-secondary: var(--ui-muted);
+}
+
+body {
+    background: var(--ui-bg);
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-size: var(--fs-base);
+}
+
+.zdb-header { background: var(--ui-topbar); }
+.zdb-title h1 { color: var(--ui-heading); }
+.zdb-logo {
+    background: linear-gradient(135deg, var(--ui-brand), var(--ui-highlight));
+    color: var(--ui-on-brand);
+}
+.zdb-badge { background: var(--ui-brand-soft); color: var(--ui-brand); }
+.zdb-badge.off { background: var(--ui-surface-3); color: var(--ui-muted); }
+
+.zdb-btn {
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    border-color: var(--ui-border);
+}
+.zdb-btn:hover { border-color: var(--ui-highlight); color: var(--ui-highlight); }
+.zdb-btn.primary {
+    background: var(--ui-brand);
+    border-color: var(--ui-brand);
+    color: var(--ui-on-brand);
+}
+.zdb-btn.primary:hover { background: var(--ui-brand-active); border-color: var(--ui-brand-active); }
+.zdb-link, .zdb-history-item { color: var(--ui-highlight); }
+
+.zdb-intro-card h3 { color: var(--ui-highlight); }
+.zdb-intro-card code { background: var(--ui-surface-3); color: var(--ui-danger); }
+.zdb-status-box, .zdb-group-title, .zdb-table th, .zdb-history-head { background: var(--ui-surface-2); }
+.zdb-status-box b { color: var(--ui-highlight); }
+.zdb-group-title:hover, .zdb-table-item:hover, .zdb-history-item:hover { background: var(--ui-brand-soft); }
+.zdb-table-item.active { background: var(--ui-brand); color: var(--ui-on-brand); }
+.zdb-table tr:hover td { background: var(--ui-brand-soft); }
+
+.zdb-tab { color: var(--ui-muted); }
+.zdb-tab.active { color: var(--ui-highlight); border-bottom-color: var(--ui-highlight); }
+.zdb-input, .zdb-field input, .zdb-field textarea {
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    border-color: var(--ui-border);
+}
+.zdb-sql-input { background: var(--ui-surface-2); color: var(--ui-ink); border-color: var(--ui-border); }
+.zdb-sql-error { background: var(--ui-danger-soft); color: var(--ui-danger); }
+.zdb-config-key { color: var(--ui-warn); }
+.zdb-error { color: var(--ui-danger); }
+.zdb-modal-card { background: var(--ui-surface); }
+.zdb-modal-backdrop { background: rgba(0, 0, 0, .48); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--ui-border) transparent; }
+*::-webkit-scrollbar-thumb { background: var(--ui-border); }
+*::-webkit-scrollbar-thumb:hover { background: var(--ui-highlight); }

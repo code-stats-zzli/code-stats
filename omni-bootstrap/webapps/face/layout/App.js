@@ -3,196 +3,147 @@ import { Component } from '../../vue/core/Component.js';
 /**
  * Face 应用根组件（SimpleVue）
  *
- * 36 个业务模块全部位于 views/<模块>/Index.js，使用 SimpleVue + ModulePage + 共享 API 层。
+ * 严格对齐 omni-dev / demo 的真实外壳：
+ *   - 顶部品牌区（brand-logo / CodeStats / 开发者工具平台）
+ *   - 26 个模块 tab，按"数据 / 分析 / 工具 / 系统"分组，带分组标签与分隔线
+ *   - 右侧状态栏（就绪 / 模块加载指示）
+ *   - 每个 tab 对应一个 iframe 面板，加载 embedded/ 下 demo 的真实功能页面
+ *     功能代码与样式 100% 保留 omni-dev 原始实现（12 万行）
  *
- * ★ 两个关键设计（规避 SimpleVue 编译器缺陷 + 优化加载性能）：
- *   1. 不把子组件写进 template（v-if 分支组件解析有缺陷），手动 new Component().mount(host)。
- *   2. 模块用动态 import() 按需加载——避免一次性并发导入 36 个模块导致的加载阻塞。
- *   切换时先 $destroy 旧实例（触发 beforeDestroy 停轮询），再挂载新实例。
+ * 全部使用 SimpleVue 标准组件语法：v-for 渲染分组与 tab、:class 控制激活态、
+ * v-show 控制面板显隐、@click 切换、computed 派生当前面板。
  */
-const PATHS = {
-    code: '../views/code/AnalysisWorkbench.js',
-    db: '../views/db/Index.js',
-    files: '../views/files/Index.js',
-    agent: '../views/agent/Index.js',
-    autotest: '../views/autotest/Index.js',
-    webanalysis: '../views/webanalysis/Index.js',
-    transfer: '../views/transfer/Index.js',
-    three: '../views/three/Index.js',
-    monitor: '../views/monitor/Index.js',
-    script: '../views/script/Index.js',
-    crypto: '../views/crypto/Index.js',
-    apiexplorer: '../views/apiexplorer/Index.js',
-    converter: '../views/converter/Index.js',
-    spider: '../views/spider/Index.js',
-    questionbank: '../views/questionbank/Index.js',
-    repoarch: '../views/repoarch/Index.js',
-    sys: '../views/sys/Index.js',
-    systemcheck: '../views/systemcheck/Index.js',
-    diskmanager: '../views/diskmanager/Index.js',
-    expression: '../views/expression/Index.js',
-    officesuite: '../views/officesuite/Index.js',
-    webpreview: '../views/webpreview/Index.js',
-    projectanalysis: '../views/projectanalysis/Index.js',
-    discover: '../views/discover/Index.js',
-    datacube: '../views/datacube/Index.js',
-    cluster: '../views/cluster/Index.js',
-    apipublisher: '../views/apipublisher/Index.js',
-    workbench: '../views/workbench/Index.js',
-    importfile: '../views/importfile/Index.js',
-    builder: '../views/builder/Index.js',
-    diagram: '../views/diagram/Index.js',
-    docs: '../views/docs/Index.js',
-    login: '../views/login/Index.js',
-    opensource: '../views/opensource/Index.js',
-    preview: '../views/preview/Index.js',
-    user: '../views/user/Index.js',
-    mucp: '../views/mucp/Index.js',
-    zdb: '../views/zdb/Index.js',
-    zlang: '../views/zlang/Index.js',
-    connector: '../views/connector/Index.js',
-};
-const EXPORTS = {
-    code: 'AnalysisWorkbench',
-    db: 'DbModule',
-    files: 'FilesModule',
-    agent: 'AgentModule',
-    autotest: 'AutotestModule',
-    webanalysis: 'WebAnalysisModule',
-    transfer: 'TransferModule',
-    three: 'ThreeModule',
-    monitor: 'MonitorModule',
-    script: 'ScriptModule',
-    crypto: 'CryptoModule',
-    apiexplorer: 'ApiExplorerModule',
-    converter: 'ConverterModule',
-    spider: 'SpiderModule',
-    questionbank: 'QuestionBankModule',
-    repoarch: 'RepoArchModule',
-    sys: 'SysModule',
-    systemcheck: 'SystemCheckModule',
-    diskmanager: 'DiskManagerModule',
-    expression: 'ExpressionModule',
-    officesuite: 'OfficeSuiteModule',
-    webpreview: 'WebPreviewModule',
-    projectanalysis: 'ProjectAnalysisModule',
-    discover: 'DiscoverModule',
-    datacube: 'DataCubeModule',
-    cluster: 'ClusterModule',
-    apipublisher: 'ApiPublisherModule',
-    workbench: 'WorkbenchModule',
-    importfile: 'ImportFileModule',
-    builder: 'BuilderModule',
-    diagram: 'DiagramModule',
-    docs: 'DocsModule',
-    login: 'LoginModule',
-    opensource: 'OpenSourceModule',
-    preview: 'PreviewModule',
-    user: 'UserModule',
-    mucp: 'MucpModule',
-    zdb: 'ZdbModule',
-    zlang: 'ZlangModule',
-    connector: 'ConnectorModule',
-};
+
+/** 与 demo/index.html 完全一致的分组 + tab + iframe 映射 */
+const GROUPS = [
+    { label: '', tabs: [
+        { id: 'intro', label: '项目介绍', icon: 'rocket-brand.svg', src: 'embedded/docs/project.html' }
+    ]},
+    { label: '数据', tabs: [
+        { id: 'diskmanager', label: '磁盘', icon: 'disk-brand.svg', src: 'embedded/diskmanager/index.html' },
+        { id: 'transfer', label: '下载', icon: 'arrow-down-brand.svg', src: 'embedded/transfer/index.html' },
+        { id: 'database', label: '数据库', icon: 'database-brand.svg', src: 'embedded/db/dbclient.html' },
+        { id: 'zlang', label: 'ZLang', icon: 'settings-brand.svg', src: 'embedded/zlang/index.html' },
+        { id: 'zdb', label: 'ZDB', icon: 'database-brand.svg', src: 'embedded/zdb/index.html' },
+        { id: 'connector', label: '连接器', icon: 'plug-brand.svg', src: 'embedded/connector/index.html' },
+        { id: 'mucp', label: 'MUCP', icon: 'plug-brand.svg', src: 'embedded/mucp/index.html' },
+        { id: 'files', label: '资源', icon: 'palette-brand.svg', src: 'embedded/files/files.html' },
+        { id: 'preview', label: '预览', icon: 'play-brand.svg', src: 'embedded/preview/index.html' }
+    ]},
+    { label: '分析', tabs: [
+        { id: 'webanalysis', label: '网页', icon: 'web-brand.svg', src: 'embedded/webanalysis/index.html' },
+        { id: 'codestats', label: '代码', icon: 'chart-brand.svg', src: 'embedded/code/codeStats.html' },
+        { id: 'repoarch', label: '架构', icon: 'building-brand.svg', src: 'embedded/repoarch/index.html' },
+        { id: 'autotest', label: '测试', icon: 'beaker-brand.svg', src: 'embedded/autotest/index.html' },
+        { id: '3d', label: '3D', icon: 'globe-brand.svg', src: 'embedded/three/studio/index.html' }
+    ]},
+    { label: '工具', tabs: [
+        { id: 'agent', label: 'OmniCode', icon: 'robot-brand.svg', src: 'embedded/workbench/workbench.html' },
+        { id: 'apiexplorer', label: 'API', icon: 'plug-brand.svg', src: 'embedded/apiexplorer/index.html' },
+        { id: 'scriptengine', label: '脚本', icon: 'settings-brand.svg', src: 'embedded/scriptengine/scriptengine.html' },
+        { id: 'expression', label: '表达式', icon: 'calculator-brand.svg', src: 'embedded/expression/expression.html' },
+        { id: 'builder', label: '搭建', icon: 'layers-brand.svg', src: 'embedded/builder/index.html' },
+        { id: 'diagram', label: '画图', icon: 'palette-brand.svg', src: 'embedded/diagram/index.html' },
+        { id: 'converter', label: '转换', icon: 'refresh-brand.svg', src: 'embedded/converter/index.html' },
+        { id: 'officesuite', label: 'Office', icon: 'file-brand.svg', src: 'embedded/officesuite/index.html' },
+        { id: 'crypto', label: '加解密', icon: 'lock-brand.svg', src: 'embedded/crypto/index.html' }
+    ]},
+    { label: '系统', tabs: [
+        { id: 'sys', label: '系统', icon: 'monitor-brand.svg', src: 'embedded/sys/sys.html' },
+        { id: 'user', label: '用户', icon: 'users-ink.svg', src: 'embedded/user/index.html' }
+    ]}
+];
+
+const ALL_TABS = GROUPS.reduce((a, g) => a.concat(g.tabs), []);
 
 export const App = {
     name: 'face-app',
     data() {
         return {
-            activeTab: 'code',
-            tabs: [
-                { id: 'code',          label: '📊 代码分析', icon: '📊' },
-                { id: 'db',            label: '🗄️ 数据库', icon: '🗄️' },
-                { id: 'files',         label: '📁 文件管理', icon: '📁' },
-                { id: 'agent',         label: '🤖 AI Agent', icon: '🤖' },
-                { id: 'autotest',      label: '🧪 自动化测试', icon: '🧪' },
-                { id: 'webanalysis',   label: '🌐 网页分析', icon: '🌐' },
-                { id: 'transfer',      label: '📥 下载管理', icon: '📥' },
-                { id: 'three',         label: '🌐 3D 可视化', icon: '🌐' },
-                { id: 'monitor',       label: '📈 系统监控', icon: '📈' },
-                { id: 'script',        label: '⚡ 脚本引擎', icon: '⚡' },
-                { id: 'crypto',        label: '🔐 加解密', icon: '🔐' },
-                { id: 'apiexplorer',   label: '🔍 API 探索', icon: '🔍' },
-                { id: 'converter',     label: '🔄 格式转换', icon: '🔄' },
-                { id: 'spider',        label: '🕷️ 网页爬虫', icon: '🕷️' },
-                { id: 'questionbank',  label: '📚 题库管理', icon: '📚' },
-                { id: 'repoarch',      label: '🏗️ 仓库架构', icon: '🏗️' },
-                { id: 'sys',           label: '⚙️ 系统管理', icon: '⚙️' },
-                { id: 'systemcheck',   label: '🩺 系统自检', icon: '🩺' },
-                { id: 'diskmanager',   label: '💽 磁盘管理', icon: '💽' },
-                { id: 'expression',    label: '🧮 表达式引擎', icon: '🧮' },
-                { id: 'officesuite',   label: '📄 办公套件', icon: '📄' },
-                { id: 'webpreview',    label: '🌍 网页预览', icon: '🌍' },
-                { id: 'projectanalysis', label: '📁 项目分析', icon: '📁' },
-                { id: 'discover',      label: '🔎 数据源发现', icon: '🔎' },
-                { id: 'datacube',      label: '🧊 数据立方体', icon: '🧊' },
-                { id: 'cluster',       label: '🖧 集群管理', icon: '🖧' },
-                { id: 'apipublisher',  label: '📢 API 发布', icon: '📢' },
-                { id: 'workbench',     label: '🛠️ 工作台', icon: '🛠️' },
-                { id: 'importfile',    label: '📥 文件导入', icon: '📥' },
-                { id: 'builder',       label: '🧱 应用构建器', icon: '🧱' },
-                { id: 'diagram',       label: '🕸️ 架构图', icon: '🕸️' },
-                { id: 'docs',          label: '📖 项目文档', icon: '📖' },
-                { id: 'login',         label: '🔑 登录管理', icon: '🔑' },
-                { id: 'opensource',    label: '📦 开源组件', icon: '📦' },
-                { id: 'preview',       label: '👁️ 预览中心', icon: '👁️' },
-                { id: 'user',          label: '👤 用户管理', icon: '👤' },
-                { id: 'mucp',          label: '🔗 MUCP 接入', icon: '🔗' },
-                { id: 'zdb',           label: '🗃️ ZDB 引擎', icon: '🗃️' },
-                { id: 'zlang',         label: '🧬 ZLang', icon: '🧬' },
-                { id: 'connector',     label: '🔌 连接器', icon: '🔌' },
-            ]
+            groups: GROUPS,
+            activeTab: 'intro',
+            statusText: '就绪',
+            statusOk: true,
+            toasts: []
         };
     },
+    computed: {
+        allTabs() { return ALL_TABS; }
+    },
     methods: {
-        async mountCurrent() {
-            const host = document.getElementById('face-host');
-            if (!host) return;
-            const token = (this._loadToken = (this._loadToken || 0) + 1);
-            if (this._currentModule) {
-                try { this._currentModule.$destroy(); } catch (e) { /* noop */ }
-                this._currentModule = null;
-            }
-            host.innerHTML = '<div class="face-loading">模块加载中...</div>';
-            const id = this.activeTab;
-            try {
-                const mod = await import(PATHS[id]);
-                if (token !== this._loadToken) return;
-                const def = mod[EXPORTS[id]];
-                if (!def) { host.innerHTML = '<div class="face-error">模块定义缺失：' + id + '</div>'; return; }
-                host.innerHTML = '';
-                const inst = new Component(def);
-                inst.mount(host);
-                this._currentModule = inst;
-            } catch (e) {
-                if (token !== this._loadToken) return;
-                host.innerHTML = '<div class="face-error">模块加载失败：' + (e && e.message ? e.message : e) + '</div>';
-            }
-        },
+        isActive(id) { return this.activeTab === id; },
         switchTab(id) {
             if (id === this.activeTab) return;
             this.activeTab = id;
-            this.mountCurrent();
+            const t = ALL_TABS.find(x => x.id === id);
+            this.statusText = t ? (t.label + ' 已加载') : '就绪';
+            this.statusOk = true;
+            // 对齐 demo：hash 同步，便于刷新后停在同 tab
+            try { history.replaceState(null, '', '#' + id); } catch (e) {}
+        },
+        onFrameLoad(id) {
+            if (this.activeTab === id) { this.statusText = '就绪'; this.statusOk = true; }
+        },
+        onFrameError(id) {
+            if (this.activeTab === id) { this.statusText = '面板加载异常'; this.statusOk = false; }
+        },
+        showToast(msg, type) {
+            const id = Date.now() + Math.random();
+            this.toasts.push({ id, msg, type: type || 'info' });
+            const self = this;
+            setTimeout(() => {
+                const i = self.toasts.findIndex(t => t.id === id);
+                if (i >= 0) self.toasts.splice(i, 1);
+            }, 3000);
         }
     },
-    mounted() { this.mountCurrent(); },
-    beforeDestroy() {
-        if (this._currentModule) {
-            try { this._currentModule.$destroy(); } catch (e) { /* noop */ }
-        }
+    mounted() {
+        // 对齐 demo：支持 #tab 直达
+        const hash = (window.location.hash || '').replace('#', '');
+        if (hash && ALL_TABS.some(t => t.id === hash)) this.activeTab = hash;
+        // 暴露给 iframe 调用的全局桥（demo 中 window.Platform 的等价物）
+        const self = this;
+        window.Platform = {
+            switchTab: (id) => self.switchTab(id),
+            showToast: (m, t) => self.showToast(m, t),
+            updateStatus: (text, ok) => { self.statusText = text; self.statusOk = ok !== false; },
+            getActiveTab: () => self.activeTab
+        };
     },
     template: `
         <div class="face-app">
-            <header class="face-topbar">
-                <div class="face-brand">🔷 CodeStats</div>
-                <nav class="face-tabs">
-                    <button v-for="t in tabs" :key="t.id"
-                            class="face-tab"
-                            :class="{ active: activeTab === t.id }"
-                            @click="switchTab(t.id)">{{ t.label }}</button>
+            <header class="topbar">
+                <div class="topbar-brand">
+                    <span class="brand-icon"><img src="embedded/assets/icons/common/brand-logo-white.svg" alt=""></span>
+                    <span class="brand-text">CodeStats</span>
+                    <span class="brand-sub">开发者工具平台</span>
+                </div>
+                <nav class="topbar-tabs">
+                    <div class="nav-group" v-for="g in groups" :key="g.label">
+                        <span class="nav-group-label" v-if="g.label">{{ g.label }}</span>
+                        <button class="topbar-tab" :class="{ active: isActive(t.id) }"
+                                v-for="t in g.tabs" :key="t.id"
+                                @click="switchTab(t.id)" :title="t.label">
+                            <img class="ico" :src="'embedded/assets/icons/common/' + t.icon" alt="">{{ t.label }}
+                        </button>
+                    </div>
                 </nav>
+                <div class="topbar-status" id="topbarStatus">
+                    <span class="status-dot" :class="{ bad: !statusOk }"></span>
+                    <span class="status-text">{{ statusText }}</span>
+                </div>
             </header>
-            <main class="face-main" id="face-host"></main>
+            <main class="main-content" id="mainContent">
+                <div class="tab-panel" :class="{ active: isActive(t.id) }"
+                     v-for="t in allTabs" :key="t.id" :id="'panel-' + t.id"
+                     v-show="isActive(t.id)">
+                    <iframe :src="t.src" class="panel-iframe" :title="t.label"
+                            @load="onFrameLoad(t.id)" @error="onFrameError(t.id)"></iframe>
+                </div>
+            </main>
+            <div class="toast-container" id="toastContainer">
+                <div class="toast" :class="'toast-' + t.type" v-for="t in toasts" :key="t.id">{{ t.msg }}</div>
+            </div>
         </div>
     `,
     style: ''

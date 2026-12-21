@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>脚本引擎 · CodeStats</title>
+    <style>
+        /* 样式不变，略... */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body { height:100%; overflow:hidden; background:var(--ui-bg); font-family:'Inter','Segoe UI',sans-serif; color:var(--ui-ink); }
+        .engine-layout { display:flex; height:100vh; width:100%; background:transparent; }
+        .sidebar-panel { width:45%; min-width:400px; background:var(--ui-surface); backdrop-filter:blur(16px); border-right:1px solid rgba(var(--ui-highlight-rgb),0.34); display:flex; flex-direction:column; border-radius:0 24px 24px 0; overflow:hidden; }
+        .sidebar-tabs { display:flex; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3); flex-shrink:0; padding:0 16px; }
+        .sidebar-tabs .tab-btn { flex:1; padding:12px 8px; background:transparent; border:none; border-bottom:2px solid transparent; font-size:14px; font-weight:500; color:var(--ui-ink); cursor:pointer; transition:0.2s; text-align:center; }
+        .sidebar-tabs .tab-btn:hover { color:var(--ui-ink); background:var(--ui-bg); }
+        .sidebar-tabs .tab-btn.active { color:var(--ui-ink); border-bottom-color:var(--ui-ink); background:var(--ui-bg); }
+        .iframe-container { flex:1; position:relative; overflow:hidden; background:var(--ui-surface); }
+        .iframe-container iframe { width:100%; height:100%; border:none; display:block; background:transparent; }
+        .sidebar-footer { padding:12px 20px 16px; border-top:1px solid rgba(var(--ui-highlight-rgb),0.3); flex-shrink:0; background:var(--ui-surface); }
+        .btn-block { width:100%; padding:12px; font-size:16px; border-radius:40px; border:none; background:var(--ui-bg); color:#0B3040; font-weight:600; cursor:pointer; transition:0.2s; }
+        .btn-block:hover { background:#434343; transform:translateY(-1px); box-shadow:0 4px 12px rgba(var(--ui-highlight-rgb),0.39); }
+        .result-panel { flex:1; display:flex; flex-direction:column; background:var(--ui-surface); backdrop-filter:blur(16px); margin:0 20px 20px 20px; border-radius:24px; border:1px solid rgba(var(--ui-highlight-rgb),0.34); overflow:hidden; min-width:0; }
+        .result-header { display:flex; justify-content:space-between; align-items:center; padding:16px 24px; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.3); flex-shrink:0; background:var(--ui-surface); }
+        .result-header span { font-weight:600; color:var(--ui-ink); }
+        .btn-sm { padding:4px 14px; font-size:13px; border-radius:20px; border:1px solid rgba(var(--ui-highlight-rgb),0.39); background:var(--ui-bg); cursor:pointer; transition:0.2s; color:var(--ui-ink); }
+        .btn-sm:hover { background:var(--ui-bg); }
+        .result-content { flex:1; overflow-y:auto; padding:20px 24px; font-family:'JetBrains Mono',monospace; font-size:14px; white-space:pre-wrap; word-break:break-all; background:var(--ui-bg); }
+        .empty-tip { color:var(--ui-ink); text-align:center; padding:40px 0; }
+        .success-output { color:#22c55e; }
+        .error-output { color:#ef4444; }
+        .loading { color:var(--ui-ink); animation:pulse 1s infinite; }
+        @keyframes pulse { 0%{opacity:0.6} 50%{opacity:1} 100%{opacity:0.6} }
+        ::-webkit-scrollbar { width:6px; height:6px; }
+        ::-webkit-scrollbar-track { background:var(--ui-bg); border-radius:8px; }
+        ::-webkit-scrollbar-thumb { background:var(--ui-bg); border-radius:8px; }
+        @media (max-width:768px) { .engine-layout { flex-direction:column; } .sidebar-panel { width:100%; min-width:unset; height:55vh; border-right:none; border-bottom:1px solid rgba(var(--ui-highlight-rgb),0.34); border-radius:0 0 24px 24px; } .result-panel { margin:0; border-radius:0; height:45vh; } }
+    </style>
+    <script>
+        window.apiUrl = function(path) {
+            var ctx = '';
+            var pathname = window.location.pathname;
+            var parts = pathname.split('/');
+            if (parts.length > 1 && parts[1]) ctx = '/' + parts[1];
+            if (path.startsWith('/')) return ctx + path;
+            return ctx + '/' + path;
+        };
+    </script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="engine-layout">
+    <aside class="sidebar-panel">
+        <div class="sidebar-tabs">
+            <button class="tab-btn active" data-tab="config"><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"> 参数配置</button>
+            <button class="tab-btn" data-tab="editor"><img class="ico" src="../assets/icons/common/edit-ink.svg" alt="" aria-hidden="true"> 源码编辑</button>
+        </div>
+        <div class="iframe-container" id="iframeContainer">
+            <iframe id="contentFrame" src="scriptengine-config.html"></iframe>
+        </div>
+        <div class="sidebar-footer">
+            <button id="executeBtn" class="btn-block"><img class="ico" src="../assets/icons/common/rocket-brand.svg" alt="" aria-hidden="true"> 执行脚本</button>
+        </div>
+    </aside>
+    <main class="result-panel">
+        <div class="result-header">
+            <span><img class="ico" src="../assets/icons/common/file-ink.svg" alt="" aria-hidden="true"> 执行结果</span>
+            <button id="copyResultBtn" class="btn-sm"><img class="ico" src="../assets/icons/common/clipboard-ink.svg" alt="" aria-hidden="true"> 复制</button>
+        </div>
+        <div id="resultArea" class="result-content">
+            <div class="empty-tip">点击「执行脚本」或上传文件后自动执行</div>
+        </div>
+    </main>
+</div>
+<script src="scriptengine.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
+</body>
+</html>

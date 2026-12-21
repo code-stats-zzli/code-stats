@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>下载管理 · CodeStats</title>
+    <link rel="stylesheet" href="css/transfer.css">
+    <script src="../global.js"></script>
+    <link rel="stylesheet" href="../assets/css/theme.css">
+    <link rel="stylesheet" href="../assets/css/icons.css">
+    <script src="../assets/js/theme-config.js"></script>
+</head>
+<body>
+<div class="tr-app">
+    <header class="tr-header">
+        <div class="tr-brand">
+            <div class="tr-brand-mark"><img src="../assets/icons/common/brand-logo-white.svg" alt="" aria-hidden="true"></div>
+            <div>
+                <h1>下载管理</h1>
+                <p>目录清单 · 定时下载 · 登录换 token · 压缩分卷 · HTTP / 邮件上传</p>
+            </div>
+        </div>
+        <div class="tr-header-actions">
+            <span class="tr-status" id="trStatus">就绪</span>
+            <label class="tr-header-select">当前配置
+                <select id="trActiveConfig" class="tr-input"></select>
+            </label>
+            <button class="tr-btn tr-btn-ghost" id="trSaveBtn">保存配置</button>
+            <button class="tr-btn tr-btn-primary" id="trSubmitSelected">提交所选任务</button>
+        </div>
+    </header>
+
+    <nav class="tr-tabs" id="trTabs">
+        <button class="tr-tab active" data-view="files"><span>▤</span> 文件清单</button>
+        <button class="tr-tab" data-view="configs"><span><img class="ico" src="../assets/icons/common/settings-ink.svg" alt="" aria-hidden="true"></span> 配置管理</button>
+        <button class="tr-tab" data-view="download"><span><img class="ico" src="../assets/icons/common/arrow-down-ink.svg" alt="" aria-hidden="true"></span> 下载配置</button>
+        <button class="tr-tab" data-view="upload"><span><img class="ico" src="../assets/icons/common/arrow-up-ink.svg" alt="" aria-hidden="true"></span> 上传配置</button>
+        <button class="tr-tab" data-view="tasks"><span>◈</span> 任务管理</button>
+        <button class="tr-tab" data-view="connectors"><span><img class="ico" src="../assets/icons/common/link-ink.svg" alt="" aria-hidden="true"></span> Web 连接器</button>
+        <button class="tr-tab" data-view="executions"><span>▶</span> 执行记录</button>
+    </nav>
+
+    <main class="tr-main">
+        <!-- ============ 文件清单 ============ -->
+        <section class="tr-view active" id="trViewFiles">
+            <aside class="tr-sidebar">
+                <div class="tr-side-title">工作目录 <span class="tr-hint" id="trDirCount"></span></div>
+                <div class="tr-dir-list" id="trDirList"></div>
+                <div class="tr-side-add">
+                    <input type="text" id="trNewDir" class="tr-input" placeholder="新增目录，如 D:\download 或 resources/download">
+                    <button class="tr-btn tr-btn-ghost" id="trAddDirBtn">添加</button>
+                </div>
+                <div class="tr-side-foot">文件清单默认展示每个工作目录下的文件；上传规则基于这些目录。</div>
+            </aside>
+            <div class="tr-content">
+                <div class="tr-toolbar">
+                    <input type="text" id="trFileFilter" class="tr-input tr-search" placeholder="按文件名过滤" autocomplete="off">
+                    <button class="tr-btn tr-btn-ghost" id="trRefreshFiles">刷新清单</button>
+                    <span class="tr-note" id="trFileSummary"></span>
+                </div>
+                <div class="tr-table-wrap">
+                    <table class="tr-table">
+                        <thead>
+                        <tr>
+                            <th class="col-dir">目录</th>
+                            <th class="col-name">文件名</th>
+                            <th class="col-size">大小</th>
+                            <th class="col-time">修改时间</th>
+                            <th class="col-path">相对路径</th>
+                        </tr>
+                        </thead>
+                        <tbody id="trFileBody">
+                        <tr class="tr-empty"><td colspan="5">加载中…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 配置管理 ============ -->
+        <section class="tr-view" id="trViewConfigs">
+            <div class="tr-form-wrap">
+                <div class="tr-card">
+                    <h3>配置列表 <span class="tr-note" id="trConfigCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="cfgNew">+ 新增配置</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgDuplicate">复制配置</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgDelete">删除配置</button>
+                        <span class="tr-sep"></span>
+                        <button class="tr-btn tr-btn-ghost" id="cfgExport">导出 JSON</button>
+                        <button class="tr-btn tr-btn-ghost" id="cfgImport">导入 JSON</button>
+                        <span class="tr-note">每套配置含独立下载/上传参数，任务通过下拉绑定；可绑定 Web 连接器自动注入 key。</span>
+                    </div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th>配置名称</th>
+                                <th>ID</th>
+                                <th>绑定连接器</th>
+                                <th>工作目录</th>
+                                <th>更新时间</th>
+                                <th style="width:120px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="cfgBody"><tr class="tr-empty"><td colspan="6">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tr-card">
+                    <h3>当前配置元数据</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>配置名称</span><input type="text" id="cfgName" class="tr-input" placeholder="如：生产环境-每日报表"></label>
+                        <label class="tr-field"><span>绑定 Web 连接器</span><select id="cfgConnector" class="tr-input"><option value="">（不绑定）</option></select></label>
+                    </div>
+                    <p class="tr-tip">修改名称或连接器后点顶部「保存配置」生效。绑定连接器后，执行下载/上传时自动使用连接器拿到的 key。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 下载配置 ============ -->
+        <section class="tr-view" id="trViewDownload">
+            <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴 curl / HAR / Postman / fetch / JSON / 原始 HTTP，自动填入对应字段</span></h3>
+                    <textarea id="impDlText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/api/export' -H 'Authorization: Bearer xxx' -d 'day=2026-11-27'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impDlParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impDlFill" disabled>填充到下载配置</button>
+                        <span class="tr-note" id="impDlInfo"></span>
+                    </div>
+                    <div id="impDlResult" class="tr-import-result"></div>
+                </div>
+                <div class="tr-card tr-catalog-card">
+                    <h3>页面 API 目录 <span class="tr-note">网站分析与页面分析自动保存；选择连接器 <img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"> 页面（或全部页面）<img class="ico" src="../assets/icons/common/arrow-right-muted.svg" alt="" aria-hidden="true"> API，填充下方下载配置</span></h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>连接器（先选择）</span><select id="pcConnector" class="tr-input"><option value="">（选择连接器）</option></select></label>
+                        <label class="tr-field"><span>已分析页面</span><select id="pcPage" class="tr-input"><option value="">（选择页面）</option></select></label>
+                        <label class="tr-field span2"><span>搜索 API（URL / 方法 / 参数）</span><input type="text" id="pcSearch" class="tr-input" placeholder="输入关键字过滤 API"></label>
+                    </div>
+                    <div class="tr-catalog-layout">
+                        <div class="tr-catalog-tree" id="pcTree"><div class="tr-empty">选择连接器后加载已分析页面</div></div>
+                        <div class="tr-catalog-detail" id="pcDetail"><div class="tr-empty">选择左侧 API 查看详情并填充</div></div>
+                    </div>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="pcFillBtn" disabled>填充到下载配置</button>
+                        <button class="tr-btn tr-btn-ghost" id="pcRefreshBtn">刷新目录</button>
+                        <span class="tr-note" id="pcInfo"></span>
+                    </div>
+                    <p class="tr-tip">网站分析（整站）与页面分析（单页）完成后自动保存到该目录，无需手动操作；同一页面用统一 id，页面分析会覆盖网站分析在它上面的粗略结果。选「全部页面」可汇总该连接器下所有页面的 API，点选任一即可填充下载配置。</p>
+                </div>
+
+                <div class="tr-card">
+                    <h3>下载地址与 token</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field span2">
+                            <span>下载地址（支持 {date} 占位符）</span>
+                            <input type="text" id="dlUrl" class="tr-input" placeholder="https://example.com/api/export?day={date}">
+                        </label>
+                        <label class="tr-field">
+                            <span>保存文件名（留空自动推断）</span>
+                            <input type="text" id="dlFilename" class="tr-input" placeholder="report.xlsx">
+                        </label>
+                        <label class="tr-field">
+                            <span>请求方式</span>
+                            <select id="dlMethod" class="tr-input">
+                                <option value="GET">GET（默认）</option>
+                                <option value="POST">POST</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>参数位置</span>
+                            <select id="dlParamPlacement" class="tr-input">
+                                <option value="body">请求体（默认）</option>
+                                <option value="query">URL 查询串</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>token 位置</span>
+                            <select id="dlTokenPlacement" class="tr-input">
+                                <option value="header">Header</option>
+                                <option value="cookie">Cookie</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>token 名称</span>
+                            <input type="text" id="dlTokenName" class="tr-input" placeholder="Authorization">
+                        </label>
+                        <label class="tr-field">
+                            <span>token 前缀（Header 模式）</span>
+                            <input type="text" id="dlTokenPrefix" class="tr-input" placeholder="Bearer ">
+                        </label>
+                        <label class="tr-field span2">
+                            <span>token</span>
+                            <input type="text" id="dlToken" class="tr-input" placeholder="粘贴 token，401 时会尝试重新登录">
+                        </label>
+                        <div class="tr-field span2">
+                            <span>请求参数（默认写入请求体；GET 需放 URL 时选「URL 查询串」）</span>
+                            <div class="tr-params" id="dlParams"></div>
+                            <button type="button" class="tr-btn tr-btn-ghost tr-btn-sm tr-param-add" data-host="dlParams">+ 添加参数</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>额外请求头与请求体 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="dlHeaders">+ 添加请求头</button></h3>
+                    <div class="tr-params" id="dlHeaders"></div>
+                    <div class="tr-grid" style="margin-top:10px">
+                        <label class="tr-field span2"><span>请求体类型（json / form / raw）</span><input type="text" id="dlBodyType" class="tr-input" placeholder="json"></label>
+                        <label class="tr-field span2"><span>原始请求体（无法拆成键值时填这里，优先于请求参数）</span><textarea id="dlBodyRaw" class="tr-input tr-import-text" rows="3"></textarea></label>
+                    </div>
+                    <p class="tr-tip">识别导入的普通请求头会写入这里；Authorization / Cookie 中的 token 单独放到上方 token 字段。</p>
+                </div>
+
+                <div class="tr-card">
+                    <h3>登录获取 token（401 / 失败时自动重试一次）</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field span2">
+                            <span>登录地址</span>
+                            <input type="text" id="dlLoginUrl" class="tr-input" placeholder="https://example.com/api/login">
+                        </label>
+                        <label class="tr-field">
+                            <span>登录账号</span>
+                            <input type="text" id="dlLoginUser" class="tr-input" autocomplete="off">
+                        </label>
+                        <label class="tr-field">
+                            <span>登录密码</span>
+                            <input type="password" id="dlLoginPass" class="tr-input" autocomplete="new-password">
+                        </label>
+                        <label class="tr-field">
+                            <span>token 字段路径</span>
+                            <input type="text" id="dlTokenField" class="tr-input" placeholder="token 或 data.token">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>子目录与旧文件</h3>
+                    <div class="tr-grid">
+                        <label class="tr-check"><input type="checkbox" id="dlSubdir"> 下载到按时间命名的子目录</label>
+                        <label class="tr-field">
+                            <span>子目录时间格式</span>
+                            <input type="text" id="dlTimeFormat" class="tr-input" placeholder="yyyyMMdd-HHmmss">
+                        </label>
+                        <label class="tr-check"><input type="checkbox" id="dlClean"> 下载后删除旧文件</label>
+                        <label class="tr-field">
+                            <span>保留天数</span>
+                            <input type="number" id="dlKeepDays" class="tr-input" min="1" value="7">
+                        </label>
+                    </div>
+                    <p class="tr-tip">不勾选子目录时直接保存到第一个工作目录；勾选后按时间格式新建子目录（默认 yyyyMMdd-HHmmss）。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 上传配置 ============ -->
+        <section class="tr-view" id="trViewUpload">
+            <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴 curl / HAR / Postman / fetch / JSON / 原始 HTTP，自动填入上传字段</span></h3>
+                    <textarea id="impUpText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/api/upload' -F 'file=@report.zip' -H 'Authorization: Bearer xxx'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impUpParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impUpFill" disabled>填充到上传配置</button>
+                        <span class="tr-note" id="impUpInfo"></span>
+                    </div>
+                    <div id="impUpResult" class="tr-import-result"></div>
+                </div>
+                <div class="tr-card">
+                    <h3>上传方式</h3>
+                    <div class="tr-radio-row">
+                        <label class="tr-check"><input type="radio" name="upMode" value="HTTP" checked> HTTP 上传</label>
+                        <label class="tr-check"><input type="radio" name="upMode" value="EMAIL"> 邮件发送</label>
+                        <span class="tr-note">两种方式都先在本地压缩（可选加密/分卷），再逐个文件发送。</span>
+                    </div>
+                </div>
+
+                <div class="tr-card" id="upHttpCard">
+                    <h3>HTTP 上传</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field span2">
+                            <span>上传地址</span>
+                            <input type="text" id="upUrl" class="tr-input" placeholder="https://example.com/api/upload">
+                        </label>
+                        <label class="tr-field">
+                            <span>文件字段名</span>
+                            <input type="text" id="upFileField" class="tr-input" placeholder="file">
+                        </label>
+                        <label class="tr-field">
+                            <span>请求方式</span>
+                            <select id="upMethod" class="tr-input">
+                                <option value="POST">POST（默认）</option>
+                                <option value="GET">GET</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>参数位置</span>
+                            <select id="upParamPlacement" class="tr-input">
+                                <option value="body">请求体（默认）</option>
+                                <option value="query">URL 查询串</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>token 位置</span>
+                            <select id="upTokenPlacement" class="tr-input">
+                                <option value="header">Header</option>
+                                <option value="cookie">Cookie</option>
+                            </select>
+                        </label>
+                        <label class="tr-field">
+                            <span>token 名称</span>
+                            <input type="text" id="upTokenName" class="tr-input" placeholder="Authorization">
+                        </label>
+                        <label class="tr-field">
+                            <span>token 前缀</span>
+                            <input type="text" id="upTokenPrefix" class="tr-input" placeholder="Bearer ">
+                        </label>
+                        <label class="tr-field span2">
+                            <span>token</span>
+                            <input type="text" id="upToken" class="tr-input" placeholder="401 时自动登录重试">
+                        </label>
+                        <label class="tr-field span2">
+                            <span>登录地址（可选）</span>
+                            <input type="text" id="upLoginUrl" class="tr-input" placeholder="https://example.com/api/login">
+                        </label>
+                        <label class="tr-field">
+                            <span>登录账号</span>
+                            <input type="text" id="upLoginUser" class="tr-input" autocomplete="off">
+                        </label>
+                        <label class="tr-field">
+                            <span>登录密码</span>
+                            <input type="password" id="upLoginPass" class="tr-input" autocomplete="new-password">
+                        </label>
+                        <label class="tr-field">
+                            <span>token 字段路径</span>
+                            <input type="text" id="upTokenField" class="tr-input" placeholder="token 或 data.token">
+                        </label>
+                        <div class="tr-field span2">
+                            <span>请求参数（默认随文件一起写入请求体表单字段）</span>
+                            <div class="tr-params" id="upParams"></div>
+                            <button type="button" class="tr-btn tr-btn-ghost tr-btn-sm tr-param-add" data-host="upParams">+ 添加参数</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>额外请求头 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="upHeaders">+ 添加请求头</button></h3>
+                    <div class="tr-params" id="upHeaders"></div>
+                    <p class="tr-tip">识别导入的普通请求头会写入这里；multipart 的 Content-Type 由程序自动生成，无需填写。Authorization / Cookie 中的 token 单独放到上方 token 字段。</p>
+                </div>
+
+                <div class="tr-card" id="upEmailCard">
+                    <h3>邮件发送</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field">
+                            <span>SMTP 服务器</span>
+                            <input type="text" id="emHost" class="tr-input" placeholder="smtp.example.com">
+                        </label>
+                        <label class="tr-field">
+                            <span>端口</span>
+                            <input type="number" id="emPort" class="tr-input" value="465">
+                        </label>
+                        <label class="tr-check"><input type="checkbox" id="emSsl"> SSL（465）</label>
+                        <label class="tr-check"><input type="checkbox" id="emStarttls"> STARTTLS（587/25）</label>
+                        <label class="tr-field">
+                            <span>用户名</span>
+                            <input type="text" id="emUser" class="tr-input" autocomplete="off">
+                        </label>
+                        <label class="tr-field">
+                            <span>密码 / 授权码</span>
+                            <input type="password" id="emPass" class="tr-input" autocomplete="new-password">
+                        </label>
+                        <label class="tr-field">
+                            <span>发件人</span>
+                            <input type="text" id="emFrom" class="tr-input" placeholder="me@example.com">
+                        </label>
+                        <label class="tr-field">
+                            <span>收件人（逗号分隔）</span>
+                            <input type="text" id="emTo" class="tr-input" placeholder="a@example.com,b@example.com">
+                        </label>
+                        <label class="tr-field span2">
+                            <span>主题（{name} 替换为文件名）</span>
+                            <input type="text" id="emSubject" class="tr-input" value="文件传输 {name}">
+                        </label>
+                        <label class="tr-field span2">
+                            <span>正文</span>
+                            <input type="text" id="emBody" class="tr-input" value="您好，附件为 {name}，请查收。">
+                        </label>
+                        <label class="tr-field">
+                            <span>单封附件上限 (MB)</span>
+                            <input type="number" id="emMaxMb" class="tr-input" min="1" value="20">
+                        </label>
+                        <label class="tr-check"><input type="checkbox" id="emMerge"> 分卷邮件发送前先合并</label>
+                    </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>压缩与分卷</h3>
+                    <div class="tr-grid">
+                        <label class="tr-check"><input type="checkbox" id="upZip"> 上传前压缩为 zip</label>
+                        <label class="tr-field">
+                            <span>zip 加密密码（留空不加密）</span>
+                            <input type="password" id="upZipPassword" class="tr-input" autocomplete="new-password">
+                        </label>
+                        <label class="tr-field">
+                            <span>分卷大小 (MB，0 不分卷)</span>
+                            <input type="number" id="upSplitMb" class="tr-input" min="0" value="0">
+                        </label>
+                        <label class="tr-check"><input type="checkbox" id="upSkipUploaded"> 跳过已上传的文件（按大小+修改时间）</label>
+                    </div>
+                </div>
+
+                <div class="tr-card">
+                    <h3>上传规则 <button class="tr-btn tr-btn-ghost tr-btn-sm" id="trAddRule">+ 添加规则</button></h3>
+                    <div class="tr-rules" id="trRuleList"></div>
+                    <p class="tr-tip">目录可填相对工作目录的子目录，或绝对路径；通配符支持 *.pdf,*.docx 或 *。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 任务管理 ============ -->
+        <section class="tr-view" id="trViewTasks">
+            <div class="tr-form-wrap">
+                <div class="tr-card">
+                    <h3>任务列表 <span class="tr-note" id="trTaskCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="taskNew">+ 新增任务</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskEdit">编辑所选</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskDelete">删除所选</button>
+                        <span class="tr-sep"></span>
+                        <select id="taskBatchAction" class="tr-input">
+                            <option value="AUTO">按任务自身动作</option>
+                            <option value="DOWNLOAD">强制下载</option>
+                            <option value="UPLOAD">强制上传</option>
+                        </select>
+                        <button class="tr-btn tr-btn-primary" id="taskSubmitSelected">提交所选任务</button>
+                        <span class="tr-note">勾选多行可批量触发；每个任务会生成独立执行编号。</span>
+                    </div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th style="width:36px"><input type="checkbox" id="taskCheckAll"></th>
+                                <th>任务名称</th>
+                                <th>绑定配置</th>
+                                <th>动作</th>
+                                <th>定时</th>
+                                <th>上次触发</th>
+                                <th>上次结果</th>
+                                <th style="width:130px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="taskBody"><tr class="tr-empty"><td colspan="8">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tr-card" id="taskEditor">
+                    <h3 id="taskEditorTitle">新增任务</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>任务名称</span><input type="text" id="tkName" class="tr-input" placeholder="如：每日报表下载"></label>
+                        <label class="tr-field"><span>绑定配置</span><select id="tkConfig" class="tr-input"></select></label>
+                        <label class="tr-field"><span>执行动作</span><select id="tkAction" class="tr-input">
+                            <option value="BOTH">下载 + 上传</option>
+                            <option value="DOWNLOAD">仅下载</option>
+                            <option value="UPLOAD">仅上传</option>
+                        </select></label>
+                        <label class="tr-field"><span>备注</span><input type="text" id="tkNote" class="tr-input"></label>
+                        <label class="tr-check"><input type="checkbox" id="tkEnabled"> 启用任务</label>
+                        <label class="tr-check"><input type="checkbox" id="tkScheduleEnabled"> 启用定时（统一 10s 扫描）</label>
+                        <label class="tr-field"><span>定时周期（秒，最小 10）</span><input type="number" id="tkInterval" class="tr-input" min="10" value="60"></label>
+                        <label class="tr-check"><input type="checkbox" id="tkRequireConfirm"> 定时触发需人工确认</label>
+                    </div>
+                    <div class="tr-toolbar" style="margin-top:12px">
+                        <button class="tr-btn tr-btn-primary" id="taskSave">保存任务</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskReset">清空表单</button>
+                        <button class="tr-btn tr-btn-ghost" id="taskRunOne">仅提交此任务</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ Web 连接器 ============ -->
+        <section class="tr-view" id="trViewConnectors">
+            <div class="tr-form-wrap">
+                <div class="tr-card tr-import-card">
+                    <h3>请求识别导入 <span class="tr-note">粘贴登录请求的 curl / HAR / Postman / fetch / JSON，自动填入 IP、端口、地址、登录参数与 key</span></h3>
+                    <textarea id="impCnText" class="tr-input tr-import-text" placeholder="例如：curl -X POST 'https://example.com/omni/api/login' -H 'Content-Type: application/json' -d '{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;123456&quot;}'"></textarea>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-primary" id="impCnParse">识别请求</button>
+                        <button class="tr-btn tr-btn-ghost" id="impCnFill" disabled>填充到连接器</button>
+                        <span class="tr-note" id="impCnInfo"></span>
+                    </div>
+                    <div id="impCnResult" class="tr-import-result"></div>
+                </div>
+                <div class="tr-card">
+                    <h3>连接器列表 <span class="tr-note" id="trConnectorCount"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="cnNew">+ 新增连接器</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnDelete">删除所选</button>
+                        <span class="tr-note">填写 IP/端口/地址/登录地址后点「测试连接」获取 key；配置中下拉选择即可自动注入。</span>
+                    </div>
+                    <div class="tr-table-wrap">
+                        <table class="tr-table">
+                            <thead>
+                            <tr>
+                                <th style="width:36px"><input type="checkbox" id="cnCheckAll"></th>
+                                <th>名称</th>
+                                <th>地址</th>
+                                <th>登录地址</th>
+                                <th>key</th>
+                                <th>最近测试</th>
+                            </tr>
+                            </thead>
+                            <tbody id="cnBody"><tr class="tr-empty"><td colspan="6">加载中…</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="tr-card">
+                    <h3 id="cnEditorTitle">新增 / 编辑连接器</h3>
+                    <div class="tr-grid">
+                        <label class="tr-field"><span>名称</span><input type="text" id="cnName" class="tr-input" placeholder="如：生产站点"></label>
+                        <label class="tr-field"><span>IP / 域名（可含 http(s)://）</span><input type="text" id="cnIp" class="tr-input" placeholder="192.168.1.10 或 https://example.com"></label>
+                        <label class="tr-field"><span>端口（0 = 默认）</span><input type="number" id="cnPort" class="tr-input" min="0" value="0"></label>
+                        <label class="tr-field"><span>业务根地址（如 /omni）</span><input type="text" id="cnAddress" class="tr-input" placeholder="/omni"></label>
+                        <label class="tr-field span2"><span>登录地址（相对地址会自动拼接 IP/端口/根地址）</span><input type="text" id="cnLoginUrl" class="tr-input" placeholder="/api/login"></label>
+                        <label class="tr-field"><span>登录账号</span><input type="text" id="cnUser" class="tr-input"></label>
+                        <label class="tr-field"><span>登录密码</span><input type="password" id="cnPass" class="tr-input"></label>
+                        <label class="tr-field"><span>token 字段路径</span><input type="text" id="cnTokenField" class="tr-input" value="token" placeholder="token 或 data.token"></label>
+                        <label class="tr-field"><span>key 名称</span><input type="text" id="cnKeyName" class="tr-input" value="Authorization"></label>
+                        <label class="tr-field"><span>key 位置</span><select id="cnKeyPlacement" class="tr-input">
+                            <option value="header">Header</option><option value="cookie">Cookie</option>
+                        </select></label>
+                        <label class="tr-field"><span>key 前缀</span><input type="text" id="cnKeyPrefix" class="tr-input" value="Bearer "></label>
+                        <label class="tr-field span2"><span>key / token（测试成功自动回填，也可手工粘贴）</span><input type="text" id="cnKey" class="tr-input"></label>
+                    </div>
+                    <div class="tr-grid" style="margin-top:10px">
+                        <div class="tr-field span2">
+                            <span>额外请求头 <button class="tr-btn tr-btn-ghost tr-btn-sm tr-header-add" data-host="cnHeaders">+ 添加请求头</button></span>
+                            <div class="tr-params" id="cnHeaders"></div>
+                        </div>
+                    </div>
+                    <div class="tr-toolbar" style="margin-top:12px">
+                        <button class="tr-btn tr-btn-primary" id="cnTest">测试连接并拿 key</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnSave">保存连接器</button>
+                        <button class="tr-btn tr-btn-ghost" id="cnReset">清空表单</button>
+                        <span class="tr-note" id="cnTestResult"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 执行记录 ============ -->
+        <section class="tr-view" id="trViewExecutions">
+            <div class="tr-form-wrap">
+                <div class="tr-card">
+                    <h3>执行实例 <span class="tr-note" id="trExecSummary"></span></h3>
+                    <div class="tr-toolbar">
+                        <button class="tr-btn tr-btn-ghost" id="execRefresh">刷新</button>
+                        <button class="tr-btn tr-btn-ghost" id="execResetState">重置上传去重</button>
+                        <span class="tr-note">每 10 秒扫描一次任务，按任务自身定时配置决定是否触发；执行编号独立，支持停止与重跑。</span>
+                    </div>
+                    <div id="execList" class="tr-job-list"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="tr-toast" id="trToast" hidden></div>
+</div>
+
+<script src="js/core/namespace.js"></script>
+<script src="js/core/http.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/modules/config/config-service.js"></script>
+<script src="js/modules/config/config-controller.js"></script>
+<script src="js/modules/files/files-service.js"></script>
+<script src="js/modules/files/files-controller.js"></script>
+<script src="js/modules/configs/configs-service.js"></script>
+<script src="js/modules/configs/configs-controller.js"></script>
+<script src="js/modules/tasks/tasks-service.js"></script>
+<script src="js/modules/tasks/tasks-controller.js"></script>
+<script src="js/modules/connectors/connectors-service.js"></script>
+<script src="js/modules/connectors/connectors-controller.js"></script>
+<script src="js/modules/executions/executions-service.js"></script>
+<script src="js/modules/executions/executions-controller.js"></script>
+<script src="js/modules/import/import-service.js"></script>
+<script src="js/modules/import/import-controller.js"></script>
+<script src="js/modules/pagecatalog/pagecatalog-service.js"></script>
+<script src="js/modules/pagecatalog/pagecatalog-controller.js"></script>
+<script src="js/app.js"></script>
+    <script src="../assets/js/icon-map.js"></script>
+    <script src="../assets/js/iconify.js"></script>
+</body>
+</html>
